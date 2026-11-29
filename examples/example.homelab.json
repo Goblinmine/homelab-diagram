@@ -221,7 +221,7 @@
       ],
       "services": [
         {
-          "icon": "adguard",
+          "icon": "adguard-home",
           "name": "AdGuard Home",
           "note": "DNS for all VLANs"
         },
@@ -264,7 +264,7 @@
       "model": "MikroTik CRS310-8G+2S+",
       "config": "configured as pure L2 switch",
       "icons": [
-        "mikrotik-l"
+        "mikrotik-light"
       ],
       "vlan": "99",
       "trunk": true,
@@ -372,7 +372,7 @@
       "model": "Gaming PC",
       "icons": [
         "cachyos",
-        "windows"
+        "microsoft-windows"
       ],
       "vlan": "10",
       "ports": [
@@ -579,7 +579,7 @@
       "ip": "10.0.10.10",
       "vlan": "10",
       "icons": [
-        "truenas"
+        "truenas-scale"
       ],
       "note": "VM 133 · 6 vCPU · 16 GB",
       "internal": "truenas"
@@ -594,7 +594,7 @@
       "ip": "10.0.40.2",
       "vlan": "40",
       "icons": [
-        "homeassistant"
+        "home-assistant"
       ],
       "note": "VM 106 · 2 vCPU · 4 GB · Z2M · MQTT · OTBR · Matter · ESPHome",
       "host": "ha"
@@ -895,7 +895,7 @@
       "guestKind": "CT",
       "vmid": 111,
       "icons": [
-        "paperless"
+        "paperless-ngx"
       ],
       "note": "scanned documents",
       "host": "paperless",
@@ -909,7 +909,7 @@
       "guestKind": "CT",
       "vmid": 125,
       "icons": [
-        "stirling"
+        "stirling-pdf"
       ],
       "note": "PDF tools",
       "host": "pdf",
@@ -923,7 +923,7 @@
       "guestKind": "CT",
       "vmid": 132,
       "icons": [
-        "tandoor"
+        "tandoor-recipes"
       ],
       "note": "recipes",
       "host": "food",
@@ -937,7 +937,7 @@
       "guestKind": "CT",
       "vmid": 103,
       "icons": [
-        "actual"
+        "actual-budget"
       ],
       "note": "finances",
       "host": "actual",
@@ -951,18 +951,18 @@
       "guestKind": "CT",
       "vmid": 134,
       "icons": [
-        "openwebui-l",
-        "ollama-l"
+        "open-webui-light",
+        "ollama-light"
       ],
       "note": "local AI",
       "apps": [
         {
-          "icon": "openwebui-l",
+          "icon": "open-webui-light",
           "name": "Open WebUI",
           "host": "ai"
         },
         {
-          "icon": "ollama-l",
+          "icon": "ollama-light",
           "name": "Ollama",
           "note": "local models"
         }
@@ -983,7 +983,7 @@
       "guestKind": "CT",
       "vmid": 100,
       "icons": [
-        "pelican"
+        "pelican-panel"
       ],
       "note": "game server panel",
       "host": "pelican",
@@ -997,7 +997,7 @@
       "guestKind": "CT",
       "vmid": 101,
       "icons": [
-        "pelican"
+        "pelican-panel"
       ],
       "note": "node2 · runs all game servers",
       "host": "node2",
@@ -1045,7 +1045,7 @@
       "guestKind": "CT",
       "vmid": 118,
       "icons": [
-        "penpot-l"
+        "penpot-light"
       ],
       "note": "design & prototyping",
       "host": "penpot",
@@ -1066,12 +1066,12 @@
       "guestKind": "CT",
       "vmid": 142,
       "icons": [
-        "matrix-l"
+        "matrix-light"
       ],
       "note": "chat server",
       "apps": [
         {
-          "icon": "matrix-l",
+          "icon": "matrix-light",
           "name": "Synapse",
           "host": "matrix"
         },
@@ -1081,7 +1081,7 @@
           "note": "web client (same host)"
         },
         {
-          "icon": "matrix-l",
+          "icon": "matrix-light",
           "name": "synapse-admin",
           "note": "/admin · LAN only"
         }
@@ -1095,7 +1095,7 @@
       "guestKind": "CT",
       "vmid": 117,
       "icons": [
-        "matrix-l",
+        "matrix-light",
         "whatsapp"
       ],
       "note": "chat bridges → Matrix",

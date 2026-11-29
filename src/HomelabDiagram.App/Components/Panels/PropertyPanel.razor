@@ -1,0 +1,89 @@
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.Core.Model
+@inject EditorState State
+@implements IDisposable
+
+<aside class="sidebar right" aria-label="Properties">
+    <div class="tabs" role="tablist">
+        @foreach (var (key, label) in Tabs)
+        {
+            <button type="button" role="tab" class="tab @(Tab == key ? "active" : null)" aria-selected="@(Tab == key ? "true" : "false")"
+                    @onclick="() => Tab = key">@label</button>
+        }
+    </div>
+    <div class="panel-scroll" role="tabpanel">
+        @if (Tab == "selection")
+        {
+            @if (State.Selection.Cable is { } cid && State.Project.FindCable(cid) is { } cable)
+            {
+                <CableProps @key="cid" Cable="cable" />
+            }
+            else if (State.Selection.Single is { } id && State.Project.Find(id) is { } node)
+            {
+                <div class="panel-head">
+                    <span class="kind-pill">@KindName(node)</span>
+                    <span class="mono muted">@node.Id</span>
+                </div>
+                <NodeProps @key="id" Node="node" />
+                <section class="panel-section">
+                    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">Delete @KindName(node).ToLowerInvariant()</button>
+                </section>
+            }
+            else if (State.Selection.Nodes.Count > 1)
+            {
+                <section class="panel-section">
+                    <h3>@State.Selection.Nodes.Count items selected</h3>
+                    <p class="muted">Drag one of them to move them together, or use the arrow keys.</p>
+                    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">Delete @State.Selection.Nodes.Count items</button>
+                </section>
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l12 8-5 1.5 3 6-2 1-3-6L6 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <h4>Nothing selected</h4>
+                    <p>Click a card, chip or cable to edit it. Drag from a free port to another port to add a cable.</p>
+                </div>
+            }
+        }
+        else if (Tab == "vlans")
+        {
+            <VlanPanel />
+        }
+        else
+        {
+            <ProjectPanel />
+        }
+    </div>
+</aside>
+
+@code {
+    private static readonly (string, string)[] Tabs = [("selection", "Selection"), ("vlans", "VLANs"), ("project", "Project")];
+    private string Tab { get; set; } = "selection";
+    private object? _lastSelection;
+
+    protected override void OnInitialized() => State.Changed += Changed;
+    public void Dispose() => State.Changed -= Changed;
+
+    private void Changed()
+    {
+        if (!ReferenceEquals(_lastSelection, State.Selection))
+        {
+            _lastSelection = State.Selection;
+            if (!State.Selection.IsEmpty) Tab = "selection";
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
+    private static string KindName(Node n) => n switch
+    {
+        DeviceNode d => d.Role switch
+        {
+            "isp" => "ISP router", "firewall" => "Firewall", "switch" => "Switch", "ap" => "Access point", "server" => "Server",
+            "nas" => "NAS", "workstation" => "Workstation", "kvm" => "KVM", "iot" => "IoT device", _ => "Device",
+        },
+        GuestNode g => g.GuestKind == "VM" ? "VM" : "Container",
+        ZoneNode => "Zone", GroupNode => "Group", InternetNode => "Internet", VlanTableNode => "VLAN table", LegendNode => "Legend",
+        TitleNode => "Title", _ => n.Kind,
+    };
+}

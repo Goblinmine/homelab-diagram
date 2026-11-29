@@ -1,0 +1,115 @@
+using System.Text.Json;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.App.Services;
+
+/// <summary>Open/save .homelab.json files, the bundled example, and autosave to IndexedDB.</summary>
+public sealed class ProjectFiles(EditorState state, JsBridge js, IconService icons)
+{
+    private const string AutosaveKey = "autosave";
+    private CancellationTokenSource? _pending;
+    public DateTime? LastAutosave { get; private set; }
+    public bool Dirty { get; private set; }
+    public event Action? StatusChanged;
+
+    public void Start() => state.ProjectChanged += OnProjectChanged;
+
+    private void OnProjectChanged()
+    {
+        Dirty = true;
+        _pending?.Cancel();
+        var cts = _pending = new CancellationTokenSource();
+        _ = Task.Delay(800, cts.Token).ContinueWith(async t =>
+        {
+            if (t.IsCanceled) return;
+            await AutosaveAsync();
+        }, TaskScheduler.Default);
+        StatusChanged?.Invoke();
+    }
+
+    private async Task AutosaveAsync()
+    {
+        try
+        {
+            await js.InvokeVoid("idbSet", AutosaveKey, JsonSerializer.Serialize(new Autosave(ProjectJson.Serialize(state.Project), state.FileName)));
+            LastAutosave = DateTime.Now;
+            StatusChanged?.Invoke();
+        }
+        catch (Exception) { /* storage full or blocked: the file save still works */ }
+    }
+
+    private sealed record Autosave(string Project, string? FileName);
+
+    /// <summary>Restore the last session. Returns false when there is nothing to restore.</summary>
+    public async Task<bool> RestoreAsync()
+    {
+        try
+        {
+            var raw = await js.Invoke<string?>("idbGet", AutosaveKey);
+            if (raw is null) return false;
+            var a = JsonSerializer.Deserialize<Autosave>(raw);
+            if (a is null) return false;
+            state.Load(ProjectJson.Deserialize(a.Project), a.FileName);
+            Dirty = false;
+            _ = icons.FetchMissingAsync();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    public async Task<string?> OpenAsync()
+    {
+        var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json");
+        if (file is null) return null;
+        try
+        {
+            state.Load(ProjectJson.Deserialize(file.Text), file.Name);
+        }
+        catch (Exception e)
+        {
+            state.Fail($"Could not open {file.Name}: {e.Message}");
+            return null;
+        }
+        Dirty = false;
+        await icons.FetchMissingAsync();
+        Dirty = false;
+        StatusChanged?.Invoke();
+        return file.Name;
+    }
+
+    public async Task LoadExampleAsync()
+    {
+        await using var stream = typeof(ProjectFiles).Assembly.GetManifestResourceStream("example.homelab.json")
+                                 ?? throw new InvalidOperationException("example missing from the build");
+        var json = await new StreamReader(stream).ReadToEndAsync();
+        state.Load(ProjectJson.Deserialize(json), "example.homelab.json");
+        await icons.FetchMissingAsync();
+        Dirty = false;
+        StatusChanged?.Invoke();
+    }
+
+    public void New()
+    {
+        state.Load(new Project
+        {
+            Nodes = [new TitleNode { Id = "title", X = 40, Y = 40 }, new VlanTableNode { Id = "networks", X = 40, Y = 168 }],
+        }, null);
+        Dirty = false;
+    }
+
+    public async Task<string?> SaveAsync()
+    {
+        var suggested = state.FileName ?? "homelab.homelab.json";
+        var name = await js.Invoke<string?>("saveText", suggested, ProjectJson.Serialize(state.Project), "application/json");
+        if (name is null) return null;
+        state.FileName = name;
+        Dirty = false;
+        StatusChanged?.Invoke();
+        return name;
+    }
+
+    private sealed record OpenedFile(string Name, string Text);
+}

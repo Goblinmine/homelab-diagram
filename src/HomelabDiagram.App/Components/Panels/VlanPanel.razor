@@ -1,0 +1,87 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+<section class="panel-section">
+    <div class="section-head">
+        <h3>VLANs <span class="count">@State.Project.Vlans.Count</span></h3>
+        @if (State.Project.Vlans.Count > 0)
+        {
+            <button type="button" class="btn ghost small" @onclick="Add">Add VLAN</button>
+        }
+    </div>
+    @if (State.Project.Vlans.Count == 0)
+    {
+        <div class="empty-state compact">
+            <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17"/></g></svg>
+            <h4>No VLANs yet</h4>
+            <p>VLANs colour cables, ports and cards. Add the networks your lab uses.</p>
+            <button type="button" class="btn primary" @onclick="Add">Add first VLAN</button>
+        </div>
+    }
+    @foreach (var v in State.Project.Vlans)
+    {
+        <details class="item" open="@(v.Id == _justAdded)">
+            <summary>
+                <span class="swatch" style="background:@v.Color"></span>
+                <span class="item-title">@v.Name</span>
+                <span class="item-sub mono">@(v.Tag ?? v.Id) · @v.Subnet</span>
+            </summary>
+            <div class="item-body">
+                <TextField Label="Name" Value="@v.Name" ValueChanged="x => Set(v, v with { Name = x ?? v.Name })" />
+                <TextField Label="Tag" Value="@v.Tag" Placeholder="VLAN 10" Hint="Starts with VLAN for numbered VLANs; anything else (e.g. WireGuard) is shown as is"
+                           ValueChanged="x => Set(v, v with { Tag = x })" />
+                <TextField Label="Subnet" Mono Value="@v.Subnet" Placeholder="10.0.10.0/24" Error="@SubnetError(v.Subnet)" ValueChanged="x => Set(v, v with { Subnet = x })" />
+                <TextField Label="Policy" Value="@v.Note" Placeholder="internet only" ValueChanged="x => Set(v, v with { Note = x })" />
+                <div class="field">
+                    <label for="c-@v.Id">Colour</label>
+                    <div class="color-row">
+                        <input id="c-@v.Id" type="color" value="@v.Color" @onchange="e => Set(v, v with { Color = (string)e.Value! })" />
+                        <span class="mono muted">@v.Color</span>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    <span class="muted mono">key: @v.Id · @Uses(v.Id) uses</span>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">Delete VLAN</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    private string? _justAdded;
+    private static readonly string[] Palette = ["#58a6ff", "#f0883e", "#bc8cff", "#3fb950", "#e3b341", "#39c5cf", "#f85149", "#f778ba", "#a5d6ff", "#7ee787"];
+
+    private void Add()
+    {
+        var used = State.Project.Vlans.Select(v => int.TryParse(v.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        var id = ((used / 10 + 1) * 10).ToString();
+        var color = Palette[State.Project.Vlans.Count % Palette.Length];
+        var r = State.Dispatch(new AddVlan { Vlan = new Vlan { Id = id, Tag = $"VLAN {id}", Name = $"VLAN{id}", Subnet = $"10.0.{id}.0/24", Color = color } });
+        if (r.Ok) _justAdded = id;
+    }
+
+    private void Set(Vlan before, Vlan after)
+    {
+        if (Patch.Vlan(before, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private int Uses(string id) => State.Project.Nodes.Sum(n => n switch
+    {
+        DeviceNode d => (d.Vlan == id ? 1 : 0) + d.Ports.Count(p => p.Untagged == id || p.Tagged.Contains(id)),
+        GuestNode g => g.Vlan == id ? 1 : 0,
+        ZoneNode z => z.Vlan == id ? 1 : 0,
+        _ => 0,
+    });
+
+    private static string? SubnetError(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return null;
+        var parts = s.Split('/');
+        return parts.Length == 2 && System.Net.IPAddress.TryParse(parts[0], out _) && int.TryParse(parts[1], out var m) && m is >= 0 and <= 128
+            ? null : "Use CIDR notation, e.g. 10.0.10.0/24";
+    }
+}

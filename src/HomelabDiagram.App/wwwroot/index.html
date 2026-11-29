@@ -4,28 +4,29 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HomelabDiagram.App</title>
+    <meta name="color-scheme" content="dark" />
+    <title>Homelab Diagram</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
+    <link rel="preload" href="fonts/FiraSans-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/FiraSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/app.css" />
-    <!-- If you add any scoped CSS files, uncomment the following to load them
-    <link href="HomelabDiagram.App.styles.css" rel="stylesheet" /> -->
+    <link rel="icon" type="image/png" href="icon-192.png" />
     <script type="importmap"></script>
 </head>
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="boot" role="status">
+            <span class="spinner"></span>
+            <span>Loading the editor…</span>
+        </div>
     </div>
 
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="." class="reload">Reload</a>
-        <span class="dismiss">🗙</span>
+    <div id="blazor-error-ui" role="alert">
+        Something went wrong in the editor. Your last autosave is kept.
+        <a href="." class="reload">Reload the editor</a>
+        <button type="button" class="dismiss" aria-label="Dismiss">×</button>
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>

@@ -1,0 +1,42 @@
+@* Text input with a visible label above it. Commits on change (blur / Enter). *@
+<div class="field">
+    <label for="@_id">@Label</label>
+    @if (Multiline)
+    {
+        <textarea id="@_id" rows="3" value="@Value" placeholder="@Placeholder" @onchange="Changed" aria-describedby="@HintId"></textarea>
+    }
+    else
+    {
+        <input id="@_id" type="text" value="@Value" placeholder="@Placeholder" @onchange="Changed" spellcheck="false"
+               class="@(Mono ? "mono" : null)" aria-describedby="@HintId" aria-invalid="@(Error is not null ? "true" : null)" />
+    }
+    @if (Error is not null)
+    {
+        <p class="field-error" id="@HintId">@Error</p>
+    }
+    else if (Hint is not null)
+    {
+        <p class="field-hint" id="@HintId">@Hint</p>
+    }
+</div>
+
+@code {
+    private readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
+    private string? HintId => Hint is not null || Error is not null ? _id + "-hint" : null;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool Mono { get; set; }
+    [Parameter] public bool Multiline { get; set; }
+    /// <summary>Empty input → null.</summary>
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    private Task Changed(ChangeEventArgs e)
+    {
+        var s = (e.Value as string)?.Trim();
+        return ValueChanged.InvokeAsync(string.IsNullOrEmpty(s) ? null : s);
+    }
+}

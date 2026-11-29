@@ -1,0 +1,180 @@
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Panels
+@using HomelabDiagram.Core.Model
+@inject EditorState State
+@inject ProjectFiles Files
+@inject JsBridge Js
+@implements IDisposable
+
+<div class="editor">
+    <header class="toolbar" role="toolbar" aria-label="Editor">
+        <div class="brand">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
+            <span class="brand-name">Homelab Diagram</span>
+            <span class="file-name" title="@State.FileName">@(State.FileName ?? "Untitled")@(Files.Dirty ? " •" : "")</span>
+        </div>
+        <div class="tool-group">
+            <button type="button" class="btn ghost" @onclick="NewProject" title="New project">New</button>
+            <button type="button" class="btn ghost" @onclick="Open" title="Open a .homelab.json file (Ctrl+O)">Open…</button>
+            <button type="button" class="btn ghost" @onclick="Save" title="Save the project file (Ctrl+S)">Save</button>
+        </div>
+        <div class="tool-group">
+            <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
+                    title="@(State.History.UndoLabel is { } u ? $"Undo {u} (Ctrl+Z)" : "Undo (Ctrl+Z)")" aria-label="Undo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanRedo)" @onclick="State.Redo"
+                    title="@(State.History.RedoLabel is { } r ? $"Redo {r} (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)")" aria-label="Redo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+        <div class="tool-group">
+            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom / 1.25)" aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="Fit diagram (Ctrl+0)">@($"{_zoom * 100:0}%")</button>
+            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+        <label class="toggle" title="Preview the diagram with your domain and SSID names hidden">
+            <input type="checkbox" checked="@State.RedactedPreview" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span>Redacted preview</span>
+        </label>
+        <div class="spacer"></div>
+        <button type="button" class="btn primary" @onclick="() => _export = true">Export image</button>
+    </header>
+
+    <Palette OnAdd="AddFromPalette" />
+    <main class="canvas-wrap">
+        <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+    </main>
+    <PropertyPanel />
+
+    <footer class="statusbar" aria-live="polite">
+        @if (State.LastError is { } err)
+        {
+            <span class="status-error" role="alert">
+                @err
+                <button type="button" class="link-btn" @onclick="State.ClearError">Dismiss</button>
+            </span>
+        }
+        else
+        {
+            <span class="muted">@StatusText</span>
+        }
+        <span class="spacer"></span>
+        @if (_serverDown)
+        {
+            <span class="status-warn" title="The local server stopped. The editor keeps working; saving and exporting still work.">Server stopped</span>
+        }
+        <span class="muted">@(Files.LastAutosave is { } t ? $"Autosaved {t:HH:mm:ss}" : "Autosave on")</span>
+    </footer>
+</div>
+
+<IconPicker />
+<ExportDialog @bind-Open="_export" />
+
+@code {
+    private Canvas? _canvas;
+    private double _zoom = 0.6;
+    private bool _export;
+    private bool _serverDown;
+    private DotNetObjectReference<Editor>? _ref;
+
+    private string StatusText
+    {
+        get
+        {
+            var p = State.Project;
+            return $"{p.Nodes.Count(n => n is DeviceNode)} devices · {p.Nodes.Count(n => n is GuestNode)} VMs/containers · {p.Cables.Count} cables · {p.Vlans.Count} VLANs";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += Refresh;
+        Files.StatusChanged += Refresh;
+        Files.Start();
+        if (!await Files.RestoreAsync()) Files.New();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _ref = DotNetObjectReference.Create(this);
+        await Js.InvokeVoid("connectLifetime", _ref);
+    }
+
+    [JSInvokable]
+    public void OnServerStatus(bool up)
+    {
+        if (_serverDown == !up) return;
+        _serverDown = !up;
+        Refresh();
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        State.Changed -= Refresh;
+        Files.StatusChanged -= Refresh;
+        _ref?.Dispose();
+    }
+
+    private bool ShellKey(string key, bool ctrl, bool shift)
+    {
+        if (!ctrl) return false;
+        switch (key)
+        {
+            case "s" or "S": _ = Save(); return true;
+            case "o" or "O": _ = Open(); return true;
+            case "e" or "E": _export = true; Refresh(); return true;
+        }
+        return false;
+    }
+
+    private async Task NewProject()
+    {
+        Files.New();
+        await Task.Yield();
+    }
+
+    private async Task Open()
+    {
+        if (await Files.OpenAsync() is not null && _canvas is not null)
+        {
+            await Task.Delay(30);
+            await _canvas.FitAsync();
+        }
+    }
+
+    private async Task Save() => await Files.SaveAsync();
+
+    private async Task LoadExample()
+    {
+        try
+        {
+            await Files.LoadExampleAsync();
+        }
+        catch (Exception e)
+        {
+            State.Fail($"Could not load the example: {e.Message}");
+        }
+        await Task.Delay(30);
+        if (_canvas is not null) await _canvas.FitAsync();
+    }
+
+    private async Task Fit()
+    {
+        if (_canvas is not null) await _canvas.FitAsync();
+    }
+
+    private async Task Zoom(double k) => await Js.InvokeVoid("setZoom", k);
+
+    private async Task AddFromPalette(string key)
+    {
+        var c = await Js.Invoke<CenterPoint>("center");
+        _canvas?.AddPreset(key, new Pt(c.X, c.Y), dropped: false);
+    }
+
+    private sealed record CenterPoint(double X, double Y);
+}

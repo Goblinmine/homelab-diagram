@@ -1,0 +1,17 @@
+<label class="check">
+    <input type="checkbox" checked="@Value" @onchange="e => ValueChanged.InvokeAsync(e.Value is true)" />
+    <span>
+        <span class="check-label">@Label</span>
+        @if (Hint is not null)
+        {
+            <span class="field-hint">@Hint</span>
+        }
+    </span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+}

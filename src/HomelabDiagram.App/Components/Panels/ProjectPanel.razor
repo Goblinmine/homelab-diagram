@@ -1,0 +1,34 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+<section class="panel-section">
+    <h3>Project</h3>
+    <TextField Label="Title" Value="@M.Title" ValueChanged='v => SetMeta(M with { Title = v ?? "My Homelab" })' />
+    <TextField Label="Author" Value="@M.Watermark" Placeholder="u/yourname" Hint="Shown under the title in the accent colour" ValueChanged="v => SetMeta(M with { Watermark = v })" />
+    <TextField Label="Date" Value="@M.Date" Placeholder="November 2026" ValueChanged="v => SetMeta(M with { Date = v })" />
+</section>
+<section class="panel-section">
+    <h3>Privacy</h3>
+    <TextField Label="Your domain" Mono Value="@M.Domain" Placeholder="example.com"
+               Hint="Public hosts are shown as host.domain. Hidden in redacted exports." ValueChanged="v => SetMeta(M with { Domain = v })" />
+    <CheckField Label="Hide the domain when redacted" Value="R.Domain" ValueChanged="v => SetRed(R with { Domain = v })" />
+    <TextField Label="Replacement domain" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
+    <CheckField Label="Hide SSID names when redacted" Value="R.SsidNames" Hint="Uses each SSID's redacted name" ValueChanged="v => SetRed(R with { SsidNames = v })" />
+</section>
+
+@code {
+    private Meta M => State.Project.Meta;
+    private Redaction R => State.Project.Redaction;
+
+    private void SetMeta(Meta after)
+    {
+        if (Patch.Meta(M, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void SetRed(Redaction after)
+    {
+        if (Patch.Redaction(R, after) is { } cmd) State.Dispatch(cmd);
+    }
+}

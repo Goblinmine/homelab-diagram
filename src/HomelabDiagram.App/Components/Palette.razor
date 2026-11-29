@@ -1,0 +1,32 @@
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.Core.Rendering
+@inject EditorState State
+
+<aside class="sidebar left" aria-label="Palette">
+    <div class="sidebar-head">
+        <h2>Add</h2>
+        <p class="muted">Drag onto the canvas, or click to add.</p>
+    </div>
+    <div class="panel-scroll">
+        @foreach (var group in Presets.All.GroupBy(p => p.Group))
+        {
+            <section class="palette-group">
+                <h3>@group.Key</h3>
+                @foreach (var p in group)
+                {
+                    <button type="button" class="palette-item" draggable="true" title="@p.Description"
+                            @onclick="() => OnAdd.InvokeAsync(p.Key)"
+                            ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy';"
+                            data-key="@p.Key">
+                        <img src="@IconStore.DataUri(State.Project, p.Icon)" alt="" />
+                        <span>@p.Label</span>
+                    </button>
+                }
+            </section>
+        }
+    </div>
+</aside>
+
+@code {
+    [Parameter] public EventCallback<string> OnAdd { get; set; }
+}

@@ -1,0 +1,597 @@
+using System.Text;
+using HomelabDiagram.App.Services;
+using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
+using HomelabDiagram.Core.Routing;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace HomelabDiagram.App.Components;
+
+public partial class Canvas
+{
+    [Inject] public EditorState State { get; set; } = null!;
+    [Inject] public JsBridge Js { get; set; } = null!;
+    [Parameter] public EventCallback OnLoadExample { get; set; }
+    [Parameter] public EventCallback OnOpen { get; set; }
+    /// <summary>Keyboard shortcuts the editor shell handles (save, open…). Return true when handled.</summary>
+    [Parameter] public Func<string, bool, bool, bool>? ShellKey { get; set; }
+    [Parameter] public EventCallback<double> ZoomChanged { get; set; }
+
+    private ElementReference _svg, _viewport;
+    private DotNetObjectReference<Canvas>? _ref;
+
+    private const double Grid = 8;
+
+    // ---- gesture state
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment }
+    private Gesture _gesture;
+    private Pt _start;
+    private bool _toggleOnClick;
+    private string? _pressedId;
+    private Dictionary<string, Pt> _moveStart = [];
+    private string? _primary;
+    private readonly List<(Pt A, Pt B)> _guides = [];
+    private PortRef? _cableFrom;
+    private Pt _cableFromPt, _cursor;
+    private PortRef? _cableTarget;
+    private string? _segmentCable;
+    private (HitRegion Region, NodeLayout Owner, Slot Slot)? _drop;
+    private Rect? _ghost;
+    private PortRef? _hoverPort;
+
+    private string CursorClass => _gesture switch
+    {
+        Gesture.MoveNodes or Gesture.Reorder => "grabbing",
+        Gesture.Cable => "connecting",
+        Gesture.Segment => "row-resize",
+        _ => _hoverPort is not null ? "port-hover" : "",
+    };
+
+    protected override void OnInitialized() => State.Changed += Rerender;
+
+    private void Rerender() => InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _ref = DotNetObjectReference.Create(this);
+        await Js.InvokeVoid("init", _svg, _viewport, _ref);
+        await FitAsync();
+    }
+
+    public async Task FitAsync()
+    {
+        if (!State.Layout.Nodes.Any()) return;
+        var b = State.Layout.Bounds;
+        await Js.InvokeVoid("fit", b.X, b.Y, b.W, b.H);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        State.Changed -= Rerender;
+        _ref?.Dispose();
+        await Task.CompletedTask;
+    }
+
+    // ================================================================ hit testing
+
+    private IEnumerable<NodeLayout> TopDown => State.Layout.Nodes.Values.Reverse();
+
+    private NodeLayout? NodeAt(Pt p) => TopDown.FirstOrDefault(n => n.Bounds.Contains(p));
+
+    /// <summary>Port under the point: a jack on a port row, or near an edge anchor.</summary>
+    private (NodeLayout Node, PortAnchor Anchor)? PortAt(Pt p, bool onlyFree = false)
+    {
+        foreach (var n in TopDown)
+        {
+            if (!n.Bounds.Inflate(14).Contains(p)) continue;
+            foreach (var a in n.Ports.Values)
+            {
+                if (onlyFree && State.Project.CableAt(n.Node.Id, a.PortId) is not null) continue;
+                var hit = a.OnRow
+                    ? n.Abs(new Rect(a.Top.X - 26, n.BodyTop + 22, 52, 52)).Contains(p)
+                    : Dist(p, n.Abs(a.Top)) < 14 || Dist(p, n.Abs(a.Bottom)) < 14;
+                if (hit) return (n, a);
+            }
+        }
+        return null;
+    }
+
+    private static double Dist(Pt a, Pt b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    /// <summary>Deepest nested node (guest, group, zone) under the point inside a top-level node.</summary>
+    private HitRegion? RegionAt(NodeLayout n, Pt p)
+    {
+        var local = new Pt(p.X - n.X, p.Y - n.Y);
+        int Depth(string kind) => kind switch { "guest" => 3, "group" => 2, "zone" => 1, _ => 0 };
+        return n.Regions.Where(r => Depth(r.Kind) > 0 && r.Rect.Contains(local))
+            .OrderByDescending(r => Depth(r.Kind)).FirstOrDefault();
+    }
+
+    // ================================================================ JS callbacks
+
+    [JSInvokable]
+    public void OnPointerDown(double x, double y, bool add, bool alt, string? cableId)
+    {
+        var p = new Pt(x, y);
+        _start = _cursor = p;
+        _guides.Clear();
+        _drop = null;
+        _ghost = null;
+        _toggleOnClick = false;
+
+        if (cableId is not null && State.Project.FindCable(cableId) is not null)
+        {
+            State.SelectCable(cableId);
+            var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId);
+            if (rc is not null && rc.ChannelSegment >= 0)
+            {
+                _gesture = Gesture.Segment;
+                _segmentCable = cableId;
+            }
+            return;
+        }
+
+        if (PortAt(p, onlyFree: true) is { } port)
+        {
+            _gesture = Gesture.Cable;
+            _cableFrom = new PortRef(port.Node.Node.Id, port.Anchor.PortId);
+            _cableFromPt = Nearest(port.Node, port.Anchor, p);
+            _cableTarget = null;
+            Rerender();
+            return;
+        }
+
+        var node = NodeAt(p);
+        if (node is null)
+        {
+            if (!add) State.ClearSelection();
+            return;
+        }
+        var region = RegionAt(node, p);
+        var id = region?.Id ?? node.Node.Id;
+        _pressedId = id;
+        if (add) _toggleOnClick = true;
+        else if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
+
+        if (region is not null && region.Kind is "guest" or "group")
+        {
+            _gesture = Gesture.Reorder;
+            return;
+        }
+        if (region is not null)
+        {
+            _gesture = Gesture.None;   // zones are selected, not dragged; drag the server instead
+            return;
+        }
+
+        _gesture = Gesture.MoveNodes;
+        _primary = node.Node.Id;
+        var ids = State.Selection.Nodes.Contains(id) && !add ? State.Selection.Nodes : new HashSet<string> { id };
+        _moveStart = ids.Select(i => State.Project.Find(i)).OfType<Node>().Where(n => n.Parent is null)
+            .ToDictionary(n => n.Id, n => new Pt(n.X ?? 0, n.Y ?? 0));
+        if (!_moveStart.ContainsKey(_primary)) _moveStart[_primary] = new Pt(node.X, node.Y);
+    }
+
+    private static Pt Nearest(NodeLayout n, PortAnchor a, Pt p)
+    {
+        var top = n.Abs(a.Top);
+        var bottom = n.Abs(a.Bottom);
+        return Dist(p, top) <= Dist(p, bottom) ? top : bottom;
+    }
+
+    [JSInvokable]
+    public void OnPointerMove(double x, double y, bool alt)
+    {
+        var p = new Pt(x, y);
+        _cursor = p;
+        switch (_gesture)
+        {
+            case Gesture.MoveNodes: MoveNodes(p, snap: !alt); break;
+            case Gesture.Reorder: UpdateDrop(p); break;
+            case Gesture.Cable:
+                var t = PortAt(p, onlyFree: true);
+                _cableTarget = t is { } hit && !(hit.Node.Node.Id == _cableFrom!.Node && hit.Anchor.PortId == _cableFrom.Port)
+                    ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
+                Rerender();
+                break;
+            case Gesture.Segment: DragSegment(p); break;
+        }
+    }
+
+    [JSInvokable]
+    public void OnPointerUp(double x, double y, bool moved)
+    {
+        var p = new Pt(x, y);
+        var g = _gesture;
+        _gesture = Gesture.None;
+        switch (g)
+        {
+            case Gesture.MoveNodes when moved:
+                State.Commit(MoveCommand(p, snap: true, guides: false));
+                break;
+            case Gesture.MoveNodes or Gesture.None when !moved && _toggleOnClick && _pressedId is not null:
+                State.SelectNode(_pressedId, add: true);
+                break;
+            case Gesture.Reorder when moved:
+                CommitDrop();
+                break;
+            case Gesture.Reorder when _toggleOnClick && _pressedId is not null:
+                State.SelectNode(_pressedId, add: true);
+                break;
+            case Gesture.Cable:
+                if (_cableTarget is not null) Connect(_cableFrom!, _cableTarget);
+                break;
+            case Gesture.Segment when moved:
+                DragSegment(p, commit: true);
+                break;
+        }
+        ResetGesture();
+    }
+
+    [JSInvokable]
+    public void OnPointerCancel(double x, double y, bool moved)
+    {
+        if (_gesture is Gesture.MoveNodes or Gesture.Segment) State.CancelPreview();
+        _gesture = Gesture.None;
+        ResetGesture();
+    }
+
+    private void ResetGesture()
+    {
+        _guides.Clear();
+        _drop = null;
+        _ghost = null;
+        _cableFrom = null;
+        _cableTarget = null;
+        _segmentCable = null;
+        _pressedId = null;
+        Rerender();
+    }
+
+    [JSInvokable]
+    public void OnBackgroundClick() => State.ClearSelection();
+
+    [JSInvokable]
+    public void OnHover(double x, double y)
+    {
+        var hp = PortAt(new Pt(x, y), onlyFree: true) is { } h ? new PortRef(h.Node.Node.Id, h.Anchor.PortId) : null;
+        if (hp != _hoverPort)
+        {
+            _hoverPort = hp;
+            Rerender();
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnViewChanged(double zoom) => await ZoomChanged.InvokeAsync(zoom);
+
+    [JSInvokable]
+    public void OnUnload() { }
+
+    [JSInvokable]
+    public bool OnKey(string key, bool ctrl, bool shift)
+    {
+        if (ShellKey?.Invoke(key, ctrl, shift) == true) return true;
+        switch (key)
+        {
+            case "Escape":
+                if (_gesture != Gesture.None) OnPointerCancel(0, 0, false);
+                else State.ClearSelection();
+                return true;
+            case "Delete" or "Backspace" when !ctrl:
+                State.DeleteSelection();
+                return true;
+            case "z" or "Z" when ctrl && !shift:
+                State.Undo();
+                return true;
+            case "z" or "Z" or "y" or "Y" when ctrl:
+                State.Redo();
+                return true;
+            case "a" or "A" when ctrl:
+                State.Select(new Selection(State.Project.TopLevel.Select(n => n.Id).ToHashSet(), null));
+                return true;
+            case "0" when ctrl:
+                _ = FitAsync();
+                return true;
+            case "ArrowLeft" or "ArrowRight" or "ArrowUp" or "ArrowDown":
+                Nudge(key, shift ? 32 : Grid);
+                return State.Selection.Nodes.Count > 0;
+        }
+        return false;
+    }
+
+    // ================================================================ gestures
+
+    private void Nudge(string key, double step)
+    {
+        var (dx, dy) = key switch { "ArrowLeft" => (-step, 0.0), "ArrowRight" => (step, 0.0), "ArrowUp" => (0.0, -step), _ => (0.0, step) };
+        var cmds = State.Selection.Nodes.Select(id => State.Project.Find(id)).OfType<Node>().Where(n => n.Parent is null)
+            .Select(n => (Command)new MoveNode { Id = n.Id, X = (n.X ?? 0) + dx, Y = (n.Y ?? 0) + dy }).ToList();
+        if (cmds.Count > 0) State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move" });
+    }
+
+    private void MoveNodes(Pt p, bool snap)
+    {
+        State.Preview(MoveCommand(p, snap, guides: true));
+    }
+
+    private Command MoveCommand(Pt p, bool snap, bool guides)
+    {
+        var dx = p.X - _start.X;
+        var dy = p.Y - _start.Y;
+        if (guides) _guides.Clear();
+        if (snap && _primary is not null && _moveStart.TryGetValue(_primary, out var ps))
+        {
+            var nx = ps.X + dx;
+            var ny = ps.Y + dy;
+            var layout = State.Layout.Nodes[_primary];
+            var (sx, sy) = Snap(nx, ny, layout.Width, layout.Height, guides);
+            dx = sx - ps.X;
+            dy = sy - ps.Y;
+        }
+        var cmds = _moveStart.Select(kv => (Command)new MoveNode { Id = kv.Key, X = Math.Round(kv.Value.X + dx, 1), Y = Math.Round(kv.Value.Y + dy, 1) }).ToList();
+        return new Batch { Commands = [.. cmds], Name = cmds.Count == 1 ? "Move" : $"Move {cmds.Count} items" };
+    }
+
+    /// <summary>Align edges/centres with other nodes within a few px; otherwise snap to the grid.</summary>
+    private (double X, double Y) Snap(double x, double y, double w, double h, bool recordGuides)
+    {
+        var tol = 6;
+        double? bestX = null, bestY = null;
+        double bestDx = tol + 1, bestDy = tol + 1;
+        (Pt, Pt)? gx = null, gy = null;
+        foreach (var o in State.Layout.Nodes.Values)
+        {
+            if (_moveStart.ContainsKey(o.Node.Id)) continue;
+            var b = o.Bounds;
+            foreach (var (mine, theirs) in new[] { (x, b.X), (x + w / 2, b.Cx), (x + w, b.Right), (x, b.Right), (x + w, b.X) })
+            {
+                var d = Math.Abs(mine - theirs);
+                if (d < bestDx)
+                {
+                    bestDx = d;
+                    bestX = x + theirs - mine;
+                    gx = (new Pt(theirs, Math.Min(y, b.Y) - 16), new Pt(theirs, Math.Max(y + h, b.Bottom) + 16));
+                }
+            }
+            foreach (var (mine, theirs) in new[] { (y, b.Y), (y + h / 2, b.Cy), (y + h, b.Bottom) })
+            {
+                var d = Math.Abs(mine - theirs);
+                if (d < bestDy)
+                {
+                    bestDy = d;
+                    bestY = y + theirs - mine;
+                    gy = (new Pt(Math.Min(x, b.X) - 16, theirs), new Pt(Math.Max(x + w, b.Right) + 16, theirs));
+                }
+            }
+        }
+        if (recordGuides)
+        {
+            if (gx is { } a) _guides.Add(a);
+            if (gy is { } c) _guides.Add(c);
+        }
+        return (bestX ?? Math.Round(x / Grid) * Grid, bestY ?? Math.Round(y / Grid) * Grid);
+    }
+
+    private void UpdateDrop(Pt p)
+    {
+        var moving = _pressedId is null ? null : State.Project.Find(_pressedId);
+        if (moving is null) return;
+        _drop = null;
+        foreach (var n in TopDown)
+        {
+            var local = new Pt(p.X - n.X, p.Y - n.Y);
+            var region = n.Regions.Where(r => r.Accepts == moving.Kind && r.Rect.Inflate(8).Contains(local))
+                .OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
+            if (region is null || region.Slots.Count == 0) continue;
+            if (region.Container == moving.Id || State.Ancestors(region.Container!).Contains(moving.Id)) continue;
+            var slot = region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First();
+            _drop = (region, n, slot);
+            break;
+        }
+        var r0 = State.RectOf(moving.Id);
+        if (r0 is { } r) _ghost = new Rect(p.X - (_start.X - r.X), p.Y - (_start.Y - r.Y), r.W, Math.Min(r.H, 120));
+        Rerender();
+    }
+
+    private void CommitDrop()
+    {
+        if (_drop is not { } d || _pressedId is null) return;
+        var moving = State.Project.Find(_pressedId);
+        if (moving is null) return;
+        var container = d.Region.Container!;
+        var index = d.Slot.Index;
+        var cmds = new List<Command>();
+        if (moving.Parent == container)
+        {
+            var siblings = State.Project.Children(container).ToList();
+            var old = siblings.FindIndex(s => s.Id == moving.Id);
+            if (old < index) index--;
+            cmds.Add(new ReorderNode { Id = moving.Id, Index = index });
+        }
+        else
+        {
+            cmds.Add(new ReparentNode { Id = moving.Id, Parent = container, Index = index });
+        }
+        if (moving is GroupNode grp && d.Region.Column >= 0 && grp.Column != d.Region.Column)
+            cmds.Add(new SetNodeProps { Id = moving.Id, Props = new System.Text.Json.Nodes.JsonObject { ["column"] = d.Region.Column } });
+        State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move into" });
+    }
+
+    private void Connect(PortRef a, PortRef b)
+    {
+        Port? PortOf(PortRef r) => State.Project.Find(r.Node) switch
+        {
+            DeviceNode dn => dn.Ports.Find(x => x.Id == r.Port),
+            InternetNode i => i.Ports.Find(x => x.Id == r.Port),
+            _ => null,
+        };
+        var speed = PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
+        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed } });
+        if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
+    }
+
+    private void DragSegment(Pt p, bool commit = false)
+    {
+        if (_segmentCable is null) return;
+        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == _segmentCable);
+        if (rc is null) return;
+        var y = Math.Round(p.Y / 4) * 4;
+        var cmd = new SetCableWaypoints { Id = _segmentCable, Waypoints = [new Pt(rc.Points[0].X, y)] };
+        if (commit) State.Commit(cmd); else State.Preview(cmd);
+    }
+
+    // ================================================================ markup
+
+    private string CablesMarkup()
+    {
+        var sb = new StringBuilder();
+        foreach (var c in State.Layout.Cables) CableRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
+        return sb.ToString();
+    }
+
+    private string LabelsMarkup()
+    {
+        var sb = new StringBuilder();
+        foreach (var c in State.Layout.Cables) CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
+        return sb.ToString();
+    }
+
+    private string OverlayMarkup()
+    {
+        var t = State.Layout.Ctx.Theme;
+        var sel = t.Selection;
+        var sb = new StringBuilder();
+        string F(double v) => SvgEl.F(v);
+
+        foreach (var id in State.Selection.Nodes)
+        {
+            if (State.RectOf(id) is not { } r) continue;
+            var nested = State.Project.Find(id)?.Parent is not null;
+            var rr = r.Inflate(nested ? 3 : 6);
+            sb.Append($"<rect class=\"sel\" x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"{(nested ? 11 : 16)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>");
+        }
+        if (State.Selection.Cable is { } cid && State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cid) is { } rc)
+        {
+            sb.Append($"<path d=\"{Draw.Rounded(rc.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(CableRenderer.LookOf(State.Layout.Ctx, rc.Cable).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
+            foreach (var end in new[] { rc.A, rc.B })
+                sb.Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"5\" fill=\"{sel}\" pointer-events=\"none\"/>");
+        }
+        foreach (var (a, b) in _guides)
+            sb.Append($"<line x1=\"{F(a.X)}\" y1=\"{F(a.Y)}\" x2=\"{F(b.X)}\" y2=\"{F(b.Y)}\" stroke=\"#f778ba\" stroke-width=\"1\" stroke-dasharray=\"4 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+        if (_hoverPort is not null && _gesture == Gesture.None) AppendPortRing(sb, _hoverPort, sel);
+        if (_gesture == Gesture.Cable && _cableFrom is not null)
+        {
+            var end = _cursor;
+            if (_cableTarget is not null)
+            {
+                AppendPortRing(sb, _cableTarget, "#3fb950");
+                var tl = State.Layout.Nodes[_cableTarget.Node];
+                end = Nearest(tl, tl.Ports[_cableTarget.Port], _cursor);
+            }
+            sb.Append($"<path d=\"M{F(_cableFromPt.X)},{F(_cableFromPt.Y)} L{F(_cableFromPt.X)},{F((_cableFromPt.Y + end.Y) / 2)} L{F(end.X)},{F((_cableFromPt.Y + end.Y) / 2)} L{F(end.X)},{F(end.Y)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"3\" stroke-dasharray=\"6 4\" pointer-events=\"none\"/>");
+        }
+        if (_gesture == Gesture.Reorder)
+        {
+            if (_ghost is { } g)
+                sb.Append($"<rect x=\"{F(g.X)}\" y=\"{F(g.Y)}\" width=\"{F(g.W)}\" height=\"{F(g.H)}\" rx=\"9\" fill=\"{sel}\" fill-opacity=\"0.12\" stroke=\"{sel}\" stroke-dasharray=\"5 4\" pointer-events=\"none\"/>");
+            if (_drop is { } d)
+            {
+                var r = d.Owner.Abs(d.Region.Rect);
+                var y = d.Owner.Y + d.Slot.Y;
+                sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"10\" fill=\"{sel}\" fill-opacity=\"0.06\" stroke=\"{sel}\" stroke-opacity=\"0.5\" pointer-events=\"none\"/>");
+                sb.Append($"<line x1=\"{F(r.X + 4)}\" y1=\"{F(y)}\" x2=\"{F(r.Right - 4)}\" y2=\"{F(y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
+            }
+        }
+        return sb.ToString();
+    }
+
+    private void AppendPortRing(StringBuilder sb, PortRef r, string color)
+    {
+        if (!State.Layout.Nodes.TryGetValue(r.Node, out var n) || !n.Ports.TryGetValue(r.Port, out var a)) return;
+        string F(double v) => SvgEl.F(v);
+        if (a.OnRow)
+        {
+            var rr = n.Abs(new Rect(a.Top.X - 29, n.BodyTop + 26, 58, 44));
+            sb.Append($"<rect x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"8\" fill=\"none\" stroke=\"{color}\" stroke-width=\"2\" pointer-events=\"none\"/>");
+        }
+        else
+        {
+            foreach (var pt in new[] { n.Abs(a.Top), n.Abs(a.Bottom) })
+                sb.Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"7\" fill=\"{color}\" fill-opacity=\"0.25\" stroke=\"{color}\" stroke-width=\"2\" pointer-events=\"none\"/>");
+        }
+    }
+
+    // ================================================================ palette
+
+    [JSInvokable]
+    public void OnPaletteDrop(string key, double x, double y) => AddPreset(key, new Pt(x, y), dropped: true);
+
+    /// <summary>Add a palette item at a point: into the container under it, or top-level.</summary>
+    public void AddPreset(string key, Pt at, bool dropped)
+    {
+        var preset = Presets.Find(key);
+        if (preset is null) return;
+        var node = preset.Create();
+        if (Command.Accepts(null, node.Kind))
+        {
+            var ctx = new RenderContext(State.Project, State.Options);
+            var l = NodeRenderer.Render(ctx, node with { Id = "tmp" });
+            var x = Math.Round((at.X - (dropped ? 24 : l.Width / 2)) / Grid) * Grid;
+            var y = Math.Round((at.Y - (dropped ? 16 : l.Height / 2)) / Grid) * Grid;
+            var r = State.Dispatch(new AddNode { Node = node with { X = x, Y = y } });
+            if (r.Ok) State.SelectNode(r.Created[0]);
+            return;
+        }
+
+        // nested kinds: find a container under the point (or the selection when added by click)
+        string? parent = null;
+        int? column = null;
+        int? index = null;
+        if (dropped)
+        {
+            foreach (var n in TopDown)
+            {
+                var local = new Pt(at.X - n.X, at.Y - n.Y);
+                var region = n.Regions.Where(r => r.Accepts == node.Kind && r.Rect.Contains(local)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
+                if (region is not null)
+                {
+                    parent = region.Container;
+                    column = region.Column >= 0 ? region.Column : null;
+                    index = region.Slots.Count > 0 ? region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First().Index : null;
+                    break;
+                }
+                if (n.Bounds.Contains(at) && Command.Accepts(n.Node.Kind, node.Kind)) { parent = n.Node.Id; break; }
+                if (n.Bounds.Contains(at) && RegionAt(n, at) is { } inner && Command.Accepts(State.Project.Find(inner.Id)?.Kind, node.Kind))
+                {
+                    parent = inner.Id;
+                    break;
+                }
+            }
+        }
+        else if (State.Selection.Single is { } sel && State.Project.Find(sel) is { } s)
+        {
+            if (Command.Accepts(s.Kind, node.Kind)) parent = s.Id;
+            else if (s.Parent is { } sp && Command.Accepts(State.Project.Find(sp)?.Kind, node.Kind)) parent = sp;
+        }
+        if (parent is null)
+        {
+            State.Fail(node.Kind switch
+            {
+                "guest" => "Drop a VM / container onto a server or a group.",
+                "group" => "Drop a group onto a zone.",
+                "zone" => "Drop a zone onto a server.",
+                _ => $"A {node.Kind} needs a container.",
+            });
+            return;
+        }
+        node = node with { Parent = parent };
+        if (node is GroupNode g && column is { } c) node = g with { Column = c };
+        var res = State.Dispatch(new AddNode { Node = node, Index = index });
+        if (res.Ok) State.SelectNode(res.Created[0]);
+    }
+}

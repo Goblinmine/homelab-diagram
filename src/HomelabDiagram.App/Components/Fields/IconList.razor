@@ -1,0 +1,37 @@
+@using HomelabDiagram.Core.Rendering
+@inject HomelabDiagram.App.Services.EditorState State
+@* Icons of a node: preview tiles you can remove, plus "Add icon" (opens the picker). *@
+<div class="field">
+    <span class="label">@Label</span>
+    <div class="icon-list">
+        @foreach (var name in Icons)
+        {
+            <div class="icon-tile" title="@name">
+                @if (IconStore.DataUri(State.Project, name) is { } uri)
+                {
+                    <img src="@uri" alt="" />
+                }
+                else
+                {
+                    <span class="icon-missing" aria-hidden="true">?</span>
+                }
+                <span class="icon-name">@name</span>
+                <button type="button" class="icon-btn" aria-label="Remove icon @name" @onclick="() => Remove(name)">×</button>
+            </div>
+        }
+        @if (Icons.Count < Max)
+        {
+            <button type="button" class="btn ghost small" @onclick="() => Pick.InvokeAsync()">Add icon…</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Icons";
+    [Parameter] public IReadOnlyList<string> Icons { get; set; } = [];
+    [Parameter] public int Max { get; set; } = 4;
+    [Parameter] public EventCallback<IReadOnlyList<string>> IconsChanged { get; set; }
+    [Parameter] public EventCallback Pick { get; set; }
+
+    private Task Remove(string name) => IconsChanged.InvokeAsync(Icons.Where(i => i != name).ToList());
+}

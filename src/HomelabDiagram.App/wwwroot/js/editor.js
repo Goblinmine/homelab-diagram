@@ -1,0 +1,309 @@
+// Browser side of the editor: pan/zoom, pointer forwarding (one .NET call per frame),
+// keyboard, palette drops, files, IndexedDB autosave, PNG export and the local server heartbeat.
+
+let view = { x: 40, y: 40, k: 0.6 };
+let svg, viewport, dotnet;
+let drag = null;            // {pointerId, mode: 'pan'|'net', sx, sy, vx, vy, moved}
+let pending = null;         // last pointer position waiting for the next animation frame
+let spaceDown = false;
+
+function apply() {
+  viewport.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  svg.style.setProperty('--zoom', view.k);
+  svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  svg.style.backgroundSize = `${24 * view.k}px ${24 * view.k}px`;
+}
+
+let viewTimer = 0;
+function reportView() {
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => dotnet.invokeMethodAsync('OnViewChanged', view.k), 80);
+}
+
+function toDiagram(clientX, clientY) {
+  const r = svg.getBoundingClientRect();
+  return { x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k };
+}
+
+function isBackground(target) {
+  return target === svg || target.classList?.contains('canvas-bg');
+}
+
+function isTyping(e) {
+  const t = e.target;
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+}
+
+export function init(svgEl, viewportEl, dotnetRef) {
+  svg = svgEl;
+  viewport = viewportEl;
+  dotnet = dotnetRef;
+  apply();
+  // for scripted tests: diagram ↔ screen coordinates
+  window.homelabDiagram = {
+    view: () => ({ ...view }),
+    toScreen: (x, y) => { const r = svg.getBoundingClientRect(); return { x: r.left + view.x + x * view.k, y: r.top + view.y + y * view.k }; },
+  };
+
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const r = svg.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-e.deltaY * 0.0025)));
+      view.x = mx - (mx - view.x) * (k / view.k);
+      view.y = my - (my - view.y) * (k / view.k);
+      view.k = k;
+    } else {
+      view.x -= e.deltaX;
+      view.y -= e.deltaY;
+    }
+    apply();
+    reportView();
+  }, { passive: false });
+
+  svg.addEventListener('pointerdown', e => {
+    if (drag) return;
+    svg.focus({ preventScroll: true });
+    const pan = e.button === 1 || (e.button === 0 && (spaceDown || isBackground(e.target)));
+    if (e.button !== 0 && !pan) return;
+    svg.setPointerCapture(e.pointerId);
+    drag = { pointerId: e.pointerId, mode: pan ? 'pan' : 'net', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false,
+             background: isBackground(e.target) && e.button === 0 && !spaceDown };
+    if (pan) {
+      svg.classList.add('panning');
+      return;
+    }
+    const p = toDiagram(e.clientX, e.clientY);
+    const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
+    dotnet.invokeMethodAsync('OnPointerDown', p.x, p.y, e.shiftKey || e.ctrlKey || e.metaKey, e.altKey, cable);
+  });
+
+  svg.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointerId) {
+      if (!drag) {
+        const p = toDiagram(e.clientX, e.clientY);
+        hover(p);
+      }
+      return;
+    }
+    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 3) drag.moved = true;
+    if (drag.mode === 'pan') {
+      view.x = drag.vx + e.clientX - drag.sx;
+      view.y = drag.vy + e.clientY - drag.sy;
+      apply();
+      return;
+    }
+    const p = toDiagram(e.clientX, e.clientY);
+    const first = pending === null;
+    pending = { x: p.x, y: p.y, alt: e.altKey };
+    if (first) requestAnimationFrame(flush);
+  });
+
+  const end = e => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag;
+    drag = null;
+    svg.classList.remove('panning');
+    if (d.mode === 'pan') {
+      if (!d.moved && d.background) dotnet.invokeMethodAsync('OnBackgroundClick');
+      else reportView();
+      return;
+    }
+    pending = null;
+    const p = toDiagram(e.clientX, e.clientY);
+    dotnet.invokeMethodAsync(e.type === 'pointercancel' ? 'OnPointerCancel' : 'OnPointerUp', p.x, p.y, d.moved);
+  };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', end);
+
+  svg.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  svg.addEventListener('drop', e => {
+    e.preventDefault();
+    const key = e.dataTransfer.getData('text/x-homelab-preset');
+    if (!key) return;
+    const p = toDiagram(e.clientX, e.clientY);
+    dotnet.invokeMethodAsync('OnPaletteDrop', key, p.x, p.y);
+  });
+
+  // keyboard focus rings only after Tab, not after mouse clicks
+  document.addEventListener('pointerdown', () => document.body.classList.remove('kbd'), true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') document.body.classList.add('kbd');
+    if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
+    if (isTyping(e) && !((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) return;
+    const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
+    if (handled) e.preventDefault();
+  });
+  document.addEventListener('keyup', e => {
+    if (e.key === ' ') { spaceDown = false; svg.classList.remove('space'); }
+  });
+
+  window.addEventListener('beforeunload', () => dotnet.invokeMethod('OnUnload'));
+}
+
+function flush() {
+  if (!pending) return;
+  const p = pending;
+  pending = null;
+  dotnet.invokeMethodAsync('OnPointerMove', p.x, p.y, p.alt);
+}
+
+let hoverTimer = 0;
+let lastHover = null;
+function hover(p) {
+  lastHover = p;
+  if (hoverTimer) return;
+  hoverTimer = requestAnimationFrame(() => {
+    hoverTimer = 0;
+    dotnet.invokeMethodAsync('OnHover', lastHover.x, lastHover.y);
+  });
+}
+
+export function getView() { return view; }
+
+export function setZoom(k) {
+  const r = svg.getBoundingClientRect();
+  const mx = r.width / 2, my = r.height / 2;
+  k = Math.min(4, Math.max(0.1, k));
+  view.x = mx - (mx - view.x) * (k / view.k);
+  view.y = my - (my - view.y) * (k / view.k);
+  view.k = k;
+  apply();
+  reportView();
+}
+
+/** Fit a diagram rectangle into the visible canvas. */
+export function fit(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width || !w || !h) return;
+  const pad = 48;
+  const k = Math.min(1.5, Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
+  view = { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  apply();
+  reportView();
+}
+
+/** Diagram coordinates of the visible centre (where click-to-add places nodes). */
+export function center() {
+  const r = svg.getBoundingClientRect();
+  return toDiagram(r.left + r.width / 2, r.top + r.height / 2);
+}
+
+// ---------------------------------------------------------------- files
+
+export async function saveText(suggestedName, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName, types: [{ description: 'Homelab diagram', accept: { [mime]: ['.' + suggestedName.split('.').pop()] } }] });
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      return handle.name;
+    } catch (err) {
+      if (err.name === 'AbortError') return null;
+    }
+  }
+  download(blob, suggestedName);
+  return suggestedName;
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+export function openText(accept) {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      resolve(f ? { name: f.name, text: await f.text() } : null);
+    };
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
+/** Render an SVG string to PNG at the given scale and download it. */
+export async function savePng(svgText, width, height, scale, name) {
+  const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.decoding = 'sync';
+    await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('could not load the SVG')); img.src = url; });
+    const max = 16384;
+    const s = Math.min(scale, max / width, max / height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * s);
+    canvas.height = Math.round(height * s);
+    const g = canvas.getContext('2d');
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+    download(blob, name);
+    return `${canvas.width}×${canvas.height}`;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function fontsReady() {
+  await document.fonts.ready;
+}
+
+// ---------------------------------------------------------------- IndexedDB (autosave)
+
+function db() {
+  return new Promise((ok, fail) => {
+    const req = indexedDB.open('homelab-diagram', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => fail(req.error);
+  });
+}
+
+export async function idbGet(key) {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const r = d.transaction('kv').objectStore('kv').get(key);
+    r.onsuccess = () => ok(r.result ?? null);
+    r.onerror = () => fail(r.error);
+  });
+}
+
+export async function idbSet(key, value) {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const tx = d.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(value, key);
+    tx.oncomplete = () => ok(true);
+    tx.onerror = () => fail(tx.error);
+  });
+}
+
+// ---------------------------------------------------------------- local server lifetime
+
+/** Keep a WebSocket open to the local server; it exits ~10 s after the last tab closes. */
+export function connectLifetime(dotnetRef) {
+  let delay = 1000;
+  const open = () => {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let ws;
+    try { ws = new WebSocket(`${proto}//${location.host}/ws/lifetime`); } catch { return; }
+    ws.onopen = () => { delay = 1000; dotnetRef.invokeMethodAsync('OnServerStatus', true); };
+    ws.onclose = () => {
+      dotnetRef.invokeMethodAsync('OnServerStatus', false);
+      setTimeout(open, delay);
+      delay = Math.min(delay * 2, 15000);
+    };
+  };
+  open();
+}

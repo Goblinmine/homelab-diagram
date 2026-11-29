@@ -1,0 +1,31 @@
+<div class="field">
+    <label for="@_id">@Label</label>
+    <select id="@_id" @onchange="Changed">
+        @if (AllowEmpty)
+        {
+            <option value="" selected="@(Value is null)">@EmptyText</option>
+        }
+        @foreach (var (value, text) in Options)
+        {
+            <option value="@value" selected="@(value == Value)">@text</option>
+        }
+    </select>
+    @if (Hint is not null)
+    {
+        <p class="field-hint">@Hint</p>
+    }
+</div>
+
+@code {
+    private readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public IEnumerable<(string Value, string Text)> Options { get; set; } = [];
+    [Parameter] public bool AllowEmpty { get; set; }
+    [Parameter] public string EmptyText { get; set; } = "None";
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    private Task Changed(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(e.Value as string is { Length: > 0 } s ? s : null);
+}

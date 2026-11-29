@@ -1,0 +1,56 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+<section class="panel-section">
+    <h3>Cable</h3>
+    <p class="muted">@End(Cable.A) ↔ @End(Cable.B)</p>
+    <SelectField Label="Link speed" Value="@Cable.Speed" Options="Speeds" Hint="Line width follows the speed"
+                 ValueChanged="v => Set(Cable with { Speed = v ?? Cable.Speed })" />
+    <SelectField Label="Kind" Value="@Cable.Style.ToString()" Options="Styles"
+                 ValueChanged="v => Set(Cable with { Style = Enum.Parse<CableStyle>(v ?? nameof(CableStyle.Physical)) })" />
+    <TextField Label="Label" Value="@Cable.Label" Placeholder="LACP · dual 2.5G" ValueChanged="v => Set(Cable with { Label = v })" />
+</section>
+@foreach (var end in new[] { Cable.A, Cable.B })
+{
+    var node = State.Project.Find(end.Node);
+    var port = node switch { DeviceNode d => d.Ports.Find(p => p.Id == end.Port), InternetNode i => i.Ports.Find(p => p.Id == end.Port), _ => null };
+    if (port is null) continue;
+    <section class="panel-section">
+        <h3>@(node!.DisplayName) · port @(port.Label ?? port.Id)</h3>
+        <VlanPicker Label="VLANs on this port" Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
+                    Changed="v => SetPort(end.Node, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
+    </section>
+}
+<section class="panel-section">
+    <div class="button-row">
+        <button type="button" class="btn ghost" disabled="@Cable.Waypoints.IsEmpty" @onclick="() => State.Dispatch(new SetCableWaypoints { Id = Cable.Id })">Reset route</button>
+        <button type="button" class="btn danger-ghost" @onclick="() => State.Dispatch(new Disconnect { Id = Cable.Id })">Delete cable</button>
+    </div>
+    <p class="field-hint">Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk.</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Cable Cable { get; set; } = null!;
+
+    private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
+    private static readonly (string, string)[] Styles = [("Physical", "Physical cable"), ("Logical", "Logical (over the internet)"), ("Console", "Console (HDMI + USB)")];
+
+    private string End(PortRef r)
+    {
+        var n = State.Project.Find(r.Node);
+        return $"{n?.DisplayName ?? r.Node} {r.Port}";
+    }
+
+    private void Set(Cable after)
+    {
+        if (Patch.Cable(Cable, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void SetPort(string node, Port before, Port after)
+    {
+        if (Patch.Port(node, before, after) is { } cmd) State.Dispatch(cmd);
+    }
+}

@@ -1,0 +1,179 @@
+using System.Runtime.CompilerServices;
+using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
+
+namespace HomelabDiagram.App.Services;
+
+/// <summary>What is selected: nodes (any depth) or one cable.</summary>
+public sealed record Selection(IReadOnlySet<string> Nodes, string? Cable)
+{
+    public static readonly Selection Empty = new(new HashSet<string>(), null);
+    public bool IsEmpty => Nodes.Count == 0 && Cable is null;
+    public string? Single => Nodes.Count == 1 ? Nodes.First() : null;
+}
+
+/// <summary>
+/// The open project: undo history, current layout, selection and the redaction preview.
+/// Every change goes through <see cref="Dispatch"/> (or Preview/Commit for drags).
+/// </summary>
+public sealed class EditorState
+{
+    private readonly LayoutCache _cache = new();
+    private static readonly ConditionalWeakTable<SvgEl, string> Markup = new();
+
+    public History History { get; private set; } = new(new Project());
+    public Project Project => History.Current;
+    public DiagramLayout Layout { get; private set; } = null!;
+    public Selection Selection { get; private set; } = Selection.Empty;
+    public bool RedactedPreview { get; private set; }
+    public string? FileName { get; set; }
+    public string? LastError { get; private set; }
+    public int Version { get; private set; }
+
+    /// <summary>Raised after every change (project, selection, preview mode).</summary>
+    public event Action? Changed;
+    /// <summary>Raised when the project itself changed (for autosave).</summary>
+    public event Action? ProjectChanged;
+
+    public EditorState()
+    {
+        History.Changed += OnHistoryChanged;
+        Relayout();
+    }
+
+    public RenderOptions Options => new() { Editor = true, Redacted = RedactedPreview };
+
+    public static string MarkupOf(SvgEl el) => Markup.GetValue(el, e => e.ToMarkup());
+
+    private void OnHistoryChanged()
+    {
+        Relayout();
+        PruneSelection();
+        Version++;
+        ProjectChanged?.Invoke();
+        Changed?.Invoke();
+    }
+
+    private void Relayout() => Layout = _cache.Build(Project, Options);
+
+    public CommandResult Dispatch(Command c)
+    {
+        var r = History.Dispatch(c);
+        LastError = r.Error;
+        if (!r.Ok) Changed?.Invoke();
+        return r;
+    }
+
+    public CommandResult Preview(Command c) => History.Preview(c);
+    public CommandResult Commit(Command c)
+    {
+        var r = History.Commit(c);
+        LastError = r.Error;
+        return r;
+    }
+    public void CancelPreview() => History.CancelPreview();
+    public void Undo() => History.Undo();
+    public void Redo() => History.Redo();
+
+    /// <summary>Open a project (file, autosave, example): places unplaced nodes, clears history.</summary>
+    public void Load(Project p, string? fileName = null)
+    {
+        History.Changed -= OnHistoryChanged;
+        History = new History(AutoPlace.Apply(p));
+        History.Changed += OnHistoryChanged;
+        FileName = fileName;
+        Selection = Selection.Empty;
+        _cache.Clear();
+        OnHistoryChanged();
+    }
+
+    /// <summary>Replace the project without an undo step and clear the history (used right after opening a file, e.g. to add downloaded icons).</summary>
+    public void ReplaceSilently(Project p)
+    {
+        var h = History;
+        h.Changed -= OnHistoryChanged;
+        History = new History(p);
+        History.Changed += OnHistoryChanged;
+        OnHistoryChanged();
+    }
+
+    public void SetRedactedPreview(bool on)
+    {
+        RedactedPreview = on;
+        _cache.Clear();
+        Relayout();
+        Version++;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Show a message in the status area without changing anything.</summary>
+    public void Fail(string message)
+    {
+        LastError = message;
+        Changed?.Invoke();
+    }
+
+    public void ClearError()
+    {
+        LastError = null;
+        Changed?.Invoke();
+    }
+
+    public void Select(Selection s)
+    {
+        Selection = s;
+        Changed?.Invoke();
+    }
+
+    public void SelectNode(string id, bool add = false)
+    {
+        var set = add ? new HashSet<string>(Selection.Nodes) : [];
+        if (add && set.Contains(id)) set.Remove(id); else set.Add(id);
+        Select(new Selection(set, null));
+    }
+
+    public void SelectCable(string id) => Select(new Selection(new HashSet<string>(), id));
+    public void ClearSelection() => Select(Selection.Empty);
+
+    private void PruneSelection()
+    {
+        var nodes = Selection.Nodes.Where(id => Project.Find(id) is not null).ToHashSet();
+        var cable = Selection.Cable is { } c && Project.FindCable(c) is not null ? c : null;
+        if (nodes.Count != Selection.Nodes.Count || cable != Selection.Cable) Selection = new Selection(nodes, cable);
+    }
+
+    public void DeleteSelection()
+    {
+        if (Selection.Cable is { } c)
+        {
+            Dispatch(new Disconnect { Id = c });
+            return;
+        }
+        // skip nodes whose ancestor is also selected (removed with it)
+        var ids = Selection.Nodes.Where(id => !Ancestors(id).Any(Selection.Nodes.Contains)).ToList();
+        if (ids.Count == 0) return;
+        Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = ids.Count == 1 ? "Delete" : $"Delete {ids.Count} items" });
+    }
+
+    public IEnumerable<string> Ancestors(string id)
+    {
+        var n = Project.Find(id);
+        while (n?.Parent is { } p)
+        {
+            yield return p;
+            n = Project.Find(p);
+        }
+    }
+
+    /// <summary>Rectangle of any node (nested ones included) in diagram coordinates.</summary>
+    public Rect? RectOf(string id)
+    {
+        if (Layout.Nodes.TryGetValue(id, out var nl)) return nl.Bounds;
+        var top = DiagramLayout.TopLevelOf(Project, id);
+        if (!Layout.Nodes.TryGetValue(top, out var tl)) return null;
+        var region = tl.Regions.FirstOrDefault(r => r.Id == id);
+        return region is null ? null : tl.Abs(region.Rect);
+    }
+}

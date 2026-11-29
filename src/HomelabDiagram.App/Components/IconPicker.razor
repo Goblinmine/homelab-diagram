@@ -1,0 +1,113 @@
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.Core.Rendering
+@inject IconService Icons
+@inject EditorState State
+@implements IDisposable
+
+@if (Icons.PickerOpen)
+{
+    <div class="modal-backdrop" @onclick="() => Icons.ClosePicker(null)">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="icon-picker-title">Choose an icon</h2>
+                <button type="button" class="icon-btn" aria-label="Close" @onclick="() => Icons.ClosePicker(null)">×</button>
+            </header>
+            <div class="modal-body">
+                <div class="field">
+                    <label for="icon-search">Search icons</label>
+                    <input id="icon-search" type="search" placeholder="jellyfin, proxmox, unifi…" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
+                    <p class="field-hint">Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file.</p>
+                </div>
+                @if (_error is not null)
+                {
+                    <p class="field-error" role="alert">@_error</p>
+                }
+                @if (IconStore.BundledNames.Any(Matches))
+                {
+                    <h3 class="subhead">Built in</h3>
+                    <div class="icon-grid">
+                        @foreach (var name in IconStore.BundledNames.Where(Matches))
+                        {
+                            <button type="button" class="icon-cell" title="@name" @onclick="() => Choose(name)">
+                                <img src="@IconStore.DataUri(State.Project, name)" alt="" />
+                                <span>@name.Replace("glyph-", "")</span>
+                            </button>
+                        }
+                    </div>
+                }
+                <h3 class="subhead">dashboard-icons @if (_index is not null) { <span class="count">@_index.Count</span> }</h3>
+                @if (_index is null && _error is null)
+                {
+                    <div class="loading" role="status"><span class="spinner"></span> Loading the icon list…</div>
+                }
+                else if (_results.Count == 0 && _index is not null)
+                {
+                    <p class="muted">No icon matches “@Query”.</p>
+                }
+                <div class="icon-grid">
+                    @foreach (var name in _results)
+                    {
+                        <button type="button" class="icon-cell" title="@name" disabled="@(_busy is not null)" @onclick="() => Choose(name)">
+                            @if (_busy == name)
+                            {
+                                <span class="spinner"></span>
+                            }
+                            else
+                            {
+                                <img src="@IconService.PreviewUrl(name)" alt="" loading="lazy" />
+                            }
+                            <span>@name</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string Query { get; set; } = "";
+    private IReadOnlyList<string>? _index;
+    private List<string> _results = [];
+    private string? _error;
+    private string? _busy;
+
+    protected override void OnInitialized() => Icons.PickerChanged += OnPicker;
+    public void Dispose() => Icons.PickerChanged -= OnPicker;
+
+    private async void OnPicker()
+    {
+        await InvokeAsync(StateHasChanged);
+        if (!Icons.PickerOpen || _index is not null) return;
+        try
+        {
+            _index = await Icons.IndexAsync();
+            Filter();
+        }
+        catch (Exception e)
+        {
+            _error = $"Could not load the icon list ({e.Message}). Built-in icons still work.";
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private bool Matches(string name) => Query.Length == 0 || name.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private void Filter()
+    {
+        if (_index is null) return;
+        var q = Query.Trim().ToLowerInvariant();
+        _results = (q.Length == 0 ? _index.Take(60) :
+            _index.Where(n => n.Contains(q)).OrderBy(n => n.StartsWith(q) ? 0 : 1).ThenBy(n => n.Length).Take(120)).ToList();
+    }
+
+    private async Task Choose(string name)
+    {
+        _busy = name;
+        _error = null;
+        var ok = await Icons.EnsureAsync(name);
+        _busy = null;
+        if (ok) Icons.ClosePicker(name);
+        else _error = $"Could not download “{name}”. Check your connection and try again.";
+    }
+}

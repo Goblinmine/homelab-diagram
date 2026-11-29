@@ -1,0 +1,22 @@
+@using HomelabDiagram.Core.Layout
+@using HomelabDiagram.App.Services
+@* One top-level node. Re-renders only when its layout (drawing) or position changes. *@
+<g data-node="@Layout.Node.Id" transform="translate(@F(Layout.X),@F(Layout.Y))">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>
+
+@code {
+    [Parameter, EditorRequired] public NodeLayout Layout { get; set; } = null!;
+
+    private object? _lastElement;
+    private double _lastX = double.NaN, _lastY = double.NaN;
+
+    protected override bool ShouldRender()
+    {
+        if (ReferenceEquals(_lastElement, Layout.Element) && _lastX == Layout.X && _lastY == Layout.Y) return false;
+        _lastElement = Layout.Element;
+        _lastX = Layout.X;
+        _lastY = Layout.Y;
+        return true;
+    }
+
+    private static string F(double v) => HomelabDiagram.Core.Rendering.SvgEl.F(v);
+}

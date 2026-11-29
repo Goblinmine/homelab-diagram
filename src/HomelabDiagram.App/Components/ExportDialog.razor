@@ -1,0 +1,91 @@
+@using HomelabDiagram.App.Services
+@inject ExportService Exporter
+
+@if (Open)
+{
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="export-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="export-title">Export image</h2>
+                <button type="button" class="icon-btn" aria-label="Close" @onclick="Close">×</button>
+            </header>
+            <div class="modal-body">
+                <fieldset class="field">
+                    <legend class="label">Format</legend>
+                    <div class="segmented">
+                        <button type="button" class="@(_png ? "on" : null)" aria-pressed="@(_png ? "true" : "false")" @onclick="() => _png = true">PNG</button>
+                        <button type="button" class="@(!_png ? "on" : null)" aria-pressed="@(!_png ? "true" : "false")" @onclick="() => _png = false">SVG</button>
+                    </div>
+                </fieldset>
+                @if (_png)
+                {
+                    <fieldset class="field">
+                        <legend class="label">Resolution</legend>
+                        <div class="segmented">
+                            @foreach (var s in new[] { 1.0, 1.6, 2.0 })
+                            {
+                                <button type="button" class="@(_scale == s ? "on" : null)" aria-pressed="@(_scale == s ? "true" : "false")" @onclick="() => _scale = s">@(s)×</button>
+                            }
+                        </div>
+                        <p class="field-hint">1.6× matches the old build.py output.</p>
+                    </fieldset>
+                }
+                <label class="check">
+                    <input type="checkbox" @bind="_redacted" />
+                    <span>
+                        <span class="check-label">Redact private details</span>
+                        <span class="field-hint">Replaces your domain and SSID names, as set in the Project tab. Keep this on for public posts.</span>
+                    </span>
+                </label>
+                @if (_error is not null)
+                {
+                    <p class="field-error" role="alert">@_error</p>
+                }
+                @if (_done is not null)
+                {
+                    <p class="field-ok" role="status">@_done</p>
+                }
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn ghost" @onclick="Close">Cancel</button>
+                <button type="button" class="btn primary" disabled="@_busy" @onclick="Run">
+                    @if (_busy)
+                    {
+                        <span class="spinner"></span>
+                    }
+                    Export @(_png ? "PNG" : "SVG")
+                </button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private bool _png = true, _redacted = true, _busy;
+    private double _scale = 1.6;
+    private string? _error, _done;
+
+    private Task Close()
+    {
+        _error = _done = null;
+        return OpenChanged.InvokeAsync(false);
+    }
+
+    private async Task Run()
+    {
+        _busy = true;
+        _error = _done = null;
+        try
+        {
+            _done = _png ? await Exporter.ExportPngAsync(_redacted, _scale) : await Exporter.ExportSvgAsync(_redacted);
+        }
+        catch (Exception e)
+        {
+            _error = $"Export failed: {e.Message}";
+        }
+        _busy = false;
+    }
+}
