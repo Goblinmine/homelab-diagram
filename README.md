@@ -1,68 +1,89 @@
 # homelab-diagram
 
 [English](README.md) | [Tiếng Việt](README.vi.md)
-The script behind the network diagram of my homelab that I posted on r/homelab. It turns a YAML file describing the lab into a big SVG/PNG diagram in the style of the diagrams you see on r/homelab.
+
+Turn a YAML description of your homelab into a detailed network diagram (SVG + PNG): internet edge, firewall, switch ports with their VLANs, cables drawn by link speed, devices, servers with their hardware, VMs/containers, storage pools and what's open to the internet.
 
 ![Example output](docs/example.png)
 
-> [!IMPORTANT]
-> **This is not a general tool.** The *content* comes from `inventory.yaml`, but the *layout* (where every box, port and cable goes) is hand-placed in `build.py` for exactly my network. If you want to use it for yours, expect to move coordinates around in the code. Think of it as a starting point, not a finished product.
+## Features
 
-> [!NOTE]
-> **The code was written by AI.** I built this together with Claude (Anthropic) in Claude Code. I described what I wanted and gave feedback on every render, Claude wrote and changed the code. A few example prompts are at the end of this README.
+- **One YAML file** (`inventory.yaml`) holds everything the picture shows: VLANs, devices, switch ports, port forwards, hardware, VMs/containers, pools.
+- **Switch ports with VLANs**: tall bar = untagged, short bars = tagged.
+- **Line width = negotiated link speed** (10G / 2.5G / 1G / 100M); trunks are a white cable with a dark core.
+- **Device cards** with name, type, model, IP · hostname and OS; card border in the VLAN color.
+- **Hypervisor view**: hardware tiles, VMs/CTs, DMZ groups with ID/IP/hostname, multi-app containers as one card with a row per app, storage pools with disks, vdevs and usage.
+- **Redaction built in**: by default your real domain and SSID names are replaced, so the PNG is safe to post publicly.
+- **Optional NetBox import** to fill the facts from your existing documentation.
 
-## What it shows
+### A closer look
 
-- the path from the internet through the ISP router (with its real ports) and the firewall to the core switch
-- every switch port with the VLANs on it (tall bar = untagged, short bars = tagged)
-- cables whose **line width is the negotiated link speed** (10G / 2.5G / 1G / 100M), trunks drawn as a white cable with a dark core
-- the devices with name, type, model, IP · hostname and OS
-- the Proxmox host with its hardware, the VMs/CTs outside the DMZ, the TrueNAS pools (disks, vdevs, usage) and every DMZ container with its CT ID, IP and hostname
-- containers that run several apps as one card with a row per app
-- what's open to the internet, a legend, the networks table and a small "media pipeline" explainer
+| | |
+|---|---|
+| ![Internet edge, firewall and switch](docs/img/edge.png) | ![Networks table and legend](docs/img/legend.png) |
+| **Edge chain:** ISP router with its real ports, firewall hardware and services, every switch port with its VLANs | **Networks and legend:** VLAN table with subnets and policy, and what every line style means |
+| ![Storage pools](docs/img/storage.png) | ![Media pipeline](docs/img/pipeline.png) |
+| **Storage:** pools with disks, vdevs, usage and redundancy | **Explainer panel:** a flow worth showing, here how a request ends up in Jellyfin |
+
+![Devices under the switch](docs/img/devices.png)
+**Devices:** folder-tab cards with model, IP · hostname and OS; line width and speed tag show the negotiated link speed.
+
+![DMZ containers](docs/img/guests.png)
+**Guests:** VMs/containers grouped by purpose, with ID, IP and hostname; multi-app containers get a row per app.
 
 ## How it works
 
-- `inventory.yaml` holds everything the picture shows: VLANs, devices, switch ports, port forwards, hardware, containers, pools.
-- `build.py` draws the diagram as SVG with hand-placed coordinates, embeds the icons and converts it to PNG with `rsvg-convert`. Text widths for a few labels are measured with Pillow from the real font, so tabs and badges fit their text.
-- **Redaction:** by default the real domain is replaced with `redacted.com` and SSIDs get generic names, so the PNG can be posted publicly. `python3 build.py --unredacted` renders a private version with the real values from `inventory.yaml`.
+```mermaid
+flowchart LR
+    NB[(NetBox<br/>optional)] -. netbox_inventory.py .-> INV
+    INV[inventory.yaml<br/>what is in your lab] --> BUILD[build.py<br/>layout + drawing]
+    ICONS[icons/<br/>fetch_icons.py] --> BUILD
+    BUILD --> SVG[out/homelab.svg]
+    SVG -- rsvg-convert --> PNG[out/homelab.png<br/>redacted, safe to post]
+```
 
-## Requirements
+## Quick start
 
-- Python 3.11+ with **PyYAML** and **Pillow** (Pillow is optional, but makes label widths exact). Both are declared in `pyproject.toml`, so [uv](https://docs.astral.sh/uv/) installs them for you — see below.
-- **rsvg-convert** (librsvg) for the PNG
-- the fonts **Fira Sans** and **Fira Code** installed (found via fontconfig)
+Requirements: Python 3.11+, **rsvg-convert** (librsvg) and the fonts **Fira Sans** and **Fira Code**.
 
-On Arch/CachyOS: `pacman -S python-yaml python-pillow librsvg ttf-fira-sans ttf-fira-code`
-On Debian/Ubuntu: `apt install python3-yaml python3-pil librsvg2-bin fonts-firacode` plus Fira Sans
-On macOS: `brew install librsvg`, then install the Fira fonts from [mozilla/Fira](https://github.com/mozilla/Fira) (e.g. `brew install --cask font-fira-code font-fira-sans`, if your Homebrew has them).
+| OS | Install |
+|---|---|
+| Arch / CachyOS | `pacman -S librsvg ttf-fira-sans ttf-fira-code` |
+| Debian / Ubuntu | `apt install librsvg2-bin fonts-firacode` plus Fira Sans |
+| macOS | `brew install librsvg`, fonts from [mozilla/Fira](https://github.com/mozilla/Fira) (e.g. `brew install --cask font-fira-code font-fira-sans`) |
+
+Then, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+git clone https://github.com/Goblinmine/homelab-diagram.git && cd homelab-diagram
+uv sync                         # creates .venv with PyYAML + Pillow from uv.lock
+uv run fetch_icons.py           # downloads the service icons into icons/ (once)
+uv run build.py                 # → out/homelab.svg + out/homelab.png (redacted)
+```
+
+Without uv, install PyYAML and Pillow (`python3-yaml python3-pil`, `python-yaml python-pillow`, or `pip install pyyaml pillow`) and use `python3` instead of `uv run`. Pillow is optional but makes label widths exact.
+
+This renders the example lab. Edit `inventory.yaml` to describe yours.
 
 ## Usage
 
-With [uv](https://docs.astral.sh/uv/) (creates `.venv` and installs the pinned dependencies from `uv.lock`):
-
 ```bash
-uv sync                         # once: create .venv, install PyYAML + Pillow
-uv run fetch_icons.py           # downloads the service icons into icons/ (once)
-uv run build.py                 # → out/homelab.svg + out/homelab.png (redacted)
-uv run build.py --unredacted    # → out/homelab-unredacted.svg + .png
+uv run build.py                          # redacted: out/homelab.svg + .png
+uv run build.py --unredacted             # real domain/SSIDs: out/homelab-unredacted.svg + .png
+uv run build.py --inventory other.yaml   # render a different inventory file
 ```
 
-Or with a plain Python install of PyYAML:
+## Configuration
 
-```bash
-python3 fetch_icons.py          # downloads the service icons into icons/ (once)
-python3 build.py                # → out/homelab.svg + out/homelab.png (redacted)
-python3 build.py --unredacted   # → out/homelab-unredacted.svg + .png
-```
+### Content: `inventory.yaml`
 
-The service icons are **not** in this repo, `fetch_icons.py` downloads them from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Only my own small glyphs (`icons/glyph-*.svg`: CPU, RAM, SSD, …) are included.
+Texts, IPs, VLANs and their colors, switch ports, devices, SSIDs, hardware, guests, DMZ groups, pools and port forwards all come from the inventory. Start from the shipped example and replace it with your lab; the optional fields for labs that differ from the example (ISP box you don't manage, VMs instead of CTs, cluster nodes, PPSK SSIDs, …) are listed in [`CLAUDE.md`](CLAUDE.md#optional-inventory-fields).
 
-## Making it your own
+Icons: service icons come from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) via `fetch_icons.py` (add new ones to `ICON_MAP`). You can also drop your own SVG into `icons/` and use its file name in the inventory.
 
-1. Change `inventory.yaml` to your network. Texts, IPs, ports, VLAN colors and the container groups come from there.
-2. Look at the render. Things that don't fit are layout: the top part (cloud, ISP router, firewall, switch, device row) and the column split inside the server card are coordinates in `build.py` (search for `fy, fh`, `ox, oy`, `bx, by`, `DY`, `MAD = …`).
-3. New icons: drop an SVG into `icons/` and use its file name in the inventory.
+### Layout: `build.py`
+
+The layout is hand-placed: `build.py` draws the SVG with absolute coordinates. If your lab has the same shape as the example, editing the inventory is enough. If it differs (no ISP router, more switch ports, a second server, other devices under the switch), you move positions in `build.py`. [`CLAUDE.md`](CLAUDE.md#what-is-generic-and-what-is-hardcoded) has a table of every hardcoded section and what to change there; `assert`s fail loudly when a panel overflows.
 
 ### Optional: fill the inventory from NetBox
 
@@ -89,41 +110,29 @@ terra:
 ```bash
 export NETBOX_URL=https://netbox.example.com
 export NETBOX_TOKEN=...            # or put it into ~/.netbox_token (see NETBOX_TOKEN_FILE)
-python3 netbox_inventory.py        # inventory.yaml + NetBox → out/inventory-netbox.yaml
-python3 build.py --inventory out/inventory-netbox.yaml
+uv run netbox_inventory.py        # inventory.yaml + NetBox → out/inventory-netbox.yaml
+uv run build.py --inventory out/inventory-netbox.yaml
 ```
 
 It prints what came from NetBox, where your written value differs from NetBox, and what it could not find (missing devices, VLANs on a port that are not in your table, VMs on the host without a card). `--base FILE` and `--out FILE` pick other files. The layout is still the one in `build.py`: if NetBox gives you a switch with 24 ports, the switch card has to grow, as with a hand-written inventory. The field mapping is in [`CLAUDE.md`](CLAUDE.md#optional-netbox-as-a-data-source).
 
-## Using it with Claude Code
+## Using it with an AI agent
 
-The repo contains a [`CLAUDE.md`](CLAUDE.md) with everything an AI agent needs to adapt it to your lab: how the code is structured, which parts of the layout are hardcoded, the questions to ask about your network, the render-and-check loop, and the design rules this diagram follows.
+The easiest way to adapt the layout is to let an agent do it. [`CLAUDE.md`](CLAUDE.md) contains everything it needs: how the code is structured, which parts are hardcoded, the questions to ask about your network, the render-and-check loop and the design rules.
 
-Clone the repo, open it with [Claude Code](https://claude.com/claude-code) and say something like *"help me make this diagram for my homelab"*. It will interview you about your network (or read your docs if you have some), rewrite `inventory.yaml`, adapt `build.py` and iterate on the render with you. Other agents can use the same file as context.
+Open the repo in [Claude Code](https://claude.com/claude-code) and say something like *"help me make this diagram for my homelab"*. It interviews you (or reads your docs), writes `inventory.yaml`, adapts `build.py` and iterates on the render with you. Other agents can use the same file as context.
 
-## How it was made
+## Contributing
 
-I had seen these diagrams on r/homelab for years and always wanted one for my own network. My setup was documented in an Obsidian vault (written by another Claude Code session, checked against the live systems), so the workflow was:
+Issues and pull requests are welcome: bug reports, layout options that make more labs work without code changes, new inventory fields, importers for other sources, translations.
 
-1. **Gathering the facts.** Claude Code read the documentation and filled the gaps with read-only checks on the live systems: link speeds from the switch, disk models and pool usage from TrueNAS, the router model from its info page, hostnames from DNS, the containers running in each CT.
-2. **First draft.** Claude wrote `inventory.yaml` and `build.py`, rendered the PNG and looked at the image itself (plus zoomed-in crops) to catch overlaps before showing it to me.
-3. **Iterating.** Then it was me giving feedback, Claude changing the code, re-rendering and checking again, about 60 rounds. Most of the design decisions (folder-shaped device cards, line width = speed, CT on top and IP below, no internal ports, …) came out of that back and forth.
-4. **Publishing.** For this repo Claude made a cleaned-up copy (example domain, generic SSIDs), added the icon download script and checked that a fresh clone renders exactly the posted image.
+- Keep new inventory fields optional, so existing inventories render exactly as before, and document them in the optional-fields table in `CLAUDE.md`.
+- Render the example (`uv run build.py`) before and after your change and look at the PNG; include a screenshot in the PR when the output changes.
+- Translations live next to the original (`README.<lang>.md`, `CLAUDE.<lang>.md`); add your language to the language bar at the top.
 
-Tools: Claude Code with Claude Opus 5.5, Python, librsvg, Pillow.
+## Background
 
-## Example prompts
-
-About 60 prompts went into this. Three typical ones, to give an idea of how the back and forth looked:
-
-**Getting started**
-> Do you know the network diagrams people post on r/homelab? I'd like one for my own network. My setup is documented in my Obsidian vault, read it and check the live systems for anything that's missing.
-
-**Design feedback**
-> Use the line thickness to show the link speed and put a small speed label where each cable reaches a device. Also remove the interface names like em0 or igc0, nobody needs them on a diagram.
-
-**Fixing the facts**
-> That's not quite right yet: there are two shares. qBittorrent only downloads into the Torrents share, and when a download is done Sonarr/Radarr copy the file with the right name into the Media share. qBittorrent has no access to the Media share at all.
+This started as the script behind the network diagram of the author's own homelab, posted on r/homelab. It was built together with Claude in Claude Code: the author described what they wanted and gave feedback on every render (about 60 rounds), Claude wrote and changed the code.
 
 ## Credits & license
 

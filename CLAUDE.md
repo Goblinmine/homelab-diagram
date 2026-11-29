@@ -1,6 +1,8 @@
-# CLAUDE.md – adapting this diagram to someone else's homelab
+# CLAUDE.md – building a homelab diagram with this tool
 
-You are helping a user turn **their** homelab into a diagram like `docs/example.png`. The repo currently describes the original author's lab. Your job: find out what their lab looks like, rewrite `inventory.yaml`, adapt the layout in `build.py`, and iterate on the render with them until they are happy.
+homelab-diagram turns a YAML description of a homelab (`inventory.yaml`) into a large SVG/PNG network diagram like `docs/example.png`. You are helping a user build the diagram for **their** lab: find out what it looks like, write `inventory.yaml`, adapt the layout in `build.py` where their lab differs from the example, and iterate on the render with them until they are happy.
+
+The shipped `inventory.yaml` is an example lab (one ISP router, firewall, switch, a Proxmox host with a DMZ, TrueNAS storage, a media pipeline). Treat it as a reference for the schema, not as the user's data. If they already have an inventory of their own, start from that instead of interviewing from scratch.
 
 Start by telling the user briefly how this works (interview → inventory → layout → render/feedback rounds), then begin the interview. Don't ask everything at once.
 
@@ -16,7 +18,9 @@ Start by telling the user briefly how this works (interview → inventory → la
 
 Generic (driven by the YAML): VLAN table, legend, "Open to the internet" card, cloud services, OPNsense hardware/services lists, switch ports (labels, VLAN ticks, colors), device cards, SSIDs, server hardware tiles, guest cards, DMZ groups and their chips, multi-app container cards, storage pools, the media pipeline nodes and shares.
 
-Hardcoded in `build.py` (you will almost certainly edit these):
+Some keys and identifiers are named after the example lab (`fritzbox` = ISP router, `opnsense` = firewall, `terra` = hypervisor host, `madcat` = workstation). They are just keys: keep them in the schema and put the user's devices behind them, so the names on the diagram come from `name`/`type`/`model`.
+
+The layout is the part that does not adapt by itself. Hardcoded in `build.py` (you will almost certainly edit these for a lab that differs from the example):
 
 | Section (search for) | What's fixed | Typical change |
 |---|---|---|
