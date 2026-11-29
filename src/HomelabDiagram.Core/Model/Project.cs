@@ -48,8 +48,20 @@ public sealed record Project
 public sealed record Meta
 {
     public string Title { get; init; } = "My Homelab";
+    /// <summary>Optional short texts shown under the title, e.g. "Home network", "Rack 1", "v2".</summary>
+    public ImmutableList<string> Labels { get; init; } = [];
+    /// <summary>Old files only: read, moved into <see cref="Labels"/>, never written.</summary>
     public string? Date { get; init; }
+    /// <summary>Old files only: read, moved into <see cref="Labels"/>, never written.</summary>
     public string? Watermark { get; init; }
+
+    /// <summary>Moves the old watermark/date fields into <see cref="Labels"/>.</summary>
+    public Meta Migrated() => Watermark is null && Date is null ? this : this with
+    {
+        Labels = [.. Labels, .. new[] { Watermark, Date }.Where(s => !string.IsNullOrWhiteSpace(s))!],
+        Watermark = null,
+        Date = null,
+    };
     /// <summary>The real domain. Replaced by <see cref="Redaction.DomainPlaceholder"/> in redacted output.</summary>
     public string? Domain { get; init; }
 }

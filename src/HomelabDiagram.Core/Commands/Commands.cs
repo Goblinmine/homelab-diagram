@@ -452,7 +452,7 @@ public sealed record SetMeta : Command
     protected override string Describe() => "Edit project";
 
     protected override CommandResult Run(Project p) =>
-        CommandResult.Success(p with { Meta = ProjectJson.MetaFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(p.Meta), Props)) });
+        CommandResult.Success(p with { Meta = ProjectJson.MetaFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(p.Meta), Props)).Migrated() });
 }
 
 public sealed record SetRedaction : Command

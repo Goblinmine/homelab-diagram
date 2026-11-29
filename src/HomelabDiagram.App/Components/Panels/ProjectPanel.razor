@@ -8,8 +8,20 @@
 <section class="panel-section">
     <h3>@L["Project"]</h3>
     <TextField Label="@L["Title"]" Value="@M.Title" ValueChanged='v => SetMeta(M with { Title = v ?? "My Homelab" })' />
-    <TextField Label="@L["Author"]" Value="@M.Watermark" Placeholder="u/yourname" Hint="@L["Shown under the title in the accent colour"]" ValueChanged="v => SetMeta(M with { Watermark = v })" />
-    <TextField Label="@L["Date"]" Value="@M.Date" Placeholder="@L["November 2026"]" ValueChanged="v => SetMeta(M with { Date = v })" />
+    <div class="field">
+        <span class="label">@L["Labels under the title"]</span>
+        @for (var i = 0; i < M.Labels.Count; i++)
+        {
+            var idx = i;
+            <div class="inline-row">
+                <input type="text" value="@M.Labels[idx]" aria-label="@L["Label {0}", idx + 1]"
+                       @onchange="e => SetLabel(idx, (e.Value as string)?.Trim())" />
+                <button type="button" class="icon-btn" aria-label="@L["Remove label {0}", idx + 1]" @onclick="() => SetMeta(M with { Labels = M.Labels.RemoveAt(idx) })">×</button>
+            </div>
+        }
+        <div><button type="button" class="btn ghost small" @onclick='() => SetMeta(M with { Labels = M.Labels.Add(L["New label"]) })'>@L["Add label"]</button></div>
+        <p class="field-hint">@L["Optional short texts under the title, e.g. a location or a version."]</p>
+    </div>
 </section>
 <section class="panel-section">
     <h3>@L["Privacy"]</h3>
@@ -35,6 +47,12 @@
         if (code is null || code == Languages.Current) return;
         await Js.InvokeVoidAsync("localStorage.setItem", Languages.StorageKey, code);
         Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+
+    private void SetLabel(int idx, string? text)
+    {
+        if (string.IsNullOrEmpty(text)) SetMeta(M with { Labels = M.Labels.RemoveAt(idx) });
+        else SetMeta(M with { Labels = M.Labels.SetItem(idx, text) });
     }
 
     private void SetMeta(Meta after)

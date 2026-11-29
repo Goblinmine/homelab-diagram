@@ -2,8 +2,9 @@
   "schemaVersion": 1,
   "meta": {
     "title": "My Homelab",
-    "date": "November 2026",
-    "watermark": "u/goblinmine",
+    "labels": [
+      "Example lab"
+    ],
     "domain": "example.com"
   },
   "redaction": {

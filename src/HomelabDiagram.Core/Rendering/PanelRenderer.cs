@@ -44,18 +44,11 @@ internal sealed class PanelRenderer(Draw d)
         var g = d.Group("node title");
         g.Add(d.Text(0, 46, m.Title, 46, T.Text, 700, ls: -0.5));
         var w = d.Width(m.Title, 46, 700, ls: -0.5);
-        var x = 2.0;
-        if (!string.IsNullOrWhiteSpace(m.Watermark))
-        {
-            g.Add(d.Text(x, 84, m.Watermark, 21, T.Accent, 700));
-            x += d.Width(m.Watermark, 21, 700) + 16;
-        }
-        if (!string.IsNullOrWhiteSpace(m.Date))
-        {
-            g.Add(d.Text(x, 84, m.Date, 16, T.Muted));
-            x += d.Width(m.Date, 16);
-        }
-        return new NodeLayout { Node = n, Width = Math.Max(Math.Max(w, x), 200), Height = 96, Element = g };
+        var labels = m.Labels.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        var line = string.Join("  ·  ", labels);
+        if (labels.Count > 0) g.Add(d.Text(2, 82, line, 16, T.Muted, 500));
+        var lw = labels.Count > 0 ? 2 + d.Width(line, 16, 500) : 0;
+        return new NodeLayout { Node = n, Width = Math.Max(Math.Max(w, lw), 200), Height = labels.Count > 0 ? 92 : 60, Element = g };
     }
 
     public NodeLayout VlanTable(VlanTableNode n)

@@ -33,6 +33,9 @@
   <data name="A network can be a VLAN (give it a VLAN ID) or a plain network without tagging." xml:space="preserve">
     <value>A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</value>
   </data>
+  <data name="Accent" xml:space="preserve">
+    <value>Accent</value>
+  </data>
   <data name="Access cable" xml:space="preserve">
     <value>Access cable</value>
   </data>
@@ -63,6 +66,9 @@
   <data name="Add icon…" xml:space="preserve">
     <value>Add icon…</value>
   </data>
+  <data name="Add label" xml:space="preserve">
+    <value>Add label</value>
+  </data>
   <data name="Add network" xml:space="preserve">
     <value>Add network</value>
   </data>
@@ -89,12 +95,6 @@
   </data>
   <data name="Arrange" xml:space="preserve">
     <value>Arrange</value>
-  </data>
-  <data name="Author" xml:space="preserve">
-    <value>Author</value>
-  </data>
-  <data name="Author name" xml:space="preserve">
-    <value>Author name</value>
   </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Autosave on</value>
@@ -209,9 +209,6 @@
   </data>
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Could not open {0}: {1}</value>
-  </data>
-  <data name="Date" xml:space="preserve">
-    <value>Date</value>
   </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
@@ -450,6 +447,12 @@
   <data name="Label" xml:space="preserve">
     <value>Label</value>
   </data>
+  <data name="Label {0}" xml:space="preserve">
+    <value>Label {0}</value>
+  </data>
+  <data name="Labels under the title" xml:space="preserve">
+    <value>Labels under the title</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>
@@ -555,6 +558,9 @@
   <data name="New diagram" xml:space="preserve">
     <value>New diagram</value>
   </data>
+  <data name="New label" xml:space="preserve">
+    <value>New label</value>
+  </data>
   <data name="No icon matches “{0}”." xml:space="preserve">
     <value>No icon matches “{0}”.</value>
   </data>
@@ -575,9 +581,6 @@
   </data>
   <data name="Nothing selected" xml:space="preserve">
     <value>Nothing selected</value>
-  </data>
-  <data name="November 2026" xml:space="preserve">
-    <value>November 2026</value>
   </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
@@ -602,6 +605,9 @@
   </data>
   <data name="Optional heading for chips inside a zone" xml:space="preserve">
     <value>Optional heading for chips inside a zone</value>
+  </data>
+  <data name="Optional short texts under the title, e.g. a location or a version." xml:space="preserve">
+    <value>Optional short texts under the title, e.g. a location or a version.</value>
   </data>
   <data name="Optional, shown before the name in the network table" xml:space="preserve">
     <value>Optional, shown before the name in the network table</value>
@@ -689,6 +695,9 @@
   </data>
   <data name="Redo {0} (Ctrl+Shift+Z)" xml:space="preserve">
     <value>Redo {0} (Ctrl+Shift+Z)</value>
+  </data>
+  <data name="Remove label {0}" xml:space="preserve">
+    <value>Remove label {0}</value>
   </data>
   <data name="Reorder" xml:space="preserve">
     <value>Reorder</value>
@@ -812,9 +821,6 @@
   </data>
   <data name="Shown in the tab, e.g. switch, server" xml:space="preserve">
     <value>Shown in the tab, e.g. switch, server</value>
-  </data>
-  <data name="Shown under the title in the accent colour" xml:space="preserve">
-    <value>Shown under the title in the accent colour</value>
   </data>
   <data name="Shown when there is no public host" xml:space="preserve">
     <value>Shown when there is no public host</value>

@@ -35,3 +35,16 @@ public class JsonTests
         Assert.Contains("schema version", ex.Message);
     }
 }
+
+public class MetaTests
+{
+    [Fact]
+    public void Old_watermark_and_date_become_labels()
+    {
+        var p = ProjectJson.Deserialize("""{"meta":{"title":"T","watermark":"u/x","date":"May"}}""");
+        Assert.Equal(["u/x", "May"], p.Meta.Labels);
+        var json = ProjectJson.Serialize(p);
+        Assert.DoesNotContain("watermark", json);
+        Assert.DoesNotContain("\"date\"", json);
+    }
+}

@@ -18,13 +18,22 @@
         "title": {
           "type": "string"
         },
+        "labels": {
+          "description": "Optional short texts shown under the title, e.g. \"Home network\", \"Rack 1\", \"v2\".",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "date": {
+          "description": "Old files only: read, moved into Labels, never written.",
           "type": [
             "string",
             "null"
           ]
         },
         "watermark": {
+          "description": "Old files only: read, moved into Labels, never written.",
           "type": [
             "string",
             "null"

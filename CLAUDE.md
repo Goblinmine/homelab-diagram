@@ -23,7 +23,7 @@ If the task is changing the editor rather than making a diagram, see the README 
 ```jsonc
 {
   "schemaVersion": 1,
-  "meta": { "title": "My Homelab", "date": "November 2026", "watermark": "u/name", "domain": "example.com" },
+  "meta": { "title": "My Homelab", "labels": ["Home network"], "domain": "example.com" },
   "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true },
   "vlans": [
     { "id": "lan", "name": "LAN", "subnet": "192.168.1.0/24", "color": "#58a6ff", "note": "trusted" },
@@ -64,7 +64,7 @@ Check your file against the schema before handing it over, and make sure every `
 
 Ask in rounds of 3–6 questions, grouped by topic, and offer defaults. If the user has documentation (wiki, notes, NetBox) or you have shell access to their systems, offer to read that first and only ask for the gaps. **Only run read-only commands, and ask before touching any system.**
 
-1. **Purpose & privacy:** public post or private? Real domain to hide? Real SSID names (and what to show instead)? Author name and date?
+1. **Purpose & privacy:** who will see it? Real domain to hide? Real SSID names (and what to show instead)? Title, and any labels under it (location, version…)?
 2. **Internet edge:** connection type and speed (down/up), modem/router model and its ports, which port the firewall uses, bridge mode or double NAT.
 3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP.
 4. **Switch(es):** model, OS, management IP, and per port: connected device, negotiated speed, untagged VLAN, tagged VLANs. (RouterOS: `/interface ethernet monitor [find] once`, `/interface bridge vlan print`.)

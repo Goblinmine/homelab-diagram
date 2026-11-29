@@ -40,7 +40,7 @@ public static class ProjectJson
                 ?? throw new JsonException("empty project file");
         if (p.SchemaVersion > Project.CurrentSchemaVersion)
             throw new JsonException($"project file has schema version {p.SchemaVersion}, this app reads up to {Project.CurrentSchemaVersion}");
-        return p;
+        return p with { Meta = p.Meta.Migrated() };
     }
 
     public static string Serialize(Command c) => JsonSerializer.Serialize(c, ProjectJsonContext.Default.Command);
