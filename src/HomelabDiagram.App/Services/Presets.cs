@@ -60,7 +60,7 @@ public static class Presets
             () => new GroupNode { Id = "", Name = "Services" }),
         new("guest", "VM / container", "Inside a server", "glyph-container", "Drop it on a server, a zone or a group",
             () => new GuestNode { Id = "", Name = "Container", GuestKind = "CT" }),
-        new("vlanTable", "VLAN table", "Panels", "glyph-table", "Lists every VLAN with subnet and policy",
+        new("vlanTable", "Network table", "Panels", "glyph-table", "Lists every network with subnet and policy",
             () => new VlanTableNode { Id = "" }),
         new("legend", "Legend", "Panels", "glyph-legend", "Explains line styles and colours",
             () => new LegendNode { Id = "" }),

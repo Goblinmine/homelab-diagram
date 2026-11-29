@@ -83,7 +83,7 @@
             "nas" => "NAS", "workstation" => "Workstation", "kvm" => "KVM", "iot" => "IoT device", _ => "Device",
         },
         GuestNode g => g.GuestKind == "VM" ? "VM" : "Container",
-        ZoneNode => "Zone", GroupNode => "Group", InternetNode => "Internet", VlanTableNode => "VLAN table", LegendNode => "Legend",
+        ZoneNode => "Zone", GroupNode => "Group", InternetNode => "Internet", VlanTableNode => "Network table", LegendNode => "Legend",
         TitleNode => "Title", _ => n.Kind,
     };
 }

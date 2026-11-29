@@ -1,12 +1,17 @@
 @using HomelabDiagram.Core.Rendering
 @inject HomelabDiagram.App.Services.EditorState State
-@* Icons of a node: preview tiles you can remove, plus "Add icon" (opens the picker). *@
+@* Icons of a node: drag to reorder (or use the arrow buttons), remove, or add via the picker. *@
 <div class="field">
     <span class="label">@Label</span>
-    <div class="icon-list">
-        @foreach (var name in Icons)
+    <div class="icon-list" role="list">
+        @for (var i = 0; i < Icons.Count; i++)
         {
-            <div class="icon-tile" title="@name">
+            var idx = i;
+            var name = Icons[i];
+            <div class="icon-tile @(_dragFrom == idx ? "dragging" : null) @(_dropAt == idx && _dragFrom != idx ? "drop-before" : null)"
+                 role="listitem" title="@name" draggable="@(Icons.Count > 1 ? "true" : "false")"
+                 @ondragstart="() => _dragFrom = idx" @ondragend="() => { _dragFrom = null; _dropAt = null; }"
+                 @ondragenter="() => _dropAt = idx" @ondragover:preventDefault="true" @ondrop="() => Drop(idx)">
                 @if (IconStore.DataUri(State.Project, name) is { } uri)
                 {
                     <img src="@uri" alt="" />
@@ -16,7 +21,12 @@
                     <span class="icon-missing" aria-hidden="true">?</span>
                 }
                 <span class="icon-name">@name</span>
-                <button type="button" class="icon-btn" aria-label="Remove icon @name" @onclick="() => Remove(name)">×</button>
+                @if (Icons.Count > 1)
+                {
+                    <button type="button" class="icon-btn small" aria-label="Move @name left" disabled="@(idx == 0)" @onclick="() => Move(idx, idx - 1)">‹</button>
+                    <button type="button" class="icon-btn small" aria-label="Move @name right" disabled="@(idx == Icons.Count - 1)" @onclick="() => Move(idx, idx + 1)">›</button>
+                }
+                <button type="button" class="icon-btn small" aria-label="Remove icon @name" @onclick="() => Remove(idx)">×</button>
             </div>
         }
         @if (Icons.Count < Max)
@@ -24,6 +34,10 @@
             <button type="button" class="btn ghost small" @onclick="() => Pick.InvokeAsync()">Add icon…</button>
         }
     </div>
+    @if (Icons.Count > 1)
+    {
+        <p class="field-hint">Drag icons to change their order.</p>
+    }
 </div>
 
 @code {
@@ -33,5 +47,24 @@
     [Parameter] public EventCallback<IReadOnlyList<string>> IconsChanged { get; set; }
     [Parameter] public EventCallback Pick { get; set; }
 
-    private Task Remove(string name) => IconsChanged.InvokeAsync(Icons.Where(i => i != name).ToList());
+    private int? _dragFrom, _dropAt;
+
+    private Task Remove(int idx) => IconsChanged.InvokeAsync(Icons.Where((_, i) => i != idx).ToList());
+
+    private Task Move(int from, int to)
+    {
+        if (to < 0 || to >= Icons.Count || from == to) return Task.CompletedTask;
+        var list = Icons.ToList();
+        var item = list[from];
+        list.RemoveAt(from);
+        list.Insert(to, item);
+        return IconsChanged.InvokeAsync(list);
+    }
+
+    private Task Drop(int target)
+    {
+        var from = _dragFrom;
+        _dragFrom = _dropAt = null;
+        return from is { } f ? Move(f, target) : Task.CompletedTask;
+    }
 }
