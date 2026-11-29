@@ -6,7 +6,7 @@ A browser editor for homelab network diagrams. It's like draw.io, but it knows w
 
 ![The editor](docs/editor.png)
 
-> **Status:** early version of the rewrite (branch `web-editor`). The original Python tool (`build.py` + `inventory.yaml`) is kept in [`legacy/`](legacy/README.md) until this editor can do everything it could.
+> **Status:** early version of the rewrite (branch `web-editor`). The original Python tool (`build.py` + `inventory.yaml`) is on the [`legacy`](../../tree/legacy) branch.
 
 ## Features
 
