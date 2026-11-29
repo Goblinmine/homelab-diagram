@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HomelabDiagram.App/HomelabDiagram.App.csproj" />
+    <Project Path="src/HomelabDiagram.Core/HomelabDiagram.Core.csproj" />
+    <Project Path="src/HomelabDiagram.Server/HomelabDiagram.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HomelabDiagram.Core.Tests/HomelabDiagram.Core.Tests.csproj" />
+    <Project Path="tests/HomelabDiagram.Server.Tests/HomelabDiagram.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FontMetricsGen/FontMetricsGen.csproj" />
+  </Folder>
+</Solution>
