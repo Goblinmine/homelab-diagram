@@ -339,7 +339,7 @@ internal sealed class DeviceRenderer(Draw d)
     {
         var g = d.Group();
         g.Add(new SvgEl("circle").A("cx", x).A("cy", y).A("r", 12).A("fill", T.Panel).A("stroke", "#2f6fb0").A("stroke-width", 1.2));
-        g.Add(d.Icon(IconStore.Exists(Ctx.Project, "docker") ? "docker" : "glyph-docker", x - 8.5, y - 8.5, 17));
+        g.Add(d.Icon("glyph-docker", x - 8.5, y - 8.5, 17));
         return g;
     }
 }

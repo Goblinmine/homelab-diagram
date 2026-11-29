@@ -1,0 +1,878 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Goblinmine/homelab-diagram/web-editor/schema/homelab-diagram.schema.json",
+  "title": "Homelab Diagram project",
+  "description": "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. Top-level nodes may omit x/y: the editor places them automatically. Cables connect two ports (node id + port id).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional link to this schema."
+    },
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "watermark": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "domain": {
+          "description": "The real domain. Replaced by DomainPlaceholder in redacted output.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "boolean"
+        },
+        "domainPlaceholder": {
+          "type": "string"
+        },
+        "ssidNames": {
+          "type": "boolean"
+        }
+      }
+    },
+    "theme": {
+      "type": "string"
+    },
+    "vlans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Key used by ports, devices and guests (\"10\", \"wan\", \"vpn\").",
+            "type": "string"
+          },
+          "tag": {
+            "description": "Shown left of the name, e.g. \"VLAN 10\" or \"WireGuard\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "subnet": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      }
+    },
+    "nodes": {
+      "description": "All nodes, flat. Order among siblings (same Parent) is the child order.",
+      "type": "array",
+      "items": {
+        "description": "A box on the canvas. Top-level nodes (no Parent) have stored positions; children inside containers are placed by the flow layout, in list order.",
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "anyOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "internet"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "down": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "up": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Label above the jack (\"1\", \"SFP+1\", \"2.5G\").",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "short": {
+                      "description": "Label below the jack instead of the connected device's name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "enum": [
+                        "rj45",
+                        "sfp",
+                        "coax"
+                      ]
+                    },
+                    "untagged": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tagged": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "Every physical box: ISP router, firewall, switch, AP, workstation, server, NAS… The palette presets only differ in Role and defaults.",
+            "properties": {
+              "kind": {
+                "const": "device"
+              },
+              "role": {
+                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, other. Used by auto-place.",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "model": {
+                "description": "Full model name; null = custom build.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ip": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "host": {
+                "description": "Public hostname part, shown as host.domain in blue.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "internal": {
+                "description": "Local DNS name, shown as name.internal.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "os": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "config": {
+                "description": "Optional fourth line, e.g. \"configured as pure L2 switch\".",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "vlan": {
+                "description": "VLAN the device lives in (border + address color).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trunk": {
+                "description": "Device sits on a tagged trunk: neutral border.",
+                "type": "boolean"
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/ports/items"
+                }
+              },
+              "showPortRow": {
+                "description": "Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.",
+                "type": "boolean"
+              },
+              "hardware": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "sub": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "ssids": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "redactedName": {
+                      "description": "Shown instead of Name in redacted output.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "vlan": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "vlans": {
+                      "description": "PPSK: one SSID, the password picks the VLAN.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "Bordered area inside a device, e.g. the DMZ. Holds groups laid out in columns.",
+            "properties": {
+              "kind": {
+                "const": "zone"
+              },
+              "name": {
+                "type": "string"
+              },
+              "vlan": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "columns": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "Heading with guest chips below it, inside a zone.",
+            "properties": {
+              "kind": {
+                "const": "group"
+              },
+              "name": {
+                "type": "string"
+              },
+              "column": {
+                "description": "Zone column (0-based) the group sits in.",
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "VM or container. A chip inside a group, a wider card directly inside a device.",
+            "properties": {
+              "kind": {
+                "const": "guest"
+              },
+              "name": {
+                "type": "string"
+              },
+              "guestKind": {
+                "description": "\"CT\" or \"VM\".",
+                "type": "string"
+              },
+              "vmid": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ip": {
+                "description": "Full IP, or \".49\" style host part inside a zone.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vlan": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "host": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "internal": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "exposure": {
+                "description": "\"public\" (reverse proxy, open), \"local\" (reverse proxy, LAN/VPN only) or null.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "docker": {
+                "type": "boolean"
+              },
+              "clusterNode": {
+                "description": "Cluster member the guest runs on.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "apps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "title"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "vlanTable"
+              },
+              "title": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "legend"
+              },
+              "title": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "description": "Port-to-port connection. Colour and trunk look are derived from the end ports' VLANs; line width from Speed.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "a": {
+            "type": "object",
+            "properties": {
+              "node": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "node",
+              "port"
+            ]
+          },
+          "b": {
+            "type": "object",
+            "properties": {
+              "node": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "node",
+              "port"
+            ]
+          },
+          "speed": {
+            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width).",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "physical",
+              "logical",
+              "console"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waypoints": {
+            "description": "Manual route corners. Empty = routed automatically.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "a",
+          "b"
+        ]
+      }
+    },
+    "icons": {
+      "description": "Embedded icon SVGs by name (downloaded icons), so a project file is self-contained.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "topLevel": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "description": "A box on the canvas. Top-level nodes (no Parent) have stored positions; children inside containers are placed by the flow layout, in list order.",
+        "$ref": "#/properties/nodes/items"
+      }
+    }
+  }
+}

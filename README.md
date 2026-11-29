@@ -1,141 +1,95 @@
 # homelab-diagram
 
-[English](README.md) | [Tiếng Việt](README.vi.md)
+A browser editor for homelab network diagrams. It's like draw.io, but it knows what a switch port, a VLAN, a trunk and a Proxmox container are. An AI can write the diagram for you, and you fine-tune it by drag and drop.
 
-Turn a YAML description of your homelab into a detailed network diagram (SVG + PNG): internet edge, firewall, switch ports with their VLANs, cables drawn by link speed, devices, servers with their hardware, VMs/containers, storage pools and what's open to the internet.
+![Example diagram](docs/example.png)
 
-![Example output](docs/example.png)
+![The editor](docs/editor.png)
+
+> **Status:** early version of the rewrite (branch `web-editor`). The original Python tool (`build.py` + `inventory.yaml`) is kept in [`legacy/`](legacy/README.md) until this editor can do everything it could.
 
 ## Features
 
-- **One YAML file** (`inventory.yaml`) holds everything the picture shows: VLANs, devices, switch ports, port forwards, hardware, VMs/containers, pools.
-- **Switch ports with VLANs**: tall bar = untagged, short bars = tagged.
-- **Line width = negotiated link speed** (10G / 2.5G / 1G / 100M); trunks are a white cable with a dark core.
-- **Device cards** with name, type, model, IP · hostname and OS; card border in the VLAN color.
-- **Hypervisor view**: hardware tiles, VMs/CTs, DMZ groups with ID/IP/hostname, multi-app containers as one card with a row per app, storage pools with disks, vdevs and usage.
-- **Redaction built in**: by default your real domain and SSID names are replaced, so the PNG is safe to post publicly.
-- **Optional NetBox import** to fill the facts from your existing documentation.
-
-### A closer look
-
-| | |
-|---|---|
-| ![Internet edge, firewall and switch](docs/img/edge.png) | ![Networks table and legend](docs/img/legend.png) |
-| **Edge chain:** ISP router with its real ports, firewall hardware and services, every switch port with its VLANs | **Networks and legend:** VLAN table with subnets and policy, and what every line style means |
-| ![Storage pools](docs/img/storage.png) | ![Media pipeline](docs/img/pipeline.png) |
-| **Storage:** pools with disks, vdevs, usage and redundancy | **Explainer panel:** a flow worth showing, here how a request ends up in Jellyfin |
-
-![Devices under the switch](docs/img/devices.png)
-**Devices:** folder-tab cards with model, IP · hostname and OS; line width and speed tag show the negotiated link speed.
-
-![DMZ containers](docs/img/guests.png)
-**Guests:** VMs/containers grouped by purpose, with ID, IP and hostname; multi-app containers get a row per app.
-
-## How it works
-
-```mermaid
-flowchart LR
-    NB[("NetBox<br/>optional")] -.->|"netbox_inventory.py"| INV
-    INV["inventory.yaml<br/>what is in your lab"] --> BUILD["build.py<br/>layout + drawing"]
-    ICONS["icons/<br/>fetch_icons.py"] --> BUILD
-    BUILD --> SVG["out/homelab.svg"]
-    SVG -->|"rsvg-convert"| PNG["out/homelab.png<br/>redacted, safe to post"]
-```
+- **Real network parts:** ISP box, firewall, switch with a port row, access point with SSIDs, servers with hardware tiles, VMs/containers, zones such as a DMZ, and a VLAN table and legend.
+- **Cables go port to port** and carry their link speed: **line width = speed**, trunks (tagged VLANs) are a light cable with a dark core, and access links use the VLAN colour. Dotted means logical/over the internet, dashed means a console link.
+- **VLANs per port**, untagged and tagged, shown as ticks under the jack. Card borders take the device's VLAN colour.
+- **Drag and drop:** positions are stored, so your manual layout sticks. Chips inside a server flow into columns automatically; drag them to reorder or move them between groups.
+- **Undo/redo** for everything, plus autosave in the browser.
+- **Export to SVG or PNG** with the fonts embedded, and **redaction** (your domain and SSID names hidden), so the image is safe to post.
+- **Service icons** from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), picked in the editor and saved inside the project file.
+- **Plain JSON project files** (`.homelab.json`) with a published [JSON Schema](schema/homelab-diagram.schema.json), so any AI can write one.
 
 ## Quick start
 
-Requirements: Python 3.11+, **rsvg-convert** (librsvg) and the fonts **Fira Sans** and **Fira Code**.
+### Download (no install)
 
-| OS | Install |
+Download the zip for your OS from the releases, extract it and start it:
+
+| OS | Start |
 |---|---|
-| Arch / CachyOS | `pacman -S librsvg ttf-fira-sans ttf-fira-code` |
-| Debian / Ubuntu | `apt install librsvg2-bin fonts-firacode` plus Fira Sans |
-| macOS | `brew install librsvg`, fonts from [mozilla/Fira](https://github.com/mozilla/Fira) (e.g. `brew install --cask font-fira-code font-fira-sans`) |
+| Windows | double-click `start.bat` |
+| Linux | `./start.sh` |
+| macOS | double-click `start.command` (first time: right-click → Open, the app isn't signed) |
 
-Then, with [uv](https://docs.astral.sh/uv/):
+A small local server starts on `http://127.0.0.1:4780` and opens your browser. Your diagram stays in your browser (autosave) and in the files you save. Close the tab and the server stops by itself about 10 seconds later (a reload doesn't stop it).
+
+Options: `--port 5000` (fixed port), `--no-browser`, `--hosted` (run as a public server: no auto-shutdown, listens on the configured URLs).
+
+### From source
+
+Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
 git clone https://github.com/Goblinmine/homelab-diagram.git && cd homelab-diagram
-uv sync                         # creates .venv with PyYAML + Pillow from uv.lock
-uv run fetch_icons.py           # downloads the service icons into icons/ (once)
-uv run build.py                 # → out/homelab.svg + out/homelab.png (redacted)
+git checkout web-editor
+dotnet run --project src/HomelabDiagram.Server        # opens http://127.0.0.1:4780
+dotnet test                                           # tests
+scripts/publish.sh linux-x64                          # → dist/homelab-diagram-<version>-linux-x64.zip
 ```
 
-Without uv, install PyYAML and Pillow (`python3-yaml python3-pil`, `python-yaml python-pillow`, or `pip install pyyaml pillow`) and use `python3` instead of `uv run`. Pillow is optional but makes label widths exact.
+## Using the editor
 
-This renders the example lab. Edit `inventory.yaml` to describe yours.
+- **Add:** drag an item from the palette onto the canvas, or click it. VMs/containers, groups and zones go *into* a server: drop them onto it.
+- **Select and edit:** click a card, chip or cable. The panel on the right edits it. The VLANs tab manages your networks; the Project tab holds the title, your domain and the redaction settings.
+- **Connect:** drag from a free port (a jack on a port row, or the dot on a card's top edge) to another free port. Set the speed and the VLANs of both ends in the panel.
+- **Move:** drag cards (they snap to the grid and align with other cards); drag a cable's horizontal part to re-route it. Hold Alt to drag without snapping.
+- **Navigate:** scroll to pan, Ctrl/⌘ + scroll to zoom, drag the background (or hold Space) to pan. Ctrl+0 fits the diagram.
+- **Keys:** Ctrl+Z / Ctrl+Shift+Z undo/redo, Delete removes, arrows nudge (Shift = bigger steps), Ctrl+S saves, Ctrl+O opens, Ctrl+E exports.
 
-## Usage
+## Using it with an AI
 
-```bash
-uv run build.py                          # redacted: out/homelab.svg + .png
-uv run build.py --unredacted             # real domain/SSIDs: out/homelab-unredacted.svg + .png
-uv run build.py --inventory other.yaml   # render a different inventory file
+The project file is plain JSON, described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). [`CLAUDE.md`](CLAUDE.md) tells an AI agent how to interview you about your lab and write the file. Positions are optional: open the file in the editor and it arranges everything, then you fine-tune.
+
+Open this repo in [Claude Code](https://claude.com/claude-code) and say *"help me make a diagram of my homelab"*. Other agents can use `CLAUDE.md` and the schema the same way.
+
+Planned: an MCP connection, so the AI edits the open diagram live.
+
+## How it is built
+
+```mermaid
+flowchart LR
+    UI["Editor UI<br/>(Blazor WebAssembly)"] -->|commands| CORE["Core<br/>model · commands · undo"]
+    FILE[".homelab.json"] -->|commands| CORE
+    CORE --> LAYOUT["layout + routing"] --> RENDER["SVG renderer"]
+    RENDER --> CANVAS["canvas"]
+    RENDER --> EXPORT["SVG / PNG export"]
 ```
 
-## Configuration
-
-### Content: `inventory.yaml`
-
-Texts, IPs, VLANs and their colors, switch ports, devices, SSIDs, hardware, guests, DMZ groups, pools and port forwards all come from the inventory. Start from the shipped example and replace it with your lab; the optional fields for labs that differ from the example (ISP box you don't manage, VMs instead of CTs, cluster nodes, PPSK SSIDs, …) are listed in [`CLAUDE.md`](CLAUDE.md#optional-inventory-fields).
-
-Icons: service icons come from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) via `fetch_icons.py` (add new ones to `ICON_MAP`). You can also drop your own SVG into `icons/` and use its file name in the inventory.
-
-### Layout: `build.py`
-
-The layout is hand-placed: `build.py` draws the SVG with absolute coordinates. If your lab has the same shape as the example, editing the inventory is enough. If it differs (no ISP router, more switch ports, a second server, other devices under the switch), you move positions in `build.py`. [`CLAUDE.md`](CLAUDE.md#what-is-generic-and-what-is-hardcoded) has a table of every hardcoded section and what to change there; `assert`s fail loudly when a panel overflows.
-
-### Optional: fill the inventory from NetBox
-
-If your lab is documented in [NetBox](https://netbox.dev), `netbox_inventory.py` can fill the facts in the inventory from it: VLAN names and subnets, device models, IPs and OS, the switch ports (cable peer, speed, untagged/tagged VLANs), server hardware from modules, and VM IDs, IPs and sizes. It only reads (GET requests), needs nothing besides PyYAML and is not used unless you run it.
-
-Link entries in your inventory to NetBox with a `netbox:` key and leave out the fields NetBox should fill (or set them to `netbox`). Whatever you write yourself wins, so colors, notes, services, pools and the media pipeline stay hand-written:
-
-```yaml
-vlans:
-  - {key: "10", netbox: 10, color: "#58a6ff", note: "trusted"}   # name, subnet, tag from VLAN 10
-switch:
-  netbox: "core-switch"           # model, ip, os from this NetBox device
-  name: "MikroTik"
-  type: "switch"
-  internal: mikrotik
-  ports: netbox                   # ports from its interfaces
-terra:
-  netbox: "pve1"
-  hw: [netbox, {icon: glyph-nic, label: "NETWORK", value: "ConnectX-3 10G", sub: "SFP+"}]
-  other_guests:
-    unifi: {netbox: "unifi", kind: CT, vlan: "99", internal: unifi, name: "UniFi OS Server", icons: [unifi]}
-```
-
-```bash
-export NETBOX_URL=https://netbox.example.com
-export NETBOX_TOKEN=...            # or put it into ~/.netbox_token (see NETBOX_TOKEN_FILE)
-uv run netbox_inventory.py        # inventory.yaml + NetBox → out/inventory-netbox.yaml
-uv run build.py --inventory out/inventory-netbox.yaml
-```
-
-It prints what came from NetBox, where your written value differs from NetBox, and what it could not find (missing devices, VLANs on a port that are not in your table, VMs on the host without a card). `--base FILE` and `--out FILE` pick other files. The layout is still the one in `build.py`: if NetBox gives you a switch with 24 ports, the switch card has to grow, as with a hand-written inventory. The field mapping is in [`CLAUDE.md`](CLAUDE.md#optional-netbox-as-a-data-source).
-
-## Using it with an AI agent
-
-The easiest way to adapt the layout is to let an agent do it. [`CLAUDE.md`](CLAUDE.md) contains everything it needs: how the code is structured, which parts are hardcoded, the questions to ask about your network, the render-and-check loop and the design rules.
-
-Open the repo in [Claude Code](https://claude.com/claude-code) and say something like *"help me make this diagram for my homelab"*. It interviews you (or reads your docs), writes `inventory.yaml`, adapts `build.py` and iterates on the render with you. Other agents can use the same file as context.
+- `src/HomelabDiagram.Core`: the model, the command layer (every change is a command, which gives undo/redo), layout, cable routing, the renderer and the SVG export. No UI dependency; the editor and the export use the same renderer.
+- `src/HomelabDiagram.App`: the Blazor WebAssembly editor.
+- `src/HomelabDiagram.Server`: a small ASP.NET Core host that serves the app and stops when the last tab closes.
+- `tools/make-fonts.sh`: rebuilds the bundled Fira font subsets and the text metrics used for layout.
 
 ## Contributing
 
-Issues and pull requests are welcome: bug reports, layout options that make more labs work without code changes, new inventory fields, importers for other sources, translations.
-
-- Keep new inventory fields optional, so existing inventories render exactly as before, and document them in the optional-fields table in `CLAUDE.md`.
-- Render the example (`uv run build.py`) before and after your change and look at the PNG; include a screenshot in the PR when the output changes.
-- Translations live next to the original (`README.<lang>.md`, `CLAUDE.<lang>.md`); add your language to the language bar at the top.
+Issues and pull requests are welcome. Run `dotnet test`. If you change the model, regenerate the schema with `UPDATE_SCHEMA=1 dotnet test`. For visual changes, include a screenshot.
 
 ## Background
 
-This started as the script behind the network diagram of the author's own homelab, posted on r/homelab. It was built together with Claude in Claude Code: the author described what they wanted and gave feedback on every render (about 60 rounds), Claude wrote and changed the code.
+This started as the Python script behind the network diagram of the author's own homelab, posted on r/homelab, built together with Claude in Claude Code. The web editor replaces it so that other labs work without editing code.
 
 ## Credits & license
 
-- Code and the glyph icons in `icons/`: MIT, see [LICENSE](LICENSE).
-- Service icons: [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons), downloaded by `fetch_icons.py`, not part of this repo. The logos belong to their projects.
-- Fonts: [Fira Sans / Fira Code](https://github.com/mozilla/Fira) (SIL Open Font License), not included.
+- Code and the glyph icons: MIT, see [LICENSE](LICENSE).
+- Service icons: [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons), downloaded on demand; the logos belong to their projects.
+- Fonts: [Fira Sans / Fira Code](https://github.com/mozilla/Fira), SIL Open Font License (bundled as subsets, licences in `src/HomelabDiagram.App/wwwroot/fonts/`).

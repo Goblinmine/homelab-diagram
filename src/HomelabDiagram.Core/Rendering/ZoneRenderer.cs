@@ -9,7 +9,7 @@ namespace HomelabDiagram.Core.Rendering;
 /// </summary>
 internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
 {
-    public const double ColW = 284, ColGap = 14, ChipH = 64, ChipGap = 7;
+    public const double ColW = 296, ColGap = 14, ChipH = 64, ChipGap = 7;
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
 
