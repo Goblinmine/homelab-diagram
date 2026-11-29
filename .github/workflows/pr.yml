@@ -1,0 +1,28 @@
+# Checks pull requests: formatting/lint and tests. Nothing is deployed.
+name: PR checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore
+        run: dotnet restore
+      - name: Lint (dotnet format)
+        run: dotnet format --no-restore --verify-no-changes --severity error
+      - name: Test
+        run: dotnet test --no-restore --nologo

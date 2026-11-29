@@ -191,7 +191,7 @@ internal sealed class DeviceRenderer(Draw d)
                     body.Add(EmptyHint(x, gy, GuestW, 60, Ctx.L("drop VMs / containers here")));
                 slots.Add(new Slot(guests.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
                 regions.Add(new HitRegion(n.Id + ":guests", "guestList", new Rect(x, y0, GuestW, listBottom - y0 + 7))
-                    { Slots = slots, Container = n.Id, Accepts = "guest" });
+                { Slots = slots, Container = n.Id, Accepts = "guest" });
                 contentBottom = Math.Max(contentBottom, listBottom);
                 x += GuestW + ColGap;
             }

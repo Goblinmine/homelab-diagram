@@ -24,7 +24,9 @@ public static class NodeRenderer
 
     private static NodeLayout Placeholder(Draw d, Node n) => new()
     {
-        Node = n, Width = 200, Height = 60,
+        Node = n,
+        Width = 200,
+        Height = 60,
         Element = d.Group().Add(d.Rect(0, 0, 200, 60, fill: d.Ctx.Theme.Panel, stroke: d.Ctx.Theme.Faint, dash: "4 4"))
             .Add(d.Text(100, 34, $"{n.Kind} must be inside a container", 12, d.Ctx.Theme.Muted, 400, "middle")),
     };

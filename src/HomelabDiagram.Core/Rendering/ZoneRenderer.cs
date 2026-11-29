@@ -107,13 +107,13 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         }
                         slots.Add(new Slot(y - ChipGap / 2, chips.Count));
                         regions.Add(new HitRegion(grp.Id, "group", new Rect(x, gTop, ColW, y - gTop))
-                            { Slots = slots, Container = grp.Id, Accepts = "guest" });
+                        { Slots = slots, Container = grp.Id, Accepts = "guest" });
                         y += 14;
                     }
                     var last = byCol[c].Count > 0 ? siblings.IndexOf(byCol[c][^1]) + 1 : siblings.Count;
                     colSlots.Add(new Slot(y - ChipGap / 2, last));
                     regions.Add(new HitRegion($"{z.Id}:col{c}", "zoneColumn", new Rect(x - ColGap / 2, zy + top - 10, ColW + ColGap, zh - top + 4))
-                        { Slots = colSlots, Column = c, Container = z.Id, Accepts = "group guest" });
+                    { Slots = colSlots, Column = c, Container = z.Id, Accepts = "group guest" });
                 }
                 return el;
             },

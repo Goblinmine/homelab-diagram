@@ -52,7 +52,13 @@ public sealed class NodeLayout
     /// <summary>Same layout for a node that only moved.</summary>
     public NodeLayout WithNode(Node n) => new()
     {
-        Node = n, Width = Width, Height = Height, Element = Element, Ports = Ports, Regions = Regions, BodyTop = BodyTop,
+        Node = n,
+        Width = Width,
+        Height = Height,
+        Element = Element,
+        Ports = Ports,
+        Regions = Regions,
+        BodyTop = BodyTop,
     };
 
     public Pt Abs(Pt local) => new(local.X + X, local.Y + Y);

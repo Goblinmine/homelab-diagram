@@ -56,9 +56,15 @@ public static class CableRouter
             var bBot = new CableEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node);
             Pending Make(CableEnd up, CableEnd low, bool swapped, bool u) => new()
             {
-                Cable = c, Upper = up, Lower = low, Swapped = swapped, U = u,
-                UpperAnchor = swapped ? pb : pa, LowerAnchor = swapped ? pa : pb,
-                UpperNode = swapped ? lb : la, LowerNode = swapped ? la : lb,
+                Cable = c,
+                Upper = up,
+                Lower = low,
+                Swapped = swapped,
+                U = u,
+                UpperAnchor = swapped ? pb : pa,
+                LowerAnchor = swapped ? pa : pb,
+                UpperNode = swapped ? lb : la,
+                LowerNode = swapped ? la : lb,
             };
             if (ReferenceEquals(la, lb)) pending.Add(Make(aBot, bBot, false, true));
             else if (lb.Y >= la.Y + la.Height - 1 || bTop.Point.Y > aBot.Point.Y + 30) pending.Add(Make(aBot, bTop, false, false));

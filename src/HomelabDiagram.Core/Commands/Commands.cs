@@ -226,8 +226,11 @@ public sealed record SetNodeProps : Command
         if (PortsOf(n) is { } before && PortsOf(updated) is { } after)
         {
             var removed = before.Select(x => x.Id).Except(after.Select(x => x.Id)).ToHashSet();
-            p2 = p2 with { Cables = p2.Cables.RemoveAll(c =>
-                (c.A.Node == Id && removed.Contains(c.A.Port)) || (c.B.Node == Id && removed.Contains(c.B.Port))) };
+            p2 = p2 with
+            {
+                Cables = p2.Cables.RemoveAll(c =>
+                (c.A.Node == Id && removed.Contains(c.A.Port)) || (c.B.Node == Id && removed.Contains(c.B.Port)))
+            };
         }
         return CommandResult.Success(p2);
     }

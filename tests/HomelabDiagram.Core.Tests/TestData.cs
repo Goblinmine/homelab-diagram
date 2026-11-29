@@ -17,8 +17,19 @@ static class TestData
             ],
         };
         return p.Run(
-            new AddNode { Node = new DeviceNode { Id = "sw", Role = "switch", Name = "Switch", ShowPortRow = true, X = 0, Y = 0,
-                Ports = [new Port { Id = "p1", Label = "1", Tagged = ["10", "20"] }, new Port { Id = "p2", Label = "2", Untagged = "10" }] } },
+            new AddNode
+            {
+                Node = new DeviceNode
+                {
+                    Id = "sw",
+                    Role = "switch",
+                    Name = "Switch",
+                    ShowPortRow = true,
+                    X = 0,
+                    Y = 0,
+                    Ports = [new Port { Id = "p1", Label = "1", Tagged = ["10", "20"] }, new Port { Id = "p2", Label = "2", Untagged = "10" }]
+                }
+            },
             new AddNode { Node = new DeviceNode { Id = "pc", Name = "PC", Vlan = "10", X = 0, Y = 300, Ports = [new Port { Id = "eth0", Untagged = "10" }] } },
             new AddNode { Node = new DeviceNode { Id = "srv", Role = "server", Name = "Server", Trunk = true, X = 500, Y = 300, Ports = [new Port { Id = "eth0", Tagged = ["10", "20"] }] } },
             new AddNode { Node = new ZoneNode { Id = "dmz", Parent = "srv", Name = "DMZ", Vlan = "20" } },

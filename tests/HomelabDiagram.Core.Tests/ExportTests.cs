@@ -62,10 +62,17 @@ public class LegendTests
     [Fact]
     public void Manual_rows_and_own_texts_are_drawn()
     {
-        var p = TestData.Small().Run(new HomelabDiagram.Core.Commands.AddNode { Node = new LegendNode
+        var p = TestData.Small().Run(new HomelabDiagram.Core.Commands.AddNode
         {
-            Id = "lg", X = 0, Y = 0, Rows = ["console"], Labels = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty.Add("console", "KVM cable"),
-        } });
+            Node = new LegendNode
+            {
+                Id = "lg",
+                X = 0,
+                Y = 0,
+                Rows = ["console"],
+                Labels = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty.Add("console", "KVM cable"),
+            }
+        });
         var svg = SvgExporter.Export(p);
         Assert.Contains("KVM cable", svg);
         Assert.DoesNotContain("802.1Q trunk", svg);
