@@ -65,18 +65,36 @@ export function init(svgEl, viewportEl, dotnetRef) {
   svg.addEventListener('pointerdown', e => {
     if (drag) return;
     svg.focus({ preventScroll: true });
-    const pan = e.button === 1 || (e.button === 0 && (spaceDown || isBackground(e.target)));
+    // pan: middle button, or Space + drag; drag on empty canvas = box select
+    const pan = e.button === 1 || (e.button === 0 && spaceDown);
+    const box = !pan && e.button === 0 && isBackground(e.target);
     if (e.button !== 0 && !pan) return;
     svg.setPointerCapture(e.pointerId);
-    drag = { pointerId: e.pointerId, mode: pan ? 'pan' : 'net', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false,
-             background: isBackground(e.target) && e.button === 0 && !spaceDown };
+    drag = { pointerId: e.pointerId, mode: pan ? 'pan' : box ? 'box' : 'net', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false,
+             add: e.shiftKey || e.ctrlKey || e.metaKey };
     if (pan) {
       svg.classList.add('panning');
       return;
     }
+    if (box) return;
     const p = toDiagram(e.clientX, e.clientY);
     const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
-    dotnet.invokeMethodAsync('OnPointerDown', p.x, p.y, e.shiftKey || e.ctrlKey || e.metaKey, e.altKey, cable);
+    const handle = e.target.closest?.('[data-handle]')?.getAttribute('data-handle') ?? null;
+    dotnet.invokeMethodAsync('OnPointerDown', p.x, p.y, e.shiftKey || e.ctrlKey || e.metaKey, e.altKey, cable, handle);
+  });
+
+  svg.addEventListener('dblclick', e => {
+    const p = toDiagram(e.clientX, e.clientY);
+    const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
+    dotnet.invokeMethodAsync('OnDoubleClick', p.x, p.y, cable);
+  });
+
+  svg.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    const p = toDiagram(e.clientX, e.clientY);
+    const r = svg.getBoundingClientRect();
+    const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
+    dotnet.invokeMethodAsync('OnContextMenu', p.x, p.y, e.clientX - r.left, e.clientY - r.top, cable);
   });
 
   svg.addEventListener('pointermove', e => {
@@ -94,6 +112,10 @@ export function init(svgEl, viewportEl, dotnetRef) {
       apply();
       return;
     }
+    if (drag.mode === 'box') {
+      drawBox(drag.sx, drag.sy, e.clientX, e.clientY);
+      return;
+    }
     const p = toDiagram(e.clientX, e.clientY);
     const first = pending === null;
     pending = { x: p.x, y: p.y, alt: e.altKey };
@@ -106,8 +128,14 @@ export function init(svgEl, viewportEl, dotnetRef) {
     drag = null;
     svg.classList.remove('panning');
     if (d.mode === 'pan') {
-      if (!d.moved && d.background) dotnet.invokeMethodAsync('OnBackgroundClick');
-      else reportView();
+      reportView();
+      return;
+    }
+    if (d.mode === 'box') {
+      hideBox();
+      if (!d.moved) { dotnet.invokeMethodAsync('OnBackgroundClick'); return; }
+      const a = toDiagram(d.sx, d.sy), b = toDiagram(e.clientX, e.clientY);
+      dotnet.invokeMethodAsync('OnBoxSelect', Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y), d.add);
       return;
     }
     pending = null;
@@ -160,7 +188,35 @@ function hover(p) {
   });
 }
 
+let boxEl = null;
+function drawBox(x0, y0, x1, y1) {
+  if (!boxEl) {
+    boxEl = document.createElement('div');
+    boxEl.className = 'box-select';
+    svg.parentElement.appendChild(boxEl);
+  }
+  const r = svg.getBoundingClientRect();
+  Object.assign(boxEl.style, {
+    display: 'block', left: `${Math.min(x0, x1) - r.left}px`, top: `${Math.min(y0, y1) - r.top}px`,
+    width: `${Math.abs(x1 - x0)}px`, height: `${Math.abs(y1 - y0)}px`,
+  });
+}
+function hideBox() { if (boxEl) boxEl.style.display = 'none'; }
+
 export function getView() { return view; }
+
+/** Diagram point → position inside the canvas element (for overlays such as the rename field). */
+export function toLocal(x, y) { return { x: view.x + x * view.k, y: view.y + y * view.k, k: view.k }; }
+
+/** System clipboard (falls back silently when the browser refuses). */
+export async function clipWrite(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+export async function clipRead() {
+  try { return await navigator.clipboard.readText(); } catch { return null; }
+}
+
+export function focusSelect(el) { try { el.focus(); el.select?.(); } catch { } }
 
 export function setZoom(k) {
   const r = svg.getBoundingClientRect();

@@ -56,8 +56,11 @@ scripts/publish.sh linux-x64                          # → dist/homelab-diagram
 - **Select and edit:** click a card, chip or cable. The panel on the right edits it. The VLANs tab manages your networks; the Project tab holds the title, your domain and the redaction settings.
 - **Connect:** drag from a free port (a jack on a port row, or the dot on a card's top edge) to another free port. Set the speed and the VLANs of both ends in the panel.
 - **Move:** drag cards (they snap to the grid and align with other cards); drag a cable's horizontal part to re-route it. Hold Alt to drag without snapping.
-- **Navigate:** scroll to pan, Ctrl/⌘ + scroll to zoom, drag the background (or hold Space) to pan. Ctrl+0 fits the diagram.
-- **Keys:** Ctrl+Z / Ctrl+Shift+Z undo/redo, Delete removes, arrows nudge (Shift = bigger steps), Ctrl+S saves, Ctrl+O opens, Ctrl+E exports.
+- **Select:** click, Shift+click to add, or drag a box on empty canvas. Double-click (or F2) renames in place; right-click opens a menu with the actions for that item.
+- **Resize:** drag the handles of a selected card, area or zone (a zone's handle changes its number of columns).
+- **Navigate:** scroll to pan, Ctrl/⌘ + scroll to zoom, hold Space (or the middle mouse button) and drag to pan. Ctrl+0 fits the diagram.
+- **Keys:** Ctrl+Z / Ctrl+Shift+Z undo/redo, Ctrl+C / X / V copy, cut, paste (also between tabs), Ctrl+D duplicate, Delete removes, arrows nudge (Shift = bigger steps), Ctrl+S saves, Ctrl+O opens, Ctrl+E exports.
+- **Panels:** drag a panel's inner edge to resize it; collapse the palette to icons, hide the properties panel from the toolbar.
 
 ## Using it with an AI
 

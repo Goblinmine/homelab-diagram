@@ -25,6 +25,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonSerializable(typeof(Command))]
 [JsonSerializable(typeof(ImmutableList<Command>))]
 [JsonSerializable(typeof(JsonObject))]
+[JsonSerializable(typeof(ClipData))]
 internal partial class ProjectJsonContext : JsonSerializerContext;
 
 /// <summary>Read/write the .homelab.json project file and commands.</summary>

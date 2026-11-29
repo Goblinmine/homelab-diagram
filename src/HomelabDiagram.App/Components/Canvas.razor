@@ -23,6 +23,43 @@
         <g class="overlay">@((MarkupString)OverlayMarkup())</g>
     </g>
 </svg>
+@if (_rename is { } rn)
+{
+    @if (rn.Multiline)
+    {
+        <textarea class="rename-input" @ref="_renameInput" style="left:@F(rn.Left)px;top:@F(rn.Top)px;width:@F(rn.Width)px" rows="3"
+                  aria-label="@L["Text"]" @bind="_renameValue" @bind:event="oninput" @onkeydown="e => RenameKey(e, _renameValue)"
+                  @onfocusout="() => CommitRename(_renameValue)">@rn.Text</textarea>
+    }
+    else
+    {
+        <input class="rename-input" @ref="_renameInput" style="left:@F(rn.Left)px;top:@F(rn.Top)px;width:@F(rn.Width)px"
+               aria-label="@L["Name"]" value="@rn.Text" @oninput="e => _renameValue = e.Value as string" @onkeydown="e => RenameKey(e, _renameValue ?? rn.Text)"
+               @onfocusout="() => CommitRename(_renameValue ?? rn.Text)" />
+    }
+}
+@if (_menu is { } menu)
+{
+    <div class="menu-backdrop" @onclick="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>
+    <div class="context-menu" role="menu" tabindex="-1" @ref="_menuEl" style="left:@F(menu.X)px;top:@F(menu.Y)px"
+         @onkeydown="MenuKey">
+        @foreach (var item in menu.Items)
+        {
+            if (item is null)
+            {
+                <div class="menu-sep" role="separator"></div>
+                continue;
+            }
+            <button type="button" role="menuitem" class="menu-item @(item.Danger ? "danger" : null)" disabled="@item.Disabled" @onclick="() => RunMenu(item)">
+                <span>@item.Label</span>
+                @if (item.Shortcut is not null)
+                {
+                    <kbd>@item.Shortcut</kbd>
+                }
+            </button>
+        }
+    </div>
+}
 @if (!State.Project.Nodes.Any(n => n is DeviceNode or InternetNode))
 {
     <div class="canvas-empty">
@@ -36,4 +73,8 @@
             </div>
         </div>
     </div>
+}
+
+@code {
+    private static string F(double v) => HomelabDiagram.Core.Rendering.SvgEl.F(v);
 }

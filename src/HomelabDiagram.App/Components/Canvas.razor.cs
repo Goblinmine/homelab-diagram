@@ -26,7 +26,7 @@ public partial class Canvas
     private const double Grid = 8;
 
     // ---- gesture state
-    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment }
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize }
     private Gesture _gesture;
     private Pt _start;
     private bool _toggleOnClick;
@@ -48,6 +48,7 @@ public partial class Canvas
         Gesture.MoveNodes or Gesture.Reorder => "grabbing",
         Gesture.Cable => "connecting",
         Gesture.Segment => "row-resize",
+        Gesture.Resize => "ew-resize",
         _ => _hoverPort is not null ? "port-hover" : "",
     };
 
@@ -57,6 +58,7 @@ public partial class Canvas
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await AfterRenderEditingAsync();
         if (!firstRender) return;
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("init", _svg, _viewport, _ref);
@@ -115,7 +117,7 @@ public partial class Canvas
     // ================================================================ JS callbacks
 
     [JSInvokable]
-    public void OnPointerDown(double x, double y, bool add, bool alt, string? cableId)
+    public void OnPointerDown(double x, double y, bool add, bool alt, string? cableId, string? handle)
     {
         var p = new Pt(x, y);
         _start = _cursor = p;
@@ -123,6 +125,12 @@ public partial class Canvas
         _drop = null;
         _ghost = null;
         _toggleOnClick = false;
+        _menu = null;
+        if (handle is not null)
+        {
+            StartResize(handle, p);
+            return;
+        }
 
         if (cableId is not null && State.Project.FindCable(cableId) is not null)
         {
@@ -201,6 +209,9 @@ public partial class Canvas
                 Rerender();
                 break;
             case Gesture.Segment: DragSegment(p); break;
+            case Gesture.Resize:
+                if (ResizeCommand(p) is { } rc) State.Preview(rc);
+                break;
         }
     }
 
@@ -234,6 +245,9 @@ public partial class Canvas
             case Gesture.Segment when moved:
                 DragSegment(p, commit: true);
                 break;
+            case Gesture.Resize when moved:
+                if (ResizeCommand(p) is { } rc) State.Commit(rc); else State.CancelPreview();
+                break;
         }
         ResetGesture();
     }
@@ -241,7 +255,7 @@ public partial class Canvas
     [JSInvokable]
     public void OnPointerCancel(double x, double y, bool moved)
     {
-        if (_gesture is Gesture.MoveNodes or Gesture.Segment) State.CancelPreview();
+        if (_gesture is Gesture.MoveNodes or Gesture.Segment or Gesture.Resize) State.CancelPreview();
         _gesture = Gesture.None;
         ResetGesture();
     }
@@ -284,6 +298,26 @@ public partial class Canvas
         if (ShellKey?.Invoke(key, ctrl, shift) == true) return true;
         switch (key)
         {
+            case "Escape" when _menu is not null || _rename is not null:
+                _menu = null;
+                _rename = null;
+                Rerender();
+                return true;
+            case "F2" when State.Selection.Single is { } renameId:
+                _ = InvokeAsync(() => StartRename(renameId));
+                return true;
+            case "c" or "C" when ctrl && !shift:
+                _ = InvokeAsync(CopyAsync);
+                return State.Selection.Nodes.Count > 0;
+            case "x" or "X" when ctrl:
+                _ = InvokeAsync(CutAsync);
+                return State.Selection.Nodes.Count > 0;
+            case "v" or "V" when ctrl:
+                _ = InvokeAsync(() => PasteAsync(null));
+                return true;
+            case "d" or "D" when ctrl:
+                Duplicate();
+                return true;
             case "Escape":
                 if (_gesture != Gesture.None) OnPointerCancel(0, 0, false);
                 else State.ClearSelection();
@@ -298,7 +332,7 @@ public partial class Canvas
                 State.Redo();
                 return true;
             case "a" or "A" when ctrl:
-                State.Select(new Selection(State.Project.TopLevel.Select(n => n.Id).ToHashSet(), null));
+                SelectAll();
                 return true;
             case "0" when ctrl:
                 _ = FitAsync();
@@ -514,6 +548,7 @@ public partial class Canvas
                 sb.Append($"<line x1=\"{F(r.X + 4)}\" y1=\"{F(y)}\" x2=\"{F(r.Right - 4)}\" y2=\"{F(y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
             }
         }
+        HandlesMarkup(sb);
         return sb.ToString();
     }
 

@@ -54,6 +54,9 @@
   <data name="Add app" xml:space="preserve">
     <value>Add app</value>
   </data>
+  <data name="Add area here" xml:space="preserve">
+    <value>Add area here</value>
+  </data>
   <data name="Add first network" xml:space="preserve">
     <value>Add first network</value>
   </data>
@@ -74,6 +77,9 @@
   </data>
   <data name="Add networks in the Networks tab first." xml:space="preserve">
     <value>Add networks in the Networks tab first.</value>
+  </data>
+  <data name="Add note here" xml:space="preserve">
+    <value>Add note here</value>
   </data>
   <data name="Add part" xml:space="preserve">
     <value>Add part</value>
@@ -122,6 +128,9 @@
   </data>
   <data name="Bordered area such as a DMZ; drop it on a server" xml:space="preserve">
     <value>Bordered area such as a DMZ; drop it on a server</value>
+  </data>
+  <data name="Bring to front" xml:space="preserve">
+    <value>Bring to front</value>
   </data>
   <data name="Built in" xml:space="preserve">
     <value>Built in</value>
@@ -215,6 +224,9 @@
   </data>
   <data name="Container (CT)" xml:space="preserve">
     <value>Container (CT)</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
   </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Could not download “{0}”. Check your connection and try again.</value>
@@ -324,11 +336,17 @@
   <data name="Drop it on a server, a zone or a group" xml:space="preserve">
     <value>Drop it on a server, a zone or a group</value>
   </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
   <data name="Edge" xml:space="preserve">
     <value>Edge</value>
   </data>
   <data name="Edit cable" xml:space="preserve">
     <value>Edit cable</value>
+  </data>
+  <data name="Edit label" xml:space="preserve">
+    <value>Edit label</value>
   </data>
   <data name="Edit network" xml:space="preserve">
     <value>Edit network</value>
@@ -374,6 +392,9 @@
   </data>
   <data name="Firewall / router" xml:space="preserve">
     <value>Firewall / router</value>
+  </data>
+  <data name="Fit diagram" xml:space="preserve">
+    <value>Fit diagram</value>
   </data>
   <data name="Fit diagram (Ctrl+0)" xml:space="preserve">
     <value>Fit diagram (Ctrl+0)</value>
@@ -642,6 +663,9 @@
   <data name="Nothing selected" xml:space="preserve">
     <value>Nothing selected</value>
   </data>
+  <data name="Nothing to paste here." xml:space="preserve">
+    <value>Nothing to paste here.</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -695,6 +719,12 @@
   </data>
   <data name="Part" xml:space="preserve">
     <value>Part</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="Paste here" xml:space="preserve">
+    <value>Paste here</value>
   </data>
   <data name="Physical cable" xml:space="preserve">
     <value>Physical cable</value>
@@ -767,6 +797,9 @@
   </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Remove label {0}</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
   </data>
   <data name="Reorder" xml:space="preserve">
     <value>Reorder</value>
@@ -852,8 +885,14 @@
   <data name="Secondary text" xml:space="preserve">
     <value>Secondary text</value>
   </data>
+  <data name="Select all" xml:space="preserve">
+    <value>Select all</value>
+  </data>
   <data name="Selection" xml:space="preserve">
     <value>Selection</value>
+  </data>
+  <data name="Send to back" xml:space="preserve">
+    <value>Send to back</value>
   </data>
   <data name="Server" xml:space="preserve">
     <value>Server</value>

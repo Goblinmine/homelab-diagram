@@ -1,0 +1,122 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Commands;
+
+/// <summary>Copied nodes (with everything nested in them) and the cables between them.</summary>
+public sealed record ClipData
+{
+    public const string Format = "homelab-diagram/clip";
+    public string Kind { get; init; } = Format;
+    public ImmutableList<Node> Nodes { get; init; } = [];
+    public ImmutableList<Cable> Cables { get; init; } = [];
+    /// <summary>The copied nodes themselves (not their descendants), in order.</summary>
+    public ImmutableList<string> Roots { get; init; } = [];
+}
+
+/// <summary>Copy / paste / duplicate, expressed as normal commands (so paste is one undo step).</summary>
+public static class ClipboardOps
+{
+    /// <summary>Copy nodes with their descendants. Selected nodes inside other selected nodes are copied once.</summary>
+    public static ClipData Copy(Project p, IEnumerable<string> ids)
+    {
+        var selected = ids.Where(id => p.Find(id) is not null).ToHashSet();
+        bool HasSelectedAncestor(Node n)
+        {
+            for (var cur = n.Parent; cur is not null; cur = p.Find(cur)?.Parent)
+                if (selected.Contains(cur)) return true;
+            return false;
+        }
+        var roots = p.Nodes.Where(n => selected.Contains(n.Id) && !HasSelectedAncestor(n)).ToList();
+        var all = new HashSet<string>(roots.Select(r => r.Id));
+        foreach (var r in roots)
+            foreach (var d in p.Descendants(r.Id)) all.Add(d.Id);
+        return new ClipData
+        {
+            Nodes = [.. p.Nodes.Where(n => all.Contains(n.Id))],
+            Cables = [.. p.Cables.Where(c => all.Contains(c.A.Node) && all.Contains(c.B.Node))],
+            Roots = [.. roots.Select(r => r.Id)],
+        };
+    }
+
+    /// <summary>
+    /// Commands that paste a clip: every node and cable gets a new id. Top-level roots move by
+    /// <paramref name="offset"/>; nested roots go into <paramref name="target"/> when it can hold them, else into
+    /// their original parent (when it still exists). Roots that fit nowhere are skipped.
+    /// </summary>
+    public static (Batch Command, IReadOnlyList<string> NewRoots) Paste(Project p, ClipData clip, string? target = null, Pt? offset = null)
+    {
+        var dx = offset?.X ?? 32;
+        var dy = offset?.Y ?? 32;
+        var taken = new HashSet<string>();
+        bool Taken(string id) => p.HasId(id) || taken.Contains(id);
+        string NewId(string old)
+        {
+            var id = Ids.Unique(old, Taken);
+            taken.Add(id);
+            return id;
+        }
+
+        var map = new Dictionary<string, string>();
+        foreach (var n in clip.Nodes) map[n.Id] = NewId(n.Id);
+
+        var targetNode = target is null ? null : p.Find(target);
+        var cmds = new List<Command>();
+        var newRoots = new List<string>();
+        var skipped = new HashSet<string>();
+        foreach (var n in clip.Nodes)
+        {
+            Node copy;
+            if (clip.Roots.Contains(n.Id))
+            {
+                string? parent;
+                if (n.Parent is null && targetNode is null) parent = null;
+                else if (targetNode is not null && Command.Accepts(targetNode.Kind, n.Kind)) parent = targetNode.Id;
+                else if (targetNode is not null && targetNode.Parent is { } tp && Command.Accepts(p.Find(tp)?.Kind, n.Kind)) parent = tp;
+                else if (n.Parent is { } op && p.Find(op) is not null) parent = op;
+                else if (Command.Accepts(null, n.Kind)) parent = null;
+                else { skipped.Add(n.Id); continue; }
+                copy = n with { Id = map[n.Id], Parent = parent };
+                if (parent is null) copy = copy with { X = (n.X ?? 0) + dx, Y = (n.Y ?? 0) + dy };
+                newRoots.Add(copy.Id);
+            }
+            else
+            {
+                if (n.Parent is null || skipped.Contains(n.Parent) || !map.ContainsKey(n.Parent)) { skipped.Add(n.Id); continue; }
+                copy = n with { Id = map[n.Id], Parent = map[n.Parent] };
+            }
+            cmds.Add(new AddNode { Node = copy });
+        }
+        foreach (var c in clip.Cables)
+        {
+            if (skipped.Contains(c.A.Node) || skipped.Contains(c.B.Node)) continue;
+            cmds.Add(new Connect
+            {
+                Cable = c with
+                {
+                    Id = NewId(c.Id),
+                    A = new PortRef(map[c.A.Node], c.A.Port),
+                    B = new PortRef(map[c.B.Node], c.B.Port),
+                    Waypoints = [.. c.Waypoints.Select(w => new Pt(w.X + dx, w.Y + dy))],
+                },
+            });
+        }
+        return (new Batch { Commands = [.. cmds], Name = "Paste" }, newRoots);
+    }
+
+    public static string ToJson(ClipData clip) => JsonSerializer.Serialize(clip, ProjectJsonContext.Default.ClipData);
+
+    /// <summary>Clip from clipboard text, or null when the text is not a clip.</summary>
+    public static ClipData? FromJson(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !text.Contains(ClipData.Format)) return null;
+        try
+        {
+            var clip = JsonSerializer.Deserialize(text, ProjectJsonContext.Default.ClipData);
+            return clip?.Kind == ClipData.Format ? clip : null;
+        }
+        catch (JsonException) { return null; }
+    }
+}
