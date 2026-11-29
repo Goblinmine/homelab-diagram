@@ -15,7 +15,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-[Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
+**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
 
 <br>
 
@@ -80,7 +80,9 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 ## Get started
 
-There is no ready-made download yet. Until the first release, run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
+**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**. Nothing to install; everything runs in your browser and your diagram is saved there.
+
+**On your computer:** there is no ready-made download yet. Until the first release, run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
 git clone https://github.com/Goblinmine/homelab-diagram.git
@@ -98,8 +100,8 @@ How to work in the editor (adding devices, connecting ports, keyboard shortcuts)
 
 ## Your data stays with you
 
-- The editor runs in your browser. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
-- The local server only serves the app on `127.0.0.1` and stops when you close the tab.
+- The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
+- The local version's server only serves the app on `127.0.0.1` and stops when you close the tab.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
 
