@@ -75,7 +75,7 @@ public abstract record Command
     /// <summary>Which child kinds a parent kind accepts (null = top level).</summary>
     public static bool Accepts(string? parentKind, string childKind) => (parentKind, childKind) switch
     {
-        (null, "internet" or "device" or "title" or "vlanTable" or "legend") => true,
+        (null, "internet" or "device" or "title" or "vlanTable" or "legend" or "note" or "area") => true,
         ("device", "zone" or "guest") => true,
         ("zone", "group" or "guest") => true,
         ("group", "guest") => true,
@@ -104,9 +104,13 @@ public abstract record Command
                 if (z.Columns is < 1 or > 12) throw Err("zone columns must be 1–12");
                 break;
             case GroupNode g when g.Column < 0: throw Err("group column must be ≥ 0");
+            case AreaNode a:
+                CheckVlanRefs(p, [a.Vlan]);
+                if (a.H is < 40 or > 20000) throw Err("area height must be 40–20000");
+                break;
             case GuestNode g:
                 CheckVlanRefs(p, [g.Vlan]);
-                if (g.GuestKind is not ("CT" or "VM")) throw Err("guestKind must be CT or VM");
+                if (string.IsNullOrWhiteSpace(g.GuestKind) || g.GuestKind.Length > 16) throw Err("guestKind must be 1–16 characters (CT, VM, LXC, Jail…)");
                 if (g.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
                 if (g.Column < 0) throw Err("guest column must be ≥ 0");
                 break;

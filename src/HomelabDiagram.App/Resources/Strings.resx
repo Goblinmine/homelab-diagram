@@ -93,6 +93,12 @@
   <data name="Apps" xml:space="preserve">
     <value>Apps</value>
   </data>
+  <data name="Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="Areas are drawn behind other cards. Move cards onto an area to group them visually." xml:space="preserve">
+    <value>Areas are drawn behind other cards. Move cards onto an area to group them visually.</value>
+  </data>
   <data name="Arrange" xml:space="preserve">
     <value>Arrange</value>
   </data>
@@ -209,6 +215,15 @@
   </data>
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Could not open {0}: {1}</value>
+  </data>
+  <data name="Custom value for {0}" xml:space="preserve">
+    <value>Custom value for {0}</value>
+  </data>
+  <data name="Custom…" xml:space="preserve">
+    <value>Custom…</value>
+  </data>
+  <data name="Dashed border" xml:space="preserve">
+    <value>Dashed border</value>
   </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
@@ -354,6 +369,15 @@
   <data name="Free port" xml:space="preserve">
     <value>Free port</value>
   </data>
+  <data name="Free text anywhere" xml:space="preserve">
+    <value>Free text anywhere</value>
+  </data>
+  <data name="Generic" xml:space="preserve">
+    <value>Generic</value>
+  </data>
+  <data name="Gives the frame the network's colour" xml:space="preserve">
+    <value>Gives the frame the network's colour</value>
+  </data>
   <data name="Group" xml:space="preserve">
     <value>Group</value>
   </data>
@@ -374,6 +398,9 @@
   </data>
   <data name="Hardware tile border" xml:space="preserve">
     <value>Hardware tile border</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>Height</value>
   </data>
   <data name="Hide SSID names when redacted" xml:space="preserve">
     <value>Hide SSID names when redacted</value>
@@ -449,6 +476,9 @@
   </data>
   <data name="Label {0}" xml:space="preserve">
     <value>Label {0}</value>
+  </data>
+  <data name="Labelled frame behind cards, e.g. a rack or a room" xml:space="preserve">
+    <value>Labelled frame behind cards, e.g. a rack or a room</value>
   </data>
   <data name="Labels under the title" xml:space="preserve">
     <value>Labels under the title</value>
@@ -621,6 +651,9 @@
   <data name="Other" xml:space="preserve">
     <value>Other</value>
   </data>
+  <data name="Other (USB, serial, fiber…)" xml:space="preserve">
+    <value>Other (USB, serial, fiber…)</value>
+  </data>
   <data name="Other device" xml:space="preserve">
     <value>Other device</value>
   </data>
@@ -677,6 +710,9 @@
   </data>
   <data name="Public hosts are shown as host.domain. Hidden in redacted exports." xml:space="preserve">
     <value>Public hosts are shown as host.domain. Hidden in redacted exports.</value>
+  </data>
+  <data name="Rack 1" xml:space="preserve">
+    <value>Rack 1</value>
   </data>
   <data name="Reachable from" xml:space="preserve">
     <value>Reachable from</value>
@@ -801,6 +837,9 @@
   <data name="Several changes" xml:space="preserve">
     <value>Several changes</value>
   </data>
+  <data name="Show a card behind the text" xml:space="preserve">
+    <value>Show a card behind the text</value>
+  </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>Show ports as a row</value>
   </data>
@@ -857,6 +896,9 @@
   </data>
   <data name="Text" xml:space="preserve">
     <value>Text</value>
+  </data>
+  <data name="Text size" xml:space="preserve">
+    <value>Text size</value>
   </data>
   <data name="Text under the jack" xml:space="preserve">
     <value>Text under the jack</value>
@@ -936,6 +978,9 @@
   <data name="Wi-Fi access point with SSIDs" xml:space="preserve">
     <value>Wi-Fi access point with SSIDs</value>
   </data>
+  <data name="Width" xml:space="preserve">
+    <value>Width</value>
+  </data>
   <data name="WireGuard" xml:space="preserve">
     <value>WireGuard</value>
   </data>
@@ -971,6 +1016,18 @@
   </data>
   <data name="drop VMs, containers or groups here" xml:space="preserve">
     <value>drop VMs, containers or groups here</value>
+  </data>
+  <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
+    <value>e.g. 25G, 40G, 500M</value>
+  </data>
+  <data name="e.g. LXC, Jail, Pod" xml:space="preserve">
+    <value>e.g. LXC, Jail, Pod</value>
+  </data>
+  <data name="e.g. PSU, UPS, TPU" xml:space="preserve">
+    <value>e.g. PSU, UPS, TPU</value>
+  </data>
+  <data name="e.g. UPS, printer, PDU" xml:space="preserve">
+    <value>e.g. UPS, printer, PDU</value>
   </data>
   <data name="free" xml:space="preserve">
     <value>free</value>

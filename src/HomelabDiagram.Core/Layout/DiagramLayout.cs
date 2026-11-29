@@ -45,7 +45,7 @@ public sealed class LayoutCache
     {
         var ctx = new RenderContext(p, options);
         var nodes = new Dictionary<string, NodeLayout>();
-        foreach (var n in p.TopLevel)
+        foreach (var n in p.TopLevel.OrderBy(x => x is AreaNode ? 0 : 1))   // areas are drawn behind the cards
         {
             var key = KeyFor(p, n, options);
             if (_cache.TryGetValue(n.Id, out var hit) && SameKey(hit.Key, key))

@@ -16,6 +16,8 @@ public static class NodeRenderer
             TitleNode t => new PanelRenderer(d).Title(t),
             VlanTableNode v => new PanelRenderer(d).VlanTable(v),
             LegendNode l => new PanelRenderer(d).Legend(l),
+            NoteNode t => new PanelRenderer(d).Note(t),
+            AreaNode a => new PanelRenderer(d).Area(a),
             _ => Placeholder(d, n),
         };
     }

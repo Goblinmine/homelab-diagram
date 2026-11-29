@@ -190,3 +190,40 @@ public class ThemeTests
         Assert.Empty(p.ThemeColors);
     }
 }
+
+public class GenericTests
+{
+    [Fact]
+    public void Custom_speeds_get_widths_in_order()
+    {
+        var t = HomelabDiagram.Core.Themes.Theme.Dark;
+        Assert.Equal(t.SpeedWidth("10G"), t.SpeedWidth("10G"));
+        Assert.True(t.SpeedWidth("5G") > t.SpeedWidth("2.5G"));
+        Assert.True(t.SpeedWidth("25G") > t.SpeedWidth("10G"));
+        Assert.True(t.SpeedWidth("40 Gbit/s") > t.SpeedWidth("25G"));
+        Assert.True(t.SpeedWidth("500M") > t.SpeedWidth("100M") && t.SpeedWidth("500M") < t.SpeedWidth("1G"));
+        Assert.Equal(t.SpeedWidth("1G"), t.SpeedWidth("Wi-Fi"));   // no number: the 1G default
+    }
+
+    [Fact]
+    public void Guests_take_any_short_kind()
+    {
+        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "j", Parent = "g1", Name = "Jail", GuestKind = "Jail", Vmid = 3 } });
+        Assert.Contains("Jail 3", HomelabDiagram.Core.Export.SvgExporter.Export(p));
+        Assert.Contains("1–16", p.Fails(new SetNodeProps { Id = "j", Props = new System.Text.Json.Nodes.JsonObject { ["guestKind"] = "" } }));
+    }
+
+    [Fact]
+    public void Notes_and_areas_are_top_level_and_areas_draw_first()
+    {
+        var p = TestData.Small().Run(
+            new AddNode { Node = new NoteNode { Id = "n1", X = 0, Y = 0, Text = "Hello\nWorld" } },
+            new AddNode { Node = new AreaNode { Id = "a1", X = -20, Y = -20, Name = "Rack 1", W = 900, H = 700 } });
+        var layout = new HomelabDiagram.Core.Layout.LayoutCache().Build(p, new HomelabDiagram.Core.Rendering.RenderOptions());
+        Assert.Equal("a1", layout.Nodes.Keys.First());
+        var svg = HomelabDiagram.Core.Export.SvgExporter.Export(p);
+        Assert.True(svg.IndexOf("Rack 1") < svg.IndexOf(">Switch<"));
+        Assert.Contains(">World<", svg);
+        Assert.Contains("can't hold", p.Fails(new AddNode { Node = new NoteNode { Id = "n2", Parent = "srv" } }));
+    }
+}

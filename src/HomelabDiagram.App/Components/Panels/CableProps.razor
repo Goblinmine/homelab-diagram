@@ -7,7 +7,7 @@
 <section class="panel-section">
     <h3>@L["Cable"]</h3>
     <p class="muted">@End(Cable.A) ↔ @End(Cable.B)</p>
-    <SelectField Label="@L["Link speed"]" Value="@Cable.Speed" Options="Speeds" Hint="@L["Line width follows the speed"]"
+    <SelectField Label="@L["Link speed"]" Value="@Cable.Speed" Options="Speeds" AllowCustom CustomPlaceholder="@L["e.g. 25G, 40G, 500M"]" Hint="@L["Line width follows the speed"]"
                  ValueChanged="v => Set(Cable with { Speed = v ?? Cable.Speed })" />
     <SelectField Label="@L["Kind"]" Value="@Cable.Style.ToString()" Options="@(Styles.Select(s => (s.Item1, L[s.Item2].Value)))"
                  ValueChanged="v => Set(Cable with { Style = Enum.Parse<CableStyle>(v ?? nameof(CableStyle.Physical)) })" />

@@ -35,8 +35,36 @@ public sealed record Theme
     public double TrunkExtra { get; init; } = 3.4;
 
     /// <summary>Line width for an access cable of the given speed (unknown speeds get the 1G width).</summary>
-    public double SpeedWidth(string? speed) =>
-        speed is not null && SpeedWidths.TryGetValue(speed, out var w) ? w : SpeedWidths.GetValueOrDefault("1G", 2.4);
+    public double SpeedWidth(string? speed)
+    {
+        if (speed is not null && SpeedWidths.TryGetValue(speed, out var w)) return w;
+        return ParseBits(speed) is { } bits ? Interpolate(bits) : SpeedWidths.GetValueOrDefault("1G", 2.4);
+    }
+
+    /// <summary>"25G", "40 Gbit/s", "500M", "2.5 GbE" → bits per second; null when there is no number with a unit.</summary>
+    public static double? ParseBits(string? speed)
+    {
+        if (speed is null) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(speed, @"(\d+(?:[.,]\d+)?)\s*([kKmMgGtT])");
+        if (!m.Success || !double.TryParse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var n)) return null;
+        return n * char.ToUpperInvariant(m.Groups[2].Value[0]) switch { 'K' => 1e3, 'M' => 1e6, 'G' => 1e9, _ => 1e12 };
+    }
+
+    /// <summary>Width for a custom speed: log-scale interpolation between the theme's known speeds.</summary>
+    private double Interpolate(double bits)
+    {
+        var known = SpeedWidths.Select(kv => (Bits: ParseBits(kv.Key), Width: kv.Value)).Where(k => k.Bits is not null)
+            .Select(k => (Bits: Math.Log10(k.Bits!.Value), k.Width)).OrderBy(k => k.Bits).ToList();
+        if (known.Count == 0) return 2.4;
+        var x = Math.Log10(bits);
+        if (x <= known[0].Bits) return Math.Max(1, known[0].Width - (known[0].Bits - x) * 0.5);
+        if (x >= known[^1].Bits) return Math.Min(16, known[^1].Width + (x - known[^1].Bits) * 6);
+        for (var i = 0; i < known.Count - 1; i++)
+            if (x <= known[i + 1].Bits)
+                return known[i].Width + (known[i + 1].Width - known[i].Width) * (x - known[i].Bits) / (known[i + 1].Bits - known[i].Bits);
+        return known[^1].Width;
+    }
 
     public double TrunkWidth(string? speed) => SpeedWidth(speed) + TrunkExtra;
 

@@ -16,6 +16,8 @@ namespace HomelabDiagram.Core.Model;
 [JsonDerivedType(typeof(TitleNode), "title")]
 [JsonDerivedType(typeof(VlanTableNode), "vlanTable")]
 [JsonDerivedType(typeof(LegendNode), "legend")]
+[JsonDerivedType(typeof(NoteNode), "note")]
+[JsonDerivedType(typeof(AreaNode), "area")]
 public abstract record Node
 {
     public required string Id { get; init; }
@@ -37,6 +39,8 @@ public abstract record Node
         TitleNode => "title",
         VlanTableNode => "vlanTable",
         LegendNode => "legend",
+        NoteNode => "note",
+        AreaNode => "area",
         _ => "unknown",
     };
 
@@ -49,6 +53,8 @@ public abstract record Node
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
         GuestNode g => g.Name,
+        AreaNode a => a.Name,
+        NoteNode t => t.Text.Split('\n')[0],
         _ => Id,
     };
 }
@@ -116,7 +122,7 @@ public sealed record GroupNode : Node
 public sealed record GuestNode : Node
 {
     public string Name { get; init; } = "Guest";
-    /// <summary>"CT" or "VM".</summary>
+    /// <summary>"CT", "VM" or any short kind ("LXC", "Jail", "Pod"…), shown before the ID.</summary>
     public string GuestKind { get; init; } = "CT";
     public int? Vmid { get; init; }
     /// <summary>Full IP, or ".49" style host part inside a zone.</summary>
@@ -160,6 +166,29 @@ public enum PortType
     [JsonStringEnumMemberName("rj45")] Rj45,
     [JsonStringEnumMemberName("sfp")] Sfp,
     [JsonStringEnumMemberName("coax")] Coax,
+    /// <summary>Any other connector (USB, serial, fiber…): a plain jack.</summary>
+    [JsonStringEnumMemberName("other")] Other,
+}
+
+/// <summary>Free text anywhere on the canvas.</summary>
+public sealed record NoteNode : Node
+{
+    public string Text { get; init; } = "Note";
+    /// <summary>Font size: 12–48.</summary>
+    public double Size { get; init; } = 16;
+    /// <summary>Draw a card behind the text.</summary>
+    public bool Boxed { get; init; } = true;
+}
+
+/// <summary>Labelled frame drawn behind other cards, e.g. "Rack 1", "Office", "Cloud". Size is set with W and H.</summary>
+public sealed record AreaNode : Node
+{
+    public string Name { get; init; } = "Area";
+    public string? Note { get; init; }
+    /// <summary>Network whose colour the frame takes (optional).</summary>
+    public string? Vlan { get; init; }
+    public double H { get; init; } = 400;
+    public bool Dashed { get; init; } = true;
 }
 
 public sealed record Port

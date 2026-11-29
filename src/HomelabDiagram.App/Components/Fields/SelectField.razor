@@ -1,15 +1,25 @@
+@* Select with a visible label. AllowCustom adds "Custom…": a free text value instead of one of the options. *@
 <div class="field">
     <label for="@_id">@Label</label>
     <select id="@_id" @onchange="Changed">
         @if (AllowEmpty)
         {
-            <option value="" selected="@(Value is null)">@EmptyText</option>
+            <option value="" selected="@(Value is null && !_custom)">@(EmptyText ?? L["None"])</option>
         }
         @foreach (var (value, text) in Options)
         {
-            <option value="@value" selected="@(value == Value)">@text</option>
+            <option value="@value" selected="@(!_custom && value == Value)">@text</option>
+        }
+        @if (AllowCustom)
+        {
+            <option value="@CustomKey" selected="@_custom">@L["Custom…"]</option>
         }
     </select>
+    @if (_custom)
+    {
+        <input type="text" class="custom-input" value="@(IsOption(Value) ? null : Value)" placeholder="@CustomPlaceholder"
+               aria-label="@L["Custom value for {0}", Label]" @onchange="CustomChanged" @ref="_input" />
+    }
     @if (Hint is not null)
     {
         <p class="field-hint">@Hint</p>
@@ -17,15 +27,54 @@
 </div>
 
 @code {
+    private const string CustomKey = "\u0001custom";
     private readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
+    private bool _custom;
+    private bool _focus;
+    private ElementReference _input;
+
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter] public string? Value { get; set; }
     [Parameter] public IEnumerable<(string Value, string Text)> Options { get; set; } = [];
     [Parameter] public bool AllowEmpty { get; set; }
-    [Parameter] public string EmptyText { get; set; } = "None";
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public bool AllowCustom { get; set; }
+    [Parameter] public string? CustomPlaceholder { get; set; }
     [Parameter] public string? Hint { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
 
-    private Task Changed(ChangeEventArgs e) =>
-        ValueChanged.InvokeAsync(e.Value as string is { Length: > 0 } s ? s : null);
+    private bool IsOption(string? v) => Options.Any(o => o.Value == v);
+
+    protected override void OnParametersSet()
+    {
+        // a value that isn't one of the options is a custom value
+        if (AllowCustom && Value is not null && !IsOption(Value)) _custom = true;
+        else if (Value is not null && IsOption(Value)) _custom = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        try { await _input.FocusAsync(); } catch (InvalidOperationException) { }
+    }
+
+    private Task Changed(ChangeEventArgs e)
+    {
+        var v = e.Value as string;
+        if (v == CustomKey)
+        {
+            _custom = true;
+            _focus = true;
+            return Task.CompletedTask;
+        }
+        _custom = false;
+        return ValueChanged.InvokeAsync(v is { Length: > 0 } ? v : null);
+    }
+
+    private Task CustomChanged(ChangeEventArgs e)
+    {
+        var v = (e.Value as string)?.Trim();
+        return string.IsNullOrEmpty(v) ? Task.CompletedTask : ValueChanged.InvokeAsync(v);
+    }
 }

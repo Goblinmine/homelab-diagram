@@ -99,7 +99,7 @@ internal sealed class DeviceRenderer(Draw d)
             PortType? prev = null;
             foreach (var port in rowPorts)
             {
-                var jw = port.Type switch { PortType.Sfp => 60.0, PortType.Coax => 44.0, _ => 48.0 };
+                var jw = port.Type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
                 var pitch = jw + 10;
                 if (prev is not null && prev != port.Type) px += 12;
                 var cx = px + jw / 2;
@@ -255,6 +255,8 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.Rect(x, y, w, h, rx: 5, fill: jf, stroke: js, sw: 1.4));
             if (port.Type == PortType.Sfp)
                 g.Add(d.Fill(x + 8, y + 9, w - 16, h - 18, T.JackHole, 2));
+            else if (port.Type == PortType.Other)
+                g.Add(d.Fill(x + 10, y + 12, w - 20, h - 24, T.JackHole, 3));
             else
                 g.Add(d.Path($"M{Draw.F(x + 10)},{Draw.F(y + h - 8)} v-14 h6 v-5 h{Draw.F(w - 32)} v5 h6 v14 z", T.JackHole));
             g.Add(d.Ticks(cx, y + 41, port.Untagged, port.Tagged));

@@ -82,8 +82,8 @@
             "isp" => N("ISP router"), "firewall" => N("Firewall"), "switch" => N("Switch"), "ap" => N("Access point"), "server" => N("Server"),
             "nas" => N("NAS"), "workstation" => N("Workstation"), "kvm" => N("KVM"), "iot" => N("IoT device"), _ => N("Device"),
         },
-        GuestNode g => g.GuestKind == "VM" ? N("VM") : N("Container"),
+        GuestNode g => g.GuestKind switch { "VM" => N("VM"), "CT" => N("Container"), var k => k },
         ZoneNode => N("Zone"), GroupNode => N("Group"), InternetNode => N("Internet"), VlanTableNode => N("Network table"), LegendNode => N("Legend"),
-        TitleNode => N("Title"), _ => n.Kind,
+        TitleNode => N("Title"), NoteNode => N("Note"), AreaNode => N("Area"), _ => n.Kind,
     };
 }

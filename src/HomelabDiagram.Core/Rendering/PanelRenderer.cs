@@ -51,6 +51,35 @@ internal sealed class PanelRenderer(Draw d)
         return new NodeLayout { Node = n, Width = Math.Max(Math.Max(w, lw), 200), Height = labels.Count > 0 ? 92 : 60, Element = g };
     }
 
+    public NodeLayout Note(NoteNode n)
+    {
+        var size = Math.Clamp(n.Size, 12, 48);
+        var lines = (n.Text.Length == 0 ? " " : n.Text).Replace("\r", "").Split('\n');
+        var lineH = Math.Round(size * 1.4);
+        var pad = n.Boxed ? 16.0 : 0;
+        var textW = lines.Max(l => d.Width(l, size, 500));
+        var w = Math.Max(n.W ?? 0, textW + pad * 2);
+        var h = lines.Length * lineH + pad * 2 - (lineH - size * 1.15);
+        var g = d.Group("node note");
+        if (n.Boxed) g.Add(d.Rect(0, 0, w, h, rx: 12, fill: T.Panel, stroke: T.Border, sw: 1.4));
+        else g.Add(d.Fill(0, 0, w, h, "transparent"));   // keeps the whole note clickable
+        for (var i = 0; i < lines.Length; i++)
+            g.Add(d.Text(pad, pad + size + i * lineH - size * 0.15, lines[i], size, n.Boxed ? T.Text : T.Muted, 500, maxWidth: w - pad * 2));
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+    }
+
+    public NodeLayout Area(AreaNode n)
+    {
+        var w = Math.Max(n.W ?? 600, 120);
+        var h = Math.Max(n.H, 40);
+        var color = n.Vlan is not null ? Ctx.VlanColor(n.Vlan) : T.Faint;
+        var g = d.Group("node area");
+        g.Add(d.Rect(0, 0, w, h, rx: 16, fill: color + "0a", stroke: color + "99", sw: 1.6, dash: n.Dashed ? "8 6" : null));
+        g.Add(d.Text(20, 32, n.Name, 18, T.Text, 600, maxWidth: w - 40));
+        g.Add(d.Text(20, 54, n.Note, 13, T.Muted, maxWidth: w - 40));
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+    }
+
     public NodeLayout VlanTable(VlanTableNode n)
     {
         var vlans = Ctx.Project.Vlans;

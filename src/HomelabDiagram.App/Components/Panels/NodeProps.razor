@@ -14,7 +14,7 @@
             <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
             <TextField Label="@L["Type"]" Value="@d.Type" Hint="@L["Shown in the tab, e.g. switch, server"]" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
             <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["custom build"]" ValueChanged="v => Set(d, d with { Model = v })" />
-            <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(Roles)" Hint="@L["Used to arrange new files and pick defaults"]"
+            <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(Roles)" AllowCustom CustomPlaceholder="@L["e.g. UPS, printer, PDU"]" Hint="@L["Used to arrange new files and pick defaults"]"
                          ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
             <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
         </section>
@@ -106,7 +106,7 @@
                 <details class="item">
                     <summary><span class="item-title">@h.Value</span><span class="item-sub">@h.Label</span></summary>
                     <div class="item-body">
-                        <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)"
+                        <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)" AllowCustom CustomPlaceholder="@L["e.g. PSU, UPS, TPU"]"
                                      ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Label = v ?? h.Label, Icon = GlyphFor(v) ?? h.Icon }) })" />
                         <TextField Label="@L["Part"]" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
                         <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["passthrough → TrueNAS"]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
@@ -148,7 +148,7 @@
         <section class="panel-section">
             <h3>@L["VM / container"]</h3>
             <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
-            <SelectField Label="@L["Kind"]" Value="@g.GuestKind" Options="@(Loc([("CT", N("Container (CT)")), ("VM", N("Virtual machine (VM)"))]))"
+            <SelectField Label="@L["Kind"]" Value="@g.GuestKind" Options="@(Loc([("CT", N("Container (CT)")), ("VM", N("Virtual machine (VM)"))]))" AllowCustom CustomPlaceholder="@L["e.g. LXC, Jail, Pod"]"
                          ValueChanged='v => Set(g, g with { GuestKind = v ?? "CT" })' />
             <NumberField Label="@L["ID"]" Value="g.Vmid" Min="0" Hint="@L["Proxmox VMID, shown as CT 149"]" ValueChanged="v => Set(g, g with { Vmid = v is null ? null : (int)v })" />
             <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["reverse proxy · SSO"]" ValueChanged="v => Set(g, g with { Note = v })" />
@@ -278,6 +278,29 @@
         </section>
         break;
 
+    case NoteNode nt:
+        <section class="panel-section">
+            <h3>@L["Note"]</h3>
+            <TextField Label="@L["Text"]" Multiline Value="@nt.Text" ValueChanged='v => Set(nt, nt with { Text = v ?? "" })' />
+            <NumberField Label="@L["Text size"]" Value="nt.Size" Min="12" Max="48" Step="2" ValueChanged="v => Set(nt, nt with { Size = Math.Clamp(v ?? 16, 12, 48) })" />
+            <CheckField Label="@L["Show a card behind the text"]" Value="nt.Boxed" ValueChanged="v => Set(nt, nt with { Boxed = v })" />
+            <NumberField Label="@L["Minimum width"]" Value="nt.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(nt, nt with { W = v })" />
+        </section>
+        break;
+
+    case AreaNode ar:
+        <section class="panel-section">
+            <h3>@L["Area"]</h3>
+            <TextField Label="@L["Name"]" Value="@ar.Name" Placeholder="@L["Rack 1"]" ValueChanged='v => Set(ar, ar with { Name = v ?? "" })' />
+            <TextField Label="@L["Note"]" Value="@ar.Note" ValueChanged="v => Set(ar, ar with { Note = v })" />
+            <SelectField Label="@L["Network"]" Value="@ar.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Gives the frame the network's colour"]" ValueChanged="v => Set(ar, ar with { Vlan = v })" />
+            <NumberField Label="@L["Width"]" Value="ar.W ?? 600" Min="120" Step="8" ValueChanged="v => Set(ar, ar with { W = Math.Max(120, v ?? 600) })" />
+            <NumberField Label="@L["Height"]" Value="ar.H" Min="40" Step="8" ValueChanged="v => Set(ar, ar with { H = Math.Max(40, v ?? 400) })" />
+            <CheckField Label="@L["Dashed border"]" Value="ar.Dashed" ValueChanged="v => Set(ar, ar with { Dashed = v })" />
+            <p class="field-hint">@L["Areas are drawn behind other cards. Move cards onto an area to group them visually."]</p>
+        </section>
+        break;
+
     case TitleNode:
         <section class="panel-section">
             <h3>@L["Title"]</h3>
@@ -294,7 +317,7 @@
         ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
         ("server", N("Server / hypervisor")), ("nas", N("NAS")), ("workstation", N("Workstation")), ("kvm", N("KVM")), ("iot", N("IoT")), ("other", N("Other")),
     ];
-    private static readonly (string, string)[] PortTypes = [("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", N("Coax"))];
+    private static readonly (string, string)[] PortTypes = [("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", N("Coax")), ("Other", N("Other (USB, serial, fiber…)"))];
     private static readonly (string, string)[] HardwareKinds =
         [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
 

@@ -176,7 +176,8 @@
                       "enum": [
                         "rj45",
                         "sfp",
-                        "coax"
+                        "coax",
+                        "other"
                       ]
                     },
                     "untagged": {
@@ -543,7 +544,7 @@
                 "type": "string"
               },
               "guestKind": {
-                "description": "\"CT\" or \"VM\".",
+                "description": "\"CT\", \"VM\" or any short kind (\"LXC\", \"Jail\", \"Pod\"…), shown before the ID.",
                 "type": "string"
               },
               "vmid": {
@@ -778,6 +779,119 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "Free text anywhere on the canvas.",
+            "properties": {
+              "kind": {
+                "const": "note"
+              },
+              "text": {
+                "type": "string"
+              },
+              "size": {
+                "description": "Font size: 12–48.",
+                "type": "number"
+              },
+              "boxed": {
+                "description": "Draw a card behind the text.",
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "x": {
+                "description": "Top-left corner of a top-level node. Missing = placed automatically on load.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "w": {
+                "description": "Width override for top-level nodes; null = the kind's default width.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "description": "Labelled frame drawn behind other cards, e.g. \"Rack 1\", \"Office\", \"Cloud\". Size is set with W and H.",
+            "properties": {
+              "kind": {
+                "const": "area"
+              },
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vlan": {
+                "description": "Network whose colour the frame takes (optional).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "h": {
+                "type": "number"
+              },
+              "dashed": {
+                "type": "boolean"
               },
               "id": {
                 "type": "string"
