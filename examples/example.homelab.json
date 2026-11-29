@@ -372,7 +372,7 @@
       "os": "CachyOS + Windows 11",
       "model": "Gaming PC",
       "icons": [
-        "cachyos",
+        "cachyos-linux",
         "microsoft-windows"
       ],
       "vlan": "10",
@@ -953,7 +953,7 @@
       "vmid": 134,
       "icons": [
         "open-webui-light",
-        "ollama-light"
+        "ollama-dark"
       ],
       "note": "local AI",
       "apps": [
@@ -963,7 +963,7 @@
           "host": "ai"
         },
         {
-          "icon": "ollama-light",
+          "icon": "ollama-dark",
           "name": "Ollama",
           "note": "local models"
         }

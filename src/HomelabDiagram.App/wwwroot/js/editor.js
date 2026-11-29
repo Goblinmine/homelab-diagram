@@ -347,8 +347,14 @@ export async function idbSet(key, value) {
 
 // ---------------------------------------------------------------- local server lifetime
 
-/** Keep a WebSocket open to the local server; it exits ~10 s after the last tab closes. */
-export function connectLifetime(dotnetRef) {
+/** Keep a WebSocket open to the local server; it exits ~10 s after the last tab closes.
+ *  On static hosting (GitHub Pages) there is no server: nothing to connect, nothing to report. */
+export async function connectLifetime(dotnetRef) {
+  try {
+    const r = await fetch('api/config', { cache: 'no-store' });
+    const cfg = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
+    if (cfg?.mode !== 'local') return;
+  } catch { return; }
   let delay = 1000;
   const open = () => {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
