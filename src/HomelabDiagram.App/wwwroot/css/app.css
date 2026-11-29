@@ -54,7 +54,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .editor {
     display: grid;
     grid-template-columns: 232px minmax(0, 1fr) 360px;
-    grid-template-rows: 56px minmax(0, 1fr) 32px;
+    grid-template-rows: 56px minmax(0, 1fr) 40px;
     grid-template-areas: "tool tool tool" "left canvas right" "status status status";
     height: 100vh;
 }
@@ -96,7 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     padding: 0 var(--s4);
     background: var(--surface);
     border-top: 1px solid var(--border-subtle);
-    font-size: var(--fs-caption);
+    font-size: var(--fs-small);
 }
 .status-error { color: var(--danger); display: flex; gap: var(--s2); align-items: center; font-weight: 500; }
 .status-warn { color: var(--warn); font-weight: 500; }
@@ -241,11 +241,11 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
     transition: border-color .12s, box-shadow .12s;
 }
 .field textarea { height: auto; padding: var(--s2) var(--s3); resize: vertical; line-height: 1.5; }
-.field input.mono { font-family: var(--mono); font-size: 13px; }
+.field input.mono { font-family: var(--mono); font-size: var(--fs-small); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #475569; }
 .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #3b82f640; }
 .field input[aria-invalid=true] { border-color: var(--danger); }
-.field input::placeholder, .field textarea::placeholder { color: #64748b; }
+.field input::placeholder, .field textarea::placeholder { color: #8391a6; }   /* 5.6:1 on the input background */
 .field-hint { font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.4; }
 .field-error { font-size: var(--fs-caption); color: var(--danger); font-weight: 500; }
 .field-ok { font-size: var(--fs-small); color: var(--ok); font-weight: 500; }

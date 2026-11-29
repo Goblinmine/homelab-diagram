@@ -42,7 +42,7 @@
                     <TextField Label="@L["Label"]" Value="@v.Tag" Placeholder="@L["WireGuard"]" Hint="@L["Optional, shown before the name in the network table"]"
                                ValueChanged="x => Set(v, v with { Tag = x })" />
                 }
-                <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@(SubnetError(v.Subnet) is { } err ? L[err] : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
+                <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@(SubnetError(v.Subnet) is { } err ? L[err].Value : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
                 <TextField Label="@L["Policy"]" Value="@v.Note" Placeholder="@L["internet only"]" Hint="@L["One line on what this network may reach"]" ValueChanged="x => Set(v, v with { Note = x })" />
                 <div class="field">
                     <label for="c-@v.Id">@L["Colour"]</label>
