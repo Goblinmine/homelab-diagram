@@ -222,7 +222,13 @@ internal sealed class DeviceRenderer(Draw d)
         var height = B + bodyH;
 
         foreach (var key in ports.Keys.ToList())
-            ports[key] = ports[key] with { Bottom = ports[key].Top with { Y = height } };
+        {
+            var a = ports[key] with { Bottom = ports[key].Top with { Y = height } };
+            // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab)
+            if (!a.OnRow)
+                a = a with { SlideTop = (tabW + 28, Math.Max(tabW + 28, width - 28)), SlideBottom = (28, Math.Max(28, width - 28)) };
+            ports[key] = a;
+        }
 
         g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
         g.Add(TabTitle(0, B, n.Name, n.Type));

@@ -4,7 +4,13 @@ using HomelabDiagram.Core.Rendering;
 namespace HomelabDiagram.Core.Layout;
 
 /// <summary>Where a cable may attach to a port, in the node's local coordinates.</summary>
-public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow);
+public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
+{
+    /// <summary>Local x range a cable may enter the top edge at (edge ports slide towards their peer). Null = fixed.</summary>
+    public (double Min, double Max)? SlideTop { get; init; }
+    /// <summary>Same for the bottom edge.</summary>
+    public (double Min, double Max)? SlideBottom { get; init; }
+}
 
 /// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>
 public readonly record struct Slot(double Y, int Index);
