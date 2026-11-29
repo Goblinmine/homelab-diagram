@@ -66,7 +66,7 @@ internal sealed class DeviceRenderer(Draw d)
         var sw = n.Role == "server" ? 2 : 1.6;
 
         // ---- header: icons + model / address / OS / config
-        var body = new List<SvgEl>();
+        var body = new List<SvgEl?>();
         var icons = n.Icons.Take(3).ToList();
         var ix = 14.0;
         foreach (var ic in icons)
@@ -226,7 +226,7 @@ internal sealed class DeviceRenderer(Draw d)
 
         g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
         g.Add(TabTitle(0, B, n.Name, n.Type));
-        g.AddRange(body.Where(e => e is not null)!);
+        g.AddRange(body.OfType<SvgEl>());
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B };
     }
 

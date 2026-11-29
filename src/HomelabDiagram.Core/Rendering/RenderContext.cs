@@ -66,7 +66,7 @@ public sealed class RenderContext
 
     /// <summary>(text, color) for a hostname line: public host.domain in blue, else name.internal.</summary>
     public (string? Text, string? Color) Hostname(string? host, string? @internal) =>
-        !string.IsNullOrWhiteSpace(host) ? (Fqdn(host!), Theme.Link)
-        : !string.IsNullOrWhiteSpace(@internal) ? ($"{@internal}.internal", null)
-        : (null, null);
+        !string.IsNullOrWhiteSpace(host) ? ((string?)Fqdn(host!), (string?)Theme.Link)
+        : !string.IsNullOrWhiteSpace(@internal) ? ((string?)$"{@internal}.internal", (string?)null)
+        : ((string?)null, (string?)null);
 }
