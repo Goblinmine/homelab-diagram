@@ -17,6 +17,7 @@
     <TextField Label="Replacement domain" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
     <CheckField Label="Hide SSID names when redacted" Value="R.SsidNames" Hint="Uses each SSID's redacted name" ValueChanged="v => SetRed(R with { SsidNames = v })" />
 </section>
+<ThemeColors />
 
 @code {
     private Meta M => State.Project.Meta;

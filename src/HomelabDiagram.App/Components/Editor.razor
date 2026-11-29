@@ -6,6 +6,11 @@
 @inject JsBridge Js
 @implements IDisposable
 
+@if (!_ready)
+{
+    <div class="boot" role="status"><span class="spinner"></span><span>Restoring your last diagram…</span></div>
+    return;
+}
 <div class="editor">
     <header class="toolbar" role="toolbar" aria-label="Editor">
         <div class="brand">
@@ -79,6 +84,8 @@
     private double _zoom = 0.6;
     private bool _export;
     private bool _serverDown;
+    /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
+    private bool _ready;
     private DotNetObjectReference<Editor>? _ref;
 
     private string StatusText
@@ -96,11 +103,12 @@
         Files.StatusChanged += Refresh;
         Files.Start();
         if (!await Files.RestoreAsync()) Files.New();
+        _ready = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!_ready || _ref is not null) return;
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("connectLifetime", _ref);
     }

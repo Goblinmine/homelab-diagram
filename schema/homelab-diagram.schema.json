@@ -56,6 +56,13 @@
     "theme": {
       "type": "string"
     },
+    "themeColors": {
+      "description": "Colours that replace the theme's, by theme key (\"background\", \"panel\", \"link\", …).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
     "vlans": {
       "type": "array",
       "items": {

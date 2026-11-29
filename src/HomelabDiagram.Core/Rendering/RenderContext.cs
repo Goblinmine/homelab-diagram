@@ -23,7 +23,7 @@ public sealed class RenderContext
     {
         Project = project;
         Options = options ?? new RenderOptions();
-        Theme = theme ?? Theme.Load(project.Theme);
+        Theme = theme ?? Theme.Load(project.Theme).With(project.ThemeColors);
         _vlans = project.Vlans.ToDictionary(v => v.Id);
     }
 

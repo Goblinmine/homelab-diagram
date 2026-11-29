@@ -30,6 +30,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(SetMeta), "setMeta")]
 [JsonDerivedType(typeof(SetRedaction), "setRedaction")]
 [JsonDerivedType(typeof(AddIcon), "addIcon")]
+[JsonDerivedType(typeof(SetThemeColors), "setThemeColors")]
 [JsonDerivedType(typeof(Batch), "batch")]
 public abstract record Command
 {
@@ -475,6 +476,29 @@ public sealed record AddIcon : Command
         if (!Svg.Contains("<svg", StringComparison.OrdinalIgnoreCase)) throw Err("icon is not an SVG");
         if (Svg.Length > 512 * 1024) throw Err("icon is larger than 512 KB");
         return CommandResult.Success(p with { Icons = p.Icons.SetItem(Name, Svg) });
+    }
+}
+
+/// <summary>Replace theme colours ("#rrggbb"); a null value resets that colour to the theme's own.</summary>
+public sealed record SetThemeColors : Command
+{
+    public required JsonObject Colors { get; init; }
+    /// <summary>Remove every override first.</summary>
+    public bool ResetAll { get; init; }
+    protected override string Describe() => ResetAll ? "Reset colours" : "Change colours";
+
+    protected override CommandResult Run(Project p)
+    {
+        var colors = ResetAll ? ImmutableDictionary<string, string>.Empty : p.ThemeColors;
+        foreach (var (k, v) in Colors)
+        {
+            if (!Themes.Theme.ColorKeys.Contains(k)) throw Err($"unknown theme colour '{k}'");
+            if (v is null) { colors = colors.Remove(k); continue; }
+            var s = v.GetValue<string>();
+            if (!Themes.Theme.IsColor(s)) throw Err($"'{s}' is not a colour (use #rrggbb)");
+            colors = colors.SetItem(k, s.ToLowerInvariant());
+        }
+        return CommandResult.Success(p with { ThemeColors = colors });
     }
 }
 

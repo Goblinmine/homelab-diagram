@@ -58,6 +58,45 @@ public sealed record Theme
     }
 
     public static Theme Dark => Load("dark");
+
+    /// <summary>Theme keys that hold a colour, in display order (JSON names).</summary>
+    public static readonly IReadOnlyList<string> ColorKeys =
+    [
+        "background", "grid", "panel", "panel2", "chip", "border", "text", "muted", "faint", "link", "accent",
+        "trunk", "trunkBorder", "hardware", "hardwareTile", "hardwareTileBorder", "switchFill",
+        "jackFree", "jackTrunk", "jackHole", "unknown", "cloudFill", "cloudEdge", "selection",
+    ];
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Theme, Dictionary<object, Theme>> Derived = new();
+
+    /// <summary>This theme with some colours replaced (unknown keys and invalid colours are ignored).</summary>
+    public Theme With(IReadOnlyDictionary<string, string> colors)
+    {
+        if (colors.Count == 0) return this;
+        var cache = Derived.GetValue(this, _ => []);
+        lock (cache)
+        {
+            if (cache.TryGetValue(colors, out var hit)) return hit;
+            var o = (System.Text.Json.Nodes.JsonObject)JsonSerializer.SerializeToNode(this, ThemeJsonContext.Default.Theme)!;
+            foreach (var (k, v) in colors)
+                if (ColorKeys.Contains(k) && IsColor(v)) o[k] = v;
+            var t = o.Deserialize(ThemeJsonContext.Default.Theme)!;
+            if (cache.Count > 32) cache.Clear();
+            cache[colors] = t;
+            return t;
+        }
+    }
+
+    /// <summary>The colour value of a theme key.</summary>
+    public string Color(string key)
+    {
+        var o = (System.Text.Json.Nodes.JsonObject)JsonSerializer.SerializeToNode(this, ThemeJsonContext.Default.Theme)!;
+        return (string?)o[key] ?? "#000000";
+    }
+
+    /// <summary>#rgb or #rrggbb.</summary>
+    public static bool IsColor(string? s) =>
+        s is { Length: 4 or 7 } && s[0] == '#' && s[1..].All(Uri.IsHexDigit);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

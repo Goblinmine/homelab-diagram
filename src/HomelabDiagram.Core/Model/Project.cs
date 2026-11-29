@@ -11,6 +11,8 @@ public sealed record Project
     public Meta Meta { get; init; } = new();
     public Redaction Redaction { get; init; } = new();
     public string Theme { get; init; } = "dark";
+    /// <summary>Colours that replace the theme's, by theme key ("background", "panel", "link", …).</summary>
+    public ImmutableDictionary<string, string> ThemeColors { get; init; } = ImmutableDictionary<string, string>.Empty;
     public ImmutableList<Vlan> Vlans { get; init; } = [];
     /// <summary>All nodes, flat. Order among siblings (same <see cref="Node.Parent"/>) is the child order.</summary>
     public ImmutableList<Node> Nodes { get; init; } = [];

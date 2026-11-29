@@ -65,7 +65,7 @@ public sealed class LayoutCache
 
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {
-        var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, o };
+        var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
         key.AddRange(p.Descendants(n.Id));
         if (n is LegendNode)
         {

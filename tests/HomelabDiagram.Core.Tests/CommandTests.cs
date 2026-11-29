@@ -171,3 +171,22 @@ public class ZoneTests
         Assert.True(col1.Takes("guest") && col1.Takes("group"));
     }
 }
+
+public class ThemeTests
+{
+    [Fact]
+    public void Theme_colours_override_and_reset()
+    {
+        var p = TestData.Small().Run(new SetThemeColors { Colors = new System.Text.Json.Nodes.JsonObject { ["background"] = "#112233", ["link"] = "#ABCDEF" } });
+        var ctx = new HomelabDiagram.Core.Rendering.RenderContext(p);
+        Assert.Equal("#112233", ctx.Theme.Background);
+        Assert.Equal("#abcdef", ctx.Theme.Link);
+        Assert.Contains("#112233", HomelabDiagram.Core.Export.SvgExporter.Export(p));
+        p = p.Run(new SetThemeColors { Colors = new System.Text.Json.Nodes.JsonObject { ["background"] = null } });
+        Assert.Equal(HomelabDiagram.Core.Themes.Theme.Dark.Background, new HomelabDiagram.Core.Rendering.RenderContext(p).Theme.Background);
+        Assert.Contains("not a colour", p.Fails(new SetThemeColors { Colors = new System.Text.Json.Nodes.JsonObject { ["text"] = "red" } }));
+        Assert.Contains("unknown", p.Fails(new SetThemeColors { Colors = new System.Text.Json.Nodes.JsonObject { ["nope"] = "#fff" } }));
+        p = p.Run(new SetThemeColors { Colors = [], ResetAll = true });
+        Assert.Empty(p.ThemeColors);
+    }
+}
