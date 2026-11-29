@@ -14,6 +14,7 @@ If the task is changing the editor rather than making a diagram, see the README 
 - The renderer in `src/HomelabDiagram.Core/Rendering/` draws both the canvas and the export. Colours come from `Themes/dark.json` only.
 - Text widths come from `Text/font-metrics.json` (`tools/make-fonts.sh`), never from the browser.
 - Editor UI (not the diagram): 4/8 px spacing, type scale 12/14/16/20/32, one primary button per view, labels above inputs, hover/focus-visible/active states, helpful empty states.
+- Every visible text is localizable: `L["English text"]` in components (values as `L["{0} items", n]`), `N("…")` to mark texts in static lists, `Ctx.L("…")` for built-in diagram texts in Core. `Strings.resx` is generated: `UPDATE_STRINGS=1 dotnet test` (a test fails when it is out of date).
 - `dotnet test`; after model changes regenerate the schema: `UPDATE_SCHEMA=1 dotnet test`.
 - Run locally: `dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser`.
 
@@ -24,7 +25,11 @@ If the task is changing the editor rather than making a diagram, see the README 
   "schemaVersion": 1,
   "meta": { "title": "My Homelab", "date": "November 2026", "watermark": "u/name", "domain": "example.com" },
   "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true },
-  "vlans": [ { "id": "10", "tag": "VLAN 10", "name": "LAN", "subnet": "10.0.10.0/24", "color": "#58a6ff", "note": "trusted" } ],
+  "vlans": [
+    { "id": "lan", "name": "LAN", "subnet": "192.168.1.0/24", "color": "#58a6ff", "note": "trusted" },
+    { "id": "20", "tag": "VLAN 20", "name": "DMZ", "subnet": "10.0.20.0/24", "color": "#f0883e" }
+  ],
+  "themeColors": { "background": "#0b0f15" },
   "nodes": [ /* flat list, see below */ ],
   "cables": [ { "id": "sw-pc", "a": { "node": "switch", "port": "ether3" }, "b": { "node": "pc", "port": "eth0" }, "speed": "2.5G" } ]
 }
@@ -38,8 +43,14 @@ If the task is changing the editor rather than making a diagram, see the README 
 | `internet` | top level | the cloud; `note`, `down`, `up`, `ports` (e.g. `[{"id":"wan"}]`) |
 | `device` | top level | every physical box. `role`: `isp`, `firewall`, `switch`, `ap`, `server`, `nas`, `workstation`, `kvm`, `iot`, `other`. Fields: `name`, `type` (tab text), `model`, `ip`, `host` (public, shown as host.domain), `internal` (shown as name.internal), `os`, `config`, `icons`, `vlan` or `trunk: true`, `ports`, `showPortRow` (switch/router style jacks), `hardware`, `services`, `ssids` |
 | `zone` | inside a device | bordered area such as the DMZ: `name`, `vlan`, `note`, `columns` |
-| `group` | inside a zone | heading with chips: `name`, `column` (0-based) |
-| `guest` | inside a device (wide card) or a group (chip) | VM/container: `name`, `guestKind` (`CT`/`VM`), `vmid`, `ip` (`.49` inside a zone), `vlan` (only when it differs from the zone's), `icons`, `note`, `host` + `exposure` (`public` / `local` = LAN/VPN only), `internal`, `docker`, `clusterNode`, `apps` (one row per app: `icon`, `name`, `host` or `note`) |
+| `group` | inside a zone | optional heading with chips: `name`, `column` (0-based) |
+| `guest` | inside a device (wide card), a zone (chip, set `column`) or a group (chip) | VM/container: `name`, `guestKind` (`CT`/`VM`), `vmid`, `ip` (`.49` inside a zone), `vlan` (only when it differs from the zone's), `icons`, `note`, `host` + `exposure` (`public` / `local` = LAN/VPN only), `internal`, `docker`, `clusterNode`, `apps` (one row per app: `icon`, `name`, `host` or `note`) |
+
+**Networks** live in `vlans` (the key is kept for compatibility). A network is a VLAN when its `tag` is `VLAN <id>`; leave `tag` out (or use a label such as `WireGuard`) for a plain network without tagging. Ports, devices, zones and guests refer to networks by `id`.
+
+**Legend:** by default it shows a row for every line style, speed and label the diagram uses. `rows` (e.g. `["trunk","access","speed"]`) picks rows by hand, `labels` replaces their text.
+
+**Colours:** `themeColors` replaces colours of the dark theme by key (`background`, `panel`, `text`, `link`, `trunk`, …, see the schema); network colours are on the networks.
 
 **Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`coax`, `untagged`, `tagged`, `short`) belong to devices and the internet node. A cable connects two ports, each port takes at most one cable. VLANs are set on the ports: any tagged VLAN on either end makes the cable a trunk; otherwise it takes the untagged VLAN's colour. `speed`: `10G`, `5G`, `2.5G`, `1G`, `100M`. `style`: `physical` (default), `logical` (over the internet), `console` (KVM). `label` is optional (e.g. "LACP · dual 2.5G").
 
@@ -57,7 +68,7 @@ Ask in rounds of 3–6 questions, grouped by topic, and offer defaults. If the u
 2. **Internet edge:** connection type and speed (down/up), modem/router model and its ports, which port the firewall uses, bridge mode or double NAT.
 3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP.
 4. **Switch(es):** model, OS, management IP, and per port: connected device, negotiated speed, untagged VLAN, tagged VLANs. (RouterOS: `/interface ethernet monitor [find] once`, `/interface bridge vlan print`.)
-5. **VLANs:** ID, name, subnet, one-line policy. Colours: keep the example's unless they want others.
+5. **Networks:** name, subnet, one-line policy, and the VLAN ID if it is a VLAN (many labs have just one plain LAN). Colours: keep the example's unless they want others.
 6. **Other devices:** workstations, KVM, access points (SSIDs → VLANs), IoT coordinators, NAS boxes, anything with a cable.
 7. **Server(s):** hypervisor + version, CPU, RAM, GPU, NICs, disks and what is passed through to which VM.
 8. **Guests:** every VM/container: ID, IP, VLAN, what runs in it; several apps in one container (often Docker) become one chip with a row per app. Which apps are public (`host` + `exposure: public`), LAN-only (`exposure: local`), or have no web UI (`internal`)?

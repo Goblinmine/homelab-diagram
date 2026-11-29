@@ -12,9 +12,12 @@ A browser editor for homelab network diagrams. It's like draw.io, but it knows w
 
 - **Real network parts:** ISP box, firewall, switch with a port row, access point with SSIDs, servers with hardware tiles, VMs/containers, zones such as a DMZ, and a VLAN table and legend.
 - **Cables go port to port** and carry their link speed: **line width = speed**, trunks (tagged VLANs) are a light cable with a dark core, and access links use the VLAN colour. Dotted means logical/over the internet, dashed means a console link.
-- **VLANs per port**, untagged and tagged, shown as ticks under the jack. Card borders take the device's VLAN colour.
+- **Networks per port**: plain networks or VLANs (untagged and tagged), shown as ticks under the jack. Card borders take the device's network colour.
 - **Drag and drop:** positions are stored, so your manual layout sticks. Chips inside a server flow into columns automatically; drag them to reorder or move them between groups.
-- **Undo/redo** for everything, plus autosave in the browser.
+- **Undo/redo** for everything, plus autosave in the browser; New/Open ask before replacing unsaved changes.
+- **Legend that fits:** shows only what your diagram uses (including its link speeds); rows and texts can be changed.
+- **Your colours:** every theme colour can be changed per project (Project tab → Colours).
+- **Ready for translation:** all UI texts live in `Strings.resx`; add `Strings.<lang>.resx` and an entry in `Languages.cs`.
 - **Export to SVG or PNG** with the fonts embedded, and **redaction** (your domain and SSID names hidden), so the image is safe to post.
 - **Service icons** from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), picked in the editor and saved inside the project file.
 - **Plain JSON project files** (`.homelab.json`) with a published [JSON Schema](schema/homelab-diagram.schema.json), so any AI can write one.
