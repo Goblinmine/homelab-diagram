@@ -35,11 +35,11 @@ Turn a YAML description of your homelab into a detailed network diagram (SVG + P
 
 ```mermaid
 flowchart LR
-    NB[(NetBox<br/>optional)] -. netbox_inventory.py .-> INV
-    INV[inventory.yaml<br/>what is in your lab] --> BUILD[build.py<br/>layout + drawing]
-    ICONS[icons/<br/>fetch_icons.py] --> BUILD
-    BUILD --> SVG[out/homelab.svg]
-    SVG -- rsvg-convert --> PNG[out/homelab.png<br/>redacted, safe to post]
+    NB[("NetBox<br/>optional")] -.->|"netbox_inventory.py"| INV
+    INV["inventory.yaml<br/>what is in your lab"] --> BUILD["build.py<br/>layout + drawing"]
+    ICONS["icons/<br/>fetch_icons.py"] --> BUILD
+    BUILD --> SVG["out/homelab.svg"]
+    SVG -->|"rsvg-convert"| PNG["out/homelab.png<br/>redacted, safe to post"]
 ```
 
 ## Quick start
