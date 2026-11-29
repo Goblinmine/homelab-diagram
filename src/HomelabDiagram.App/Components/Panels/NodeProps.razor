@@ -250,9 +250,31 @@
         break;
 
     case LegendNode lg:
+        var info = HomelabDiagram.Core.Rendering.LegendInfo.Of(State.Project);
         <section class="panel-section">
             <h3>Legend</h3>
             <TextField Label="Title" Value="@lg.Title" ValueChanged='v => Set(lg, lg with { Title = v ?? "Legend" })' />
+            <CheckField Label="Choose rows automatically" Value="lg.Rows is null"
+                        Hint="Shows a row for every line style, speed and label the diagram uses"
+                        ValueChanged="auto => Set(lg, lg with { Rows = auto ? null : [.. (info.Used.Count > 0 ? info.Used : LegendKeys)] })" />
+        </section>
+        <section class="panel-section">
+            <h3>Rows</h3>
+            <p class="field-hint">Line widths per speed come from the theme; each cable's speed is set on the cable.</p>
+            @foreach (var key in LegendKeys)
+            {
+                var shown = lg.Rows?.Contains(key) ?? info.Used.Contains(key) || info.Used.Count == 0;
+                var used = info.Used.Contains(key);
+                <div class="legend-row">
+                    <CheckField Label="@RowName(key)" Value="shown" Hint="@(used ? (key == "speed" ? $"used: {string.Join(", ", info.Speeds)}" : "used in this diagram") : "not used in this diagram")"
+                                ValueChanged="on => SetLegendRow(lg, info, key, on)" />
+                    @if (shown)
+                    {
+                        <TextField Label="Text" Value="@(lg.Labels.GetValueOrDefault(key))" Placeholder="@HomelabDiagram.Core.Rendering.LegendInfo.DefaultText(key)"
+                                   ValueChanged="t => Set(lg, lg with { Labels = t is null ? lg.Labels.Remove(key) : lg.Labels.SetItem(key, t) })" />
+                    }
+                </div>
+            }
         </section>
         break;
 
@@ -278,6 +300,24 @@
 
     private IEnumerable<(string, string)> VlanOptions =>
         State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
+
+    private static IReadOnlyList<string> LegendKeys => HomelabDiagram.Core.Rendering.LegendInfo.AllKeys;
+
+    private static string RowName(string key) => key switch
+    {
+        "trunk" => "Trunk cable", "access" => "Access cable", "console" => "Console cable", "logical" => "Logical link",
+        "speed" => "Line width = speed", "public" => "Public hostname", "internal" => "Local name", "lan" => "LAN-only badge",
+        "ticks" => "Port network ticks", _ => key,
+    };
+
+    /// <summary>Turning a row on or off switches the legend to manual rows, starting from what is shown now.</summary>
+    private void SetLegendRow(LegendNode lg, HomelabDiagram.Core.Rendering.LegendInfo info, string key, bool on)
+    {
+        var current = lg.Rows ?? (info.Used.Count > 0 ? info.Used : LegendKeys);
+        var set = current.ToHashSet();
+        if (on) set.Add(key); else set.Remove(key);
+        Set(lg, lg with { Rows = [.. LegendKeys.Where(set.Contains)] });
+    }
 
     private static string? GlyphFor(string? kind) => kind switch
     {

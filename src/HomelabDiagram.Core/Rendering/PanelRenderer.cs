@@ -89,51 +89,64 @@ internal sealed class PanelRenderer(Draw d)
         var w = Math.Max(n.W ?? 0, 500);
         var vlanColors = Ctx.Project.Vlans.Select(v => v.Color).ToList();
         string Vc(int i) => vlanColors.Count > i ? vlanColors[i] : new[] { "#58a6ff", "#f0883e", "#3fb950", "#e3b341" }[i % 4];
-        var rows = new List<Func<double, (SvgEl? sym, string? text)>>
+        var info = LegendInfo.Of(Ctx.Project);
+        var keys = n.Rows ?? (info.Used.Count > 0 ? info.Used : LegendInfo.AllKeys);
+        string Text(string key) => n.Labels.TryGetValue(key, out var t) && !string.IsNullOrWhiteSpace(t) ? t : LegendInfo.DefaultText(key);
+        const double tx = 162;
+
+        (SvgEl? Sym, string? Text) Row(string key, double y) => key switch
         {
-            y => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), "802.1Q trunk (tagged VLANs)"),
-            y =>
-            {
-                var s = d.Group();
-                for (var j = 0; j < 4; j++) s.Add(d.Line([new Pt(22 + j * 13, y), new Pt(31 + j * 13, y)], Vc(j), 3.6, r: 0, cap: "butt"));
-                return (s, "access port, colored by VLAN");
-            },
-            y => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), "console (HDMI + USB)"),
-            y => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), "over the internet (not a cable)"),
-            y =>
-            {
-                var s = d.Group();
-                s.Add(d.Text(22, y + 4.5, "line width = speed", 12.5, T.Muted));
-                var x0 = 162.0;
-                foreach (var lbl in new[] { "10G", "2.5G", "1G", "100M" })
-                {
-                    s.Add(d.Line([new Pt(x0, y), new Pt(x0 + 26, y)], Vc(0), T.SpeedWidth(lbl), r: 0, cap: "butt"));
-                    s.Add(d.Text(x0 + 32, y + 4.5, lbl, 12, T.Text, 500, mono: true));
-                    x0 += 32 + d.Width(lbl, 12, 500, true) + 20;
-                }
-                return (s, null);
-            },
-            y => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), "public via reverse proxy"),
-            y => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), "local DNS only"),
-            y => (d.Pill(22, y - 9, "LAN", T.Muted, 10, mono: true, pad: 5).El, "only from LAN / VPN"),
-            y =>
-            {
-                var s = d.Group();
-                for (var j = 0; j < 3; j++) s.Add(d.Fill(22 + j * 7, j == 0 ? y - 5 : y - 2, 5, j == 0 ? 8 : 5, Vc(j), 1));
-                return (s, "port VLANs (tall = untagged)");
-            },
+            "trunk" => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), Text(key)),
+            "access" => (Access(y), Text(key)),
+            "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
+            "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
+            "speed" => (Speeds(y), null),
+            "public" => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), Text(key)),
+            "internal" => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), Text(key)),
+            "lan" => (d.Pill(22, y - 9, "LAN", T.Muted, 10, mono: true, pad: 5).El, Text(key)),
+            "ticks" => (Ticks(y), Text(key)),
+            _ => (null, null),
         };
+
+        SvgEl Access(double y)
+        {
+            var s = d.Group();
+            for (var j = 0; j < 4; j++) s.Add(d.Line([new Pt(22 + j * 13, y), new Pt(31 + j * 13, y)], Vc(j), 3.6, r: 0, cap: "butt"));
+            return s;
+        }
+
+        SvgEl Speeds(double y)
+        {
+            var s = d.Group();
+            s.Add(d.Text(22, y + 4.5, Text("speed"), 12.5, T.Muted, maxWidth: tx - 30));
+            var x0 = tx;
+            foreach (var lbl in info.Speeds.Count > 0 ? info.Speeds : ["10G", "2.5G", "1G", "100M"])
+            {
+                s.Add(d.Line([new Pt(x0, y), new Pt(x0 + 26, y)], Vc(0), T.SpeedWidth(lbl), r: 0, cap: "butt"));
+                s.Add(d.Text(x0 + 32, y + 4.5, lbl, 12, T.Text, 500, mono: true));
+                x0 += 32 + d.Width(lbl, 12, 500, true) + 20;
+            }
+            return s;
+        }
+
+        SvgEl Ticks(double y)
+        {
+            var s = d.Group();
+            for (var j = 0; j < 3; j++) s.Add(d.Fill(22 + j * 7, j == 0 ? y - 5 : y - 2, 5, j == 0 ? 8 : 5, Vc(j), 1));
+            return s;
+        }
+
         const double lr = 27;
-        var h = 52 + rows.Count * lr + 8;
+        var h = 52 + Math.Max(1, keys.Count) * lr + 8;
         var g = d.Group("node legend");
         g.Add(d.Rect(0, 0, w, h, rx: 14, fill: T.Panel, stroke: T.Border, sw: 1.4));
         g.Add(d.Text(20, 36, n.Title, 19, T.Text, 600));
-        for (var i = 0; i < rows.Count; i++)
+        for (var i = 0; i < keys.Count; i++)
         {
             var y = 66 + i * lr;
-            var (sym, text) = rows[i](y);
+            var (sym, text) = Row(keys[i], y);
             g.Add(sym);
-            g.Add(d.Text(162, y + 4.5, text, 13, T.Muted));
+            g.Add(d.Text(tx, y + 4.5, text, 13, T.Muted, maxWidth: w - tx - 16));
         }
         return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
     }

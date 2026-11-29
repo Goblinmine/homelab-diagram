@@ -45,3 +45,29 @@ public class ExportTests
         Assert.Contains("SecretNet", SvgExporter.Export(p, new ExportOptions { Redacted = false }));
     }
 }
+
+public class LegendTests
+{
+    [Fact]
+    public void Automatic_legend_lists_only_used_rows_and_speeds()
+    {
+        var p = TestData.Small();   // c1 1G access, c2 10G trunk, a public host
+        var info = HomelabDiagram.Core.Rendering.LegendInfo.Of(p);
+        Assert.Contains("trunk", info.Used);
+        Assert.Contains("access", info.Used);
+        Assert.DoesNotContain("console", info.Used);
+        Assert.Equal(["10G", "1G"], info.Speeds);
+    }
+
+    [Fact]
+    public void Manual_rows_and_own_texts_are_drawn()
+    {
+        var p = TestData.Small().Run(new HomelabDiagram.Core.Commands.AddNode { Node = new LegendNode
+        {
+            Id = "lg", X = 0, Y = 0, Rows = ["console"], Labels = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty.Add("console", "KVM cable"),
+        } });
+        var svg = SvgExporter.Export(p);
+        Assert.Contains("KVM cable", svg);
+        Assert.DoesNotContain("802.1Q trunk", svg);
+    }
+}

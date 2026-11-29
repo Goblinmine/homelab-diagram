@@ -67,6 +67,12 @@ public sealed class LayoutCache
     {
         var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, o };
         key.AddRange(p.Descendants(n.Id));
+        if (n is LegendNode)
+        {
+            // the automatic legend depends on every cable and node
+            key.Add(p.Cables);
+            key.Add(p.Nodes);
+        }
         foreach (var c in p.Cables)
         {
             if (c.A.Node != n.Id && c.B.Node != n.Id) continue;

@@ -746,6 +746,23 @@
               "title": {
                 "type": "string"
               },
+              "rows": {
+                "description": "Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "labels": {
+                "description": "Own text per row key, replacing the default.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
               "id": {
                 "type": "string"
               },

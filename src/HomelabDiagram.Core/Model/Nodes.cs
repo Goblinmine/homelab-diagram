@@ -148,6 +148,11 @@ public sealed record VlanTableNode : Node
 public sealed record LegendNode : Node
 {
     public string Title { get; init; } = "Legend";
+    /// <summary>Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks).
+    /// Null = automatic: a row for everything the diagram uses.</summary>
+    public ImmutableList<string>? Rows { get; init; }
+    /// <summary>Own text per row key, replacing the default.</summary>
+    public ImmutableDictionary<string, string> Labels { get; init; } = ImmutableDictionary<string, string>.Empty;
 }
 
 public enum PortType
