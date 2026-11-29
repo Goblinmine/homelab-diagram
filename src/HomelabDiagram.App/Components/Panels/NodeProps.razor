@@ -34,39 +34,7 @@
             <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
             <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
         </section>
-        <section class="panel-section">
-            <div class="section-head">
-                <h3>@L["Ports"] <span class="count">@d.Ports.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick="() => AddPort(d)">@L["Add port"]</button>
-            </div>
-            @if (d.Ports.Count == 0)
-            {
-                <p class="empty-inline">@L["No ports yet. Add one to plug a cable in."]</p>
-            }
-            @foreach (var port in d.Ports)
-            {
-                var cable = State.Project.CableAt(d.Id, port.Id);
-                var peer = cable?.Other(d.Id) is { } o ? State.Project.Find(o.Node)?.DisplayName : null;
-                <details class="item">
-                    <summary>
-                        <span class="item-title">@(port.Label ?? port.Id)</span>
-                        <span class="item-sub">@(peer ?? L["free"])@(VlanSummary(port))</span>
-                    </summary>
-                    <div class="item-body">
-                        <TextField Label="@L["Label"]" Value="@port.Label" Placeholder="@port.Id" ValueChanged="v => SetPort(d, port, port with { Label = v })" />
-                        <SelectField Label="@L["Type"]" Value="@port.Type.ToString()" Options="Loc(PortTypes)"
-                                     ValueChanged="v => SetPort(d, port, port with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
-                        <TextField Label="@L["Text under the jack"]" Value="@port.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(d, port, port with { Short = v })" />
-                        <VlanPicker Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
-                                    Changed="v => SetPort(d, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
-                        <div class="item-actions">
-                            <span class="muted mono">@L["id: {0}", port.Id]</span>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Run(new RemovePort { Node = d.Id, Port = port.Id })">@L["Delete port"]</button>
-                        </div>
-                    </div>
-                </details>
-            }
-        </section>
+        <PortTable Device="d" />
         @if (d.Role is "ap" || d.Ssids.Count > 0)
         {
             <section class="panel-section">
@@ -317,7 +285,6 @@
         ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
         ("server", N("Server / hypervisor")), ("nas", N("NAS")), ("workstation", N("Workstation")), ("kvm", N("KVM")), ("iot", N("IoT")), ("other", N("Other")),
     ];
-    private static readonly (string, string)[] PortTypes = [("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", N("Coax")), ("Other", N("Other (USB, serial, fiber…)"))];
     private static readonly (string, string)[] HardwareKinds =
         [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
 
@@ -352,13 +319,6 @@
         "SSD" => "glyph-ssd", "HDD" => "glyph-hdd", _ => null,
     };
 
-    private string VlanSummary(Port p)
-    {
-        var parts = new List<string>();
-        if (p.Untagged is not null) parts.Add(State.Layout.Ctx.Vlan(p.Untagged)?.Name ?? p.Untagged);
-        if (p.Tagged.Count > 0) parts.Add(L["{0} tagged", p.Tagged.Count]);
-        return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
-    }
 
     private void Set(Node before, Node after)
     {
@@ -367,17 +327,7 @@
 
     private void Run(Command c) => State.Dispatch(c);
 
-    private void SetPort(DeviceNode d, Port before, Port after)
-    {
-        if (Patch.Port(d.Id, before, after) is { } cmd) State.Dispatch(cmd);
-    }
 
-    private void AddPort(DeviceNode d)
-    {
-        var n = d.Ports.Count + 1;
-        var id = Ids.NewPortId(d.Ports, $"port{n}");
-        State.Dispatch(new AddPort { Node = d.Id, Port = new Port { Id = id, Label = n.ToString() } });
-    }
 
     private void AddChild(string parent, Node child)
     {

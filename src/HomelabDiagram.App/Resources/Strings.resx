@@ -81,8 +81,14 @@
   <data name="Add port" xml:space="preserve">
     <value>Add port</value>
   </data>
+  <data name="Add ports" xml:space="preserve">
+    <value>Add ports</value>
+  </data>
   <data name="Add service" xml:space="preserve">
     <value>Add service</value>
+  </data>
+  <data name="Add {0} ports" xml:space="preserve">
+    <value>Add {0} ports</value>
   </data>
   <data name="Address" xml:space="preserve">
     <value>Address</value>
@@ -195,6 +201,9 @@
   <data name="Connect" xml:space="preserve">
     <value>Connect</value>
   </data>
+  <data name="Connected to" xml:space="preserve">
+    <value>Connected to</value>
+  </data>
   <data name="Console (HDMI + USB)" xml:space="preserve">
     <value>Console (HDMI + USB)</value>
   </data>
@@ -266,6 +275,9 @@
   </data>
   <data name="Details" xml:space="preserve">
     <value>Details</value>
+  </data>
+  <data name="Details of port {0}" xml:space="preserve">
+    <value>Details of port {0}</value>
   </data>
   <data name="Device" xml:space="preserve">
     <value>Device</value>
@@ -417,6 +429,9 @@
   <data name="Homelab Diagram" xml:space="preserve">
     <value>Homelab Diagram</value>
   </data>
+  <data name="How many" xml:space="preserve">
+    <value>How many</value>
+  </data>
   <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
     <value>Hypervisor host; holds VMs, containers and zones</value>
   </data>
@@ -479,6 +494,12 @@
   </data>
   <data name="Label" xml:space="preserve">
     <value>Label</value>
+  </data>
+  <data name="Label of port {0}" xml:space="preserve">
+    <value>Label of port {0}</value>
+  </data>
+  <data name="Label prefix" xml:space="preserve">
+    <value>Label prefix</value>
   </data>
   <data name="Label {0}" xml:space="preserve">
     <value>Label {0}</value>
@@ -572,6 +593,9 @@
   </data>
   <data name="Network" xml:space="preserve">
     <value>Network</value>
+  </data>
+  <data name="Network of port {0}" xml:space="preserve">
+    <value>Network of port {0}</value>
   </data>
   <data name="Network table" xml:space="preserve">
     <value>Network table</value>
@@ -677,6 +701,9 @@
   </data>
   <data name="Policy" xml:space="preserve">
     <value>Policy</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>Port</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>Port network ticks</value>
@@ -1044,6 +1071,9 @@
   <data name="e.g. PSU, UPS, TPU" xml:space="preserve">
     <value>e.g. PSU, UPS, TPU</value>
   </data>
+  <data name="e.g. SFP+ gives SFP+1, SFP+2…" xml:space="preserve">
+    <value>e.g. SFP+ gives SFP+1, SFP+2…</value>
+  </data>
   <data name="e.g. UPS, printer, PDU" xml:space="preserve">
     <value>e.g. UPS, printer, PDU</value>
   </data>
@@ -1067,6 +1097,9 @@
   </data>
   <data name="local DNS only" xml:space="preserve">
     <value>local DNS only</value>
+  </data>
+  <data name="none (1, 2, 3…)" xml:space="preserve">
+    <value>none (1, 2, 3…)</value>
   </data>
   <data name="not used in this diagram" xml:space="preserve">
     <value>not used in this diagram</value>
@@ -1106,9 +1139,6 @@
   </data>
   <data name="{0} items selected" xml:space="preserve">
     <value>{0} items selected</value>
-  </data>
-  <data name="{0} tagged" xml:space="preserve">
-    <value>{0} tagged</value>
   </data>
   <data name="{0} · port {1}" xml:space="preserve">
     <value>{0} · port {1}</value>

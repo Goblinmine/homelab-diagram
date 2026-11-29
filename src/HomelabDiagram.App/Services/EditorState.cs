@@ -129,6 +129,7 @@ public sealed class EditorState
 
     public void Select(Selection s)
     {
+        if (s.Single is null || s.Single != Selection.Single) FocusedPort = null;
         Selection = s;
         Changed?.Invoke();
     }
@@ -141,6 +142,16 @@ public sealed class EditorState
     }
 
     public void SelectCable(string id) => Select(new Selection(new HashSet<string>(), id));
+
+    /// <summary>Port clicked on the canvas: its row opens in the port table.</summary>
+    public string? FocusedPort { get; private set; }
+
+    public void FocusPort(string node, string port)
+    {
+        Selection = new Selection(new HashSet<string> { node }, null);
+        FocusedPort = port;
+        Changed?.Invoke();
+    }
     public void ClearSelection() => Select(Selection.Empty);
 
     private void PruneSelection()

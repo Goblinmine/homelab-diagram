@@ -41,6 +41,7 @@ public partial class Canvas
     private (HitRegion Region, NodeLayout Owner, Slot Slot)? _drop;
     private Rect? _ghost;
     private PortRef? _hoverPort;
+    private PortRef? _pressedPort;
 
     private string CursorClass => _gesture switch
     {
@@ -135,6 +136,7 @@ public partial class Canvas
             return;
         }
 
+        _pressedPort = PortAt(p) is { } anyPort ? new PortRef(anyPort.Node.Node.Id, anyPort.Anchor.PortId) : null;
         if (PortAt(p, onlyFree: true) is { } port)
         {
             _gesture = Gesture.Cable;
@@ -224,6 +226,10 @@ public partial class Canvas
                 break;
             case Gesture.Cable:
                 if (_cableTarget is not null) Connect(_cableFrom!, _cableTarget);
+                else if (!moved && _pressedPort is { } fp) State.FocusPort(fp.Node, fp.Port);
+                break;
+            case Gesture.MoveNodes when !moved && _pressedPort is { } up && !_toggleOnClick:
+                State.FocusPort(up.Node, up.Port);
                 break;
             case Gesture.Segment when moved:
                 DragSegment(p, commit: true);

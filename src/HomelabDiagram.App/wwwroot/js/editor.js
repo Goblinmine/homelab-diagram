@@ -376,3 +376,12 @@ export function initPanels(root) {
   }, true);
   return { leftCollapsed: !!state.leftCollapsed, rightCollapsed: !!state.rightCollapsed };
 }
+
+/** Scroll an element into view inside its scrolling panel only (never the page). */
+export function scrollIntoPanel(id) {
+  const el = document.getElementById(id);
+  const box = el?.closest('.panel-scroll');
+  if (!el || !box) return;
+  const e = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (e.top < b.top + 8 || e.bottom > b.bottom - 8) box.scrollTop += e.top - b.top - b.height / 3;
+}

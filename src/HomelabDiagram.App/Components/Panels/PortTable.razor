@@ -1,0 +1,185 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+@inject JsBridge Js
+@implements IDisposable
+
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Ports"] <span class="count">@Device.Ports.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick="() => _bulk = !_bulk" aria-expanded="@(_bulk ? "true" : "false")">@L["Add ports"]</button>
+    </div>
+
+    @if (_bulk)
+    {
+        <div class="bulk-add">
+            <NumberField Label="@L["How many"]" Value="_count" Min="1" Max="64" ValueChanged="v => _count = (int)Math.Clamp(v ?? 1, 1, 64)" />
+            <SelectField Label="@L["Type"]" Value="@_type.ToString()" Options="Types" ValueChanged="v => _type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45))" />
+            <TextField Label="@L["Label prefix"]" Value="@_prefix" Placeholder="@L["none (1, 2, 3…)"]" Hint="@L["e.g. SFP+ gives SFP+1, SFP+2…"]" ValueChanged="v => _prefix = v" />
+            <div class="button-row">
+                <button type="button" class="btn ghost" @onclick="() => _bulk = false">@L["Cancel"]</button>
+                <button type="button" class="btn" @onclick="AddMany">@L["Add {0} ports", _count]</button>
+            </div>
+        </div>
+    }
+
+    @if (Device.Ports.Count == 0)
+    {
+        <p class="empty-inline">@L["No ports yet. Add one to plug a cable in."]</p>
+    }
+    else
+    {
+        <div class="port-table" role="table" aria-label="@L["Ports"]">
+            <div class="port-row head" role="row">
+                <span role="columnheader">@L["Port"]</span>
+                <span role="columnheader">@L["Network"]</span>
+                <span role="columnheader">@L["Connected to"]</span>
+                <span role="columnheader" class="sr-only">@L["Details"]</span>
+            </div>
+            @foreach (var port in Device.Ports)
+            {
+                var p = port;
+                var open = _open.Contains(p.Id);
+                var cable = State.Project.CableAt(Device.Id, p.Id);
+                var peer = cable?.Other(Device.Id) is { } o ? State.Project.Find(o.Node)?.DisplayName : null;
+                <div class="port-row @(open ? "open" : null) @(State.FocusedPort == p.Id ? "focused" : null)" role="row" id="port-@Device.Id-@p.Id">
+                    <input type="text" value="@p.Label" placeholder="@p.Id" aria-label="@L["Label of port {0}", p.Label ?? p.Id]"
+                           @onchange="e => SetPort(p, p with { Label = Clean(e.Value) })" />
+                    <select aria-label="@L["Network of port {0}", p.Label ?? p.Id]" @onchange="e => SetNetwork(p, Clean(e.Value))">
+                        <option value="" selected="@(p.Untagged is null)">@L["None"]</option>
+                        @foreach (var v in State.Project.Vlans)
+                        {
+                            <option value="@v.Id" selected="@(v.Id == p.Untagged)">@v.Name</option>
+                        }
+                    </select>
+                    <span class="peer @(peer is null ? "free" : null)" title="@peer">
+                        @(peer ?? L["free"])@if (p.Tagged.Count > 0) { <span class="tag-count" title="@L["Tagged VLANs"]">+@p.Tagged.Count</span> }
+                    </span>
+                    <button type="button" class="icon-btn small" aria-expanded="@(open ? "true" : "false")" aria-label="@L["Details of port {0}", p.Label ?? p.Id]"
+                            @onclick="() => Toggle(p.Id)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="@(open ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6")" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+                @if (open)
+                {
+                    <div class="port-detail" role="row">
+                        <SelectField Label="@L["Type"]" Value="@p.Type.ToString()" Options="Types"
+                                     ValueChanged="v => SetPort(p, p with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
+                        <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
+                        <VlanPicker Label="@L["Networks"]" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
+                                    Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
+                        <div class="item-actions">
+                            <span class="muted mono">@L["id: {0}", p.Id]</span>
+                            <span class="button-row">
+                                <button type="button" class="btn ghost small" disabled="@(Device.Ports.IndexOf(p) == 0)" @onclick="() => MoveUp(p)">@L["Move up"]</button>
+                                <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemovePort { Node = Device.Id, Port = p.Id })">@L["Delete port"]</button>
+                            </span>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DeviceNode Device { get; set; } = null!;
+
+    private readonly HashSet<string> _open = [];
+    private bool _bulk;
+    private int _count = 4;
+    private PortType _type = PortType.Rj45;
+    private string? _prefix;
+
+    private IEnumerable<(string, string)> Types =>
+    [
+        ("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", L["Coax"]), ("Other", L["Other (USB, serial, fiber…)"]),
+    ];
+
+    protected override void OnInitialized() => State.Changed += OnState;
+    public void Dispose() => State.Changed -= OnState;
+
+    private string? _lastFocus;
+    private bool _scroll;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scroll || _lastFocus is null) return;
+        _scroll = false;
+        await Js.InvokeVoid("scrollIntoPanel", $"port-{Device.Id}-{_lastFocus}");
+    }
+
+    private void OnState()
+    {
+        // a port clicked on the canvas opens its row
+        if (State.FocusedPort is { } f && f != _lastFocus && Device.Ports.Any(p => p.Id == f))
+        {
+            _open.Add(f);
+            _lastFocus = f;
+            _scroll = true;
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (State.FocusedPort is { } f && f != _lastFocus && Device.Ports.Any(p => p.Id == f))
+        {
+            _open.Add(f);
+            _lastFocus = f;
+            _scroll = true;
+        }
+    }
+
+    private static string? Clean(object? v) => (v as string)?.Trim() is { Length: > 0 } s ? s : null;
+
+    private void Toggle(string id)
+    {
+        if (!_open.Remove(id)) _open.Add(id);
+    }
+
+    private void SetPort(Port before, Port after)
+    {
+        if (Patch.Port(Device.Id, before, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void SetNetwork(Port p, string? network) =>
+        SetPort(p, p with { Untagged = network, Tagged = network is null ? p.Tagged : p.Tagged.Remove(network) });
+
+    private void MoveUp(Port p)
+    {
+        var i = Device.Ports.IndexOf(p);
+        if (i <= 0) return;
+        State.Dispatch(new SetNodeProps
+        {
+            Id = Device.Id,
+            Props = new System.Text.Json.Nodes.JsonObject
+            {
+                ["ports"] = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(
+                    Device.Ports.RemoveAt(i).Insert(i - 1, p).Select(x => ProjectJson.ToJsonObject(x)).ToList()))
+            },
+        });
+    }
+
+    private void AddMany()
+    {
+        // continue the numbering of ports that share the prefix
+        var prefix = _prefix ?? "";
+        var used = Device.Ports.Select(p => p.Label ?? "").Where(l => l.StartsWith(prefix))
+            .Select(l => int.TryParse(l[prefix.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
+        var ports = Device.Ports;
+        var cmds = new List<Command>();
+        for (var i = 1; i <= _count; i++)
+        {
+            var label = $"{prefix}{used + i}";
+            var id = Ids.NewPortId(ports, _type switch { PortType.Sfp => $"sfp{used + i}", _ => $"{(prefix.Length > 0 ? prefix : "port")}{used + i}" });
+            var port = new Port { Id = id, Label = label, Type = _type };
+            ports = ports.Add(port);
+            cmds.Add(new AddPort { Node = Device.Id, Port = port });
+        }
+        State.Dispatch(new Batch { Commands = [.. cmds], Name = "Add ports" });
+        _bulk = false;
+    }
+}
