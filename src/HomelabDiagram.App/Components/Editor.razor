@@ -14,9 +14,9 @@
             <span class="file-name" title="@State.FileName">@(State.FileName ?? "Untitled")@(Files.Dirty ? " •" : "")</span>
         </div>
         <div class="tool-group">
-            <button type="button" class="btn ghost" @onclick="NewProject" title="New project">New</button>
-            <button type="button" class="btn ghost" @onclick="Open" title="Open a .homelab.json file (Ctrl+O)">Open…</button>
-            <button type="button" class="btn ghost" @onclick="Save" title="Save the project file (Ctrl+S)">Save</button>
+            <button type="button" class="btn ghost" @onclick="NewProject" title="Start a new, empty diagram">New diagram</button>
+            <button type="button" class="btn ghost" @onclick="Open" title="Open a .homelab.json file (Ctrl+O)">Open file…</button>
+            <button type="button" class="btn ghost" @onclick="Save" title="Save the project file (Ctrl+S)">Save file</button>
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
@@ -71,9 +71,11 @@
 
 <IconPicker />
 <ExportDialog @bind-Open="_export" />
+<ConfirmDialog @ref="_confirm" />
 
 @code {
     private Canvas? _canvas;
+    private ConfirmDialog? _confirm;
     private double _zoom = 0.6;
     private bool _export;
     private bool _serverDown;
@@ -132,14 +134,31 @@
         return false;
     }
 
+    /// <summary>Ask before replacing a project with unsaved changes. True = go ahead.</summary>
+    private async Task<bool> ConfirmDiscardAsync(string action)
+    {
+        if (!Files.Dirty || !Files.HasContent || _confirm is null) return true;
+        var name = State.FileName ?? "this diagram";
+        var r = await _confirm.AskAsync("Save changes first?",
+            $"“{name}” has changes that are not saved to a file. {action} replaces it. Your browser keeps only the latest diagram.",
+            "Save project", "Discard changes");
+        return r switch
+        {
+            ConfirmDialog.ConfirmResult.Primary => await Files.SaveAsync() is not null,
+            ConfirmDialog.ConfirmResult.Secondary => true,
+            _ => false,
+        };
+    }
+
     private async Task NewProject()
     {
+        if (!await ConfirmDiscardAsync("Starting a new diagram")) return;
         Files.New();
-        await Task.Yield();
     }
 
     private async Task Open()
     {
+        if (!await ConfirmDiscardAsync("Opening another file")) return;
         if (await Files.OpenAsync() is not null && _canvas is not null)
         {
             await Task.Delay(30);
@@ -151,6 +170,7 @@
 
     private async Task LoadExample()
     {
+        if (!await ConfirmDiscardAsync("Loading the example")) return;
         try
         {
             await Files.LoadExampleAsync();

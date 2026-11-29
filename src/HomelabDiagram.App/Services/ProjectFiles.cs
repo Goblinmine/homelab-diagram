@@ -31,14 +31,15 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
     {
         try
         {
-            await js.InvokeVoid("idbSet", AutosaveKey, JsonSerializer.Serialize(new Autosave(ProjectJson.Serialize(state.Project), state.FileName)));
+            await js.InvokeVoid("idbSet", AutosaveKey, JsonSerializer.Serialize(new Autosave(ProjectJson.Serialize(state.Project), state.FileName, Dirty)));
             LastAutosave = DateTime.Now;
             StatusChanged?.Invoke();
         }
         catch (Exception) { /* storage full or blocked: the file save still works */ }
     }
 
-    private sealed record Autosave(string Project, string? FileName);
+    /// <summary>Dirty = changes not saved to a file yet (kept across reloads, so New/Open still warn).</summary>
+    private sealed record Autosave(string Project, string? FileName, bool Dirty = false);
 
     /// <summary>Restore the last session. Returns false when there is nothing to restore.</summary>
     public async Task<bool> RestoreAsync()
@@ -50,8 +51,9 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
             var a = JsonSerializer.Deserialize<Autosave>(raw);
             if (a is null) return false;
             state.Load(ProjectJson.Deserialize(a.Project), a.FileName);
-            Dirty = false;
-            _ = icons.FetchMissingAsync();
+            Dirty = a.Dirty;
+            var wasDirty = Dirty;
+            _ = icons.FetchMissingAsync().ContinueWith(_ => { Dirty = wasDirty; StatusChanged?.Invoke(); }, TaskScheduler.Default);
             return true;
         }
         catch (Exception)
@@ -99,6 +101,9 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }, null);
         Dirty = false;
     }
+
+    /// <summary>The project has nodes worth keeping (more than the title and table of a new project).</summary>
+    public bool HasContent => state.Project.Nodes.Any(n => n is not (TitleNode or VlanTableNode or LegendNode)) || state.Project.Vlans.Count > 0;
 
     public async Task<string?> SaveAsync()
     {

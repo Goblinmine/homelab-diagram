@@ -1,0 +1,68 @@
+@* Modal question with one primary action, an optional destructive action and Cancel. *@
+@if (_open)
+{
+    <div class="modal-backdrop" @onclick="() => Close(ConfirmResult.Cancel)">
+        <div class="modal narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text"
+             @onclick:stopPropagation="true" @onkeydown="Key">
+            <header class="modal-head">
+                <h2 id="confirm-title">@_title</h2>
+                <button type="button" class="icon-btn" aria-label="Cancel" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
+            </header>
+            <div class="modal-body">
+                <p id="confirm-text" class="prose">@_message</p>
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn ghost" @onclick="() => Close(ConfirmResult.Cancel)">Cancel</button>
+                @if (_secondary is not null)
+                {
+                    <button type="button" class="btn danger-ghost" @onclick="() => Close(ConfirmResult.Secondary)">@_secondary</button>
+                }
+                <button type="button" class="btn primary" @ref="_primaryBtn" @onclick="() => Close(ConfirmResult.Primary)">@_primary</button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    public enum ConfirmResult { Primary, Secondary, Cancel }
+
+    private bool _open;
+    private string _title = "", _message = "", _primary = "";
+    private string? _secondary;
+    private TaskCompletionSource<ConfirmResult>? _tcs;
+    private ElementReference _primaryBtn;
+    private bool _focus;
+
+    public Task<ConfirmResult> AskAsync(string title, string message, string primary, string? secondary = null)
+    {
+        _tcs?.TrySetResult(ConfirmResult.Cancel);
+        (_title, _message, _primary, _secondary) = (title, message, primary, secondary);
+        _open = true;
+        _focus = true;
+        _tcs = new TaskCompletionSource<ConfirmResult>();
+        StateHasChanged();
+        return _tcs.Task;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_open && _focus)
+        {
+            _focus = false;
+            try { await _primaryBtn.FocusAsync(); } catch (InvalidOperationException) { }
+        }
+    }
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Close(ConfirmResult.Cancel);
+    }
+
+    private void Close(ConfirmResult r)
+    {
+        _open = false;
+        StateHasChanged();
+        _tcs?.TrySetResult(r);
+        _tcs = null;
+    }
+}
