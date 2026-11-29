@@ -13,7 +13,8 @@ namespace HomelabDiagram.Core.Model;
     WriteIndented = true,
     AllowTrailingCommas = true,
     ReadCommentHandling = JsonCommentHandling.Skip,
-    RespectRequiredConstructorParameters = true)]
+    RespectRequiredConstructorParameters = true,
+    AllowOutOfOrderMetadataProperties = true)]
 [JsonSerializable(typeof(Project))]
 [JsonSerializable(typeof(Node))]
 [JsonSerializable(typeof(Port))]

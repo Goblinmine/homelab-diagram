@@ -1,0 +1,72 @@
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Themes;
+
+namespace HomelabDiagram.Core.Rendering;
+
+public sealed record RenderOptions
+{
+    /// <summary>Hide the real domain and SSID names (as configured in the project's redaction settings).</summary>
+    public bool Redacted { get; init; } = true;
+    /// <summary>Editor view: draws hints such as empty-group drop areas that an export leaves out.</summary>
+    public bool Editor { get; init; }
+}
+
+/// <summary>Everything a renderer needs: project, theme, options, VLAN lookup and text substitution.</summary>
+public sealed class RenderContext
+{
+    public Project Project { get; }
+    public Theme Theme { get; }
+    public RenderOptions Options { get; }
+    private readonly Dictionary<string, Vlan> _vlans;
+
+    public RenderContext(Project project, RenderOptions? options = null, Theme? theme = null)
+    {
+        Project = project;
+        Options = options ?? new RenderOptions();
+        Theme = theme ?? Theme.Load(project.Theme);
+        _vlans = project.Vlans.ToDictionary(v => v.Id);
+    }
+
+    private bool HideDomain => Options.Redacted && Project.Redaction.Domain;
+
+    /// <summary>The domain as shown: the real one, or the placeholder when redacted (or none is set).</summary>
+    public string ShownDomain =>
+        HideDomain || string.IsNullOrWhiteSpace(Project.Meta.Domain) ? Project.Redaction.DomainPlaceholder : Project.Meta.Domain!;
+
+    /// <summary>Fill {domain} and hide the real domain in any text.</summary>
+    public string Sub(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        s = s.Replace("{domain}", ShownDomain);
+        if (HideDomain && !string.IsNullOrWhiteSpace(Project.Meta.Domain))
+            s = s.Replace(Project.Meta.Domain!, Project.Redaction.DomainPlaceholder, StringComparison.OrdinalIgnoreCase);
+        return s;
+    }
+
+    public string Fqdn(string host) => $"{host}.{ShownDomain}";
+
+    public Vlan? Vlan(string? id) => id is not null && _vlans.TryGetValue(id, out var v) ? v : null;
+
+    public string VlanColor(string? id, string? fallback = null) => Vlan(id)?.Color ?? fallback ?? Theme.Unknown;
+
+    /// <summary>"VLAN 10 · LAN", or just the name when the tag isn't a VLAN number.</summary>
+    public string VlanTag(string id)
+    {
+        var v = Vlan(id);
+        if (v is null) return id;
+        return v.Tag is { } t && t.StartsWith("VLAN", StringComparison.Ordinal) ? $"{t} · {v.Name}" : v.Name;
+    }
+
+    public string SsidName(Ssid s, int index)
+    {
+        if (!(Options.Redacted && Project.Redaction.SsidNames)) return s.Name;
+        if (!string.IsNullOrWhiteSpace(s.RedactedName)) return s.RedactedName!;
+        return Vlan(s.Vlan)?.Name ?? $"Wi-Fi {index + 1}";
+    }
+
+    /// <summary>(text, color) for a hostname line: public host.domain in blue, else name.internal.</summary>
+    public (string? Text, string? Color) Hostname(string? host, string? @internal) =>
+        !string.IsNullOrWhiteSpace(host) ? (Fqdn(host!), Theme.Link)
+        : !string.IsNullOrWhiteSpace(@internal) ? ($"{@internal}.internal", null)
+        : (null, null);
+}

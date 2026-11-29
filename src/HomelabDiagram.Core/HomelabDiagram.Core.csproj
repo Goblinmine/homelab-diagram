@@ -1,6 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Text/font-metrics.json" LogicalName="HomelabDiagram.Core.font-metrics.json" />
+    <EmbeddedResource Include="Icons/*.svg" LogicalName="HomelabDiagram.Core.Icons.%(Filename).svg" />
+    <EmbeddedResource Include="Themes/*.json" LogicalName="HomelabDiagram.Core.Themes.%(Filename).json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HomelabDiagram.Core.Tests" />
+  </ItemGroup>
 
 </Project>

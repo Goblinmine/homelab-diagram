@@ -1,0 +1,67 @@
+using System.Text;
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
+
+namespace HomelabDiagram.Core.Export;
+
+public sealed record ExportOptions
+{
+    public bool Redacted { get; init; } = true;
+    public double Padding { get; init; } = 40;
+    public bool DotGrid { get; init; } = true;
+    /// <summary>font-family/weight → WOFF2 bytes to embed, so the file renders the same everywhere.</summary>
+    public IReadOnlyList<FontFile> Fonts { get; init; } = [];
+}
+
+public sealed record FontFile(string Family, int Weight, byte[] Woff2);
+
+/// <summary>Standalone SVG of the whole diagram: background, cables, nodes, labels; icons as data URIs.</summary>
+public static class SvgExporter
+{
+    public static string Export(Project p, ExportOptions? options = null)
+    {
+        options ??= new ExportOptions();
+        var layout = new LayoutCache().Build(p, new RenderOptions { Redacted = options.Redacted, Editor = false });
+        return Export(layout, options);
+    }
+
+    public static string Export(DiagramLayout layout, ExportOptions options)
+    {
+        var t = layout.Ctx.Theme;
+        var b = layout.Bounds.Inflate(options.Padding);
+        var sb = new StringBuilder();
+        sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{SvgEl.F(b.W)}\" height=\"{SvgEl.F(b.H)}\" ")
+          .Append($"viewBox=\"0 0 {SvgEl.F(b.W)} {SvgEl.F(b.H)}\">");
+        sb.Append("<defs>");
+        if (options.Fonts.Count > 0)
+        {
+            sb.Append("<style>");
+            foreach (var f in options.Fonts)
+                sb.Append($"@font-face{{font-family:'{f.Family}';font-weight:{f.Weight};src:url(data:font/woff2;base64,")
+                  .Append(Convert.ToBase64String(f.Woff2)).Append(") format('woff2');}");
+            sb.Append("</style>");
+        }
+        sb.Append($"<pattern id=\"dots\" width=\"24\" height=\"24\" patternUnits=\"userSpaceOnUse\"><circle cx=\"1.5\" cy=\"1.5\" r=\"1.3\" fill=\"{t.Grid}\"/></pattern>");
+        sb.Append("</defs>");
+        sb.Append($"<rect width=\"100%\" height=\"100%\" fill=\"{t.Background}\"/>");
+        if (options.DotGrid) sb.Append("<rect width=\"100%\" height=\"100%\" fill=\"url(#dots)\"/>");
+        sb.Append($"<g transform=\"translate({SvgEl.F(-b.X)},{SvgEl.F(-b.Y)})\">");
+        WriteScene(layout, sb);
+        sb.Append("</g></svg>");
+        return sb.ToString();
+    }
+
+    /// <summary>Cables, then nodes, then cable labels, in diagram coordinates.</summary>
+    public static void WriteScene(DiagramLayout layout, StringBuilder sb)
+    {
+        foreach (var c in layout.Cables) CableRenderer.Render(layout.Ctx, c).WriteTo(sb);
+        foreach (var n in layout.Nodes.Values)
+        {
+            sb.Append($"<g transform=\"translate({SvgEl.F(n.X)},{SvgEl.F(n.Y)})\">");
+            n.Element.WriteTo(sb);
+            sb.Append("</g>");
+        }
+        foreach (var c in layout.Cables) CableRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
+    }
+}

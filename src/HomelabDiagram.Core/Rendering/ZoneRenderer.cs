@@ -1,0 +1,184 @@
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Rendering;
+
+/// <summary>
+/// Zone (e.g. the DMZ): groups flow into columns, chips flow down inside each group.
+/// Laid out in two passes: <see cref="Layout"/> measures, <see cref="ZoneLayout.Render"/> draws at a final height.
+/// </summary>
+internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
+{
+    public const double ColW = 284, ColGap = 14, ChipH = 64, ChipGap = 7;
+    private RenderContext Ctx => d.Ctx;
+    private Themes.Theme T => Ctx.Theme;
+
+    public sealed class ZoneLayout
+    {
+        public required double Width { get; init; }
+        public required double MinHeight { get; init; }
+        public required Func<double, double, double, List<HitRegion>, SvgEl> Draw { get; init; }
+        public SvgEl Render(double x, double y, double h, List<HitRegion> regions) => Draw(x, y, h, regions);
+    }
+
+    public static double ChipHeight(GuestNode g) => g.Apps.Count > 0 ? 46 + g.Apps.Count * 21 + 8 : ChipH;
+
+    public ZoneLayout Layout(ZoneNode z)
+    {
+        var p = Ctx.Project;
+        var cols = Math.Max(1, z.Columns);
+        var width = 32 + cols * ColW + (cols - 1) * ColGap;
+        var siblings = p.Children(z.Id).ToList();
+        var groups = siblings.OfType<GroupNode>().ToList();
+        var top = string.IsNullOrWhiteSpace(z.Note) ? 46.0 : 56.0;
+        var byCol = Enumerable.Range(0, cols)
+            .Select(c => groups.Where(g => Math.Clamp(g.Column, 0, cols - 1) == c).ToList()).ToList();
+
+        double GroupHeight(GroupNode g)
+        {
+            var chips = p.Children(g.Id).OfType<GuestNode>().ToList();
+            var h = 22 + chips.Sum(c => ChipHeight(c) + ChipGap);
+            if (chips.Count == 0 && Ctx.Options.Editor) h += 40 + ChipGap;
+            return h + 14;
+        }
+
+        var colHeights = byCol.Select(gs => gs.Sum(GroupHeight)).ToList();
+        var minH = Math.Max(110, top + colHeights.DefaultIfEmpty(0).Max() + 6);
+
+        return new ZoneLayout
+        {
+            Width = width,
+            MinHeight = minH,
+            Draw = (zx, zy, zh, regions) =>
+            {
+                var color = Ctx.VlanColor(z.Vlan, T.TrunkBorder);
+                var el = d.Group("zone");
+                el.Add(d.Rect(zx, zy, width, zh, rx: 14, fill: color + "0d", stroke: color + "88", sw: 1.5));
+                var pillW = 0.0;
+                if (z.Vlan is not null)
+                {
+                    var (pill, pw) = d.Pill(zx + width - 14, zy + 16, Ctx.VlanTag(z.Vlan), color, 10.5, mono: true, h: 19, pad: 6, anchor: "end");
+                    el.Add(pill);
+                    pillW = pw;
+                }
+                el.Add(d.Text(zx + 18, zy + 31, string.IsNullOrWhiteSpace(z.Note) ? z.Name : z.Note, 12.5, T.Muted,
+                    maxWidth: width - 50 - pillW));
+                regions.Add(new HitRegion(z.Id, "zone", new Rect(zx, zy, width, zh)));
+
+                for (var c = 0; c < cols; c++)
+                {
+                    var x = zx + 16 + c * (ColW + ColGap);
+                    var y = zy + top;
+                    var colSlots = new List<Slot>();
+                    foreach (var grp in byCol[c])
+                    {
+                        colSlots.Add(new Slot(y - 7, siblings.IndexOf(grp)));
+                        var gTop = y;
+                        el.Add(d.Text(x + 2, y + 12, grp.Name.ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4, maxWidth: ColW - 4));
+                        y += 22;
+                        var chips = p.Children(grp.Id).OfType<GuestNode>().ToList();
+                        var slots = new List<Slot>();
+                        for (var i = 0; i < chips.Count; i++)
+                        {
+                            slots.Add(new Slot(y - ChipGap / 2, i));
+                            var h = ChipHeight(chips[i]);
+                            el.Add(Chip(chips[i], x, y, ColW, z.Vlan));
+                            regions.Add(new HitRegion(chips[i].Id, "guest", new Rect(x, y, ColW, h)));
+                            y += h + ChipGap;
+                        }
+                        if (chips.Count == 0 && Ctx.Options.Editor)
+                        {
+                            el.Add(dev.EmptyHint(x, y, ColW, 40, "drop VMs / containers here"));
+                            y += 40 + ChipGap;
+                        }
+                        slots.Add(new Slot(y - ChipGap / 2, chips.Count));
+                        regions.Add(new HitRegion(grp.Id, "group", new Rect(x, gTop, ColW, y - gTop))
+                            { Slots = slots, Container = grp.Id, Accepts = "guest" });
+                        y += 14;
+                    }
+                    var last = byCol[c].Count > 0 ? siblings.IndexOf(byCol[c][^1]) + 1 : siblings.Count;
+                    colSlots.Add(new Slot(y - 7, last));
+                    regions.Add(new HitRegion($"{z.Id}:col{c}", "zoneColumn", new Rect(x - ColGap / 2, zy + top - 10, ColW + ColGap, zh - top + 4))
+                        { Slots = colSlots, Column = c, Container = z.Id, Accepts = "group" });
+                }
+                return el;
+            },
+        };
+    }
+
+    /// <summary>Right-hand id column of a chip: "CT 149", ".49"; a VLAN bar when it differs from the zone's.</summary>
+    private void ChipIds(SvgEl el, GuestNode g, double x, double y, double w, double h, string? zoneVlan)
+    {
+        if (g.Vmid is { } id)
+        {
+            var node = g.ClusterNode is null ? "" : $" · {g.ClusterNode}";
+            el.Add(d.Text(x + w - 12, y + 21, $"{g.GuestKind} {id}{node}", 12, T.Faint, 500, "end", mono: true));
+        }
+        var ip = g.Ip ?? (g.Vmid is { } v ? $".{v}" : null);
+        el.Add(d.Text(x + w - 12, y + 37, ip, 11, T.Faint, 500, "end", mono: true));
+        if (g.Vlan is not null && g.Vlan != zoneVlan)
+            el.Add(d.Fill(x, y + 8, 4, h - 16, Ctx.VlanColor(g.Vlan), 2));
+    }
+
+    private double IdsWidth(GuestNode g)
+    {
+        var a = g.Vmid is { } id ? d.Width($"{g.GuestKind} {id}{(g.ClusterNode is null ? "" : $" · {g.ClusterNode}")}", 12, 500, true) : 0;
+        var b = d.Width(g.Ip ?? (g.Vmid is { } v ? $".{v}" : null), 11, 500, true);
+        return Math.Max(a, b) + 20;
+    }
+
+    public SvgEl Chip(GuestNode g, double x, double y, double w, string? zoneVlan)
+    {
+        var el = d.Group("chip");
+        if (g.Apps.Count > 0)
+        {
+            var h = ChipHeight(g);
+            el.Add(d.Rect(x, y, w, h, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
+            var idsW = IdsWidth(g);
+            el.Add(d.Text(x + 14, y + 22, g.Name, 14.5, T.Text, 600, maxWidth: w - 20 - idsW));
+            el.Add(d.Text(x + 14, y + 38, g.Note, 11.5, T.Muted, maxWidth: w - 20 - idsW));
+            ChipIds(el, g, x, y, w, h, zoneVlan);
+            for (var k = 0; k < g.Apps.Count; k++)
+                el.Add(dev.AppRow(g.Apps[k], x + 14, y + 50 + k * 21, 126, w - 26));
+            if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
+            return el;
+        }
+        el.Add(d.Rect(x, y, w, ChipH, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
+        double nx;
+        var icons = g.Icons.Take(4).ToList();
+        if (icons.Count == 4)
+        {
+            for (var k = 0; k < 4; k++) el.Add(d.Icon(icons[k], x + 12 + k % 2 * 23, y + 13 + k / 2 * 21, 19));
+            nx = x + 68;
+        }
+        else
+        {
+            var isz = icons.Count <= 1 ? 32 : 26;
+            var ix = x + 10;
+            foreach (var ic in icons)
+            {
+                el.Add(d.Icon(ic, ix, y + (ChipH - isz) / 2, isz));
+                ix += isz + 4;
+            }
+            nx = icons.Count == 0 ? x + 14 : ix + 6;
+        }
+        var avail = x + w - nx - IdsWidth(g);
+        el.Add(d.Text(nx, y + 21, g.Name, 14.5, T.Text, 600, maxWidth: avail));
+        el.Add(d.Text(nx, y + 37, g.Note, 11.5, T.Muted, maxWidth: avail));
+        var (name, ncol) = Ctx.Hostname(g.Host, g.Internal);
+        if (name is not null)
+        {
+            var lan = g.Exposure == "local";
+            var hostMax = x + w - nx - 12 - (lan ? 36 : 0);
+            el.Add(d.Text(nx, y + 54, name, 11.5, ncol ?? T.Muted, 500, mono: true, maxWidth: hostMax));
+            if (lan)
+            {
+                var hw = Math.Min(d.Width(name, 11.5, 500, true), hostMax);
+                el.Add(d.Pill(nx + hw + 8, y + 44, "LAN", T.Muted, 9.5, mono: true, pad: 4, h: 14).El);
+            }
+        }
+        ChipIds(el, g, x, y, w, ChipH, zoneVlan);
+        if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
+        return el;
+    }
+}

@@ -1,0 +1,1259 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "My Homelab",
+    "date": "November 2026",
+    "watermark": "u/goblinmine",
+    "domain": "example.com"
+  },
+  "redaction": {
+    "domain": true,
+    "domainPlaceholder": "redacted.com",
+    "ssidNames": true
+  },
+  "theme": "dark",
+  "vlans": [
+    {
+      "id": "10",
+      "tag": "VLAN 10",
+      "name": "LAN",
+      "subnet": "10.0.10.0/24",
+      "color": "#58a6ff",
+      "note": "trusted · may manage the other VLANs"
+    },
+    {
+      "id": "20",
+      "tag": "VLAN 20",
+      "name": "DMZ",
+      "subnet": "10.0.20.0/24",
+      "color": "#f0883e",
+      "note": "services · no access to LAN, GUEST or MGMT"
+    },
+    {
+      "id": "30",
+      "tag": "VLAN 30",
+      "name": "GUEST",
+      "subnet": "10.0.30.0/24",
+      "color": "#bc8cff",
+      "note": "internet only · plus the NAS public share"
+    },
+    {
+      "id": "40",
+      "tag": "VLAN 40",
+      "name": "IoT",
+      "subnet": "10.0.40.0/24",
+      "color": "#3fb950",
+      "note": "internet only · HA gets a few narrow holes"
+    },
+    {
+      "id": "99",
+      "tag": "VLAN 99",
+      "name": "MGMT",
+      "subnet": "10.0.99.0/24",
+      "color": "#e3b341",
+      "note": "admin interfaces · only from LAN and VPN"
+    },
+    {
+      "id": "vpn",
+      "tag": "WireGuard",
+      "name": "VPN",
+      "subnet": "10.0.50.0/24",
+      "color": "#39c5cf",
+      "note": "split tunnel · LAN-like access, no internet"
+    },
+    {
+      "id": "wan",
+      "tag": "Fritzbox",
+      "name": "WAN",
+      "subnet": "192.168.178.0/24",
+      "color": "#f85149",
+      "note": "untrusted · OPNsense's uplink to the Fritzbox"
+    }
+  ],
+  "nodes": [
+    {
+      "kind": "title",
+      "id": "title"
+    },
+    {
+      "kind": "vlanTable",
+      "id": "networks"
+    },
+    {
+      "kind": "legend",
+      "id": "legend"
+    },
+    {
+      "kind": "internet",
+      "id": "internet",
+      "name": "Internet",
+      "note": "semi-static public IPv4",
+      "down": "600 Mbit/s",
+      "up": "50 Mbit/s",
+      "ports": [
+        {
+          "id": "wan",
+          "label": "WAN"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "fritzbox",
+      "role": "isp",
+      "name": "FRITZ!Box",
+      "type": "ISP router",
+      "ip": "192.168.178.1",
+      "os": "FRITZ!OS 8.25",
+      "model": "AVM FRITZ!Box 6660 Cable",
+      "icons": [
+        "fritzbox"
+      ],
+      "vlan": "wan",
+      "showPortRow": true,
+      "ports": [
+        {
+          "id": "cable",
+          "label": "Cable",
+          "type": "coax",
+          "short": "internet"
+        },
+        {
+          "id": "lan1",
+          "label": "2.5G",
+          "type": "rj45"
+        },
+        {
+          "id": "lan2",
+          "label": "1G",
+          "type": "rj45",
+          "untagged": "wan",
+          "short": "exposed host"
+        },
+        {
+          "id": "lan3",
+          "label": "1G",
+          "type": "rj45"
+        },
+        {
+          "id": "lan4",
+          "label": "1G",
+          "type": "rj45"
+        },
+        {
+          "id": "lan5",
+          "label": "1G",
+          "type": "rj45"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "opnsense",
+      "role": "firewall",
+      "name": "OPNsense",
+      "type": "router/firewall",
+      "ip": "10.0.99.1",
+      "internal": "opnsense",
+      "os": "OPNsense 26.7",
+      "model": "Lenovo thin client",
+      "icons": [
+        "opnsense"
+      ],
+      "vlan": "99",
+      "trunk": true,
+      "showPortRow": true,
+      "ports": [
+        {
+          "id": "wan",
+          "label": "WAN",
+          "untagged": "wan",
+          "short": "Fritzbox"
+        },
+        {
+          "id": "lan1",
+          "label": "LAN1",
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "99"
+          ]
+        },
+        {
+          "id": "lan2",
+          "label": "LAN2",
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "99"
+          ]
+        }
+      ],
+      "hardware": [
+        {
+          "icon": "glyph-cpu",
+          "label": "CPU",
+          "value": "i3-9100T",
+          "sub": "4 cores · 4 threads"
+        },
+        {
+          "icon": "glyph-ram",
+          "label": "MEMORY",
+          "value": "12 GB DDR4",
+          "sub": "root on ZFS"
+        },
+        {
+          "icon": "glyph-nic",
+          "label": "NETWORK",
+          "value": "dual 2.5G Intel",
+          "sub": "LACP to the switch"
+        },
+        {
+          "icon": "glyph-nic",
+          "label": "NETWORK",
+          "value": "1G onboard",
+          "sub": "WAN to the Fritzbox"
+        }
+      ],
+      "services": [
+        {
+          "icon": "adguard",
+          "name": "AdGuard Home",
+          "note": "DNS for all VLANs"
+        },
+        {
+          "icon": "glyph-dhcp",
+          "name": "dnsmasq",
+          "note": "DHCP + *.internal"
+        },
+        {
+          "icon": "wireguard",
+          "name": "WireGuard",
+          "note": "wg0 · UDP 51820"
+        },
+        {
+          "icon": "glyph-shield",
+          "name": "Suricata IPS",
+          "note": "outbound inspection"
+        },
+        {
+          "icon": "crowdsec",
+          "name": "CrowdSec",
+          "note": "LAPI + pf bouncer"
+        },
+        {
+          "icon": "glyph-block",
+          "name": "pf blocklist",
+          "note": "~2.3k bad IPs on WAN"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "switch",
+      "role": "switch",
+      "name": "MikroTik",
+      "type": "switch",
+      "ip": "10.0.99.2",
+      "internal": "mikrotik",
+      "os": "RouterOS 7.20",
+      "model": "MikroTik CRS310-8G+2S+",
+      "config": "configured as pure L2 switch",
+      "icons": [
+        "mikrotik-l"
+      ],
+      "vlan": "99",
+      "trunk": true,
+      "showPortRow": true,
+      "ports": [
+        {
+          "id": "ether1",
+          "label": "1",
+          "type": "rj45",
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "99"
+          ]
+        },
+        {
+          "id": "ether2",
+          "label": "2",
+          "type": "rj45",
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "99"
+          ]
+        },
+        {
+          "id": "ether3",
+          "label": "3",
+          "type": "rj45",
+          "untagged": "10"
+        },
+        {
+          "id": "ether4",
+          "label": "4",
+          "type": "rj45",
+          "tagged": [
+            "10",
+            "20",
+            "40"
+          ],
+          "short": "free"
+        },
+        {
+          "id": "ether5",
+          "label": "5",
+          "type": "rj45",
+          "untagged": "10"
+        },
+        {
+          "id": "ether6",
+          "label": "6",
+          "type": "rj45",
+          "untagged": "99",
+          "tagged": [
+            "10",
+            "30",
+            "40"
+          ]
+        },
+        {
+          "id": "ether7",
+          "label": "7",
+          "type": "rj45",
+          "untagged": "40"
+        },
+        {
+          "id": "ether8",
+          "label": "8",
+          "type": "rj45",
+          "untagged": "99",
+          "short": "rescue"
+        },
+        {
+          "id": "sfpp1",
+          "label": "SFP+1",
+          "type": "sfp",
+          "untagged": "10"
+        },
+        {
+          "id": "sfpp2",
+          "label": "SFP+2",
+          "type": "sfp",
+          "tagged": [
+            "10",
+            "20",
+            "40",
+            "99"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "madcat",
+      "role": "workstation",
+      "name": "MADCAT",
+      "type": "workstation",
+      "ip": "10.0.10.30 / .31",
+      "internal": "madcat",
+      "os": "CachyOS + Windows 11",
+      "model": "Gaming PC",
+      "icons": [
+        "cachyos",
+        "windows"
+      ],
+      "vlan": "10",
+      "ports": [
+        {
+          "id": "10g",
+          "label": "10G",
+          "untagged": "10"
+        },
+        {
+          "id": "2g5",
+          "label": "2.5G",
+          "untagged": "10"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "jetkvm",
+      "role": "kvm",
+      "name": "JetKVM",
+      "type": "IP-KVM",
+      "ip": "10.0.10.11",
+      "internal": "jetkvm",
+      "model": "JetKVM",
+      "icons": [
+        "jetkvm"
+      ],
+      "vlan": "10",
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "10"
+        },
+        {
+          "id": "hdmi",
+          "label": "HDMI + USB"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "ap",
+      "role": "ap",
+      "name": "U7 Lite",
+      "type": "access point",
+      "ip": "10.0.99.62",
+      "internal": "u7lite",
+      "model": "UniFi U7 Lite · Wi-Fi 7",
+      "icons": [
+        "unifi"
+      ],
+      "vlan": "99",
+      "trunk": true,
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "99",
+          "tagged": [
+            "10",
+            "30",
+            "40"
+          ]
+        }
+      ],
+      "ssids": [
+        {
+          "name": "Home",
+          "redactedName": "Home",
+          "vlan": "10"
+        },
+        {
+          "name": "Guest",
+          "redactedName": "Guest",
+          "vlan": "30"
+        },
+        {
+          "name": "IoT",
+          "redactedName": "IoT",
+          "vlan": "40"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "slzb",
+      "role": "iot",
+      "name": "SLZB-MR4",
+      "type": "coordinator",
+      "ip": "10.0.40.20",
+      "internal": "slzb-mr4",
+      "model": "SMLIGHT SLZB-MR4 · Zigbee + Thread",
+      "icons": [
+        "glyph-antenna"
+      ],
+      "vlan": "40",
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "40"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "terra",
+      "role": "server",
+      "name": "terra",
+      "type": "server",
+      "ip": "10.0.10.20",
+      "internal": "terra",
+      "os": "Proxmox VE 9.2",
+      "model": "Proxmox Server",
+      "icons": [
+        "proxmox"
+      ],
+      "vlan": "10",
+      "trunk": true,
+      "hardware": [
+        {
+          "icon": "glyph-cpu",
+          "label": "CPU",
+          "value": "Ryzen 9 9900X",
+          "sub": "12 cores · 24 threads"
+        },
+        {
+          "icon": "glyph-ram",
+          "label": "MEMORY",
+          "value": "64 GB DDR5",
+          "sub": "~60 GB usable"
+        },
+        {
+          "icon": "glyph-gpu",
+          "label": "GPU",
+          "value": "Radeon iGPU",
+          "sub": "passthrough → Jellyfin (CT 152)"
+        },
+        {
+          "icon": "glyph-nic",
+          "label": "NETWORK",
+          "value": "ConnectX-3 10G",
+          "sub": "SFP+ · VLAN-aware bridge"
+        },
+        {
+          "icon": "glyph-ssd",
+          "label": "SSD",
+          "value": "Samsung 980 500 GB",
+          "sub": "NVMe · Proxmox OS"
+        },
+        {
+          "icon": "glyph-ssd",
+          "label": "SSD",
+          "value": "Crucial P5 Plus 2 TB",
+          "sub": "NVMe · guest disks"
+        },
+        {
+          "icon": "glyph-hdd",
+          "label": "HDD",
+          "value": "7× Seagate Exos 16 TB",
+          "sub": "SAS + SATA · passthrough → TrueNAS"
+        },
+        {
+          "icon": "glyph-ssd",
+          "label": "SSD",
+          "value": "Samsung 970 EVO Plus 1 TB",
+          "sub": "NVMe · passthrough → TrueNAS"
+        },
+        {
+          "icon": "glyph-ssd",
+          "label": "SSD",
+          "value": "Samsung 470 128 GB",
+          "sub": "SATA · passthrough → TrueNAS"
+        },
+        {
+          "icon": "glyph-ssd",
+          "label": "SSD",
+          "value": "SK hynix 256 GB",
+          "sub": "SATA · passthrough → TrueNAS"
+        }
+      ],
+      "ports": [
+        {
+          "id": "nic",
+          "label": "SFP+",
+          "tagged": [
+            "10",
+            "20",
+            "40",
+            "99"
+          ]
+        },
+        {
+          "id": "console",
+          "label": "console"
+        }
+      ]
+    },
+    {
+      "kind": "guest",
+      "id": "vm-133",
+      "parent": "terra",
+      "name": "TrueNAS SCALE",
+      "guestKind": "VM",
+      "vmid": 133,
+      "ip": "10.0.10.10",
+      "vlan": "10",
+      "icons": [
+        "truenas"
+      ],
+      "note": "VM 133 · 6 vCPU · 16 GB",
+      "internal": "truenas"
+    },
+    {
+      "kind": "guest",
+      "id": "vm-106",
+      "parent": "terra",
+      "name": "Home Assistant OS",
+      "guestKind": "VM",
+      "vmid": 106,
+      "ip": "10.0.40.2",
+      "vlan": "40",
+      "icons": [
+        "homeassistant"
+      ],
+      "note": "VM 106 · 2 vCPU · 4 GB · Z2M · MQTT · OTBR · Matter · ESPHome",
+      "host": "ha"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-129",
+      "parent": "terra",
+      "name": "UniFi OS Server",
+      "guestKind": "CT",
+      "vmid": 129,
+      "ip": "10.0.99.53",
+      "vlan": "99",
+      "icons": [
+        "unifi"
+      ],
+      "note": "CT 129 · manages the U7 Lite",
+      "internal": "unifi"
+    },
+    {
+      "kind": "guest",
+      "id": "vm-138",
+      "parent": "terra",
+      "name": "BlissOS",
+      "guestKind": "VM",
+      "vmid": 138,
+      "ip": "10.0.10.155",
+      "vlan": "10",
+      "icons": [
+        "android"
+      ],
+      "note": "VM 138 · WhatsApp for Matrix",
+      "internal": "generic-android-x86-64"
+    },
+    {
+      "kind": "zone",
+      "id": "dmz",
+      "parent": "terra",
+      "name": "DMZ",
+      "vlan": "20",
+      "columns": 4,
+      "note": "one unprivileged LXC per service · web apps behind Traefik (CT 149)"
+    },
+    {
+      "kind": "group",
+      "id": "grp-edge-security",
+      "parent": "dmz",
+      "name": "Edge & security",
+      "column": 0
+    },
+    {
+      "kind": "guest",
+      "id": "ct-149",
+      "parent": "grp-edge-security",
+      "name": "Edge stack",
+      "guestKind": "CT",
+      "vmid": 149,
+      "ip": ".49",
+      "icons": [
+        "traefik",
+        "authentik"
+      ],
+      "note": "reverse proxy · SSO · security",
+      "docker": true,
+      "apps": [
+        {
+          "icon": "traefik",
+          "name": "Traefik",
+          "host": "traefik"
+        },
+        {
+          "icon": "authentik",
+          "name": "authentik",
+          "host": "auth"
+        },
+        {
+          "icon": "authentik",
+          "name": "LDAP outpost",
+          "note": "LDAPS for Jellyfin"
+        },
+        {
+          "icon": "crowdsec",
+          "name": "CrowdSec",
+          "note": "agent + AppSec WAF"
+        },
+        {
+          "icon": "alloy",
+          "name": "Alloy",
+          "note": "access logs → Loki"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "grp-monitoring",
+      "parent": "dmz",
+      "name": "Monitoring",
+      "column": 0
+    },
+    {
+      "kind": "guest",
+      "id": "ct-102",
+      "parent": "grp-monitoring",
+      "name": "Grafana",
+      "guestKind": "CT",
+      "vmid": 102,
+      "icons": [
+        "grafana"
+      ],
+      "note": "dashboards",
+      "host": "grafana",
+      "exposure": "local"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-113",
+      "parent": "grp-monitoring",
+      "name": "Prometheus",
+      "guestKind": "CT",
+      "vmid": 113,
+      "icons": [
+        "prometheus"
+      ],
+      "note": "Traefik metrics",
+      "internal": "prometheus"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-116",
+      "parent": "grp-monitoring",
+      "name": "Loki",
+      "guestKind": "CT",
+      "vmid": 116,
+      "icons": [
+        "loki"
+      ],
+      "note": "logs via Alloy",
+      "internal": "loki"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-120",
+      "parent": "grp-monitoring",
+      "name": "OpenSpeedTest",
+      "guestKind": "CT",
+      "vmid": 120,
+      "icons": [
+        "openspeedtest"
+      ],
+      "note": "patched upload test",
+      "host": "speedtest",
+      "exposure": "public"
+    },
+    {
+      "kind": "group",
+      "id": "grp-media-photos",
+      "parent": "dmz",
+      "name": "Media & photos",
+      "column": 1
+    },
+    {
+      "kind": "guest",
+      "id": "ct-152",
+      "parent": "grp-media-photos",
+      "name": "Jellyfin",
+      "guestKind": "CT",
+      "vmid": 152,
+      "icons": [
+        "jellyfin"
+      ],
+      "note": "streaming (iGPU) + stats",
+      "apps": [
+        {
+          "icon": "jellyfin",
+          "name": "Jellyfin",
+          "host": "jellyfin"
+        },
+        {
+          "icon": "jellystat",
+          "name": "Jellystat",
+          "host": "jellystat"
+        }
+      ]
+    },
+    {
+      "kind": "guest",
+      "id": "ct-153",
+      "parent": "grp-media-photos",
+      "name": "Seerr",
+      "guestKind": "CT",
+      "vmid": 153,
+      "icons": [
+        "seerr"
+      ],
+      "note": "movie & series requests",
+      "host": "seerr",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-154",
+      "parent": "grp-media-photos",
+      "name": "*arr stack",
+      "guestKind": "CT",
+      "vmid": 154,
+      "ip": ".54",
+      "icons": [
+        "sonarr",
+        "radarr",
+        "prowlarr",
+        "bazarr"
+      ],
+      "note": "one CT, one Docker container per app",
+      "docker": true,
+      "apps": [
+        {
+          "icon": "sonarr",
+          "name": "Sonarr",
+          "host": "sonarr"
+        },
+        {
+          "icon": "sonarr",
+          "name": "Sonarr-Ani",
+          "host": "sonarr-ani"
+        },
+        {
+          "icon": "radarr",
+          "name": "Radarr",
+          "host": "radarr"
+        },
+        {
+          "icon": "prowlarr",
+          "name": "Prowlarr",
+          "host": "prowlarr"
+        },
+        {
+          "icon": "bazarr",
+          "name": "Bazarr",
+          "host": "bazarr"
+        }
+      ]
+    },
+    {
+      "kind": "guest",
+      "id": "ct-140",
+      "parent": "grp-media-photos",
+      "name": "qBittorrent",
+      "guestKind": "CT",
+      "vmid": 140,
+      "icons": [
+        "qbittorrent"
+      ],
+      "note": "VueTorrent UI",
+      "host": "torrent",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-130",
+      "parent": "grp-media-photos",
+      "name": "MeTube",
+      "guestKind": "CT",
+      "vmid": 130,
+      "icons": [
+        "metube"
+      ],
+      "note": "YouTube downloader",
+      "host": "yt",
+      "exposure": "local"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-158",
+      "parent": "grp-media-photos",
+      "name": "Immich",
+      "guestKind": "CT",
+      "vmid": 158,
+      "ip": ".58",
+      "icons": [
+        "immich"
+      ],
+      "note": "photo library",
+      "host": "immich",
+      "exposure": "public"
+    },
+    {
+      "kind": "group",
+      "id": "grp-productivity",
+      "parent": "dmz",
+      "name": "Productivity",
+      "column": 2
+    },
+    {
+      "kind": "guest",
+      "id": "ct-111",
+      "parent": "grp-productivity",
+      "name": "Paperless-ngx",
+      "guestKind": "CT",
+      "vmid": 111,
+      "icons": [
+        "paperless"
+      ],
+      "note": "scanned documents",
+      "host": "paperless",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-125",
+      "parent": "grp-productivity",
+      "name": "Stirling PDF",
+      "guestKind": "CT",
+      "vmid": 125,
+      "icons": [
+        "stirling"
+      ],
+      "note": "PDF tools",
+      "host": "pdf",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-132",
+      "parent": "grp-productivity",
+      "name": "Tandoor",
+      "guestKind": "CT",
+      "vmid": 132,
+      "icons": [
+        "tandoor"
+      ],
+      "note": "recipes",
+      "host": "food",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-103",
+      "parent": "grp-productivity",
+      "name": "Actual Budget",
+      "guestKind": "CT",
+      "vmid": 103,
+      "icons": [
+        "actual"
+      ],
+      "note": "finances",
+      "host": "actual",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-134",
+      "parent": "grp-productivity",
+      "name": "Open WebUI",
+      "guestKind": "CT",
+      "vmid": 134,
+      "icons": [
+        "openwebui-l",
+        "ollama-l"
+      ],
+      "note": "local AI",
+      "apps": [
+        {
+          "icon": "openwebui-l",
+          "name": "Open WebUI",
+          "host": "ai"
+        },
+        {
+          "icon": "ollama-l",
+          "name": "Ollama",
+          "note": "local models"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "id": "grp-gaming",
+      "parent": "dmz",
+      "name": "Gaming",
+      "column": 2
+    },
+    {
+      "kind": "guest",
+      "id": "ct-100",
+      "parent": "grp-gaming",
+      "name": "Pelican Panel",
+      "guestKind": "CT",
+      "vmid": 100,
+      "icons": [
+        "pelican"
+      ],
+      "note": "game server panel",
+      "host": "pelican",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-101",
+      "parent": "grp-gaming",
+      "name": "Pelican Wings",
+      "guestKind": "CT",
+      "vmid": 101,
+      "icons": [
+        "pelican"
+      ],
+      "note": "node2 · runs all game servers",
+      "host": "node2",
+      "exposure": "public"
+    },
+    {
+      "kind": "group",
+      "id": "grp-dev",
+      "parent": "dmz",
+      "name": "Dev",
+      "column": 3
+    },
+    {
+      "kind": "guest",
+      "id": "ct-131",
+      "parent": "grp-dev",
+      "name": "Forgejo",
+      "guestKind": "CT",
+      "vmid": 131,
+      "icons": [
+        "forgejo"
+      ],
+      "note": "git · SSH on public :22",
+      "host": "git",
+      "exposure": "public"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-119",
+      "parent": "grp-dev",
+      "name": "Forgejo runner",
+      "guestKind": "CT",
+      "vmid": 119,
+      "icons": [
+        "forgejo"
+      ],
+      "note": "CI / Actions",
+      "internal": "forgejo-runner"
+    },
+    {
+      "kind": "guest",
+      "id": "ct-118",
+      "parent": "grp-dev",
+      "name": "Penpot",
+      "guestKind": "CT",
+      "vmid": 118,
+      "icons": [
+        "penpot-l"
+      ],
+      "note": "design & prototyping",
+      "host": "penpot",
+      "exposure": "public"
+    },
+    {
+      "kind": "group",
+      "id": "grp-chat",
+      "parent": "dmz",
+      "name": "Chat",
+      "column": 3
+    },
+    {
+      "kind": "guest",
+      "id": "ct-142",
+      "parent": "grp-chat",
+      "name": "Matrix",
+      "guestKind": "CT",
+      "vmid": 142,
+      "icons": [
+        "matrix-l"
+      ],
+      "note": "chat server",
+      "apps": [
+        {
+          "icon": "matrix-l",
+          "name": "Synapse",
+          "host": "matrix"
+        },
+        {
+          "icon": "cinny",
+          "name": "Cinny",
+          "note": "web client (same host)"
+        },
+        {
+          "icon": "matrix-l",
+          "name": "synapse-admin",
+          "note": "/admin · LAN only"
+        }
+      ]
+    },
+    {
+      "kind": "guest",
+      "id": "ct-117",
+      "parent": "grp-chat",
+      "name": "mautrix bridges",
+      "guestKind": "CT",
+      "vmid": 117,
+      "icons": [
+        "matrix-l",
+        "whatsapp"
+      ],
+      "note": "chat bridges → Matrix",
+      "docker": true,
+      "apps": [
+        {
+          "icon": "whatsapp",
+          "name": "WhatsApp",
+          "note": "mautrix-whatsapp"
+        },
+        {
+          "icon": "signal",
+          "name": "Signal",
+          "note": "mautrix-signal"
+        },
+        {
+          "icon": "discord",
+          "name": "Discord",
+          "note": "mautrix-discord"
+        }
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": "internet-fritzbox",
+      "a": {
+        "node": "internet",
+        "port": "wan"
+      },
+      "b": {
+        "node": "fritzbox",
+        "port": "cable"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "fritzbox-opnsense",
+      "a": {
+        "node": "fritzbox",
+        "port": "lan2"
+      },
+      "b": {
+        "node": "opnsense",
+        "port": "wan"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "lacp-1",
+      "a": {
+        "node": "opnsense",
+        "port": "lan1"
+      },
+      "b": {
+        "node": "switch",
+        "port": "ether1"
+      },
+      "speed": "2.5G",
+      "label": "LACP · dual 2.5G"
+    },
+    {
+      "id": "lacp-2",
+      "a": {
+        "node": "opnsense",
+        "port": "lan2"
+      },
+      "b": {
+        "node": "switch",
+        "port": "ether2"
+      },
+      "speed": "2.5G"
+    },
+    {
+      "id": "switch-madcat-10g",
+      "a": {
+        "node": "switch",
+        "port": "sfpp1"
+      },
+      "b": {
+        "node": "madcat",
+        "port": "10g"
+      },
+      "speed": "10G"
+    },
+    {
+      "id": "switch-madcat-2g5",
+      "a": {
+        "node": "switch",
+        "port": "ether3"
+      },
+      "b": {
+        "node": "madcat",
+        "port": "2g5"
+      },
+      "speed": "2.5G"
+    },
+    {
+      "id": "switch-jetkvm",
+      "a": {
+        "node": "switch",
+        "port": "ether5"
+      },
+      "b": {
+        "node": "jetkvm",
+        "port": "eth0"
+      },
+      "speed": "100M"
+    },
+    {
+      "id": "switch-ap",
+      "a": {
+        "node": "switch",
+        "port": "ether6"
+      },
+      "b": {
+        "node": "ap",
+        "port": "eth0"
+      },
+      "speed": "2.5G"
+    },
+    {
+      "id": "switch-slzb",
+      "a": {
+        "node": "switch",
+        "port": "ether7"
+      },
+      "b": {
+        "node": "slzb",
+        "port": "eth0"
+      },
+      "speed": "100M"
+    },
+    {
+      "id": "switch-terra",
+      "a": {
+        "node": "switch",
+        "port": "sfpp2"
+      },
+      "b": {
+        "node": "terra",
+        "port": "nic"
+      },
+      "speed": "10G"
+    },
+    {
+      "id": "kvm-console",
+      "a": {
+        "node": "jetkvm",
+        "port": "hdmi"
+      },
+      "b": {
+        "node": "terra",
+        "port": "console"
+      },
+      "speed": "1G",
+      "style": "console",
+      "label": "HDMI + USB console"
+    }
+  ]
+}

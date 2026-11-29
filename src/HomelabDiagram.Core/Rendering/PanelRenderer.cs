@@ -1,0 +1,138 @@
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Rendering;
+
+/// <summary>Internet cloud, title, VLAN table and legend.</summary>
+internal sealed class PanelRenderer(Draw d)
+{
+    private RenderContext Ctx => d.Ctx;
+    private Themes.Theme T => Ctx.Theme;
+
+    public NodeLayout Internet(InternetNode n)
+    {
+        const double w = 340, cx = 170, cy = 86, bottom = cy + 58;
+        var g = d.Group("node internet");
+        (double dx, double dy, double r)[] blobs = [(-95, 18, 42), (-45, -8, 56), (25, -18, 62), (90, 6, 48), (130, 26, 30), (-130, 30, 28)];
+        foreach (var (dx, dy, r) in blobs)
+            g.Add(new SvgEl("circle").A("cx", cx + dx).A("cy", cy + dy).A("r", r + 2.5).A("fill", T.CloudEdge));
+        g.Add(d.Fill(cx - 150, cy + 12, 300, 46, T.CloudEdge, 23));
+        foreach (var (dx, dy, r) in blobs)
+            g.Add(new SvgEl("circle").A("cx", cx + dx).A("cy", cy + dy).A("r", r).A("fill", T.CloudFill));
+        g.Add(d.Fill(cx - 147.5, cy + 14.5, 295, 41, T.CloudFill, 20.5));
+        g.Add(d.Text(cx, cy + 14, n.Name, 26, T.Text, 600, "middle", maxWidth: 280));
+        g.Add(d.Text(cx, cy + 40, n.Note, 13, T.Muted, 400, "middle", maxWidth: 280));
+        var h = bottom;
+        if (n.Down is not null || n.Up is not null)
+        {
+            if (n.Down is not null) g.Add(d.Label(cx - 10, bottom + 22, "↓ " + n.Down, "#c3cdd9", 12, "end", true));
+            if (n.Up is not null) g.Add(d.Label(cx + 10, bottom + 22, "↑ " + n.Up, "#c3cdd9", 12, "start", true));
+            h = bottom + 32;
+        }
+        var ports = new Dictionary<string, PortAnchor>();
+        for (var i = 0; i < n.Ports.Count; i++)
+        {
+            var x = cx + (i - (n.Ports.Count - 1) / 2.0) * 54;
+            ports[n.Ports[i].Id] = new PortAnchor(n.Ports[i].Id, new Pt(x, 4), new Pt(x, bottom), false);
+        }
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g, Ports = ports };
+    }
+
+    public NodeLayout Title(TitleNode n)
+    {
+        var m = Ctx.Project.Meta;
+        var g = d.Group("node title");
+        g.Add(d.Text(0, 46, m.Title, 46, T.Text, 700, ls: -0.5));
+        var w = d.Width(m.Title, 46, 700, ls: -0.5);
+        var x = 2.0;
+        if (!string.IsNullOrWhiteSpace(m.Watermark))
+        {
+            g.Add(d.Text(x, 84, m.Watermark, 21, T.Accent, 700));
+            x += d.Width(m.Watermark, 21, 700) + 16;
+        }
+        if (!string.IsNullOrWhiteSpace(m.Date))
+        {
+            g.Add(d.Text(x, 84, m.Date, 16, T.Muted));
+            x += d.Width(m.Date, 16);
+        }
+        return new NodeLayout { Node = n, Width = Math.Max(Math.Max(w, x), 200), Height = 96, Element = g };
+    }
+
+    public NodeLayout VlanTable(VlanTableNode n)
+    {
+        var vlans = Ctx.Project.Vlans;
+        var w = Math.Max(n.W ?? 0, 500);
+        var h = 70 + Math.Max(1, vlans.Count) * 60;
+        var g = d.Group("node vlan-table");
+        g.Add(d.Rect(0, 0, w, h, rx: 14, fill: T.Panel, stroke: T.Border, sw: 1.4));
+        g.Add(d.Text(20, 36, n.Title, 19, T.Text, 600));
+        if (vlans.Count == 0)
+            g.Add(d.Text(20, 90, "No VLANs yet", 13, T.Faint));
+        for (var i = 0; i < vlans.Count; i++)
+        {
+            var v = vlans[i];
+            var y = 56 + i * 60;
+            g.Add(d.Rect(14, y, w - 28, 52, rx: 9, fill: T.Chip, stroke: v.Color + "55", sw: 1));
+            g.Add(d.Fill(14, y, 6, 52, v.Color, 3));
+            g.Add(d.Text(32, y + 22, v.Tag ?? $"VLAN {v.Id}", 13, v.Color, 600, mono: true, maxWidth: 90));
+            g.Add(d.Text(128, y + 22, v.Name, 15.5, T.Text, 600, maxWidth: w - 300));
+            g.Add(d.Text(w - 28, y + 22, v.Subnet, 13.5, T.Text, 500, "end", mono: true));
+            g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 60));
+        }
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+    }
+
+    public NodeLayout Legend(LegendNode n)
+    {
+        var w = Math.Max(n.W ?? 0, 500);
+        var vlanColors = Ctx.Project.Vlans.Select(v => v.Color).ToList();
+        string Vc(int i) => vlanColors.Count > i ? vlanColors[i] : new[] { "#58a6ff", "#f0883e", "#3fb950", "#e3b341" }[i % 4];
+        var rows = new List<Func<double, (SvgEl? sym, string? text)>>
+        {
+            y => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), "802.1Q trunk (tagged VLANs)"),
+            y =>
+            {
+                var s = d.Group();
+                for (var j = 0; j < 4; j++) s.Add(d.Line([new Pt(22 + j * 13, y), new Pt(31 + j * 13, y)], Vc(j), 3.6, r: 0, cap: "butt"));
+                return (s, "access port, colored by VLAN");
+            },
+            y => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), "console (HDMI + USB)"),
+            y => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), "over the internet (not a cable)"),
+            y =>
+            {
+                var s = d.Group();
+                s.Add(d.Text(22, y + 4.5, "line width = speed", 12.5, T.Muted));
+                var x0 = 162.0;
+                foreach (var lbl in new[] { "10G", "2.5G", "1G", "100M" })
+                {
+                    s.Add(d.Line([new Pt(x0, y), new Pt(x0 + 26, y)], Vc(0), T.SpeedWidth(lbl), r: 0, cap: "butt"));
+                    s.Add(d.Text(x0 + 32, y + 4.5, lbl, 12, T.Text, 500, mono: true));
+                    x0 += 32 + d.Width(lbl, 12, 500, true) + 20;
+                }
+                return (s, null);
+            },
+            y => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), "public via reverse proxy"),
+            y => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), "local DNS only"),
+            y => (d.Pill(22, y - 9, "LAN", T.Muted, 10, mono: true, pad: 5).El, "only from LAN / VPN"),
+            y =>
+            {
+                var s = d.Group();
+                for (var j = 0; j < 3; j++) s.Add(d.Fill(22 + j * 7, j == 0 ? y - 5 : y - 2, 5, j == 0 ? 8 : 5, Vc(j), 1));
+                return (s, "port VLANs (tall = untagged)");
+            },
+        };
+        const double lr = 27;
+        var h = 52 + rows.Count * lr + 8;
+        var g = d.Group("node legend");
+        g.Add(d.Rect(0, 0, w, h, rx: 14, fill: T.Panel, stroke: T.Border, sw: 1.4));
+        g.Add(d.Text(20, 36, n.Title, 19, T.Text, 600));
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var y = 66 + i * lr;
+            var (sym, text) = rows[i](y);
+            g.Add(sym);
+            g.Add(d.Text(162, y + 4.5, text, 13, T.Muted));
+        }
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+    }
+}

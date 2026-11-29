@@ -1,0 +1,52 @@
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
+
+namespace HomelabDiagram.Core.Layout;
+
+/// <summary>Where a cable may attach to a port, in the node's local coordinates.</summary>
+public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow);
+
+/// <summary>An insert position inside a container: draw the marker at <see cref="Y"/>, insert at child <see cref="Index"/>.</summary>
+public readonly record struct Slot(double Y, int Index);
+
+/// <summary>
+/// Clickable / droppable part of a node (local coordinates): a nested node (zone, group, guest) or a
+/// drop area (a zone column, a device's guest list).
+/// </summary>
+public sealed record HitRegion(string Id, string Kind, Rect Rect)
+{
+    /// <summary>Container regions: where children can be dropped.</summary>
+    public IReadOnlyList<Slot> Slots { get; init; } = [];
+    /// <summary>Zone column number for kind "zoneColumn".</summary>
+    public int Column { get; init; } = -1;
+    /// <summary>The node that owns the slots (container id).</summary>
+    public string? Container { get; init; }
+    /// <summary>Child kind the slots accept.</summary>
+    public string? Accepts { get; init; }
+}
+
+/// <summary>Laid-out top-level node: its size, drawing, port anchors and nested regions, all local to (X, Y).</summary>
+public sealed class NodeLayout
+{
+    public required Node Node { get; init; }
+    public required double Width { get; init; }
+    public required double Height { get; init; }
+    public required SvgEl Element { get; init; }
+    public Dictionary<string, PortAnchor> Ports { get; init; } = [];
+    public List<HitRegion> Regions { get; init; } = [];
+    /// <summary>Body top (below a folder tab); cables from above end here.</summary>
+    public double BodyTop { get; init; }
+
+    public double X => Node.X ?? 0;
+    public double Y => Node.Y ?? 0;
+    public Rect Bounds => new(X, Y, Width, Height);
+
+    /// <summary>Same layout for a node that only moved.</summary>
+    public NodeLayout WithNode(Node n) => new()
+    {
+        Node = n, Width = Width, Height = Height, Element = Element, Ports = Ports, Regions = Regions, BodyTop = BodyTop,
+    };
+
+    public Pt Abs(Pt local) => new(local.X + X, local.Y + Y);
+    public Rect Abs(Rect local) => local.Offset(X, Y);
+}

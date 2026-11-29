@@ -1,0 +1,93 @@
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
+using HomelabDiagram.Core.Routing;
+
+namespace HomelabDiagram.Core.Layout;
+
+/// <summary>The whole diagram laid out: every top-level node and every routed cable.</summary>
+public sealed class DiagramLayout
+{
+    public required RenderContext Ctx { get; init; }
+    public required IReadOnlyDictionary<string, NodeLayout> Nodes { get; init; }
+    public required IReadOnlyList<RoutedCable> Cables { get; init; }
+
+    public Rect Bounds
+    {
+        get
+        {
+            Rect? r = null;
+            foreach (var n in Nodes.Values) r = r is { } x ? Rect.Union(x, n.Bounds) : n.Bounds;
+            foreach (var c in Cables)
+                foreach (var p in c.Points)
+                    r = r is { } x ? Rect.Union(x, new Rect(p.X, p.Y, 0, 0)) : new Rect(p.X, p.Y, 0, 0);
+            return r ?? new Rect(0, 0, 800, 600);
+        }
+    }
+
+    /// <summary>The top-level node that contains a nested node (or the node itself).</summary>
+    public static string TopLevelOf(Project p, string id)
+    {
+        var n = p.Find(id);
+        while (n?.Parent is { } parent) n = p.Find(parent);
+        return n?.Id ?? id;
+    }
+}
+
+/// <summary>
+/// Re-lays out only the top-level nodes whose content changed. A node's layout depends on its own data
+/// (not its position), its descendants, the cables plugged into it and their peers' names, VLANs, icons and meta.
+/// </summary>
+public sealed class LayoutCache
+{
+    private readonly Dictionary<string, (List<object?> Key, NodeLayout Layout)> _cache = [];
+
+    public DiagramLayout Build(Project p, RenderOptions options)
+    {
+        var ctx = new RenderContext(p, options);
+        var nodes = new Dictionary<string, NodeLayout>();
+        foreach (var n in p.TopLevel)
+        {
+            var key = KeyFor(p, n, options);
+            if (_cache.TryGetValue(n.Id, out var hit) && SameKey(hit.Key, key))
+            {
+                nodes[n.Id] = ReferenceEquals(hit.Layout.Node, n) ? hit.Layout : hit.Layout.WithNode(n);
+                continue;
+            }
+            var layout = NodeRenderer.Render(ctx, n);
+            _cache[n.Id] = (key, layout);
+            nodes[n.Id] = layout;
+        }
+        foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
+        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Cables = CableRouter.Route(p, nodes) };
+    }
+
+    public void Clear() => _cache.Clear();
+
+    private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
+    {
+        var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, o };
+        key.AddRange(p.Descendants(n.Id));
+        foreach (var c in p.Cables)
+        {
+            if (c.A.Node != n.Id && c.B.Node != n.Id) continue;
+            key.Add(c);
+            var other = c.Other(n.Id);
+            if (other is not null) key.Add(p.Find(other.Node)?.DisplayName);
+        }
+        return key;
+    }
+
+    private static bool SameKey(List<object?> a, List<object?> b)
+    {
+        if (a.Count != b.Count) return false;
+        for (var i = 0; i < a.Count; i++)
+        {
+            var (x, y) = (a[i], b[i]);
+            if (ReferenceEquals(x, y)) continue;
+            if (x is null || y is null) return false;
+            if (x is Node or RenderOptions or Meta or Redaction or string) { if (!x.Equals(y)) return false; }
+            else return false;
+        }
+        return true;
+    }
+}
