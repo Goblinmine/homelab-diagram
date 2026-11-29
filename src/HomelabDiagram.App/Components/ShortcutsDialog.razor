@@ -1,0 +1,48 @@
+@if (Open)
+{
+    <div class="modal-backdrop" @onclick="() => OpenChanged.InvokeAsync(false)">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="keys-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="keys-title">@L["Keyboard and mouse"]</h2>
+                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => OpenChanged.InvokeAsync(false)">×</button>
+            </header>
+            <div class="modal-body">
+                @foreach (var (group, rows) in Groups)
+                {
+                    <section class="keys">
+                        <h3 class="subhead">@L[group]</h3>
+                        <dl>
+                            @foreach (var (keys, what) in rows)
+                            {
+                                <dt><kbd>@keys</kbd></dt>
+                                <dd>@L[what]</dd>
+                            }
+                        </dl>
+                    </section>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private static readonly (string, (string, string)[])[] Groups =
+    [
+        (N("Canvas"), [
+            ("Space + drag", N("Pan")), ("Ctrl + scroll", N("Zoom")), ("Ctrl+0", N("Fit the diagram")),
+            ("Drag on empty canvas", N("Select with a box")), ("Shift + click", N("Add to the selection")),
+            ("Double-click / F2", N("Rename")), ("Right-click", N("Actions for an item")),
+        ]),
+        (N("Editing"), [
+            ("Ctrl+Z", N("Undo")), ("Ctrl+Shift+Z", N("Redo")), ("Ctrl+C / X / V", N("Copy, cut, paste")),
+            ("Ctrl+D", N("Duplicate")), ("Delete", N("Delete")), ("Arrow keys", N("Nudge (Shift: bigger steps)")),
+            ("Alt + drag", N("Move without snapping")), ("Drag from a port", N("Connect a cable")),
+        ]),
+        (N("File"), [
+            ("Ctrl+S", N("Save the project file")), ("Ctrl+O", N("Open a project file")), ("Ctrl+E", N("Export an image")),
+        ]),
+    ];
+}

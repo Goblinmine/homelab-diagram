@@ -4,6 +4,7 @@
 @inject EditorState State
 @inject ProjectFiles Files
 @inject JsBridge Js
+@inject IconService Icons
 @implements IDisposable
 
 @if (!_ready)
@@ -22,6 +23,31 @@
             <button type="button" class="btn ghost" @onclick="NewProject" title="@L["Start a new, empty diagram"]">@L["New diagram"]</button>
             <button type="button" class="btn ghost" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]">@L["Open file…"]</button>
             <button type="button" class="btn ghost" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]">@L["Save file"]</button>
+            <div class="menu-anchor">
+                <button type="button" class="btn ghost" aria-haspopup="menu" aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">
+                    @L["More"]
+                    <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                @if (_more)
+                {
+                    <div class="menu-backdrop fixed" @onclick="() => _more = false"></div>
+                    <div class="context-menu dropdown" role="menu" @onkeydown="MoreKey">
+                        <div class="menu-head">@L["File"]</div>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(LoadExample)"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(DownloadSchema)"><span>@L["Download the file format (JSON Schema)"]</span></button>
+                        <div class="menu-sep" role="separator"></div>
+                        <div class="menu-head">@L["For AI tools"]</div>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(CopyProject)"><span>@L["Copy project as JSON"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(PasteProject)"><span>@L["Open project from clipboard"]</span></button>
+                        <div class="menu-sep" role="separator"></div>
+                        <div class="menu-head">@L["Arrange"]</div>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ArrangeAll)"><span>@L["Arrange everything automatically"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Cables.Any(c => !c.Waypoints.IsEmpty))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all cable routes"]</span></button>
+                        <div class="menu-sep" role="separator"></div>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => { _keys = true; return Task.CompletedTask; })"><span>@L["Keyboard and mouse"]</span><kbd>?</kbd></button>
+                    </div>
+                }
+            </div>
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
@@ -66,6 +92,10 @@
                 <button type="button" class="link-btn" @onclick="State.ClearError">@L["Dismiss"]</button>
             </span>
         }
+        else if (State.LastInfo is { } info)
+        {
+            <span class="status-ok" role="status">@info</span>
+        }
         else
         {
             <span class="muted">@StatusText</span>
@@ -82,6 +112,7 @@
 <IconPicker />
 <ExportDialog @bind-Open="_export" />
 <ConfirmDialog @ref="_confirm" />
+<ShortcutsDialog @bind-Open="_keys" />
 
 @code {
     private Canvas? _canvas;
@@ -90,6 +121,7 @@
     private bool _export;
     private bool _serverDown;
     private bool _leftCollapsed, _rightCollapsed;
+    private bool _more, _keys;
     private ElementReference _editorEl;
     /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
     private bool _ready;
@@ -144,6 +176,12 @@
 
     private bool ShellKey(string key, bool ctrl, bool shift)
     {
+        if (key == "?" && !ctrl)
+        {
+            _keys = true;
+            Refresh();
+            return true;
+        }
         if (!ctrl) return false;
         switch (key)
         {
@@ -152,6 +190,66 @@
             case "e" or "E": _export = true; Refresh(); return true;
         }
         return false;
+    }
+
+    private async Task More(Func<Task> action)
+    {
+        _more = false;
+        await action();
+    }
+
+    private void MoreKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _more = false;
+    }
+
+    private async Task DownloadSchema()
+    {
+        await using var s = typeof(Editor).Assembly.GetManifestResourceStream("homelab-diagram.schema.json")!;
+        await Js.Invoke<string?>("saveText", "homelab-diagram.schema.json", await new StreamReader(s).ReadToEndAsync(), "application/json");
+    }
+
+    private async Task CopyProject()
+    {
+        var ok = await Js.Invoke<bool>("clipWrite", HomelabDiagram.Core.Model.ProjectJson.Serialize(State.Project));
+        if (ok) State.Notify(L["Project copied. Paste it into your AI chat."]);
+        else State.Fail(L["The browser blocked the clipboard."]);
+    }
+
+    private async Task PasteProject()
+    {
+        var text = await Js.Invoke<string?>("clipRead");
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            State.Fail(L["The clipboard is empty, or the browser blocked it."]);
+            return;
+        }
+        HomelabDiagram.Core.Model.Project p;
+        try { p = HomelabDiagram.Core.Model.ProjectJson.Deserialize(text); }
+        catch (Exception e)
+        {
+            State.Fail(L["The clipboard does not hold a project: {0}", e.Message]);
+            return;
+        }
+        if (!await ConfirmDiscardAsync(N("Opening a project from the clipboard"))) return;
+        State.Load(p, null);
+        await Icons.FetchMissingAsync();
+        await Task.Delay(30);
+        if (_canvas is not null) await _canvas.FitAsync();
+    }
+
+    private Task ArrangeAll()
+    {
+        State.Dispatch(HomelabDiagram.Core.Layout.AutoPlace.ArrangeAll(State.Project));
+        return _canvas?.FitAsync() ?? Task.CompletedTask;
+    }
+
+    private Task ResetRoutes()
+    {
+        var cmds = State.Project.Cables.Where(c => !c.Waypoints.IsEmpty)
+            .Select(c => (HomelabDiagram.Core.Commands.Command)new HomelabDiagram.Core.Commands.SetCableWaypoints { Id = c.Id }).ToList();
+        State.Dispatch(new HomelabDiagram.Core.Commands.Batch { Commands = [.. cmds], Name = "Reset routes" });
+        return Task.CompletedTask;
     }
 
     /// <summary>Ask before replacing a project with unsaved changes. True = go ahead.</summary>

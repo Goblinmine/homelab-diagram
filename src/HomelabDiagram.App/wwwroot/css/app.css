@@ -126,6 +126,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 }
 .status-error { color: var(--danger); display: flex; gap: var(--s2); align-items: center; font-weight: 500; }
 .status-warn { color: var(--warn); font-weight: 500; }
+.status-ok { color: var(--ok); font-weight: 500; }
 
 /* ---------------------------------------------------------------- canvas */
 .canvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; cursor: default; user-select: none; }
@@ -438,3 +439,15 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 .menu-item:disabled { opacity: .45; cursor: not-allowed; background: transparent; }
 .menu-item kbd { font: 500 var(--fs-caption) var(--mono); color: var(--text-muted); }
 .menu-sep { height: 1px; margin: var(--s1) var(--s2); background: var(--border-subtle); }
+
+/* toolbar dropdown */
+.menu-anchor { position: relative; }
+.menu-backdrop.fixed { position: fixed; z-index: 40; }
+.context-menu.dropdown { top: calc(100% + 4px); left: 0; z-index: 41; min-width: 320px; }
+.menu-item span { white-space: nowrap; }
+.menu-head { padding: var(--s2) var(--s3) var(--s1); font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.keys dl { display: grid; grid-template-columns: 200px 1fr; gap: var(--s2) var(--s4); margin: var(--s2) 0 0; }
+.keys dt { margin: 0; }
+.keys dd { margin: 0; color: var(--text-muted); }
+.keys kbd, .menu-item kbd { font: 500 var(--fs-caption) var(--mono); }
+.keys kbd { padding: 2px var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); }

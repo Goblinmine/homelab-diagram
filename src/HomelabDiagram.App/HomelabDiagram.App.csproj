@@ -17,6 +17,7 @@
   <ItemGroup>
     <!-- the example project ("Load example lab") -->
     <EmbeddedResource Include="..\..\examples\example.homelab.json" LogicalName="example.homelab.json" />
+    <EmbeddedResource Include="..\..\schema\homelab-diagram.schema.json" LogicalName="homelab-diagram.schema.json" />
   </ItemGroup>
 
   <ItemGroup>

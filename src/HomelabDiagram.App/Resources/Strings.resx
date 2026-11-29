@@ -42,6 +42,9 @@
   <data name="Access point" xml:space="preserve">
     <value>Access point</value>
   </data>
+  <data name="Actions for an item" xml:space="preserve">
+    <value>Actions for an item</value>
+  </data>
   <data name="Add" xml:space="preserve">
     <value>Add</value>
   </data>
@@ -93,6 +96,9 @@
   <data name="Add service" xml:space="preserve">
     <value>Add service</value>
   </data>
+  <data name="Add to the selection" xml:space="preserve">
+    <value>Add to the selection</value>
+  </data>
   <data name="Add {0} ports" xml:space="preserve">
     <value>Add {0} ports</value>
   </data>
@@ -113,6 +119,9 @@
   </data>
   <data name="Arrange" xml:space="preserve">
     <value>Arrange</value>
+  </data>
+  <data name="Arrange everything automatically" xml:space="preserve">
+    <value>Arrange everything automatically</value>
   </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Autosave on</value>
@@ -210,6 +219,9 @@
   <data name="Connect" xml:space="preserve">
     <value>Connect</value>
   </data>
+  <data name="Connect a cable" xml:space="preserve">
+    <value>Connect a cable</value>
+  </data>
   <data name="Connected to" xml:space="preserve">
     <value>Connected to</value>
   </data>
@@ -227,6 +239,12 @@
   </data>
   <data name="Copy" xml:space="preserve">
     <value>Copy</value>
+  </data>
+  <data name="Copy project as JSON" xml:space="preserve">
+    <value>Copy project as JSON</value>
+  </data>
+  <data name="Copy, cut, paste" xml:space="preserve">
+    <value>Copy, cut, paste</value>
   </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Could not download “{0}”. Check your connection and try again.</value>
@@ -309,6 +327,9 @@
   <data name="Download" xml:space="preserve">
     <value>Download</value>
   </data>
+  <data name="Download the file format (JSON Schema)" xml:space="preserve">
+    <value>Download the file format (JSON Schema)</value>
+  </data>
   <data name="Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works." xml:space="preserve">
     <value>Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works.</value>
   </data>
@@ -363,11 +384,17 @@
   <data name="Edit redaction" xml:space="preserve">
     <value>Edit redaction</value>
   </data>
+  <data name="Editing" xml:space="preserve">
+    <value>Editing</value>
+  </data>
   <data name="Editor" xml:space="preserve">
     <value>Editor</value>
   </data>
   <data name="Explains line styles and colours" xml:space="preserve">
     <value>Explains line styles and colours</value>
+  </data>
+  <data name="Export an image" xml:space="preserve">
+    <value>Export an image</value>
   </data>
   <data name="Export cancelled." xml:space="preserve">
     <value>Export cancelled.</value>
@@ -387,6 +414,9 @@
   <data name="Faint text" xml:space="preserve">
     <value>Faint text</value>
   </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+  </data>
   <data name="Firewall" xml:space="preserve">
     <value>Firewall</value>
   </data>
@@ -398,6 +428,12 @@
   </data>
   <data name="Fit diagram (Ctrl+0)" xml:space="preserve">
     <value>Fit diagram (Ctrl+0)</value>
+  </data>
+  <data name="Fit the diagram" xml:space="preserve">
+    <value>Fit the diagram</value>
+  </data>
+  <data name="For AI tools" xml:space="preserve">
+    <value>For AI tools</value>
   </data>
   <data name="Format" xml:space="preserve">
     <value>Format</value>
@@ -501,6 +537,9 @@
   <data name="KVM, IoT coordinator, printer, …" xml:space="preserve">
     <value>KVM, IoT coordinator, printer, …</value>
   </data>
+  <data name="Keyboard and mouse" xml:space="preserve">
+    <value>Keyboard and mouse</value>
+  </data>
   <data name="Kind" xml:space="preserve">
     <value>Kind</value>
   </data>
@@ -594,6 +633,9 @@
   <data name="Modem / ONT / ISP router with a port row" xml:space="preserve">
     <value>Modem / ONT / ISP router with a port row</value>
   </data>
+  <data name="More" xml:space="preserve">
+    <value>More</value>
+  </data>
   <data name="Move" xml:space="preserve">
     <value>Move</value>
   </data>
@@ -602,6 +644,9 @@
   </data>
   <data name="Move up" xml:space="preserve">
     <value>Move up</value>
+  </data>
+  <data name="Move without snapping" xml:space="preserve">
+    <value>Move without snapping</value>
   </data>
   <data name="NAS" xml:space="preserve">
     <value>NAS</value>
@@ -666,6 +711,9 @@
   <data name="Nothing to paste here." xml:space="preserve">
     <value>Nothing to paste here.</value>
   </data>
+  <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
+    <value>Nudge (Shift: bigger steps)</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -675,11 +723,20 @@
   <data name="Open a .homelab.json file (Ctrl+O)" xml:space="preserve">
     <value>Open a .homelab.json file (Ctrl+O)</value>
   </data>
+  <data name="Open a project file" xml:space="preserve">
+    <value>Open a project file</value>
+  </data>
   <data name="Open file…" xml:space="preserve">
     <value>Open file…</value>
   </data>
+  <data name="Open project from clipboard" xml:space="preserve">
+    <value>Open project from clipboard</value>
+  </data>
   <data name="Open project…" xml:space="preserve">
     <value>Open project…</value>
+  </data>
+  <data name="Opening a project from the clipboard" xml:space="preserve">
+    <value>Opening a project from the clipboard</value>
   </data>
   <data name="Opening another file" xml:space="preserve">
     <value>Opening another file</value>
@@ -713,6 +770,9 @@
   </data>
   <data name="Palette" xml:space="preserve">
     <value>Palette</value>
+  </data>
+  <data name="Pan" xml:space="preserve">
+    <value>Pan</value>
   </data>
   <data name="Panels" xml:space="preserve">
     <value>Panels</value>
@@ -752,6 +812,9 @@
   </data>
   <data name="Project" xml:space="preserve">
     <value>Project</value>
+  </data>
+  <data name="Project copied. Paste it into your AI chat." xml:space="preserve">
+    <value>Project copied. Paste it into your AI chat.</value>
   </data>
   <data name="Project title, author and date" xml:space="preserve">
     <value>Project title, author and date</value>
@@ -813,6 +876,9 @@
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>
   </data>
+  <data name="Reset all cable routes" xml:space="preserve">
+    <value>Reset all cable routes</value>
+  </data>
   <data name="Reset all colours" xml:space="preserve">
     <value>Reset all colours</value>
   </data>
@@ -870,6 +936,9 @@
   <data name="Save project" xml:space="preserve">
     <value>Save project</value>
   </data>
+  <data name="Save the project file" xml:space="preserve">
+    <value>Save the project file</value>
+  </data>
   <data name="Save the project file (Ctrl+S)" xml:space="preserve">
     <value>Save the project file (Ctrl+S)</value>
   </data>
@@ -887,6 +956,9 @@
   </data>
   <data name="Select all" xml:space="preserve">
     <value>Select all</value>
+  </data>
+  <data name="Select with a box" xml:space="preserve">
+    <value>Select with a box</value>
   </data>
   <data name="Selection" xml:space="preserve">
     <value>Selection</value>
@@ -987,6 +1059,15 @@
   <data name="Text under the jack" xml:space="preserve">
     <value>Text under the jack</value>
   </data>
+  <data name="The browser blocked the clipboard." xml:space="preserve">
+    <value>The browser blocked the clipboard.</value>
+  </data>
+  <data name="The clipboard does not hold a project: {0}" xml:space="preserve">
+    <value>The clipboard does not hold a project: {0}</value>
+  </data>
+  <data name="The clipboard is empty, or the browser blocked it." xml:space="preserve">
+    <value>The clipboard is empty, or the browser blocked it.</value>
+  </data>
   <data name="The cloud your ISP connects you to" xml:space="preserve">
     <value>The cloud your ISP connects you to</value>
   </data>
@@ -1076,6 +1157,9 @@
   </data>
   <data name="Zone" xml:space="preserve">
     <value>Zone</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>Zoom</value>
   </data>
   <data name="Zoom in" xml:space="preserve">
     <value>Zoom in</value>

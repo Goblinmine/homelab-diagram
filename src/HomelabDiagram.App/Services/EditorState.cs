@@ -55,6 +55,7 @@ public sealed class EditorState
 
     private void OnHistoryChanged()
     {
+        LastInfo = null;
         Relayout();
         PruneSelection();
         Version++;
@@ -118,6 +119,17 @@ public sealed class EditorState
     public void Fail(string message)
     {
         LastError = message;
+        LastInfo = null;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Short confirmation in the status area ("Project copied"); cleared by the next change.</summary>
+    public string? LastInfo { get; private set; }
+
+    public void Notify(string message)
+    {
+        LastInfo = message;
+        LastError = null;
         Changed?.Invoke();
     }
 

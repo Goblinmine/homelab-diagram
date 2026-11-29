@@ -82,6 +82,13 @@ public static class AutoPlace
         return cmds.ToImmutable();
     }
 
+    /// <summary>Moves for arranging every top-level node from scratch (as if the file had no positions).</summary>
+    public static Batch ArrangeAll(Project p)
+    {
+        var cleared = p with { Nodes = [.. p.Nodes.Select(n => n.Parent is null ? n with { X = null, Y = null } : n)] };
+        return new Batch { Commands = Commands(cleared), Name = "Arrange" };
+    }
+
     public static Project Apply(Project p)
     {
         var cmds = Commands(p);
