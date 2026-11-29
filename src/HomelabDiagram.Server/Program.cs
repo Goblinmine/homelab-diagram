@@ -93,7 +93,8 @@ app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
     }
 });
 
-app.MapFallbackToFile("index.html");
+// The SPA fallback to index.html comes from MapStaticAssets (StaticWebAssetSpaFallbackEnabled in the App project);
+// a second MapFallbackToFile would make "/" ambiguous.
 
 if (!hosted)
 {
