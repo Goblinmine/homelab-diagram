@@ -1,0 +1,82 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using HomelabDiagram.Core.Commands;
+
+namespace HomelabDiagram.Core.Model;
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    UseStringEnumConverter = true,
+    WriteIndented = true,
+    AllowTrailingCommas = true,
+    ReadCommentHandling = JsonCommentHandling.Skip,
+    RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(Project))]
+[JsonSerializable(typeof(Node))]
+[JsonSerializable(typeof(Port))]
+[JsonSerializable(typeof(Cable))]
+[JsonSerializable(typeof(Vlan))]
+[JsonSerializable(typeof(Meta))]
+[JsonSerializable(typeof(Redaction))]
+[JsonSerializable(typeof(Command))]
+[JsonSerializable(typeof(ImmutableList<Command>))]
+[JsonSerializable(typeof(JsonObject))]
+internal partial class ProjectJsonContext : JsonSerializerContext;
+
+/// <summary>Read/write the .homelab.json project file and commands.</summary>
+public static class ProjectJson
+{
+    public static JsonSerializerOptions Options => ProjectJsonContext.Default.Options;
+
+    public static string Serialize(Project p) => JsonSerializer.Serialize(p, ProjectJsonContext.Default.Project);
+
+    public static Project Deserialize(string json)
+    {
+        var p = JsonSerializer.Deserialize(json, ProjectJsonContext.Default.Project)
+                ?? throw new JsonException("empty project file");
+        if (p.SchemaVersion > Project.CurrentSchemaVersion)
+            throw new JsonException($"project file has schema version {p.SchemaVersion}, this app reads up to {Project.CurrentSchemaVersion}");
+        return p;
+    }
+
+    public static string Serialize(Command c) => JsonSerializer.Serialize(c, ProjectJsonContext.Default.Command);
+    public static Command DeserializeCommand(string json) =>
+        JsonSerializer.Deserialize(json, ProjectJsonContext.Default.Command) ?? throw new JsonException("empty command");
+
+    public static JsonObject ToJsonObject(Node n) =>
+        (JsonObject)JsonSerializer.SerializeToNode(n, ProjectJsonContext.Default.Node)!;
+
+    public static Node NodeFromJson(JsonObject o) =>
+        o.Deserialize(ProjectJsonContext.Default.Node) ?? throw new JsonException("empty node");
+
+    public static JsonObject ToJsonObject(Port p) =>
+        (JsonObject)JsonSerializer.SerializeToNode(p, ProjectJsonContext.Default.Port)!;
+    public static Port PortFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Port)!;
+    public static JsonObject ToJsonObject(Cable c) =>
+        (JsonObject)JsonSerializer.SerializeToNode(c, ProjectJsonContext.Default.Cable)!;
+    public static Cable CableFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Cable)!;
+    public static JsonObject ToJsonObject(Vlan v) =>
+        (JsonObject)JsonSerializer.SerializeToNode(v, ProjectJsonContext.Default.Vlan)!;
+    public static Vlan VlanFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Vlan)!;
+    public static JsonObject ToJsonObject(Meta m) =>
+        (JsonObject)JsonSerializer.SerializeToNode(m, ProjectJsonContext.Default.Meta)!;
+    public static Meta MetaFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Meta)!;
+    public static JsonObject ToJsonObject(Redaction r) =>
+        (JsonObject)JsonSerializer.SerializeToNode(r, ProjectJsonContext.Default.Redaction)!;
+    public static Redaction RedactionFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Redaction)!;
+
+    /// <summary>Shallow merge: each property in <paramref name="patch"/> replaces the target's; JSON null removes it.</summary>
+    public static JsonObject Merge(JsonObject target, JsonObject patch)
+    {
+        var result = (JsonObject)target.DeepClone();
+        foreach (var (k, v) in patch)
+        {
+            if (v is null) result.Remove(k);
+            else result[k] = v.DeepClone();
+        }
+        return result;
+    }
+}

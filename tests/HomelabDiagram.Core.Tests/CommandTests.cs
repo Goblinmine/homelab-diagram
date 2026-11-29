@@ -1,0 +1,158 @@
+using System.Text.Json.Nodes;
+using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Tests;
+
+public class CommandTests
+{
+    [Fact]
+    public void AddNode_generates_unique_ids_from_name()
+    {
+        var p = TestData.Small().Run(new AddNode { Node = new DeviceNode { Id = "", Name = "Switch" } });
+        Assert.NotNull(p.Find("switch"));
+        p = p.Run(new AddNode { Node = new DeviceNode { Id = "", Name = "Switch" } });
+        Assert.NotNull(p.Find("switch-2"));
+    }
+
+    [Fact]
+    public void AddNode_rejects_bad_input()
+    {
+        var p = TestData.Small();
+        Assert.Contains("already used", p.Fails(new AddNode { Node = new DeviceNode { Id = "sw" } }));
+        Assert.Contains("can't be top-level", p.Fails(new AddNode { Node = new GuestNode { Id = "x" } }));
+        Assert.Contains("can't hold", p.Fails(new AddNode { Node = new DeviceNode { Id = "x", Parent = "g1" } }));
+        Assert.Contains("no VLAN", p.Fails(new AddNode { Node = new DeviceNode { Id = "x", Vlan = "77" } }));
+        Assert.Contains("no node", p.Fails(new AddNode { Node = new GuestNode { Id = "x", Parent = "nope" } }));
+    }
+
+    [Fact]
+    public void AddNode_inserts_at_index_among_siblings()
+    {
+        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "ct0", Parent = "g1", Name = "First" }, Index = 0 });
+        Assert.Equal(["ct0", "ct1", "ct2"], p.Children("g1").Select(n => n.Id));
+    }
+
+    [Fact]
+    public void RemoveNode_cascades_children_and_cables()
+    {
+        var p = TestData.Small().Run(new RemoveNode { Id = "srv" });
+        Assert.Null(p.Find("dmz"));
+        Assert.Null(p.Find("ct1"));
+        Assert.Null(p.FindCable("c2"));
+        Assert.NotNull(p.FindCable("c1"));
+    }
+
+    [Fact]
+    public void MoveNode_only_for_top_level()
+    {
+        var p = TestData.Small().Run(new MoveNode { Id = "pc", X = 12, Y = 24 });
+        Assert.Equal(12, p.Find("pc")!.X);
+        Assert.Contains("only top-level", p.Fails(new MoveNode { Id = "ct1", X = 1, Y = 1 }));
+    }
+
+    [Fact]
+    public void SetNodeProps_patches_and_removes()
+    {
+        var p = TestData.Small().Run(new SetNodeProps { Id = "pc", Props = new JsonObject { ["model"] = "Gaming PC", ["vlan"] = null } });
+        var pc = p.Find<DeviceNode>("pc")!;
+        Assert.Equal("Gaming PC", pc.Model);
+        Assert.Null(pc.Vlan);
+        Assert.Contains("can't be set", p.Fails(new SetNodeProps { Id = "pc", Props = new JsonObject { ["kind"] = "zone" } }));
+        Assert.Contains("no VLAN", p.Fails(new SetNodeProps { Id = "pc", Props = new JsonObject { ["vlan"] = "99" } }));
+    }
+
+    [Fact]
+    public void SetNodeProps_removing_a_port_removes_its_cable()
+    {
+        var p = TestData.Small().Run(new SetNodeProps { Id = "pc", Props = new JsonObject { ["ports"] = new JsonArray() } });
+        Assert.Null(p.FindCable("c1"));
+    }
+
+    [Fact]
+    public void Reparent_and_reorder()
+    {
+        var p = TestData.Small().Run(
+            new AddNode { Node = new GroupNode { Id = "g2", Parent = "dmz", Name = "Other", Column = 1 } },
+            new ReparentNode { Id = "ct2", Parent = "g2" },
+            new ReorderNode { Id = "g2", Index = 0 });
+        Assert.Equal("g2", p.Find("ct2")!.Parent);
+        Assert.Equal(["g2", "g1"], p.Children("dmz").Select(n => n.Id));
+        Assert.Contains("itself", p.Fails(new ReparentNode { Id = "dmz", Parent = "g1" }) + p.Fails(new ReparentNode { Id = "g1", Parent = "g1" }));
+        Assert.Contains("can't hold", p.Fails(new ReparentNode { Id = "ct1", Parent = "dmz" }));
+    }
+
+    [Fact]
+    public void Reparent_to_top_level_needs_kind_that_may_be_top_level()
+    {
+        var p = TestData.Small();
+        Assert.Contains("top-level", p.Fails(new ReparentNode { Id = "ct1", Parent = null }));
+    }
+
+    [Fact]
+    public void Connect_validates_ports()
+    {
+        var p = TestData.Small().Run(new AddPort { Node = "pc", Port = new Port { Id = "", Label = "wifi" } });
+        Assert.Contains("already used", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("sw", "p2"), B = new("pc", "wifi") } }));
+        Assert.Contains("no port", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("sw", "nope"), B = new("pc", "wifi") } }));
+        Assert.Contains("different", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("pc", "wifi"), B = new("pc", "wifi") } }));
+        Assert.Contains("has no ports", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("g1", "x"), B = new("pc", "wifi") } }));
+        var r = new Connect { Cable = new Cable { Id = "", A = new("sw", "p1"), B = new("pc", "wifi") } }.Apply(p.Run(new Disconnect { Id = "c2" }));
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal("sw-pc", r.Created[0]);
+    }
+
+    [Fact]
+    public void Ports_set_and_remove()
+    {
+        var p = TestData.Small().Run(new SetPort { Node = "sw", Port = "p2", Props = new JsonObject { ["untagged"] = "20", ["label"] = "two" } });
+        Assert.Equal("20", p.Find<DeviceNode>("sw")!.Ports[1].Untagged);
+        Assert.Contains("no VLAN", p.Fails(new SetPort { Node = "sw", Port = "p2", Props = new JsonObject { ["tagged"] = new JsonArray("5") } }));
+        p = p.Run(new RemovePort { Node = "sw", Port = "p2" });
+        Assert.Null(p.FindCable("c1"));
+    }
+
+    [Fact]
+    public void RemoveVlan_strips_references()
+    {
+        var p = TestData.Small().Run(new RemoveVlan { Id = "10" });
+        Assert.Null(p.Find<DeviceNode>("pc")!.Vlan);
+        Assert.Equal(["20"], p.Find<DeviceNode>("sw")!.Ports[0].Tagged);
+        Assert.Null(p.Find<DeviceNode>("sw")!.Ports[1].Untagged);
+    }
+
+    [Fact]
+    public void Batch_is_all_or_nothing()
+    {
+        var p = TestData.Small();
+        var err = p.Fails(new Batch { Commands = [new MoveNode { Id = "pc", X = 5, Y = 5 }, new RemoveNode { Id = "nope" }] });
+        Assert.Contains("step 2", err);
+    }
+
+    [Fact]
+    public void Cable_props_and_waypoints()
+    {
+        var p = TestData.Small().Run(
+            new SetCable { Id = "c1", Props = new JsonObject { ["speed"] = "2.5G", ["style"] = "console" } },
+            new SetCableWaypoints { Id = "c1", Waypoints = [new Pt(1, 2)] });
+        var c = p.FindCable("c1")!;
+        Assert.Equal("2.5G", c.Speed);
+        Assert.Equal(CableStyle.Console, c.Style);
+        Assert.Single(c.Waypoints);
+        Assert.Contains("can't be changed", p.Fails(new SetCable { Id = "c1", Props = new JsonObject { ["a"] = "x" } }));
+    }
+
+    [Fact]
+    public void Meta_redaction_icons()
+    {
+        var p = TestData.Small().Run(
+            new SetMeta { Props = new JsonObject { ["title"] = "Lab" } },
+            new SetRedaction { Props = new JsonObject { ["domain"] = false } },
+            new AddIcon { Name = "jellyfin", Svg = "<svg/>" });
+        Assert.Equal("Lab", p.Meta.Title);
+        Assert.Equal("example.com", p.Meta.Domain);
+        Assert.False(p.Redaction.Domain);
+        Assert.True(p.Icons.ContainsKey("jellyfin"));
+        Assert.Contains("not an SVG", p.Fails(new AddIcon { Name = "x", Svg = "hello" }));
+    }
+}
