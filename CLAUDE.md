@@ -47,7 +47,7 @@ If the task is changing the editor rather than making a diagram, see the README 
 
 **Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, … use the `-light` variant for dark logos). The editor downloads them on open. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-container`.
 
-Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `parent` and cable end refers to something that exists (the editor rejects files with broken references and says which one).
+Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `parent` and cable end refers to something that exists (opening a file does not check references yet: a cable to a missing port is simply not drawn, and an unknown VLAN shows grey).
 
 ## The interview
 
