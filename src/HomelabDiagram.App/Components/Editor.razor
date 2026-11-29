@@ -11,7 +11,7 @@
     <div class="boot" role="status"><span class="spinner"></span><span>@L["Restoring your last diagram…"]</span></div>
     return;
 }
-<div class="editor">
+<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(_rightCollapsed ? "right-collapsed" : null)" @ref="_editorEl">
     <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
         <div class="brand">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
@@ -44,10 +44,15 @@
             <span>@L["Redacted preview"]</span>
         </label>
         <div class="spacer"></div>
+        <button type="button" class="btn ghost icon-only" aria-pressed="@(_rightCollapsed ? "false" : "true")"
+                title="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])"
+                aria-label="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(_rightCollapsed ? "0" : ".35")"/></svg>
+        </button>
         <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
     </header>
 
-    <Palette OnAdd="AddFromPalette" />
+    <Palette OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed" />
     <main class="canvas-wrap">
         <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
     </main>
@@ -84,6 +89,8 @@
     private double _zoom = 0.6;
     private bool _export;
     private bool _serverDown;
+    private bool _leftCollapsed, _rightCollapsed;
+    private ElementReference _editorEl;
     /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
     private bool _ready;
     private DotNetObjectReference<Editor>? _ref;
@@ -112,6 +119,10 @@
         if (!_ready || _ref is not null) return;
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("connectLifetime", _ref);
+        var panels = await Js.Invoke<PanelState>("initPanels", _editorEl);
+        _leftCollapsed = panels.LeftCollapsed;
+        _rightCollapsed = panels.RightCollapsed;
+        StateHasChanged();
     }
 
     [JSInvokable]
@@ -206,4 +217,17 @@
     }
 
     private sealed record CenterPoint(double X, double Y);
+    private sealed record PanelState(bool LeftCollapsed, bool RightCollapsed);
+
+    private async Task SetLeftCollapsed(bool v)
+    {
+        _leftCollapsed = v;
+        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+    }
+
+    private async Task ToggleRight()
+    {
+        _rightCollapsed = !_rightCollapsed;
+        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+    }
 }

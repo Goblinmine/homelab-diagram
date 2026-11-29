@@ -4,9 +4,17 @@
 
 <aside class="sidebar left" aria-label="@L["Palette"]">
     <div class="sidebar-head">
-        <h2>@L["Add"]</h2>
+        <div class="sidebar-head-row">
+            <h2>@L["Add"]</h2>
+            <button type="button" class="icon-btn collapse-btn" aria-label="@(Collapsed ? L["Show palette labels"] : L["Collapse the palette"])"
+                    title="@(Collapsed ? L["Show palette labels"] : L["Collapse the palette"])" aria-expanded="@(Collapsed ? "false" : "true")"
+                    @onclick="() => CollapsedChanged.InvokeAsync(!Collapsed)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(Collapsed ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6")" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
         <p class="muted">@L["Drag onto the canvas, or click to add."]</p>
     </div>
+    <div class="resizer" data-resize="left" role="separator" aria-orientation="vertical" aria-label="@L["Resize the palette"]" tabindex="0"></div>
     <div class="panel-scroll">
         @foreach (var group in Presets.All.GroupBy(p => p.Group))
         {
@@ -14,7 +22,7 @@
                 <h3>@L[group.Key]</h3>
                 @foreach (var p in group)
                 {
-                    <button type="button" class="palette-item" draggable="true" title="@L[p.Description]"
+                    <button type="button" class="palette-item" draggable="true" title="@(Collapsed ? $"{L[p.Label]}: {L[p.Description]}" : L[p.Description])"
                             @onclick="() => OnAdd.InvokeAsync(p.Key)"
                             ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy';"
                             data-key="@p.Key">
@@ -29,4 +37,6 @@
 
 @code {
     [Parameter] public EventCallback<string> OnAdd { get; set; }
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
 }

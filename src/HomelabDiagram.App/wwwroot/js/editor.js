@@ -307,3 +307,72 @@ export function connectLifetime(dotnetRef) {
   };
   open();
 }
+
+// ---------------------------------------------------------------- side panels (resize + collapse, remembered)
+
+const PANEL_KEY = 'homelab-diagram.panels';
+const LIMITS = { left: [180, 420, 232], right: [280, 680, 360] };
+
+function readPanels() {
+  try { return JSON.parse(localStorage.getItem(PANEL_KEY)) ?? {}; } catch { return {}; }
+}
+
+function writePanels(patch) {
+  localStorage.setItem(PANEL_KEY, JSON.stringify({ ...readPanels(), ...patch }));
+}
+
+export function savePanelState(leftCollapsed, rightCollapsed) {
+  writePanels({ leftCollapsed, rightCollapsed });
+}
+
+/** Restore panel widths, wire the resize handles; returns the collapsed state for .NET. */
+export function initPanels(root) {
+  const state = readPanels();
+  for (const side of ['left', 'right']) {
+    if (state[side]) root.style.setProperty(`--${side}-w`, `${state[side]}px`);
+  }
+  const clamp = (side, w) => Math.round(Math.min(LIMITS[side][1], Math.max(LIMITS[side][0], w)));
+  const set = (side, w) => {
+    w = clamp(side, w);
+    root.style.setProperty(`--${side}-w`, `${w}px`);
+    writePanels({ [side]: w });
+  };
+  root.addEventListener('pointerdown', e => {
+    const handle = e.target.closest?.('[data-resize]');
+    if (!handle || e.button !== 0) return;
+    e.preventDefault();
+    const side = handle.dataset.resize;
+    const panel = handle.parentElement;
+    const startX = e.clientX, startW = panel.getBoundingClientRect().width;
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const move = ev => set(side, side === 'left' ? startW + ev.clientX - startX : startW - (ev.clientX - startX));
+    const up = () => {
+      handle.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  // double-click resets, arrow keys resize (keyboard users)
+  root.addEventListener('dblclick', e => {
+    const handle = e.target.closest?.('[data-resize]');
+    if (handle) set(handle.dataset.resize, LIMITS[handle.dataset.resize][2]);
+  });
+  root.addEventListener('keydown', e => {
+    const handle = e.target.closest?.('[data-resize]');
+    if (!handle || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const side = handle.dataset.resize;
+    const w = handle.parentElement.getBoundingClientRect().width;
+    const grow = (e.key === 'ArrowRight') === (side === 'left');
+    set(side, w + (grow ? 16 : -16));
+  }, true);
+  return { leftCollapsed: !!state.leftCollapsed, rightCollapsed: !!state.rightCollapsed };
+}

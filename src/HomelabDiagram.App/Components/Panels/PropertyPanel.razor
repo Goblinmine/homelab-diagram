@@ -4,6 +4,7 @@
 @implements IDisposable
 
 <aside class="sidebar right" aria-label="@L["Properties"]">
+    <div class="resizer" data-resize="right" role="separator" aria-orientation="vertical" aria-label="@L["Resize the properties panel"]" tabindex="0"></div>
     <div class="tabs" role="tablist">
         @foreach (var (key, label) in Tabs)
         {

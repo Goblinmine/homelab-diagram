@@ -171,6 +171,9 @@
   <data name="Coax" xml:space="preserve">
     <value>Coax</value>
   </data>
+  <data name="Collapse the palette" xml:space="preserve">
+    <value>Collapse the palette</value>
+  </data>
   <data name="Colour" xml:space="preserve">
     <value>Colour</value>
   </data>
@@ -407,6 +410,9 @@
   </data>
   <data name="Hide the domain when redacted" xml:space="preserve">
     <value>Hide the domain when redacted</value>
+  </data>
+  <data name="Hide the properties panel" xml:space="preserve">
+    <value>Hide the properties panel</value>
   </data>
   <data name="Homelab Diagram" xml:space="preserve">
     <value>Homelab Diagram</value>
@@ -759,6 +765,12 @@
   <data name="Reset {0} to the theme colour" xml:space="preserve">
     <value>Reset {0} to the theme colour</value>
   </data>
+  <data name="Resize the palette" xml:space="preserve">
+    <value>Resize the palette</value>
+  </data>
+  <data name="Resize the properties panel" xml:space="preserve">
+    <value>Resize the properties panel</value>
+  </data>
   <data name="Resolution" xml:space="preserve">
     <value>Resolution</value>
   </data>
@@ -840,8 +852,14 @@
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
   </data>
+  <data name="Show palette labels" xml:space="preserve">
+    <value>Show palette labels</value>
+  </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>Show ports as a row</value>
+  </data>
+  <data name="Show the properties panel" xml:space="preserve">
+    <value>Show the properties panel</value>
   </data>
   <data name="Shown as host.your-domain" xml:space="preserve">
     <value>Shown as host.your-domain</value>
