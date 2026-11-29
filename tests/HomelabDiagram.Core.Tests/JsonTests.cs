@@ -32,7 +32,7 @@ public class JsonTests
     public void Newer_schema_is_rejected()
     {
         var ex = Assert.ThrowsAny<Exception>(() => ProjectJson.Deserialize("{\"schemaVersion\": 99}"));
-        Assert.Contains("schema version", ex.Message);
+        Assert.Contains("newer version", ex.Message);
     }
 }
 
@@ -46,5 +46,38 @@ public class MetaTests
         var json = ProjectJson.Serialize(p);
         Assert.DoesNotContain("watermark", json);
         Assert.DoesNotContain("\"date\"", json);
+    }
+}
+
+public class MigrationTests
+{
+    [Fact]
+    public void Files_without_a_version_are_version_1()
+    {
+        var p = ProjectJson.Deserialize("""{"meta":{"title":"Old"}}""");
+        Assert.Equal("Old", p.Meta.Title);
+        Assert.Equal(Project.CurrentSchemaVersion, p.SchemaVersion);
+    }
+
+    [Fact]
+    public void Steps_run_in_order_up_to_the_target()
+    {
+        var steps = new Dictionary<int, Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject>>
+        {
+            [1] = o => { o["meta"]!["title"] = (string)o["meta"]!["name"]!; ((System.Text.Json.Nodes.JsonObject)o["meta"]!).Remove("name"); return o; },
+            [2] = o => { o["meta"]!["title"] = (string)o["meta"]!["title"]! + "!"; return o; },
+        };
+        var raw = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"schemaVersion":1,"meta":{"name":"Lab"}}""")!;
+        var up = ProjectMigrations.Upgrade(raw, target: 3, steps);
+        Assert.Equal(3, (int)up["schemaVersion"]!);
+        Assert.Equal("Lab!", (string)up["meta"]!["title"]!);
+    }
+
+    [Fact]
+    public void Missing_step_and_newer_files_are_clear_errors()
+    {
+        var raw = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""{"schemaVersion":1}""")!;
+        Assert.Contains("No converter", Assert.ThrowsAny<Exception>(() => ProjectMigrations.Upgrade(raw, target: 2, steps: new Dictionary<int, Func<System.Text.Json.Nodes.JsonObject, System.Text.Json.Nodes.JsonObject>>())).Message);
+        Assert.Contains("newer version", Assert.ThrowsAny<Exception>(() => ProjectJson.Deserialize("""{"schemaVersion":99}""")).Message);
     }
 }

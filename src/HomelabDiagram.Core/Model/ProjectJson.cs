@@ -34,13 +34,14 @@ public static class ProjectJson
 
     public static string Serialize(Project p) => JsonSerializer.Serialize(p, ProjectJsonContext.Default.Project);
 
+    /// <summary>Read a project file of any supported version (older files are upgraded, see <see cref="ProjectMigrations"/>).</summary>
     public static Project Deserialize(string json)
     {
-        var p = JsonSerializer.Deserialize(json, ProjectJsonContext.Default.Project)
-                ?? throw new JsonException("empty project file");
-        if (p.SchemaVersion > Project.CurrentSchemaVersion)
-            throw new JsonException($"project file has schema version {p.SchemaVersion}, this app reads up to {Project.CurrentSchemaVersion}");
-        return p with { Meta = p.Meta.Migrated() };
+        var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip })
+                   as JsonObject ?? throw new JsonException("not a project file (expected a JSON object)");
+        node = ProjectMigrations.Upgrade(node);
+        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new JsonException("empty project file");
+        return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
     }
 
     public static string Serialize(Command c) => JsonSerializer.Serialize(c, ProjectJsonContext.Default.Command);
