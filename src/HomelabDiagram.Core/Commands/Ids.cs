@@ -3,7 +3,7 @@ using HomelabDiagram.Core.Model;
 
 namespace HomelabDiagram.Core.Commands;
 
-/// <summary>Short readable ids ("terra", "ct-149", "sw1-ether3"), unique within a project.</summary>
+/// <summary>Short readable ids ("hydra", "ct-200", "sw1-p3"), unique within a project.</summary>
 public static class Ids
 {
     public static string Slug(string s)

@@ -2,7 +2,7 @@
 
 homelab-diagram is a browser editor for homelab network diagrams. A diagram is a JSON project file (`.homelab.json`) described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). You help the user describe **their** lab: interview them, write the project file, and let them open it in the editor to fine-tune it by drag and drop.
 
-`examples/example.homelab.json` is a complete example lab (cable modem, OPNsense, a MikroTik switch, four devices, a Proxmox host with hardware, VMs and a DMZ). Use it as the reference for the format, not as the user's data.
+`examples/example.homelab.json` is a complete example lab (fibre ONT, pfSense, a TP-Link switch, an access point, a Synology NAS, a PiKVM, a Proxmox host with hardware, VMs and a server zone). Use it as the reference for the format, not as the user's data.
 
 Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
 
@@ -36,7 +36,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 }
 ```
 
-**Nodes** are a flat list. Each has `kind` and a unique `id` (short and readable: `switch`, `terra`, `ct-149`). Nesting uses `parent`; the order of siblings in the list is their order on screen.
+**Nodes** are a flat list. Each has `kind` and a unique `id` (short and readable: `switch`, `hydra`, `ct-200`). Nesting uses `parent`; the order of siblings in the list is their order on screen.
 
 | kind | where | what |
 |---|---|---|
