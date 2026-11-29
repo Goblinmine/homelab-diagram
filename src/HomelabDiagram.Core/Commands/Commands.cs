@@ -76,7 +76,7 @@ public abstract record Command
     {
         (null, "internet" or "device" or "title" or "vlanTable" or "legend") => true,
         ("device", "zone" or "guest") => true,
-        ("zone", "group") => true,
+        ("zone", "group" or "guest") => true,
         ("group", "guest") => true,
         _ => false,
     };
@@ -107,6 +107,7 @@ public abstract record Command
                 CheckVlanRefs(p, [g.Vlan]);
                 if (g.GuestKind is not ("CT" or "VM")) throw Err("guestKind must be CT or VM");
                 if (g.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
+                if (g.Column < 0) throw Err("guest column must be ≥ 0");
                 break;
         }
     }

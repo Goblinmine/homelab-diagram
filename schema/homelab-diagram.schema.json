@@ -412,7 +412,7 @@
             ]
           },
           {
-            "description": "Bordered area inside a device, e.g. the DMZ. Holds groups laid out in columns.",
+            "description": "Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.",
             "properties": {
               "kind": {
                 "const": "zone"
@@ -517,7 +517,7 @@
             ]
           },
           {
-            "description": "VM or container. A chip inside a group, a wider card directly inside a device.",
+            "description": "VM or container. A chip inside a zone or group, a wider card directly inside a device.",
             "properties": {
               "kind": {
                 "const": "guest"
@@ -617,6 +617,10 @@
                     }
                   }
                 }
+              },
+              "column": {
+                "description": "Zone column (0-based) when the guest sits directly in a zone, without a group.",
+                "type": "integer"
               },
               "id": {
                 "type": "string"

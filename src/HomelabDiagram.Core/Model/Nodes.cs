@@ -95,7 +95,7 @@ public sealed record DeviceNode : Node
     public ImmutableList<Ssid> Ssids { get; init; } = [];
 }
 
-/// <summary>Bordered area inside a device, e.g. the DMZ. Holds groups laid out in columns.</summary>
+/// <summary>Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.</summary>
 public sealed record ZoneNode : Node
 {
     public string Name { get; init; } = "Zone";
@@ -112,7 +112,7 @@ public sealed record GroupNode : Node
     public int Column { get; init; }
 }
 
-/// <summary>VM or container. A chip inside a group, a wider card directly inside a device.</summary>
+/// <summary>VM or container. A chip inside a zone or group, a wider card directly inside a device.</summary>
 public sealed record GuestNode : Node
 {
     public string Name { get; init; } = "Guest";
@@ -132,6 +132,8 @@ public sealed record GuestNode : Node
     /// <summary>Cluster member the guest runs on.</summary>
     public string? ClusterNode { get; init; }
     public ImmutableList<GuestApp> Apps { get; init; } = [];
+    /// <summary>Zone column (0-based) when the guest sits directly in a zone, without a group.</summary>
+    public int Column { get; init; }
 }
 
 public sealed record TitleNode : Node

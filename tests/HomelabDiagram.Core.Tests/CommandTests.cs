@@ -79,7 +79,7 @@ public class CommandTests
         Assert.Equal("g2", p.Find("ct2")!.Parent);
         Assert.Equal(["g2", "g1"], p.Children("dmz").Select(n => n.Id));
         Assert.Contains("itself", p.Fails(new ReparentNode { Id = "dmz", Parent = "g1" }) + p.Fails(new ReparentNode { Id = "g1", Parent = "g1" }));
-        Assert.Contains("can't hold", p.Fails(new ReparentNode { Id = "ct1", Parent = "dmz" }));
+        Assert.Contains("can't hold", p.Fails(new ReparentNode { Id = "g1", Parent = "g2" }));
     }
 
     [Fact]
@@ -154,5 +154,20 @@ public class CommandTests
         Assert.False(p.Redaction.Domain);
         Assert.True(p.Icons.ContainsKey("jellyfin"));
         Assert.Contains("not an SVG", p.Fails(new AddIcon { Name = "x", Svg = "hello" }));
+    }
+}
+
+public class ZoneTests
+{
+    [Fact]
+    public void Guests_can_sit_directly_in_a_zone_column()
+    {
+        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "loose", Parent = "dmz", Name = "Loose", Column = 1 } });
+        Assert.Equal("dmz", p.Find("loose")!.Parent);
+        var layout = HomelabDiagram.Core.Rendering.NodeRenderer.Render(new HomelabDiagram.Core.Rendering.RenderContext(p), p.Find("srv")!);
+        var chip = layout.Regions.Single(r => r.Id == "loose");
+        var col1 = layout.Regions.Single(r => r.Id == "dmz:col1");
+        Assert.True(col1.Rect.Contains(new Pt(chip.Rect.Cx, chip.Rect.Cy)));
+        Assert.True(col1.Takes("guest") && col1.Takes("group"));
     }
 }

@@ -21,8 +21,10 @@ public sealed record HitRegion(string Id, string Kind, Rect Rect)
     public int Column { get; init; } = -1;
     /// <summary>The node that owns the slots (container id).</summary>
     public string? Container { get; init; }
-    /// <summary>Child kind the slots accept.</summary>
+    /// <summary>Child kinds the slots accept, space separated ("group guest").</summary>
     public string? Accepts { get; init; }
+
+    public bool Takes(string kind) => Accepts is not null && Accepts.Split(' ').Contains(kind);
 }
 
 /// <summary>Laid-out top-level node: its size, drawing, port anchors and nested regions, all local to (X, Y).</summary>

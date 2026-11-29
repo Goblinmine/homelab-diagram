@@ -154,6 +154,11 @@
             <TextField Label="Note" Value="@g.Note" Placeholder="reverse proxy · SSO" ValueChanged="v => Set(g, g with { Note = v })" />
             <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
             <CheckField Label="Runs Docker" Value="g.Docker" Hint="Adds the Docker badge" ValueChanged="v => Set(g, g with { Docker = v })" />
+            @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
+            {
+                <NumberField Label="Column" Value="g.Column + 1" Min="1" Max="12" Hint="Or drag the chip to another column"
+                             ValueChanged="v => Set(g, g with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
+            }
         </section>
         <section class="panel-section">
             <h3>Address</h3>
@@ -206,7 +211,11 @@
             <NumberField Label="Columns" Value="z.Columns" Min="1" Max="12" ValueChanged="v => Set(z, z with { Columns = (int)(v ?? 1) })" />
         </section>
         <section class="panel-section">
-            <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>Add group</button>
+            <div class="button-row">
+                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GuestNode { Id = "", Name = "Container", Parent = z.Id })'>Add VM / container</button>
+                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>Add group</button>
+            </div>
+            <p class="field-hint">Groups are optional headings. VMs and containers can sit in the zone directly.</p>
         </section>
         break;
 

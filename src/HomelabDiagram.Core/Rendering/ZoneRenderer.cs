@@ -29,10 +29,12 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         var cols = Math.Max(1, z.Columns);
         var width = 32 + cols * ColW + (cols - 1) * ColGap;
         var siblings = p.Children(z.Id).ToList();
-        var groups = siblings.OfType<GroupNode>().ToList();
+        // a column holds groups (heading + chips) and loose chips, in list order
+        var items = siblings.Where(n => n is GroupNode or GuestNode).ToList();
         var top = string.IsNullOrWhiteSpace(z.Note) ? 46.0 : 56.0;
-        var byCol = Enumerable.Range(0, cols)
-            .Select(c => groups.Where(g => Math.Clamp(g.Column, 0, cols - 1) == c).ToList()).ToList();
+        int ColumnOf(Node n) => Math.Clamp(n switch { GroupNode g => g.Column, GuestNode g => g.Column, _ => 0 }, 0, cols - 1);
+        var byCol = Enumerable.Range(0, cols).Select(c => items.Where(n => ColumnOf(n) == c).ToList()).ToList();
+        var emptyHint = items.Count == 0 && Ctx.Options.Editor;
 
         double GroupHeight(GroupNode g)
         {
@@ -42,8 +44,9 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             return h + 14;
         }
 
-        var colHeights = byCol.Select(gs => gs.Sum(GroupHeight)).ToList();
-        var minH = Math.Max(110, top + colHeights.DefaultIfEmpty(0).Max() + 6);
+        double ItemHeight(Node n) => n is GroupNode g ? GroupHeight(g) : ChipHeight((GuestNode)n) + ChipGap;
+        var colHeights = byCol.Select(list => list.Sum(ItemHeight)).ToList();
+        var minH = Math.Max(110, top + colHeights.DefaultIfEmpty(0).Max() + (emptyHint ? 60 : 6));
 
         return new ZoneLayout
         {
@@ -64,15 +67,26 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Text(zx + 18, zy + 31, string.IsNullOrWhiteSpace(z.Note) ? z.Name : z.Note, 12.5, T.Muted,
                     maxWidth: width - 50 - pillW));
                 regions.Add(new HitRegion(z.Id, "zone", new Rect(zx, zy, width, zh)));
+                if (emptyHint)
+                    el.Add(dev.EmptyHint(zx + 16, zy + top, ColW, 40, "drop VMs, containers or groups here"));
 
                 for (var c = 0; c < cols; c++)
                 {
                     var x = zx + 16 + c * (ColW + ColGap);
                     var y = zy + top;
                     var colSlots = new List<Slot>();
-                    foreach (var grp in byCol[c])
+                    foreach (var item in byCol[c])
                     {
-                        colSlots.Add(new Slot(y - 7, siblings.IndexOf(grp)));
+                        colSlots.Add(new Slot(y - ChipGap / 2, siblings.IndexOf(item)));
+                        if (item is GuestNode loose)
+                        {
+                            var lh = ChipHeight(loose);
+                            el.Add(Chip(loose, x, y, ColW, z.Vlan));
+                            regions.Add(new HitRegion(loose.Id, "guest", new Rect(x, y, ColW, lh)));
+                            y += lh + ChipGap;
+                            continue;
+                        }
+                        var grp = (GroupNode)item;
                         var gTop = y;
                         el.Add(d.Text(x + 2, y + 12, grp.Name.ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4, maxWidth: ColW - 4));
                         y += 22;
@@ -97,9 +111,9 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         y += 14;
                     }
                     var last = byCol[c].Count > 0 ? siblings.IndexOf(byCol[c][^1]) + 1 : siblings.Count;
-                    colSlots.Add(new Slot(y - 7, last));
+                    colSlots.Add(new Slot(y - ChipGap / 2, last));
                     regions.Add(new HitRegion($"{z.Id}:col{c}", "zoneColumn", new Rect(x - ColGap / 2, zy + top - 10, ColW + ColGap, zh - top + 4))
-                        { Slots = colSlots, Column = c, Container = z.Id, Accepts = "group" });
+                        { Slots = colSlots, Column = c, Container = z.Id, Accepts = "group guest" });
                 }
                 return el;
             },

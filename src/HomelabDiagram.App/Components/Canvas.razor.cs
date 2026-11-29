@@ -385,7 +385,7 @@ public partial class Canvas
         foreach (var n in TopDown)
         {
             var local = new Pt(p.X - n.X, p.Y - n.Y);
-            var region = n.Regions.Where(r => r.Accepts == moving.Kind && r.Rect.Inflate(8).Contains(local))
+            var region = n.Regions.Where(r => r.Takes(moving.Kind) && r.Rect.Inflate(8).Contains(local))
                 .OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
             if (region is null || region.Slots.Count == 0) continue;
             if (region.Container == moving.Id || State.Ancestors(region.Container!).Contains(moving.Id)) continue;
@@ -417,7 +417,8 @@ public partial class Canvas
         {
             cmds.Add(new ReparentNode { Id = moving.Id, Parent = container, Index = index });
         }
-        if (moving is GroupNode grp && d.Region.Column >= 0 && grp.Column != d.Region.Column)
+        var column = moving switch { GroupNode g => g.Column, GuestNode g => g.Column, _ => -1 };
+        if (d.Region.Column >= 0 && column != d.Region.Column)
             cmds.Add(new SetNodeProps { Id = moving.Id, Props = new System.Text.Json.Nodes.JsonObject { ["column"] = d.Region.Column } });
         State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move into" });
     }
@@ -557,7 +558,7 @@ public partial class Canvas
             foreach (var n in TopDown)
             {
                 var local = new Pt(at.X - n.X, at.Y - n.Y);
-                var region = n.Regions.Where(r => r.Accepts == node.Kind && r.Rect.Contains(local)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
+                var region = n.Regions.Where(r => r.Takes(node.Kind) && r.Rect.Contains(local)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
                 if (region is not null)
                 {
                     parent = region.Container;
@@ -582,7 +583,7 @@ public partial class Canvas
         {
             State.Fail(node.Kind switch
             {
-                "guest" => "Drop a VM / container onto a server or a group.",
+                "guest" => "Drop a VM / container onto a server, a zone or a group.",
                 "group" => "Drop a group onto a zone.",
                 "zone" => "Drop a zone onto a server.",
                 _ => $"A {node.Kind} needs a container.",
@@ -590,7 +591,8 @@ public partial class Canvas
             return;
         }
         node = node with { Parent = parent };
-        if (node is GroupNode g && column is { } c) node = g with { Column = c };
+        if (column is { } c)
+            node = node switch { GroupNode g => g with { Column = c }, GuestNode g => g with { Column = c }, _ => node };
         var res = State.Dispatch(new AddNode { Node = node, Index = index });
         if (res.Ok) State.SelectNode(res.Created[0]);
     }
