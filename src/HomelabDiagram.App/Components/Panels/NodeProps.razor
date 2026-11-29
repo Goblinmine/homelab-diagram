@@ -28,10 +28,10 @@
         </section>
         <section class="panel-section">
             <h3>Network</h3>
-            <SelectField Label="VLAN" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="Colours the border and the address"
+            <SelectField Label="Network" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="Colours the border and the address"
                          ValueChanged="v => Set(d, d with { Vlan = v })" />
-            <CheckField Label="On a trunk" Value="d.Trunk" Hint="Neutral border: the device carries several VLANs" ValueChanged="v => Set(d, d with { Trunk = v })" />
-            <CheckField Label="Show ports as a row" Value="d.ShowPortRow" Hint="Like a switch: jacks with VLAN ticks" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+            <CheckField Label="On a trunk" Value="d.Trunk" Hint="Neutral border: the device carries several networks (tagged VLANs)" ValueChanged="v => Set(d, d with { Trunk = v })" />
+            <CheckField Label="Show ports as a row" Value="d.ShowPortRow" Hint="Like a switch: jacks with network ticks" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
             <NumberField Label="Minimum width" Value="d.W" Min="0" Step="8" Hint="Leave empty to fit the content" ValueChanged="v => Set(d, d with { W = v })" />
         </section>
         <section class="panel-section">
@@ -84,7 +84,7 @@
                             <TextField Label="Name" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
                             <TextField Label="Name when redacted" Value="@s.RedactedName" Hint="Shown in redacted exports instead of the real name"
                                        ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { RedactedName = v }) })" />
-                            <SelectField Label="VLAN" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
+                            <SelectField Label="Network" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
                                          ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Vlan = v }) })" />
                             <div class="item-actions">
                                 <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Ssids = d.Ssids.RemoveAt(idx) })">Delete SSID</button>
@@ -163,7 +163,7 @@
         <section class="panel-section">
             <h3>Address</h3>
             <TextField Label="IP address" Mono Value="@g.Ip" Hint="Inside a zone, the last part is enough: .49" ValueChanged="v => Set(g, g with { Ip = v })" />
-            <SelectField Label="VLAN" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="Inside a zone: only when it differs from the zone's VLAN" ValueChanged="v => Set(g, g with { Vlan = v })" />
+            <SelectField Label="Network" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="Inside a zone: only when it differs from the zone's network" ValueChanged="v => Set(g, g with { Vlan = v })" />
             <TextField Label="Public host" Mono Value="@g.Host" Hint="Shown as host.your-domain in blue" ValueChanged="v => Set(g, g with { Host = v })" />
             <SelectField Label="Reachable from" Value="@g.Exposure" Options="@([("public", "Internet (via reverse proxy)"), ("local", "LAN / VPN only")])" AllowEmpty EmptyText="Not set"
                          ValueChanged="v => Set(g, g with { Exposure = v })" />
@@ -206,7 +206,7 @@
         <section class="panel-section">
             <h3>Zone</h3>
             <TextField Label="Name" Value="@z.Name" ValueChanged="v => Set(z, z with { Name = v ?? z.Name })" />
-            <SelectField Label="VLAN" Value="@z.Vlan" Options="VlanOptions" AllowEmpty ValueChanged="v => Set(z, z with { Vlan = v })" />
+            <SelectField Label="Network" Value="@z.Vlan" Options="VlanOptions" AllowEmpty ValueChanged="v => Set(z, z with { Vlan = v })" />
             <TextField Label="Note" Value="@z.Note" Multiline Hint="Line at the top of the zone" ValueChanged="v => Set(z, z with { Note = v })" />
             <NumberField Label="Columns" Value="z.Columns" Min="1" Max="12" ValueChanged="v => Set(z, z with { Columns = (int)(v ?? 1) })" />
         </section>
@@ -277,7 +277,7 @@
         [("CPU", "CPU"), ("MEMORY", "Memory"), ("GPU", "GPU"), ("NETWORK", "Network"), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", "Other")];
 
     private IEnumerable<(string, string)> VlanOptions =>
-        State.Project.Vlans.Select(v => (v.Id, v.Tag is { } t && t.StartsWith("VLAN") ? $"{t} · {v.Name}" : v.Name));
+        State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
 
     private static string? GlyphFor(string? kind) => kind switch
     {
@@ -289,7 +289,7 @@
     {
         var parts = new List<string>();
         if (p.Untagged is not null) parts.Add(State.Layout.Ctx.Vlan(p.Untagged)?.Name ?? p.Untagged);
-        if (p.Tagged.Count > 0) parts.Add($"trunk ×{p.Tagged.Count}");
+        if (p.Tagged.Count > 0) parts.Add($"{p.Tagged.Count} tagged");
         return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
     }
 

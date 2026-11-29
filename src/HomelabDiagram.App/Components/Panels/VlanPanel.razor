@@ -6,20 +6,24 @@
 
 <section class="panel-section">
     <div class="section-head">
-        <h3>VLANs <span class="count">@State.Project.Vlans.Count</span></h3>
+        <h3>Networks <span class="count">@State.Project.Vlans.Count</span></h3>
         @if (State.Project.Vlans.Count > 0)
         {
-            <button type="button" class="btn ghost small" @onclick="Add">Add VLAN</button>
+            <button type="button" class="btn ghost small" @onclick="Add">Add network</button>
         }
     </div>
     @if (State.Project.Vlans.Count == 0)
     {
         <div class="empty-state compact">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17"/></g></svg>
-            <h4>No VLANs yet</h4>
-            <p>VLANs colour cables, ports and cards. Add the networks your lab uses.</p>
-            <button type="button" class="btn primary" @onclick="Add">Add first VLAN</button>
+            <h4>No networks yet</h4>
+            <p>Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks.</p>
+            <button type="button" class="btn primary" @onclick="Add">Add first network</button>
         </div>
+    }
+    else
+    {
+        <p class="field-hint">A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</p>
     }
     @foreach (var v in State.Project.Vlans)
     {
@@ -27,14 +31,19 @@
             <summary>
                 <span class="swatch" style="background:@v.Color"></span>
                 <span class="item-title">@v.Name</span>
-                <span class="item-sub mono">@(v.Tag ?? v.Id) · @v.Subnet</span>
+                <span class="item-sub mono">@Summary(v)</span>
             </summary>
             <div class="item-body">
                 <TextField Label="Name" Value="@v.Name" ValueChanged="x => Set(v, v with { Name = x ?? v.Name })" />
-                <TextField Label="Tag" Value="@v.Tag" Placeholder="VLAN 10" Hint="Starts with VLAN for numbered VLANs; anything else (e.g. WireGuard) is shown as is"
-                           ValueChanged="x => Set(v, v with { Tag = x })" />
-                <TextField Label="Subnet" Mono Value="@v.Subnet" Placeholder="10.0.10.0/24" Error="@SubnetError(v.Subnet)" ValueChanged="x => Set(v, v with { Subnet = x })" />
-                <TextField Label="Policy" Value="@v.Note" Placeholder="internet only" ValueChanged="x => Set(v, v with { Note = x })" />
+                <NumberField Label="VLAN ID" Value="v.VlanId" Min="1" Max="4094" Hint="Leave empty for a network without VLAN tagging"
+                             ValueChanged="x => SetVlanId(v, x)" />
+                @if (v.VlanId is null)
+                {
+                    <TextField Label="Label" Value="@v.Tag" Placeholder="WireGuard" Hint="Optional, shown before the name in the network table"
+                               ValueChanged="x => Set(v, v with { Tag = x })" />
+                }
+                <TextField Label="Subnet" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@SubnetError(v.Subnet)" ValueChanged="x => Set(v, v with { Subnet = x })" />
+                <TextField Label="Policy" Value="@v.Note" Placeholder="internet only" Hint="One line on what this network may reach" ValueChanged="x => Set(v, v with { Note = x })" />
                 <div class="field">
                     <label for="c-@v.Id">Colour</label>
                     <div class="color-row">
@@ -43,8 +52,8 @@
                     </div>
                 </div>
                 <div class="item-actions">
-                    <span class="muted mono">key: @v.Id · @Uses(v.Id) uses</span>
-                    <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">Delete VLAN</button>
+                    <span class="muted mono">key: @v.Id · used @Uses(v.Id)×</span>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">Delete network</button>
                 </div>
             </div>
         </details>
@@ -55,13 +64,32 @@
     private string? _justAdded;
     private static readonly string[] Palette = ["#58a6ff", "#f0883e", "#bc8cff", "#3fb950", "#e3b341", "#39c5cf", "#f85149", "#f778ba", "#a5d6ff", "#7ee787"];
 
+    private static string Summary(Vlan v)
+    {
+        var tag = v.VlanId is { } n ? $"VLAN {n}" : v.Tag;
+        return string.Join(" · ", new[] { tag, v.Subnet }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
     private void Add()
     {
-        var used = State.Project.Vlans.Select(v => int.TryParse(v.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max();
-        var id = ((used / 10 + 1) * 10).ToString();
-        var color = Palette[State.Project.Vlans.Count % Palette.Length];
-        var r = State.Dispatch(new AddVlan { Vlan = new Vlan { Id = id, Tag = $"VLAN {id}", Name = $"VLAN{id}", Subnet = $"10.0.{id}.0/24", Color = color } });
+        var vlans = State.Project.Vlans;
+        var name = vlans.Any(v => v.Name.Equals("LAN", StringComparison.OrdinalIgnoreCase))
+            ? Enumerable.Range(2, 999).Select(i => $"Network {i}").First(n => vlans.All(v => v.Name != n))
+            : "LAN";
+        var id = Ids.Unique(name, State.Project.HasId);
+        var color = Palette[vlans.Count % Palette.Length];
+        var r = State.Dispatch(new AddVlan { Vlan = new Vlan { Id = id, Name = name, Color = color } });
         if (r.Ok) _justAdded = id;
+    }
+
+    private void SetVlanId(Vlan v, double? id)
+    {
+        if (id is { } n && n is < 1 or > 4094)
+        {
+            State.Fail("A VLAN ID is a number from 1 to 4094.");
+            return;
+        }
+        Set(v, v with { Tag = id is { } x ? $"VLAN {(int)x}" : null });
     }
 
     private void Set(Vlan before, Vlan after)
@@ -82,6 +110,6 @@
         if (string.IsNullOrEmpty(s)) return null;
         var parts = s.Split('/');
         return parts.Length == 2 && System.Net.IPAddress.TryParse(parts[0], out _) && int.TryParse(parts[1], out var m) && m is >= 0 and <= 128
-            ? null : "Use CIDR notation, e.g. 10.0.10.0/24";
+            ? null : "Use CIDR notation, e.g. 192.168.1.0/24";
     }
 }

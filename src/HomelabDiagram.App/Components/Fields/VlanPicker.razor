@@ -1,15 +1,15 @@
 @using HomelabDiagram.Core.Model
-@* Untagged VLAN (single) + tagged VLANs (chips you toggle). *@
+@* The port's own network (untagged) + tagged VLANs (only networks with a VLAN ID can be tagged). *@
 <fieldset class="vlan-picker">
     <legend>@Label</legend>
     @if (Vlans.Count == 0)
     {
-        <p class="field-hint">Add VLANs in the VLANs tab first.</p>
+        <p class="field-hint">Add networks in the Networks tab first.</p>
     }
     else
     {
         <div class="field">
-            <label for="@_id">Untagged (access)</label>
+            <label for="@_id">Network</label>
             <select id="@_id" @onchange="UntaggedChanged">
                 <option value="" selected="@(Untagged is null)">None</option>
                 @foreach (var v in Vlans)
@@ -17,13 +17,14 @@
                     <option value="@v.Id" selected="@(v.Id == Untagged)">@Name(v)</option>
                 }
             </select>
+            <p class="field-hint">The network devices on this port are in (untagged / access).</p>
         </div>
-        @if (ShowTagged)
+        @if (ShowTagged && Taggable.Count > 0)
         {
             <div class="field">
-                <span class="label">Tagged (trunk)</span>
+                <span class="label">Tagged VLANs (trunk)</span>
                 <div class="chips" role="group" aria-label="Tagged VLANs">
-                    @foreach (var v in Vlans)
+                    @foreach (var v in Taggable)
                     {
                         var on = Tagged.Contains(v.Id);
                         <button type="button" class="chip-toggle @(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")"
@@ -39,14 +40,17 @@
 
 @code {
     private readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
-    [Parameter] public string Label { get; set; } = "VLANs";
+    [Parameter] public string Label { get; set; } = "Networks";
     [Parameter] public IReadOnlyList<Vlan> Vlans { get; set; } = [];
     [Parameter] public string? Untagged { get; set; }
     [Parameter] public IReadOnlyList<string> Tagged { get; set; } = [];
     [Parameter] public bool ShowTagged { get; set; } = true;
     [Parameter] public EventCallback<(string? Untagged, IReadOnlyList<string> Tagged)> Changed { get; set; }
 
-    private static string Name(Vlan v) => v.Tag is { } t && t.StartsWith("VLAN") ? $"{t.Replace("VLAN ", "")} · {v.Name}" : v.Name;
+    /// <summary>Networks with a VLAN ID, plus anything already tagged (so it can be removed).</summary>
+    private List<Vlan> Taggable => Vlans.Where(v => v.VlanId is not null || Tagged.Contains(v.Id)).ToList();
+
+    private static string Name(Vlan v) => v.VlanId is { } n ? $"{n} · {v.Name}" : v.Name;
 
     private Task UntaggedChanged(ChangeEventArgs e)
     {

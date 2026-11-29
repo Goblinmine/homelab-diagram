@@ -59,16 +59,24 @@ public sealed record Redaction
     public bool SsidNames { get; init; } = true;
 }
 
+/// <summary>
+/// A network: a VLAN ("VLAN 10") or a plain network without VLAN tagging (LAN, WAN, a VPN).
+/// The JSON key stays "vlans" for compatibility.
+/// </summary>
 public sealed record Vlan
 {
-    /// <summary>Key used by ports, devices and guests ("10", "wan", "vpn").</summary>
+    /// <summary>Key used by ports, devices and guests ("10", "lan", "wan", "vpn").</summary>
     public required string Id { get; init; }
-    /// <summary>Shown left of the name, e.g. "VLAN 10" or "WireGuard".</summary>
+    /// <summary>Shown left of the name: "VLAN 10" for a VLAN, any label (e.g. "WireGuard") or nothing for a plain network.</summary>
     public string? Tag { get; init; }
     public required string Name { get; init; }
     public string? Subnet { get; init; }
     public string Color { get; init; } = "#58a6ff";
     public string? Note { get; init; }
+
+    /// <summary>The 802.1Q VLAN ID when <see cref="Tag"/> is "VLAN n"; null for a plain network.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? VlanId => Tag is { } t && t.StartsWith("VLAN ", StringComparison.Ordinal) && int.TryParse(t[5..], out var n) ? n : null;
 }
 
 public readonly record struct Pt(double X, double Y);

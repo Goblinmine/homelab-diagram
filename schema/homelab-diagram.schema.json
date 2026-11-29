@@ -59,14 +59,15 @@
     "vlans": {
       "type": "array",
       "items": {
+        "description": "A network: a VLAN (\"VLAN 10\") or a plain network without VLAN tagging (LAN, WAN, a VPN). The JSON key stays \"vlans\" for compatibility.",
         "type": "object",
         "properties": {
           "id": {
-            "description": "Key used by ports, devices and guests (\"10\", \"wan\", \"vpn\").",
+            "description": "Key used by ports, devices and guests (\"10\", \"lan\", \"wan\", \"vpn\").",
             "type": "string"
           },
           "tag": {
-            "description": "Shown left of the name, e.g. \"VLAN 10\" or \"WireGuard\".",
+            "description": "Shown left of the name: \"VLAN 10\" for a VLAN, any label (e.g. \"WireGuard\") or nothing for a plain network.",
             "type": [
               "string",
               "null"

@@ -20,7 +20,7 @@
     if (port is null) continue;
     <section class="panel-section">
         <h3>@(node!.DisplayName) · port @(port.Label ?? port.Id)</h3>
-        <VlanPicker Label="VLANs on this port" Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
+        <VlanPicker Label="Networks on this port" Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
                     Changed="v => SetPort(end.Node, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
     </section>
 }
@@ -29,7 +29,7 @@
         <button type="button" class="btn ghost" disabled="@Cable.Waypoints.IsEmpty" @onclick="() => State.Dispatch(new SetCableWaypoints { Id = Cable.Id })">Reset route</button>
         <button type="button" class="btn danger-ghost" @onclick="() => State.Dispatch(new Disconnect { Id = Cable.Id })">Delete cable</button>
     </div>
-    <p class="field-hint">Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk.</p>
+    <p class="field-hint">Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk; otherwise it takes the colour of the port's network.</p>
 </section>
 
 @code {

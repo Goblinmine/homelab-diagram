@@ -86,7 +86,7 @@
         get
         {
             var p = State.Project;
-            return $"{p.Nodes.Count(n => n is DeviceNode)} devices · {p.Nodes.Count(n => n is GuestNode)} VMs/containers · {p.Cables.Count} cables · {p.Vlans.Count} VLANs";
+            return $"{p.Nodes.Count(n => n is DeviceNode)} devices · {p.Nodes.Count(n => n is GuestNode)} VMs/containers · {p.Cables.Count} cables · {p.Vlans.Count} networks";
         }
     }
 

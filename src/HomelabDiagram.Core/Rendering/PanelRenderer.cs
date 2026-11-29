@@ -67,15 +67,17 @@ internal sealed class PanelRenderer(Draw d)
         g.Add(d.Rect(0, 0, w, h, rx: 14, fill: T.Panel, stroke: T.Border, sw: 1.4));
         g.Add(d.Text(20, 36, n.Title, 19, T.Text, 600));
         if (vlans.Count == 0)
-            g.Add(d.Text(20, 90, "No VLANs yet", 13, T.Faint));
+            g.Add(d.Text(20, 90, "No networks yet", 13, T.Faint));
+        var anyTag = vlans.Any(v => !string.IsNullOrWhiteSpace(v.Tag));
         for (var i = 0; i < vlans.Count; i++)
         {
             var v = vlans[i];
             var y = 56 + i * 60;
             g.Add(d.Rect(14, y, w - 28, 52, rx: 9, fill: T.Chip, stroke: v.Color + "55", sw: 1));
             g.Add(d.Fill(14, y, 6, 52, v.Color, 3));
-            g.Add(d.Text(32, y + 22, v.Tag ?? $"VLAN {v.Id}", 13, v.Color, 600, mono: true, maxWidth: 90));
-            g.Add(d.Text(128, y + 22, v.Name, 15.5, T.Text, 600, maxWidth: w - 300));
+            var nameX = anyTag ? 128 : 32;
+            g.Add(d.Text(32, y + 22, v.Tag, 13, v.Color, 600, mono: true, maxWidth: 90));
+            g.Add(d.Text(nameX, y + 22, v.Name, 15.5, T.Text, 600, maxWidth: w - 204 - nameX));
             g.Add(d.Text(w - 28, y + 22, v.Subnet, 13.5, T.Text, 500, "end", mono: true));
             g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 60));
         }
