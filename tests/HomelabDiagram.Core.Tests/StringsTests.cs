@@ -5,7 +5,7 @@ namespace HomelabDiagram.Core.Tests;
 
 /// <summary>
 /// Keeps src/HomelabDiagram.App/Resources/Strings.resx complete: every UI text used in the code (L["..."], N("..."),
-/// Ctx.L("..."), command labels, legend texts) must be a key there, so translators get the full list.
+/// Ctx.L("..."), import warnings (Warn("...")), command labels, legend texts) must be a key there, so translators get the full list.
 /// Regenerate with: UPDATE_STRINGS=1 dotnet test
 /// </summary>
 public partial class StringsTests
@@ -36,6 +36,7 @@ public partial class StringsTests
             var s = File.ReadAllText(f);
             Add(CtxLCall().Matches(s));
             Add(BatchName().Matches(s));
+            Add(WarnCall().Matches(s));
             foreach (Match d in DescribeExpr().Matches(s)) Add(StringLiteral().Matches(d.Groups[1].Value));
             if (f.EndsWith("LegendInfo.cs")) Add(SwitchText().Matches(s));
         }
@@ -90,6 +91,7 @@ public partial class StringsTests
     [GeneratedRegex(@"\b[Ll]\[\s*""((?:[^""\\]|\\.)*)""")] private static partial Regex LocalizerCall();
     [GeneratedRegex(@"\bN\(""((?:[^""\\]|\\.)*)""\)")] private static partial Regex MarkCall();
     [GeneratedRegex(@"Ctx\.L\(""((?:[^""\\]|\\.)*)""\)")] private static partial Regex CtxLCall();
+    [GeneratedRegex(@"\bWarn\(""((?:[^""\\]|\\.)*)""")] private static partial Regex WarnCall();
     [GeneratedRegex(@"new Batch \{[^}]*Name = ""([^""]+)""")] private static partial Regex BatchName();
     [GeneratedRegex(@"Describe\(\) => (.*);")] private static partial Regex DescribeExpr();
     [GeneratedRegex(@"""((?:[^""\\]|\\.)*)""")] private static partial Regex StringLiteral();

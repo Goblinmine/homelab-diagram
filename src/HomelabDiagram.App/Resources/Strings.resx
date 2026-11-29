@@ -357,6 +357,9 @@
   <data name="Drop it on a server, a zone or a group" xml:space="preserve">
     <value>Drop it on a server, a zone or a group</value>
   </data>
+  <data name="Dropped the badge of {0}: add it as an icon if you want it." xml:space="preserve">
+    <value>Dropped the badge of {0}: add it as an icon if you want it.</value>
+  </data>
   <data name="Duplicate" xml:space="preserve">
     <value>Duplicate</value>
   </data>
@@ -438,6 +441,9 @@
   <data name="Format" xml:space="preserve">
     <value>Format</value>
   </data>
+  <data name="Found {0} SSIDs but no access point to put them on." xml:space="preserve">
+    <value>Found {0} SSIDs but no access point to put them on.</value>
+  </data>
   <data name="Free port" xml:space="preserve">
     <value>Free port</value>
   </data>
@@ -506,6 +512,21 @@
   </data>
   <data name="Icon" xml:space="preserve">
     <value>Icon</value>
+  </data>
+  <data name="Imported from inventory.yaml" xml:space="preserve">
+    <value>Imported from inventory.yaml</value>
+  </data>
+  <data name="Imported the cloud services as a note; a dedicated panel is planned." xml:space="preserve">
+    <value>Imported the cloud services as a note; a dedicated panel is planned.</value>
+  </data>
+  <data name="Imported the media pipeline as a note; a dedicated panel is planned." xml:space="preserve">
+    <value>Imported the media pipeline as a note; a dedicated panel is planned.</value>
+  </data>
+  <data name="Imported the port forwards as a note; a dedicated panel is planned." xml:space="preserve">
+    <value>Imported the port forwards as a note; a dedicated panel is planned.</value>
+  </data>
+  <data name="Imported the storage pools of {0} as a note; a dedicated panel is planned." xml:space="preserve">
+    <value>Imported the storage pools of {0} as a note; a dedicated panel is planned.</value>
   </data>
   <data name="Inside a server" xml:space="preserve">
     <value>Inside a server</value>
@@ -687,6 +708,9 @@
   <data name="New label" xml:space="preserve">
     <value>New label</value>
   </data>
+  <data name="No device found for these switch ports, left them empty: {0}" xml:space="preserve">
+    <value>No device found for these switch ports, left them empty: {0}</value>
+  </data>
   <data name="No icon matches “{0}”." xml:space="preserve">
     <value>No icon matches “{0}”.</value>
   </data>
@@ -714,6 +738,9 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
   </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -725,6 +752,9 @@
   </data>
   <data name="Open a project file" xml:space="preserve">
     <value>Open a project file</value>
+  </data>
+  <data name="Open also reads the inventory.yaml of the old Python tool." xml:space="preserve">
+    <value>Open also reads the inventory.yaml of the old Python tool.</value>
   </data>
   <data name="Open file…" xml:space="preserve">
     <value>Open file…</value>
@@ -1023,6 +1053,9 @@
   <data name="Shows a row for every line style, speed and label the diagram uses" xml:space="preserve">
     <value>Shows a row for every line style, speed and label the diagram uses</value>
   </data>
+  <data name="Skipped the unknown section &quot;{0}&quot;." xml:space="preserve">
+    <value>Skipped the unknown section "{0}".</value>
+  </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Start a new, empty diagram</value>
   </data>
@@ -1059,6 +1092,9 @@
   <data name="Text under the jack" xml:space="preserve">
     <value>Text under the jack</value>
   </data>
+  <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
+    <value>The DMZ groups were spread over {0} columns; drag them where you had them.</value>
+  </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
   </data>
@@ -1079,6 +1115,12 @@
   </data>
   <data name="The network devices on this port are in (untagged / access)." xml:space="preserve">
     <value>The network devices on this port are in (untagged / access).</value>
+  </data>
+  <data name="The old file has no link speeds: check the speed of each cable in the editor." xml:space="preserve">
+    <value>The old file has no link speeds: check the speed of each cable in the editor.</value>
+  </data>
+  <data name="The old file was converted. Check these points, then save it as a project file:" xml:space="preserve">
+    <value>The old file was converted. Check these points, then save it as a project file:</value>
   </data>
   <data name="This item needs a container." xml:space="preserve">
     <value>This item needs a container.</value>
@@ -1265,6 +1307,9 @@
   </data>
   <data name="{0} · port {1}" xml:space="preserve">
     <value>{0} · port {1}</value>
+  </data>
+  <data name="{0}: unknown exposure &quot;{1}&quot;, left out." xml:space="preserve">
+    <value>{0}: unknown exposure "{1}", left out.</value>
   </data>
   <data name="“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.</value>

@@ -113,6 +113,7 @@
 <ExportDialog @bind-Open="_export" />
 <ConfirmDialog @ref="_confirm" />
 <ShortcutsDialog @bind-Open="_keys" />
+<ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" />
 
 @code {
     private Canvas? _canvas;
@@ -121,7 +122,7 @@
     private bool _export;
     private bool _serverDown;
     private bool _leftCollapsed, _rightCollapsed;
-    private bool _more, _keys;
+    private bool _more, _keys, _importReport;
     private ElementReference _editorEl;
     /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
     private bool _ready;
@@ -277,10 +278,14 @@
     private async Task Open()
     {
         if (!await ConfirmDiscardAsync(N("Opening another file"))) return;
-        if (await Files.OpenAsync() is not null && _canvas is not null)
+        if (await Files.OpenAsync() is not null)
         {
-            await Task.Delay(30);
-            await _canvas.FitAsync();
+            _importReport = Files.ImportWarnings.Count > 0;
+            if (_canvas is not null)
+            {
+                await Task.Delay(30);
+                await _canvas.FitAsync();
+            }
         }
     }
 

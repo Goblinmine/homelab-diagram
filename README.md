@@ -39,7 +39,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
     </td>
     <td align="center" width="33%">
       <b>From the old tool</b><br>
-      <sub>Coming: import an <code>inventory.yaml</code> from the original Python script.</sub>
+      <sub>Coming from the original Python script? <b>Open</b> reads your old <code>inventory.yaml</code>.</sub>
     </td>
   </tr>
 </table>
@@ -109,7 +109,6 @@ How to work in the editor (adding devices, connecting ports, keyboard shortcuts)
 
 - The panels the original diagram had: port forwards ("open to the internet"), cloud services, storage pools, a flow explainer
 - An MCP connection, so an AI assistant can edit the open diagram live
-- Importer for the old `inventory.yaml`
 - Ready-made downloads for Windows, Linux and macOS, a light theme, a hosted version
 
 Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The direction of the editor is discussed in [#8](https://github.com/Goblinmine/homelab-diagram/discussions/8), and the project's logo and name in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Issues are for bugs, with steps to reproduce.

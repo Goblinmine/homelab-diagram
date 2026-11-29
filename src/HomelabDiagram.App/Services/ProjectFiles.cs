@@ -1,3 +1,4 @@
+using HomelabDiagram.Core.Import;
 using System.Text.Json;
 using HomelabDiagram.Core.Model;
 
@@ -12,6 +13,9 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
     public DateTime? LastAutosave { get; private set; }
     public bool Dirty { get; private set; }
     public event Action? StatusChanged;
+
+    /// <summary>What the last inventory.yaml import could not carry over one to one (empty after a normal open).</summary>
+    public IReadOnlyList<ImportWarning> ImportWarnings { get; private set; } = [];
 
     public void Start() => state.ProjectChanged += OnProjectChanged;
 
@@ -65,11 +69,22 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
 
     public async Task<string?> OpenAsync()
     {
-        var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json");
+        var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json,.yaml,.yml");
         if (file is null) return null;
+        var yaml = file.Name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase);
         try
         {
-            state.Load(ProjectJson.Deserialize(file.Text), file.Name);
+            if (yaml)
+            {
+                var r = LegacyInventory.Import(file.Text);
+                state.Load(r.Project, Path.GetFileNameWithoutExtension(file.Name) + ".homelab.json");
+                ImportWarnings = r.Warnings;
+            }
+            else
+            {
+                state.Load(ProjectJson.Deserialize(file.Text), file.Name);
+                ImportWarnings = [];
+            }
         }
         catch (Exception e)
         {
@@ -78,7 +93,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }
         Dirty = false;
         await icons.FetchMissingAsync();
-        Dirty = false;
+        Dirty = yaml; // an import isn't saved as a project file yet
         StatusChanged?.Invoke();
         return file.Name;
     }

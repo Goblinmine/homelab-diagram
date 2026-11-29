@@ -66,6 +66,10 @@ The **legend** shows a row for everything your diagram uses, including only the 
 - **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain and Wi-Fi names, so the image is safe to post. **Redacted preview** in the toolbar shows that on the canvas.
 - **More → Copy project as JSON / Open project from clipboard:** move a diagram to or from an AI chat.
 
+### Coming from the old Python tool
+
+**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards, cloud services, storage pools and media pipeline, which come in as notes until they get their own panels. Save the result as a `.homelab.json`.
+
 ## Working with an AI
 
 The project file is plain JSON, described by the [JSON Schema](../schema/homelab-diagram.schema.json). [`CLAUDE.md`](../CLAUDE.md) tells an AI agent how to interview you about your lab and write the file. Positions are optional: open the file and the editor arranges everything.

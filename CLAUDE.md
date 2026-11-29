@@ -4,6 +4,8 @@ homelab-diagram is a browser editor for homelab network diagrams. A diagram is a
 
 `examples/example.homelab.json` is a complete example lab (fibre ONT, pfSense, a TP-Link switch, an access point, a Synology NAS, a PiKVM, a Proxmox host with hardware, VMs and a server zone). Use it as the reference for the format, not as the user's data.
 
+If the user has an `inventory.yaml` from the old Python tool, they can open it in the editor directly (Open reads it and lists what it could not carry over); refine the result instead of interviewing from scratch.
+
 Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
 
 ## Developing the tool itself
