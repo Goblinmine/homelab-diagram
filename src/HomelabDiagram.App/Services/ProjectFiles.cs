@@ -4,7 +4,8 @@ using HomelabDiagram.Core.Model;
 namespace HomelabDiagram.App.Services;
 
 /// <summary>Open/save .homelab.json files, the bundled example, and autosave to IndexedDB.</summary>
-public sealed class ProjectFiles(EditorState state, JsBridge js, IconService icons)
+public sealed class ProjectFiles(EditorState state, JsBridge js, IconService icons,
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
 {
     private const string AutosaveKey = "autosave";
     private CancellationTokenSource? _pending;
@@ -72,7 +73,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }
         catch (Exception e)
         {
-            state.Fail($"Could not open {file.Name}: {e.Message}");
+            state.Fail(l["Could not open {0}: {1}", file.Name, e.Message]);
             return null;
         }
         Dirty = false;

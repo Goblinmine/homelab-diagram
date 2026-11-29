@@ -2,24 +2,24 @@
 @using HomelabDiagram.Core.Rendering
 @inject EditorState State
 
-<aside class="sidebar left" aria-label="Palette">
+<aside class="sidebar left" aria-label="@L["Palette"]">
     <div class="sidebar-head">
-        <h2>Add</h2>
-        <p class="muted">Drag onto the canvas, or click to add.</p>
+        <h2>@L["Add"]</h2>
+        <p class="muted">@L["Drag onto the canvas, or click to add."]</p>
     </div>
     <div class="panel-scroll">
         @foreach (var group in Presets.All.GroupBy(p => p.Group))
         {
             <section class="palette-group">
-                <h3>@group.Key</h3>
+                <h3>@L[group.Key]</h3>
                 @foreach (var p in group)
                 {
-                    <button type="button" class="palette-item" draggable="true" title="@p.Description"
+                    <button type="button" class="palette-item" draggable="true" title="@L[p.Description]"
                             @onclick="() => OnAdd.InvokeAsync(p.Key)"
                             ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy';"
                             data-key="@p.Key">
                         <img src="@IconStore.DataUri(State.Project, p.Icon)" alt="" />
-                        <span>@p.Label</span>
+                        <span>@L[p.Label]</span>
                     </button>
                 }
             </section>

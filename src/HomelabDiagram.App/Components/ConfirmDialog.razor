@@ -6,13 +6,13 @@
              @onclick:stopPropagation="true" @onkeydown="Key">
             <header class="modal-head">
                 <h2 id="confirm-title">@_title</h2>
-                <button type="button" class="icon-btn" aria-label="Cancel" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
+                <button type="button" class="icon-btn" aria-label="@L["Cancel"]" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
             </header>
             <div class="modal-body">
                 <p id="confirm-text" class="prose">@_message</p>
             </div>
             <footer class="modal-foot">
-                <button type="button" class="btn ghost" @onclick="() => Close(ConfirmResult.Cancel)">Cancel</button>
+                <button type="button" class="btn ghost" @onclick="() => Close(ConfirmResult.Cancel)">@L["Cancel"]</button>
                 @if (_secondary is not null)
                 {
                     <button type="button" class="btn danger-ghost" @onclick="() => Close(ConfirmResult.Secondary)">@_secondary</button>

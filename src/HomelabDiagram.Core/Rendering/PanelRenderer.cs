@@ -67,7 +67,7 @@ internal sealed class PanelRenderer(Draw d)
         g.Add(d.Rect(0, 0, w, h, rx: 14, fill: T.Panel, stroke: T.Border, sw: 1.4));
         g.Add(d.Text(20, 36, n.Title, 19, T.Text, 600));
         if (vlans.Count == 0)
-            g.Add(d.Text(20, 90, "No networks yet", 13, T.Faint));
+            g.Add(d.Text(20, 90, Ctx.L("No networks yet"), 13, T.Faint));
         var anyTag = vlans.Any(v => !string.IsNullOrWhiteSpace(v.Tag));
         for (var i = 0; i < vlans.Count; i++)
         {
@@ -91,7 +91,7 @@ internal sealed class PanelRenderer(Draw d)
         string Vc(int i) => vlanColors.Count > i ? vlanColors[i] : new[] { "#58a6ff", "#f0883e", "#3fb950", "#e3b341" }[i % 4];
         var info = LegendInfo.Of(Ctx.Project);
         var keys = n.Rows ?? (info.Used.Count > 0 ? info.Used : LegendInfo.AllKeys);
-        string Text(string key) => n.Labels.TryGetValue(key, out var t) && !string.IsNullOrWhiteSpace(t) ? t : LegendInfo.DefaultText(key);
+        string Text(string key) => n.Labels.TryGetValue(key, out var t) && !string.IsNullOrWhiteSpace(t) ? t : Ctx.L(LegendInfo.DefaultText(key));
         const double tx = 162;
 
         (SvgEl? Sym, string? Text) Row(string key, double y) => key switch

@@ -31,12 +31,12 @@
         }
         @if (Icons.Count < Max)
         {
-            <button type="button" class="btn ghost small" @onclick="() => Pick.InvokeAsync()">Add icon…</button>
+            <button type="button" class="btn ghost small" @onclick="() => Pick.InvokeAsync()">@L["Add icon…"]</button>
         }
     </div>
     @if (Icons.Count > 1)
     {
-        <p class="field-hint">Drag icons to change their order.</p>
+        <p class="field-hint">@L["Drag icons to change their order."]</p>
     }
 </div>
 

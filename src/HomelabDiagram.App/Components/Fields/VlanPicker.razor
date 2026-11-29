@@ -4,26 +4,26 @@
     <legend>@Label</legend>
     @if (Vlans.Count == 0)
     {
-        <p class="field-hint">Add networks in the Networks tab first.</p>
+        <p class="field-hint">@L["Add networks in the Networks tab first."]</p>
     }
     else
     {
         <div class="field">
-            <label for="@_id">Network</label>
+            <label for="@_id">@L["Network"]</label>
             <select id="@_id" @onchange="UntaggedChanged">
-                <option value="" selected="@(Untagged is null)">None</option>
+                <option value="" selected="@(Untagged is null)">@L["None"]</option>
                 @foreach (var v in Vlans)
                 {
                     <option value="@v.Id" selected="@(v.Id == Untagged)">@Name(v)</option>
                 }
             </select>
-            <p class="field-hint">The network devices on this port are in (untagged / access).</p>
+            <p class="field-hint">@L["The network devices on this port are in (untagged / access)."]</p>
         </div>
         @if (ShowTagged && Taggable.Count > 0)
         {
             <div class="field">
-                <span class="label">Tagged VLANs (trunk)</span>
-                <div class="chips" role="group" aria-label="Tagged VLANs">
+                <span class="label">@L["Tagged VLANs (trunk)"]</span>
+                <div class="chips" role="group" aria-label="@L["Tagged VLANs"]">
                     @foreach (var v in Taggable)
                     {
                         var on = Tagged.Contains(v.Id);

@@ -334,7 +334,7 @@ public partial class Canvas
             dy = sy - ps.Y;
         }
         var cmds = _moveStart.Select(kv => (Command)new MoveNode { Id = kv.Key, X = Math.Round(kv.Value.X + dx, 1), Y = Math.Round(kv.Value.Y + dy, 1) }).ToList();
-        return new Batch { Commands = [.. cmds], Name = cmds.Count == 1 ? "Move" : $"Move {cmds.Count} items" };
+        return new Batch { Commands = [.. cmds], Name = "Move" };
     }
 
     /// <summary>Align edges/centres with other nodes within a few px; otherwise snap to the grid.</summary>
@@ -583,10 +583,10 @@ public partial class Canvas
         {
             State.Fail(node.Kind switch
             {
-                "guest" => "Drop a VM / container onto a server, a zone or a group.",
-                "group" => "Drop a group onto a zone.",
-                "zone" => "Drop a zone onto a server.",
-                _ => $"A {node.Kind} needs a container.",
+                "guest" => L["Drop a VM / container onto a server, a zone or a group."],
+                "group" => L["Drop a group onto a zone."],
+                "zone" => L["Drop a zone onto a server."],
+                _ => L["This item needs a container."],
             });
             return;
         }

@@ -2,26 +2,40 @@
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.App.Components.Fields
 @inject EditorState State
+@inject IJSRuntime Js
+@inject NavigationManager Nav
 
 <section class="panel-section">
-    <h3>Project</h3>
-    <TextField Label="Title" Value="@M.Title" ValueChanged='v => SetMeta(M with { Title = v ?? "My Homelab" })' />
-    <TextField Label="Author" Value="@M.Watermark" Placeholder="u/yourname" Hint="Shown under the title in the accent colour" ValueChanged="v => SetMeta(M with { Watermark = v })" />
-    <TextField Label="Date" Value="@M.Date" Placeholder="November 2026" ValueChanged="v => SetMeta(M with { Date = v })" />
+    <h3>@L["Project"]</h3>
+    <TextField Label="@L["Title"]" Value="@M.Title" ValueChanged='v => SetMeta(M with { Title = v ?? "My Homelab" })' />
+    <TextField Label="@L["Author"]" Value="@M.Watermark" Placeholder="u/yourname" Hint="@L["Shown under the title in the accent colour"]" ValueChanged="v => SetMeta(M with { Watermark = v })" />
+    <TextField Label="@L["Date"]" Value="@M.Date" Placeholder="@L["November 2026"]" ValueChanged="v => SetMeta(M with { Date = v })" />
 </section>
 <section class="panel-section">
-    <h3>Privacy</h3>
-    <TextField Label="Your domain" Mono Value="@M.Domain" Placeholder="example.com"
-               Hint="Public hosts are shown as host.domain. Hidden in redacted exports." ValueChanged="v => SetMeta(M with { Domain = v })" />
-    <CheckField Label="Hide the domain when redacted" Value="R.Domain" ValueChanged="v => SetRed(R with { Domain = v })" />
-    <TextField Label="Replacement domain" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
-    <CheckField Label="Hide SSID names when redacted" Value="R.SsidNames" Hint="Uses each SSID's redacted name" ValueChanged="v => SetRed(R with { SsidNames = v })" />
+    <h3>@L["Privacy"]</h3>
+    <TextField Label="@L["Your domain"]" Mono Value="@M.Domain" Placeholder="example.com"
+               Hint="@L["Public hosts are shown as host.domain. Hidden in redacted exports."]" ValueChanged="v => SetMeta(M with { Domain = v })" />
+    <CheckField Label="@L["Hide the domain when redacted"]" Value="R.Domain" ValueChanged="v => SetRed(R with { Domain = v })" />
+    <TextField Label="@L["Replacement domain"]" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
+    <CheckField Label="@L["Hide SSID names when redacted"]" Value="R.SsidNames" Hint="@L["Uses each SSID's redacted name"]" ValueChanged="v => SetRed(R with { SsidNames = v })" />
 </section>
 <ThemeColors />
+<section class="panel-section">
+    <h3>@L["Editor"]</h3>
+    <SelectField Label="@L["Language"]" Value="@Languages.Current" Options="Languages.Available"
+                 Hint="@L["The editor reloads; your diagram is kept. Texts you typed are not translated."]" ValueChanged="SetLanguage" />
+</section>
 
 @code {
     private Meta M => State.Project.Meta;
     private Redaction R => State.Project.Redaction;
+
+    private async Task SetLanguage(string? code)
+    {
+        if (code is null || code == Languages.Current) return;
+        await Js.InvokeVoidAsync("localStorage.setItem", Languages.StorageKey, code);
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
 
     private void SetMeta(Meta after)
     {

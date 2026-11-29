@@ -9,6 +9,9 @@ public sealed record RenderOptions
     public bool Redacted { get; init; } = true;
     /// <summary>Editor view: draws hints such as empty-group drop areas that an export leaves out.</summary>
     public bool Editor { get; init; }
+    /// <summary>Translates the diagram's built-in texts ("HARDWARE", "SSIDs", legend rows…). Null = English.
+    /// Keep one instance per language: it is part of the layout cache key.</summary>
+    public Func<string, string>? Localize { get; init; }
 }
 
 /// <summary>Everything a renderer needs: project, theme, options, VLAN lookup and text substitution.</summary>
@@ -44,6 +47,9 @@ public sealed class RenderContext
     }
 
     public string Fqdn(string host) => $"{host}.{ShownDomain}";
+
+    /// <summary>Built-in text in the current language (the English text is the key).</summary>
+    public string L(string english) => Options.Localize?.Invoke(english) ?? english;
 
     public Vlan? Vlan(string? id) => id is not null && _vlans.TryGetValue(id, out var v) ? v : null;
 

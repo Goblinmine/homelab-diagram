@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using HomelabDiagram.Core.Model;
+using static HomelabDiagram.App.Resources.Text;
 
 namespace HomelabDiagram.App.Services;
 
@@ -16,55 +17,55 @@ public static class Presets
 
     public static readonly IReadOnlyList<Preset> All =
     [
-        new("internet", "Internet", "Edge", "glyph-cloud", "The cloud your ISP connects you to",
+        new("internet", N("Internet"), N("Edge"), "glyph-cloud", N("The cloud your ISP connects you to"),
             () => new InternetNode { Id = "", Ports = [new Port { Id = "wan", Label = "WAN" }] }),
-        new("isp", "ISP router", "Edge", "glyph-router", "Modem / ONT / ISP router with a port row",
+        new("isp", N("ISP router"), N("Edge"), "glyph-router", N("Modem / ONT / ISP router with a port row"),
             () => new DeviceNode
             {
                 Id = "", Role = "isp", Name = "ISP router", Type = "ISP router", Icons = ["glyph-router"], ShowPortRow = true,
                 Ports = [new Port { Id = "wan", Label = "WAN" }, .. Rj45(4, "lan")],
             }),
-        new("firewall", "Firewall", "Edge", "glyph-shield", "Router / firewall with WAN and LAN ports",
+        new("firewall", N("Firewall"), N("Edge"), "glyph-shield", N("Router / firewall with WAN and LAN ports"),
             () => new DeviceNode
             {
                 Id = "", Role = "firewall", Name = "Firewall", Type = "router/firewall", Icons = ["glyph-shield"], Trunk = true, ShowPortRow = true,
                 Ports = [new Port { Id = "wan", Label = "WAN" }, new Port { Id = "lan", Label = "LAN" }],
             }),
-        new("switch", "Switch", "Network", "glyph-switch", "8 RJ45 + 2 SFP+ ports in a row",
+        new("switch", N("Switch"), N("Network"), "glyph-switch", N("8 RJ45 + 2 SFP+ ports in a row"),
             () => new DeviceNode
             {
                 Id = "", Role = "switch", Name = "Switch", Type = "switch", Icons = ["glyph-switch"], Trunk = true, ShowPortRow = true,
                 Ports = [.. Rj45(8), new Port { Id = "sfpp1", Label = "SFP+1", Type = PortType.Sfp }, new Port { Id = "sfpp2", Label = "SFP+2", Type = PortType.Sfp }],
             }),
-        new("ap", "Access point", "Network", "glyph-antenna", "Wi-Fi access point with SSIDs",
+        new("ap", N("Access point"), N("Network"), "glyph-antenna", N("Wi-Fi access point with SSIDs"),
             () => new DeviceNode
             {
                 Id = "", Role = "ap", Name = "Access point", Type = "access point", Icons = ["glyph-antenna"], Trunk = true,
                 Ports = [new Port { Id = "eth0" }], Ssids = [new Ssid { Name = "Home", RedactedName = "Home" }],
             }),
-        new("server", "Server", "Compute", "glyph-server", "Hypervisor host; holds VMs, containers and zones",
+        new("server", N("Server"), N("Compute"), "glyph-server", N("Hypervisor host; holds VMs, containers and zones"),
             () => new DeviceNode
             {
                 Id = "", Role = "server", Name = "Server", Type = "server", Icons = ["glyph-server"], Trunk = true,
                 Ports = [new Port { Id = "nic" }],
             }),
-        new("nas", "NAS", "Compute", "glyph-hdd", "Storage box",
+        new("nas", N("NAS"), N("Compute"), "glyph-hdd", N("Storage box"),
             () => new DeviceNode { Id = "", Role = "nas", Name = "NAS", Type = "NAS", Icons = ["glyph-hdd"], Ports = [new Port { Id = "eth0" }] }),
-        new("workstation", "Workstation", "Compute", "glyph-desktop", "Desktop or laptop",
+        new("workstation", N("Workstation"), N("Compute"), "glyph-desktop", N("Desktop or laptop"),
             () => new DeviceNode { Id = "", Role = "workstation", Name = "Workstation", Type = "workstation", Icons = ["glyph-desktop"], Ports = [new Port { Id = "eth0" }] }),
-        new("device", "Other device", "Compute", "glyph-nic", "KVM, IoT coordinator, printer, …",
+        new("device", N("Other device"), N("Compute"), "glyph-nic", N("KVM, IoT coordinator, printer, …"),
             () => new DeviceNode { Id = "", Role = "other", Name = "Device", Type = "device", Icons = ["glyph-nic"], Ports = [new Port { Id = "eth0" }] }),
-        new("zone", "Zone", "Inside a server", "glyph-zone", "Bordered area such as a DMZ; drop it on a server",
+        new("zone", N("Zone"), N("Inside a server"), "glyph-zone", N("Bordered area such as a DMZ; drop it on a server"),
             () => new ZoneNode { Id = "", Name = "DMZ", Columns = 2 }),
-        new("group", "Group", "Inside a server", "glyph-folder", "Optional heading for chips inside a zone",
+        new("group", N("Group"), N("Inside a server"), "glyph-folder", N("Optional heading for chips inside a zone"),
             () => new GroupNode { Id = "", Name = "Services" }),
-        new("guest", "VM / container", "Inside a server", "glyph-container", "Drop it on a server, a zone or a group",
+        new("guest", N("VM / container"), N("Inside a server"), "glyph-container", N("Drop it on a server, a zone or a group"),
             () => new GuestNode { Id = "", Name = "Container", GuestKind = "CT" }),
-        new("vlanTable", "Network table", "Panels", "glyph-table", "Lists every network with subnet and policy",
+        new("vlanTable", N("Network table"), N("Panels"), "glyph-table", N("Lists every network with subnet and policy"),
             () => new VlanTableNode { Id = "" }),
-        new("legend", "Legend", "Panels", "glyph-legend", "Explains line styles and colours",
+        new("legend", N("Legend"), N("Panels"), "glyph-legend", N("Explains line styles and colours"),
             () => new LegendNode { Id = "" }),
-        new("title", "Title", "Panels", "glyph-title", "Project title, author and date",
+        new("title", N("Title"), N("Panels"), "glyph-title", N("Project title, author and date"),
             () => new TitleNode { Id = "" }),
     ];
 

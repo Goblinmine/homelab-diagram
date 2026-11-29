@@ -34,7 +34,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(Batch), "batch")]
 public abstract record Command
 {
-    /// <summary>Short text for the undo menu.</summary>
+    /// <summary>Short text for the undo menu: a fixed English text, translated by the UI (no values in it).</summary>
     [JsonIgnore] public string Label => Describe();
     protected abstract string Describe();
 
@@ -153,7 +153,7 @@ public sealed record AddNode : Command
     public required Node Node { get; init; }
     /// <summary>Position among the parent's children; null = last.</summary>
     public int? Index { get; init; }
-    protected override string Describe() => $"Add {Node.Kind}";
+    protected override string Describe() => "Add";
 
     protected override CommandResult Run(Project p)
     {
@@ -391,7 +391,7 @@ public sealed record AddVlan : Command
 {
     public required Vlan Vlan { get; init; }
     public int? Index { get; init; }
-    protected override string Describe() => "Add VLAN";
+    protected override string Describe() => "Add network";
 
     protected override CommandResult Run(Project p)
     {
@@ -407,7 +407,7 @@ public sealed record SetVlan : Command
 {
     public required string Id { get; init; }
     public required JsonObject Props { get; init; }
-    protected override string Describe() => "Edit VLAN";
+    protected override string Describe() => "Edit network";
 
     protected override CommandResult Run(Project p)
     {
@@ -422,7 +422,7 @@ public sealed record SetVlan : Command
 public sealed record RemoveVlan : Command
 {
     public required string Id { get; init; }
-    protected override string Describe() => "Delete VLAN";
+    protected override string Describe() => "Delete network";
 
     protected override CommandResult Run(Project p)
     {
@@ -507,7 +507,7 @@ public sealed record Batch : Command
 {
     public ImmutableList<Command> Commands { get; init; } = [];
     public string? Name { get; init; }
-    protected override string Describe() => Name ?? (Commands.Count == 1 ? Commands[0].Label : $"{Commands.Count} changes");
+    protected override string Describe() => Name ?? (Commands.Count == 1 ? Commands[0].Label : "Several changes");
 
     protected override CommandResult Run(Project p)
     {

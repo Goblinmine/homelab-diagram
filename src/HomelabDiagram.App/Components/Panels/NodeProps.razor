@@ -10,38 +10,38 @@
 {
     case DeviceNode d:
         <section class="panel-section">
-            <h3>Card</h3>
-            <TextField Label="Name" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
-            <TextField Label="Type" Value="@d.Type" Hint="Shown in the tab, e.g. switch, server" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
-            <TextField Label="Model" Value="@d.Model" Placeholder="custom build" ValueChanged="v => Set(d, d with { Model = v })" />
-            <SelectField Label="Role" Value="@d.Role" Options="Roles" Hint="Used to arrange new files and pick defaults"
+            <h3>@L["Card"]</h3>
+            <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
+            <TextField Label="@L["Type"]" Value="@d.Type" Hint="@L["Shown in the tab, e.g. switch, server"]" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
+            <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["custom build"]" ValueChanged="v => Set(d, d with { Model = v })" />
+            <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(Roles)" Hint="@L["Used to arrange new files and pick defaults"]"
                          ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
             <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
         </section>
         <section class="panel-section">
-            <h3>Address</h3>
-            <TextField Label="IP address" Mono Value="@d.Ip" Placeholder="10.0.10.20" ValueChanged="v => Set(d, d with { Ip = v })" />
-            <TextField Label="Public host" Mono Value="@d.Host" Hint="Shown as host.your-domain" ValueChanged="v => Set(d, d with { Host = v })" />
-            <TextField Label="Local name" Mono Value="@d.Internal" Hint="Shown as name.internal" ValueChanged="v => Set(d, d with { Internal = v })" />
-            <TextField Label="Operating system" Value="@d.Os" Placeholder="Proxmox VE 9.2" ValueChanged="v => Set(d, d with { Os = v })" />
-            <TextField Label="Extra line" Value="@d.Config" Placeholder="configured as pure L2 switch" ValueChanged="v => Set(d, d with { Config = v })" />
+            <h3>@L["Address"]</h3>
+            <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="10.0.10.20" ValueChanged="v => Set(d, d with { Ip = v })" />
+            <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
+            <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
+            <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["Proxmox VE 9.2"]" ValueChanged="v => Set(d, d with { Os = v })" />
+            <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@L["configured as pure L2 switch"]" ValueChanged="v => Set(d, d with { Config = v })" />
         </section>
         <section class="panel-section">
-            <h3>Network</h3>
-            <SelectField Label="Network" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="Colours the border and the address"
+            <h3>@L["Network"]</h3>
+            <SelectField Label="@L["Network"]" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Colours the border and the address"]"
                          ValueChanged="v => Set(d, d with { Vlan = v })" />
-            <CheckField Label="On a trunk" Value="d.Trunk" Hint="Neutral border: the device carries several networks (tagged VLANs)" ValueChanged="v => Set(d, d with { Trunk = v })" />
-            <CheckField Label="Show ports as a row" Value="d.ShowPortRow" Hint="Like a switch: jacks with network ticks" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
-            <NumberField Label="Minimum width" Value="d.W" Min="0" Step="8" Hint="Leave empty to fit the content" ValueChanged="v => Set(d, d with { W = v })" />
+            <CheckField Label="@L["On a trunk"]" Value="d.Trunk" Hint="@L["Neutral border: the device carries several networks (tagged VLANs)"]" ValueChanged="v => Set(d, d with { Trunk = v })" />
+            <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+            <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
         </section>
         <section class="panel-section">
             <div class="section-head">
-                <h3>Ports <span class="count">@d.Ports.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick="() => AddPort(d)">Add port</button>
+                <h3>@L["Ports"] <span class="count">@d.Ports.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick="() => AddPort(d)">@L["Add port"]</button>
             </div>
             @if (d.Ports.Count == 0)
             {
-                <p class="empty-inline">No ports yet. Add one to plug a cable in.</p>
+                <p class="empty-inline">@L["No ports yet. Add one to plug a cable in."]</p>
             }
             @foreach (var port in d.Ports)
             {
@@ -50,18 +50,18 @@
                 <details class="item">
                     <summary>
                         <span class="item-title">@(port.Label ?? port.Id)</span>
-                        <span class="item-sub">@(peer ?? "free")@(VlanSummary(port))</span>
+                        <span class="item-sub">@(peer ?? L["free"])@(VlanSummary(port))</span>
                     </summary>
                     <div class="item-body">
-                        <TextField Label="Label" Value="@port.Label" Placeholder="@port.Id" ValueChanged="v => SetPort(d, port, port with { Label = v })" />
-                        <SelectField Label="Type" Value="@port.Type.ToString()" Options="PortTypes"
+                        <TextField Label="@L["Label"]" Value="@port.Label" Placeholder="@port.Id" ValueChanged="v => SetPort(d, port, port with { Label = v })" />
+                        <SelectField Label="@L["Type"]" Value="@port.Type.ToString()" Options="Loc(PortTypes)"
                                      ValueChanged="v => SetPort(d, port, port with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
-                        <TextField Label="Text under the jack" Value="@port.Short" Hint="Default: the connected device" ValueChanged="v => SetPort(d, port, port with { Short = v })" />
+                        <TextField Label="@L["Text under the jack"]" Value="@port.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(d, port, port with { Short = v })" />
                         <VlanPicker Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
                                     Changed="v => SetPort(d, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
                         <div class="item-actions">
-                            <span class="muted mono">id: @port.Id</span>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Run(new RemovePort { Node = d.Id, Port = port.Id })">Delete port</button>
+                            <span class="muted mono">@L["id: {0}", port.Id]</span>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Run(new RemovePort { Node = d.Id, Port = port.Id })">@L["Delete port"]</button>
                         </div>
                     </div>
                 </details>
@@ -71,8 +71,8 @@
         {
             <section class="panel-section">
                 <div class="section-head">
-                    <h3>SSIDs <span class="count">@d.Ssids.Count</span></h3>
-                    <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Ssids = d.Ssids.Add(new Ssid { Name = NextName(d.Ssids.Select(s => s.Name), "Wi-Fi") }) })'>Add SSID</button>
+                    <h3>@L["SSIDs"] <span class="count">@d.Ssids.Count</span></h3>
+                    <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Ssids = d.Ssids.Add(new Ssid { Name = NextName(d.Ssids.Select(s => s.Name), "Wi-Fi") }) })'>@L["Add SSID"]</button>
                 </div>
                 @for (var i = 0; i < d.Ssids.Count; i++)
                 {
@@ -81,13 +81,13 @@
                     <details class="item">
                         <summary><span class="item-title">@s.Name</span><span class="item-sub">@(State.Layout.Ctx.Vlan(s.Vlan)?.Name)</span></summary>
                         <div class="item-body">
-                            <TextField Label="Name" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
-                            <TextField Label="Name when redacted" Value="@s.RedactedName" Hint="Shown in redacted exports instead of the real name"
+                            <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
+                            <TextField Label="@L["Name when redacted"]" Value="@s.RedactedName" Hint="@L["Shown in redacted exports instead of the real name"]"
                                        ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { RedactedName = v }) })" />
-                            <SelectField Label="Network" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
+                            <SelectField Label="@L["Network"]" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
                                          ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Vlan = v }) })" />
                             <div class="item-actions">
-                                <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Ssids = d.Ssids.RemoveAt(idx) })">Delete SSID</button>
+                                <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Ssids = d.Ssids.RemoveAt(idx) })">@L["Delete SSID"]</button>
                             </div>
                         </div>
                     </details>
@@ -96,8 +96,8 @@
         }
         <section class="panel-section">
             <div class="section-head">
-                <h3>Hardware <span class="count">@d.Hardware.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Hardware = d.Hardware.Add(new HardwareItem { Icon = "glyph-cpu", Label = "CPU", Value = "New part" }) })'>Add part</button>
+                <h3>@L["Hardware"] <span class="count">@d.Hardware.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Hardware = d.Hardware.Add(new HardwareItem { Icon = "glyph-cpu", Label = "CPU", Value = "New part" }) })'>@L["Add part"]</button>
             </div>
             @for (var i = 0; i < d.Hardware.Count; i++)
             {
@@ -106,13 +106,13 @@
                 <details class="item">
                     <summary><span class="item-title">@h.Value</span><span class="item-sub">@h.Label</span></summary>
                     <div class="item-body">
-                        <SelectField Label="Kind" Value="@h.Label" Options="HardwareKinds"
+                        <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)"
                                      ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Label = v ?? h.Label, Icon = GlyphFor(v) ?? h.Icon }) })" />
-                        <TextField Label="Part" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
-                        <TextField Label="Details" Value="@h.Sub" Placeholder="passthrough → TrueNAS" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
+                        <TextField Label="@L["Part"]" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
+                        <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["passthrough → TrueNAS"]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
                         <div class="item-actions">
-                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(d, d with { Hardware = Move(d.Hardware, idx, -1) })">Move up</button>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Hardware = d.Hardware.RemoveAt(idx) })">Delete part</button>
+                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(d, d with { Hardware = Move(d.Hardware, idx, -1) })">@L["Move up"]</button>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Hardware = d.Hardware.RemoveAt(idx) })">@L["Delete part"]</button>
                         </div>
                     </div>
                 </details>
@@ -120,8 +120,8 @@
         </section>
         <section class="panel-section">
             <div class="section-head">
-                <h3>Services <span class="count">@d.Services.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Services = d.Services.Add(new Service { Name = "Service" }) })'>Add service</button>
+                <h3>@L["Services"] <span class="count">@d.Services.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Services = d.Services.Add(new Service { Name = "Service" }) })'>@L["Add service"]</button>
             </div>
             @for (var i = 0; i < d.Services.Count; i++)
             {
@@ -130,13 +130,13 @@
                 <details class="item">
                     <summary><span class="item-title">@s.Name</span><span class="item-sub">@s.Note</span></summary>
                     <div class="item-body">
-                        <TextField Label="Name" Value="@s.Name" ValueChanged='v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Name = v ?? "" }) })' />
-                        <TextField Label="Note" Value="@s.Note" ValueChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Note = v }) })" />
-                        <IconList Label="Icon" Icons="@(s.Icon is null ? [] : [s.Icon])" Max="1"
+                        <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged='v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Name = v ?? "" }) })' />
+                        <TextField Label="@L["Note"]" Value="@s.Note" ValueChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Note = v }) })" />
+                        <IconList Label="@L["Icon"]" Icons="@(s.Icon is null ? [] : [s.Icon])" Max="1"
                                   IconsChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = v.FirstOrDefault() }) })"
                                   Pick="() => PickIcon(n => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = n }) }))" />
                         <div class="item-actions">
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Services = d.Services.RemoveAt(idx) })">Delete service</button>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Services = d.Services.RemoveAt(idx) })">@L["Delete service"]</button>
                         </div>
                     </div>
                 </details>
@@ -146,38 +146,38 @@
 
     case GuestNode g:
         <section class="panel-section">
-            <h3>VM / container</h3>
-            <TextField Label="Name" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
-            <SelectField Label="Kind" Value="@g.GuestKind" Options="@([("CT", "Container (CT)"), ("VM", "Virtual machine (VM)")])"
+            <h3>@L["VM / container"]</h3>
+            <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
+            <SelectField Label="@L["Kind"]" Value="@g.GuestKind" Options="@(Loc([("CT", N("Container (CT)")), ("VM", N("Virtual machine (VM)"))]))"
                          ValueChanged='v => Set(g, g with { GuestKind = v ?? "CT" })' />
-            <NumberField Label="ID" Value="g.Vmid" Min="0" Hint="Proxmox VMID, shown as CT 149" ValueChanged="v => Set(g, g with { Vmid = v is null ? null : (int)v })" />
-            <TextField Label="Note" Value="@g.Note" Placeholder="reverse proxy · SSO" ValueChanged="v => Set(g, g with { Note = v })" />
+            <NumberField Label="@L["ID"]" Value="g.Vmid" Min="0" Hint="@L["Proxmox VMID, shown as CT 149"]" ValueChanged="v => Set(g, g with { Vmid = v is null ? null : (int)v })" />
+            <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["reverse proxy · SSO"]" ValueChanged="v => Set(g, g with { Note = v })" />
             <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
-            <CheckField Label="Runs Docker" Value="g.Docker" Hint="Adds the Docker badge" ValueChanged="v => Set(g, g with { Docker = v })" />
+            <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
             @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
             {
-                <NumberField Label="Column" Value="g.Column + 1" Min="1" Max="12" Hint="Or drag the chip to another column"
+                <NumberField Label="@L["Column"]" Value="g.Column + 1" Min="1" Max="12" Hint="@L["Or drag the chip to another column"]"
                              ValueChanged="v => Set(g, g with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
             }
         </section>
         <section class="panel-section">
-            <h3>Address</h3>
-            <TextField Label="IP address" Mono Value="@g.Ip" Hint="Inside a zone, the last part is enough: .49" ValueChanged="v => Set(g, g with { Ip = v })" />
-            <SelectField Label="Network" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="Inside a zone: only when it differs from the zone's network" ValueChanged="v => Set(g, g with { Vlan = v })" />
-            <TextField Label="Public host" Mono Value="@g.Host" Hint="Shown as host.your-domain in blue" ValueChanged="v => Set(g, g with { Host = v })" />
-            <SelectField Label="Reachable from" Value="@g.Exposure" Options="@([("public", "Internet (via reverse proxy)"), ("local", "LAN / VPN only")])" AllowEmpty EmptyText="Not set"
+            <h3>@L["Address"]</h3>
+            <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Hint="@L["Inside a zone, the last part is enough: .49"]" ValueChanged="v => Set(g, g with { Ip = v })" />
+            <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Inside a zone: only when it differs from the zone's network"]" ValueChanged="v => Set(g, g with { Vlan = v })" />
+            <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
+            <SelectField Label="@L["Reachable from"]" Value="@g.Exposure" Options="@(Loc([("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))]))" AllowEmpty EmptyText="@L["Not set"]"
                          ValueChanged="v => Set(g, g with { Exposure = v })" />
-            <TextField Label="Local name" Mono Value="@g.Internal" Hint="Shown as name.internal when there is no public host" ValueChanged="v => Set(g, g with { Internal = v })" />
-            <TextField Label="Cluster node" Value="@g.ClusterNode" Placeholder="pve2" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
+            <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
+            <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="pve2" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
         </section>
         <section class="panel-section">
             <div class="section-head">
-                <h3>Apps <span class="count">@g.Apps.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Apps = g.Apps.Add(new GuestApp { Name = "App" }) })'>Add app</button>
+                <h3>@L["Apps"] <span class="count">@g.Apps.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Apps = g.Apps.Add(new GuestApp { Name = "App" }) })'>@L["Add app"]</button>
             </div>
             @if (g.Apps.Count == 0)
             {
-                <p class="empty-inline">Several apps in one container (e.g. Docker) get one row each.</p>
+                <p class="empty-inline">@L["Several apps in one container (e.g. Docker) get one row each."]</p>
             }
             @for (var i = 0; i < g.Apps.Count; i++)
             {
@@ -186,15 +186,15 @@
                 <details class="item">
                     <summary><span class="item-title">@a.Name</span><span class="item-sub">@(a.Host ?? a.Note)</span></summary>
                     <div class="item-body">
-                        <TextField Label="Name" Value="@a.Name" ValueChanged='v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Name = v ?? "" }) })' />
-                        <TextField Label="Public host" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Host = v }) })" />
-                        <TextField Label="Note" Value="@a.Note" Hint="Shown when there is no public host" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Note = v }) })" />
-                        <IconList Label="Icon" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
+                        <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Name = v ?? "" }) })' />
+                        <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Host = v }) })" />
+                        <TextField Label="@L["Note"]" Value="@a.Note" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Note = v }) })" />
+                        <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
                                   IconsChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
                                   Pick="() => PickIcon(n => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Icon = n }) }))" />
                         <div class="item-actions">
-                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Apps = Move(g.Apps, idx, -1) })">Move up</button>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Apps = g.Apps.RemoveAt(idx) })">Delete app</button>
+                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Apps = Move(g.Apps, idx, -1) })">@L["Move up"]</button>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Apps = g.Apps.RemoveAt(idx) })">@L["Delete app"]</button>
                         </div>
                     </div>
                 </details>
@@ -204,73 +204,73 @@
 
     case ZoneNode z:
         <section class="panel-section">
-            <h3>Zone</h3>
-            <TextField Label="Name" Value="@z.Name" ValueChanged="v => Set(z, z with { Name = v ?? z.Name })" />
-            <SelectField Label="Network" Value="@z.Vlan" Options="VlanOptions" AllowEmpty ValueChanged="v => Set(z, z with { Vlan = v })" />
-            <TextField Label="Note" Value="@z.Note" Multiline Hint="Line at the top of the zone" ValueChanged="v => Set(z, z with { Note = v })" />
-            <NumberField Label="Columns" Value="z.Columns" Min="1" Max="12" ValueChanged="v => Set(z, z with { Columns = (int)(v ?? 1) })" />
+            <h3>@L["Zone"]</h3>
+            <TextField Label="@L["Name"]" Value="@z.Name" ValueChanged="v => Set(z, z with { Name = v ?? z.Name })" />
+            <SelectField Label="@L["Network"]" Value="@z.Vlan" Options="VlanOptions" AllowEmpty ValueChanged="v => Set(z, z with { Vlan = v })" />
+            <TextField Label="@L["Note"]" Value="@z.Note" Multiline Hint="@L["Line at the top of the zone"]" ValueChanged="v => Set(z, z with { Note = v })" />
+            <NumberField Label="@L["Columns"]" Value="z.Columns" Min="1" Max="12" ValueChanged="v => Set(z, z with { Columns = (int)(v ?? 1) })" />
         </section>
         <section class="panel-section">
             <div class="button-row">
-                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GuestNode { Id = "", Name = "Container", Parent = z.Id })'>Add VM / container</button>
-                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>Add group</button>
+                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GuestNode { Id = "", Name = "Container", Parent = z.Id })'>@L["Add VM / container"]</button>
+                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>@L["Add group"]</button>
             </div>
-            <p class="field-hint">Groups are optional headings. VMs and containers can sit in the zone directly.</p>
+            <p class="field-hint">@L["Groups are optional headings. VMs and containers can sit in the zone directly."]</p>
         </section>
         break;
 
     case GroupNode gr:
         <section class="panel-section">
-            <h3>Group</h3>
-            <TextField Label="Name" Value="@gr.Name" ValueChanged="v => Set(gr, gr with { Name = v ?? gr.Name })" />
-            <NumberField Label="Column" Value="gr.Column + 1" Min="1" Max="12" Hint="Or drag the group to another column"
+            <h3>@L["Group"]</h3>
+            <TextField Label="@L["Name"]" Value="@gr.Name" ValueChanged="v => Set(gr, gr with { Name = v ?? gr.Name })" />
+            <NumberField Label="@L["Column"]" Value="gr.Column + 1" Min="1" Max="12" Hint="@L["Or drag the group to another column"]"
                          ValueChanged="v => Set(gr, gr with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
         </section>
         <section class="panel-section">
-            <button type="button" class="btn ghost" @onclick='() => AddChild(gr.Id, new GuestNode { Id = "", Name = "Container", Parent = gr.Id })'>Add VM / container</button>
+            <button type="button" class="btn ghost" @onclick='() => AddChild(gr.Id, new GuestNode { Id = "", Name = "Container", Parent = gr.Id })'>@L["Add VM / container"]</button>
         </section>
         break;
 
     case InternetNode i:
         <section class="panel-section">
-            <h3>Internet</h3>
-            <TextField Label="Name" Value="@i.Name" ValueChanged='v => Set(i, i with { Name = v ?? "Internet" })' />
-            <TextField Label="Note" Value="@i.Note" Placeholder="semi-static public IPv4" ValueChanged="v => Set(i, i with { Note = v })" />
-            <TextField Label="Download" Value="@i.Down" Placeholder="600 Mbit/s" ValueChanged="v => Set(i, i with { Down = v })" />
-            <TextField Label="Upload" Value="@i.Up" Placeholder="50 Mbit/s" ValueChanged="v => Set(i, i with { Up = v })" />
+            <h3>@L["Internet"]</h3>
+            <TextField Label="@L["Name"]" Value="@i.Name" ValueChanged='v => Set(i, i with { Name = v ?? "Internet" })' />
+            <TextField Label="@L["Note"]" Value="@i.Note" Placeholder="@L["semi-static public IPv4"]" ValueChanged="v => Set(i, i with { Note = v })" />
+            <TextField Label="@L["Download"]" Value="@i.Down" Placeholder="@L["600 Mbit/s"]" ValueChanged="v => Set(i, i with { Down = v })" />
+            <TextField Label="@L["Upload"]" Value="@i.Up" Placeholder="@L["50 Mbit/s"]" ValueChanged="v => Set(i, i with { Up = v })" />
         </section>
         break;
 
     case VlanTableNode vt:
         <section class="panel-section">
-            <h3>Network table</h3>
-            <TextField Label="Title" Value="@vt.Title" ValueChanged='v => Set(vt, vt with { Title = v ?? "Networks" })' />
-            <p class="muted">Rows come from the Networks tab.</p>
+            <h3>@L["Network table"]</h3>
+            <TextField Label="@L["Title"]" Value="@vt.Title" ValueChanged='v => Set(vt, vt with { Title = v ?? "Networks" })' />
+            <p class="muted">@L["Rows come from the Networks tab."]</p>
         </section>
         break;
 
     case LegendNode lg:
         var info = HomelabDiagram.Core.Rendering.LegendInfo.Of(State.Project);
         <section class="panel-section">
-            <h3>Legend</h3>
-            <TextField Label="Title" Value="@lg.Title" ValueChanged='v => Set(lg, lg with { Title = v ?? "Legend" })' />
-            <CheckField Label="Choose rows automatically" Value="lg.Rows is null"
-                        Hint="Shows a row for every line style, speed and label the diagram uses"
+            <h3>@L["Legend"]</h3>
+            <TextField Label="@L["Title"]" Value="@lg.Title" ValueChanged='v => Set(lg, lg with { Title = v ?? "Legend" })' />
+            <CheckField Label="@L["Choose rows automatically"]" Value="lg.Rows is null"
+                        Hint="@L["Shows a row for every line style, speed and label the diagram uses"]"
                         ValueChanged="auto => Set(lg, lg with { Rows = auto ? null : [.. (info.Used.Count > 0 ? info.Used : LegendKeys)] })" />
         </section>
         <section class="panel-section">
-            <h3>Rows</h3>
-            <p class="field-hint">Line widths per speed come from the theme; each cable's speed is set on the cable.</p>
+            <h3>@L["Rows"]</h3>
+            <p class="field-hint">@L["Line widths per speed come from the theme; each cable's speed is set on the cable."]</p>
             @foreach (var key in LegendKeys)
             {
                 var shown = lg.Rows?.Contains(key) ?? info.Used.Contains(key) || info.Used.Count == 0;
                 var used = info.Used.Contains(key);
                 <div class="legend-row">
-                    <CheckField Label="@RowName(key)" Value="shown" Hint="@(used ? (key == "speed" ? $"used: {string.Join(", ", info.Speeds)}" : "used in this diagram") : "not used in this diagram")"
+                    <CheckField Label="@L[RowName(key)]" Value="shown" Hint="@(used ? (key == "speed" ? L["used: {0}", string.Join(", ", info.Speeds)] : L["used in this diagram"]) : L["not used in this diagram"])"
                                 ValueChanged="on => SetLegendRow(lg, info, key, on)" />
                     @if (shown)
                     {
-                        <TextField Label="Text" Value="@(lg.Labels.GetValueOrDefault(key))" Placeholder="@HomelabDiagram.Core.Rendering.LegendInfo.DefaultText(key)"
+                        <TextField Label="@L["Text"]" Value="@(lg.Labels.GetValueOrDefault(key))" Placeholder="@L[HomelabDiagram.Core.Rendering.LegendInfo.DefaultText(key)]"
                                    ValueChanged="t => Set(lg, lg with { Labels = t is null ? lg.Labels.Remove(key) : lg.Labels.SetItem(key, t) })" />
                     }
                 </div>
@@ -280,8 +280,8 @@
 
     case TitleNode:
         <section class="panel-section">
-            <h3>Title</h3>
-            <p class="muted">Title, author and date are project settings. Edit them in the Project tab.</p>
+            <h3>@L["Title"]</h3>
+            <p class="muted">@L["Title, author and date are project settings. Edit them in the Project tab."]</p>
         </section>
         break;
 }
@@ -291,12 +291,12 @@
 
     private static readonly (string, string)[] Roles =
     [
-        ("isp", "ISP router / modem"), ("firewall", "Firewall / router"), ("switch", "Switch"), ("ap", "Access point"),
-        ("server", "Server / hypervisor"), ("nas", "NAS"), ("workstation", "Workstation"), ("kvm", "KVM"), ("iot", "IoT"), ("other", "Other"),
+        ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
+        ("server", N("Server / hypervisor")), ("nas", N("NAS")), ("workstation", N("Workstation")), ("kvm", N("KVM")), ("iot", N("IoT")), ("other", N("Other")),
     ];
-    private static readonly (string, string)[] PortTypes = [("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", "Coax")];
+    private static readonly (string, string)[] PortTypes = [("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", N("Coax"))];
     private static readonly (string, string)[] HardwareKinds =
-        [("CPU", "CPU"), ("MEMORY", "Memory"), ("GPU", "GPU"), ("NETWORK", "Network"), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", "Other")];
+        [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
 
     private IEnumerable<(string, string)> VlanOptions =>
         State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
@@ -305,9 +305,9 @@
 
     private static string RowName(string key) => key switch
     {
-        "trunk" => "Trunk cable", "access" => "Access cable", "console" => "Console cable", "logical" => "Logical link",
-        "speed" => "Line width = speed", "public" => "Public hostname", "internal" => "Local name", "lan" => "LAN-only badge",
-        "ticks" => "Port network ticks", _ => key,
+        "trunk" => N("Trunk cable"), "access" => N("Access cable"), "console" => N("Console cable"), "logical" => N("Logical link"),
+        "speed" => N("Line width = speed"), "public" => N("Public hostname"), "internal" => N("Local name"), "lan" => N("LAN-only badge"),
+        "ticks" => N("Port network ticks"), _ => key,
     };
 
     /// <summary>Turning a row on or off switches the legend to manual rows, starting from what is shown now.</summary>
@@ -319,6 +319,10 @@
         Set(lg, lg with { Rows = [.. LegendKeys.Where(set.Contains)] });
     }
 
+    /// <summary>Translate the display texts of an option list.</summary>
+    private IEnumerable<(string, string)> Loc(IEnumerable<(string Value, string Text)> options) =>
+        options.Select(o => (o.Value, L[o.Text].Value));
+
     private static string? GlyphFor(string? kind) => kind switch
     {
         "CPU" => "glyph-cpu", "MEMORY" => "glyph-ram", "GPU" => "glyph-gpu", "NETWORK" => "glyph-nic",
@@ -329,7 +333,7 @@
     {
         var parts = new List<string>();
         if (p.Untagged is not null) parts.Add(State.Layout.Ctx.Vlan(p.Untagged)?.Name ?? p.Untagged);
-        if (p.Tagged.Count > 0) parts.Add($"{p.Tagged.Count} tagged");
+        if (p.Tagged.Count > 0) parts.Add(L["{0} tagged", p.Tagged.Count]);
         return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
     }
 

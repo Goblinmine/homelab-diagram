@@ -6,24 +6,24 @@
 
 <section class="panel-section">
     <div class="section-head">
-        <h3>Networks <span class="count">@State.Project.Vlans.Count</span></h3>
+        <h3>@L["Networks"] <span class="count">@State.Project.Vlans.Count</span></h3>
         @if (State.Project.Vlans.Count > 0)
         {
-            <button type="button" class="btn ghost small" @onclick="Add">Add network</button>
+            <button type="button" class="btn ghost small" @onclick="Add">@L["Add network"]</button>
         }
     </div>
     @if (State.Project.Vlans.Count == 0)
     {
         <div class="empty-state compact">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17"/></g></svg>
-            <h4>No networks yet</h4>
-            <p>Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks.</p>
-            <button type="button" class="btn primary" @onclick="Add">Add first network</button>
+            <h4>@L["No networks yet"]</h4>
+            <p>@L["Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks."]</p>
+            <button type="button" class="btn primary" @onclick="Add">@L["Add first network"]</button>
         </div>
     }
     else
     {
-        <p class="field-hint">A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</p>
+        <p class="field-hint">@L["A network can be a VLAN (give it a VLAN ID) or a plain network without tagging."]</p>
     }
     @foreach (var v in State.Project.Vlans)
     {
@@ -34,26 +34,26 @@
                 <span class="item-sub mono">@Summary(v)</span>
             </summary>
             <div class="item-body">
-                <TextField Label="Name" Value="@v.Name" ValueChanged="x => Set(v, v with { Name = x ?? v.Name })" />
-                <NumberField Label="VLAN ID" Value="v.VlanId" Min="1" Max="4094" Hint="Leave empty for a network without VLAN tagging"
+                <TextField Label="@L["Name"]" Value="@v.Name" ValueChanged="x => Set(v, v with { Name = x ?? v.Name })" />
+                <NumberField Label="@L["VLAN ID"]" Value="v.VlanId" Min="1" Max="4094" Hint="@L["Leave empty for a network without VLAN tagging"]"
                              ValueChanged="x => SetVlanId(v, x)" />
                 @if (v.VlanId is null)
                 {
-                    <TextField Label="Label" Value="@v.Tag" Placeholder="WireGuard" Hint="Optional, shown before the name in the network table"
+                    <TextField Label="@L["Label"]" Value="@v.Tag" Placeholder="@L["WireGuard"]" Hint="@L["Optional, shown before the name in the network table"]"
                                ValueChanged="x => Set(v, v with { Tag = x })" />
                 }
-                <TextField Label="Subnet" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@SubnetError(v.Subnet)" ValueChanged="x => Set(v, v with { Subnet = x })" />
-                <TextField Label="Policy" Value="@v.Note" Placeholder="internet only" Hint="One line on what this network may reach" ValueChanged="x => Set(v, v with { Note = x })" />
+                <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@(SubnetError(v.Subnet) is { } err ? L[err] : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
+                <TextField Label="@L["Policy"]" Value="@v.Note" Placeholder="@L["internet only"]" Hint="@L["One line on what this network may reach"]" ValueChanged="x => Set(v, v with { Note = x })" />
                 <div class="field">
-                    <label for="c-@v.Id">Colour</label>
+                    <label for="c-@v.Id">@L["Colour"]</label>
                     <div class="color-row">
                         <input id="c-@v.Id" type="color" value="@v.Color" @onchange="e => Set(v, v with { Color = (string)e.Value! })" />
                         <span class="mono muted">@v.Color</span>
                     </div>
                 </div>
                 <div class="item-actions">
-                    <span class="muted mono">key: @v.Id · used @Uses(v.Id)×</span>
-                    <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">Delete network</button>
+                    <span class="muted mono">@L["key: {0} · used {1}×", v.Id, Uses(v.Id)]</span>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">@L["Delete network"]</button>
                 </div>
             </div>
         </details>
@@ -74,7 +74,7 @@
     {
         var vlans = State.Project.Vlans;
         var name = vlans.Any(v => v.Name.Equals("LAN", StringComparison.OrdinalIgnoreCase))
-            ? Enumerable.Range(2, 999).Select(i => $"Network {i}").First(n => vlans.All(v => v.Name != n))
+            ? Enumerable.Range(2, 999).Select(i => L["Network {0}", i].Value).First(n => vlans.All(v => v.Name != n))
             : "LAN";
         var id = Ids.Unique(name, State.Project.HasId);
         var color = Palette[vlans.Count % Palette.Length];
@@ -86,7 +86,7 @@
     {
         if (id is { } n && n is < 1 or > 4094)
         {
-            State.Fail("A VLAN ID is a number from 1 to 4094.");
+            State.Fail(L["A VLAN ID is a number from 1 to 4094."]);
             return;
         }
         Set(v, v with { Tag = id is { } x ? $"VLAN {(int)x}" : null });
@@ -110,6 +110,6 @@
         if (string.IsNullOrEmpty(s)) return null;
         var parts = s.Split('/');
         return parts.Length == 2 && System.Net.IPAddress.TryParse(parts[0], out _) && int.TryParse(parts[1], out var m) && m is >= 0 and <= 128
-            ? null : "Use CIDR notation, e.g. 192.168.1.0/24";
+            ? null : N("Use CIDR notation, e.g. 192.168.1.0/24");
     }
 }

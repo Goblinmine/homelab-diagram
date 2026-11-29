@@ -76,14 +76,14 @@ internal sealed class DeviceRenderer(Draw d)
         }
         var tx = ix + 8;
         var dy = n.Os is null && n.Config is null ? 8 : 0;
-        body.Add(d.Text(tx, B + 28 + dy, n.Model ?? "custom build", 14, n.Model is null ? T.Muted : T.Text, 500));
+        body.Add(d.Text(tx, B + 28 + dy, n.Model ?? Ctx.L("custom build"), 14, n.Model is null ? T.Muted : T.Text, 500));
         if (n.Ip is not null || n.Host is not null || n.Internal is not null)
             body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
         body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
         body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
         var headerTextW = new[]
         {
-            d.Width(n.Model ?? "custom build", 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
+            d.Width(n.Model ?? Ctx.L("custom build"), 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
             d.Width(n.Os, 12), d.Width(n.Config, 12),
         }.Max();
         var headerRight = tx + headerTextW;
@@ -115,7 +115,7 @@ internal sealed class DeviceRenderer(Draw d)
         var y = B + band;
         if (n.Ssids.Count > 0)
         {
-            body.Add(d.Text(18, y + 10, "SSIDs", 11, T.Faint, 600, ls: 1.2));
+            body.Add(d.Text(18, y + 10, Ctx.L("SSIDs"), 11, T.Faint, 600, ls: 1.2));
             var tagX = 150.0;
             for (var i = 0; i < n.Ssids.Count; i++)
                 tagX = Math.Max(tagX, 36 + d.Width(Ctx.SsidName(n.Ssids[i], i), 13, 500) + 16);
@@ -154,7 +154,7 @@ internal sealed class DeviceRenderer(Draw d)
             var x = 20.0;
             if (n.Hardware.Count > 0)
             {
-                body.Add(d.Text(x + 2, y0 + 12, "HARDWARE", 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("HARDWARE"), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Hardware.Count; i++)
                     body.Add(HardwareTile(n.Hardware[i], x, y0 + 22 + i * (HwH + HwGap), HwW));
                 contentBottom = Math.Max(contentBottom, y0 + 22 + n.Hardware.Count * (HwH + HwGap) - HwGap);
@@ -163,7 +163,7 @@ internal sealed class DeviceRenderer(Draw d)
             if (n.Services.Count > 0)
             {
                 var cols = Math.Min(3, n.Services.Count);
-                body.Add(d.Text(x + 2, y0 + 12, "SERVICES", 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("SERVICES"), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Services.Count; i++)
                 {
                     var sx = x + i % cols * (SvcW + 9);
@@ -188,7 +188,7 @@ internal sealed class DeviceRenderer(Draw d)
                 }
                 var listBottom = guests.Count > 0 ? gy - 14 : gy + 60;
                 if (guests.Count == 0)
-                    body.Add(EmptyHint(x, gy, GuestW, 60, "drop VMs / containers here"));
+                    body.Add(EmptyHint(x, gy, GuestW, 60, Ctx.L("drop VMs / containers here")));
                 slots.Add(new Slot(guests.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
                 regions.Add(new HitRegion(n.Id + ":guests", "guestList", new Rect(x, y0, GuestW, listBottom - y0 + 7))
                     { Slots = slots, Container = n.Id, Accepts = "guest" });
@@ -260,7 +260,7 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.Ticks(cx, y + 41, port.Untagged, port.Tagged));
         }
         g.Add(d.Text(cx, y - 7, port.Label ?? port.Id, 11, T.Muted, 500, "middle", mono: true));
-        var below = port.Short ?? peer?.DisplayName ?? "free";
+        var below = port.Short ?? peer?.DisplayName ?? Ctx.L("free");
         g.Add(d.Text(cx, y + 73, below, 10.5, peer is null && port.Short is null ? T.Faint : T.Muted, 500, "middle",
             maxWidth: w + 22));
         return g;

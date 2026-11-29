@@ -6,26 +6,26 @@
 
 <section class="panel-section">
     <div class="section-head">
-        <h3>Colours</h3>
-        <button type="button" class="btn ghost small" disabled="@(State.Project.ThemeColors.Count == 0)" @onclick="ResetAll">Reset all colours</button>
+        <h3>@L["Colours"]</h3>
+        <button type="button" class="btn ghost small" disabled="@(State.Project.ThemeColors.Count == 0)" @onclick="ResetAll">@L["Reset all colours"]</button>
     </div>
-    <p class="field-hint">Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab.</p>
+    <p class="field-hint">@L["Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab."]</p>
     @foreach (var (group, keys) in Groups)
     {
         <div class="color-group">
-            <h4 class="subhead">@group</h4>
+            <h4 class="subhead">@L[group]</h4>
             @foreach (var key in keys)
             {
                 var overridden = State.Project.ThemeColors.ContainsKey(key);
                 var value = Current.Color(key);
                 <div class="color-item">
-                    <label for="tc-@key">@Names[key]</label>
+                    <label for="tc-@key">@L[Names[key]]</label>
                     <div class="color-row">
                         <input id="tc-@key" type="color" value="@Normalize(value)" @onchange="e => Set(key, (string?)e.Value)" />
                         <span class="mono muted">@value</span>
                         @if (overridden)
                         {
-                            <button type="button" class="link-btn" aria-label="Reset @Names[key] to the theme colour" @onclick="() => Set(key, null)">Reset</button>
+                            <button type="button" class="link-btn" aria-label="@L["Reset {0} to the theme colour", L[Names[key]]]" @onclick="() => Set(key, null)">@L["Reset"]</button>
                         }
                     </div>
                 </div>
@@ -39,22 +39,22 @@
 
     private static readonly (string, string[])[] Groups =
     [
-        ("Canvas", ["background", "grid", "selection"]),
-        ("Cards", ["panel", "panel2", "chip", "border", "switchFill", "cloudFill", "cloudEdge"]),
-        ("Text", ["text", "muted", "faint", "link", "accent"]),
-        ("Cables and ports", ["trunk", "trunkBorder", "unknown", "jackFree", "jackTrunk", "jackHole"]),
-        ("Hardware", ["hardware", "hardwareTile", "hardwareTileBorder"]),
+        (N("Canvas"), ["background", "grid", "selection"]),
+        (N("Cards"), ["panel", "panel2", "chip", "border", "switchFill", "cloudFill", "cloudEdge"]),
+        (N("Text"), ["text", "muted", "faint", "link", "accent"]),
+        (N("Cables and ports"), ["trunk", "trunkBorder", "unknown", "jackFree", "jackTrunk", "jackHole"]),
+        (N("Hardware"), ["hardware", "hardwareTile", "hardwareTileBorder"]),
     ];
 
     private static readonly Dictionary<string, string> Names = new()
     {
-        ["background"] = "Background", ["grid"] = "Dot grid", ["selection"] = "Selection",
-        ["panel"] = "Card", ["panel2"] = "Card, raised", ["chip"] = "Chip", ["border"] = "Border", ["switchFill"] = "Switch card",
-        ["cloudFill"] = "Internet cloud", ["cloudEdge"] = "Cloud outline",
-        ["text"] = "Text", ["muted"] = "Secondary text", ["faint"] = "Faint text", ["link"] = "Public hostname", ["accent"] = "Author name",
-        ["trunk"] = "Trunk cable", ["trunkBorder"] = "Trunk device border", ["unknown"] = "Unknown network",
-        ["jackFree"] = "Free port", ["jackTrunk"] = "Trunk port", ["jackHole"] = "Port opening",
-        ["hardware"] = "Hardware accent", ["hardwareTile"] = "Hardware tile", ["hardwareTileBorder"] = "Hardware tile border",
+        ["background"] = N("Background"), ["grid"] = N("Dot grid"), ["selection"] = N("Selection"),
+        ["panel"] = N("Card"), ["panel2"] = N("Card, raised"), ["chip"] = N("Chip"), ["border"] = N("Border"), ["switchFill"] = N("Switch card"),
+        ["cloudFill"] = N("Internet cloud"), ["cloudEdge"] = N("Cloud outline"),
+        ["text"] = N("Text"), ["muted"] = N("Secondary text"), ["faint"] = N("Faint text"), ["link"] = N("Public hostname"), ["accent"] = N("Author name"),
+        ["trunk"] = N("Trunk cable"), ["trunkBorder"] = N("Trunk device border"), ["unknown"] = N("Unknown network"),
+        ["jackFree"] = N("Free port"), ["jackTrunk"] = N("Trunk port"), ["jackHole"] = N("Port opening"),
+        ["hardware"] = N("Hardware accent"), ["hardwareTile"] = N("Hardware tile"), ["hardwareTileBorder"] = N("Hardware tile border"),
     };
 
     /// <summary>The colour input only takes #rrggbb.</summary>

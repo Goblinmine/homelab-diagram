@@ -7,6 +7,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
 {
     public static readonly IReadOnlyList<string> AllKeys = ["trunk", "access", "console", "logical", "speed", "public", "internal", "lan", "ticks"];
 
+    /// <summary>English default text of a row (translate with RenderContext.L).</summary>
     public static string DefaultText(string key) => key switch
     {
         "trunk" => "802.1Q trunk (tagged VLANs)",

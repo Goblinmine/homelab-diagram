@@ -9,14 +9,14 @@
     <div class="modal-backdrop" @onclick="() => Icons.ClosePicker(null)">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" @onclick:stopPropagation="true">
             <header class="modal-head">
-                <h2 id="icon-picker-title">Choose an icon</h2>
-                <button type="button" class="icon-btn" aria-label="Close" @onclick="() => Icons.ClosePicker(null)">×</button>
+                <h2 id="icon-picker-title">@L["Choose an icon"]</h2>
+                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => Icons.ClosePicker(null)">×</button>
             </header>
             <div class="modal-body">
                 <div class="field">
-                    <label for="icon-search">Search icons</label>
-                    <input id="icon-search" type="search" placeholder="jellyfin, proxmox, unifi…" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
-                    <p class="field-hint">Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file.</p>
+                    <label for="icon-search">@L["Search icons"]</label>
+                    <input id="icon-search" type="search" placeholder="@L["jellyfin, proxmox, unifi…"]" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
+                    <p class="field-hint">@L["Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file."]</p>
                 </div>
                 @if (_error is not null)
                 {
@@ -24,7 +24,7 @@
                 }
                 @if (IconStore.BundledNames.Any(Matches))
                 {
-                    <h3 class="subhead">Built in</h3>
+                    <h3 class="subhead">@L["Built in"]</h3>
                     <div class="icon-grid">
                         @foreach (var name in IconStore.BundledNames.Where(Matches))
                         {
@@ -38,11 +38,11 @@
                 <h3 class="subhead">dashboard-icons @if (_index is not null) { <span class="count">@_index.Count</span> }</h3>
                 @if (_index is null && _error is null)
                 {
-                    <div class="loading" role="status"><span class="spinner"></span> Loading the icon list…</div>
+                    <div class="loading" role="status"><span class="spinner"></span> @L["Loading the icon list…"]</div>
                 }
                 else if (_results.Count == 0 && _index is not null)
                 {
-                    <p class="muted">No icon matches “@Query”.</p>
+                    <p class="muted">@L["No icon matches “{0}”.", Query]</p>
                 }
                 <div class="icon-grid">
                     @foreach (var name in _results)
@@ -86,7 +86,7 @@
         }
         catch (Exception e)
         {
-            _error = $"Could not load the icon list ({e.Message}). Built-in icons still work.";
+            _error = L["Could not load the icon list ({0}). Built-in icons still work.", e.Message];
         }
         await InvokeAsync(StateHasChanged);
     }
@@ -108,6 +108,6 @@
         var ok = await Icons.EnsureAsync(name);
         _busy = null;
         if (ok) Icons.ClosePicker(name);
-        else _error = $"Could not download “{name}”. Check your connection and try again.";
+        else _error = L["Could not download “{0}”. Check your connection and try again.", name];
     }
 }

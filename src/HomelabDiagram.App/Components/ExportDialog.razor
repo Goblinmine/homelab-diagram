@@ -6,12 +6,12 @@
     <div class="modal-backdrop" @onclick="Close">
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="export-title" @onclick:stopPropagation="true">
             <header class="modal-head">
-                <h2 id="export-title">Export image</h2>
-                <button type="button" class="icon-btn" aria-label="Close" @onclick="Close">×</button>
+                <h2 id="export-title">@L["Export image"]</h2>
+                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="Close">×</button>
             </header>
             <div class="modal-body">
                 <fieldset class="field">
-                    <legend class="label">Format</legend>
+                    <legend class="label">@L["Format"]</legend>
                     <div class="segmented">
                         <button type="button" class="@(_png ? "on" : null)" aria-pressed="@(_png ? "true" : "false")" @onclick="() => _png = true">PNG</button>
                         <button type="button" class="@(!_png ? "on" : null)" aria-pressed="@(!_png ? "true" : "false")" @onclick="() => _png = false">SVG</button>
@@ -20,21 +20,21 @@
                 @if (_png)
                 {
                     <fieldset class="field">
-                        <legend class="label">Resolution</legend>
+                        <legend class="label">@L["Resolution"]</legend>
                         <div class="segmented">
                             @foreach (var s in new[] { 1.0, 1.6, 2.0 })
                             {
                                 <button type="button" class="@(_scale == s ? "on" : null)" aria-pressed="@(_scale == s ? "true" : "false")" @onclick="() => _scale = s">@(s)×</button>
                             }
                         </div>
-                        <p class="field-hint">1.6× matches the old build.py output.</p>
+                        <p class="field-hint">@L["1.6× matches the old build.py output."]</p>
                     </fieldset>
                 }
                 <label class="check">
                     <input type="checkbox" @bind="_redacted" />
                     <span>
-                        <span class="check-label">Redact private details</span>
-                        <span class="field-hint">Replaces your domain and SSID names, as set in the Project tab. Keep this on for public posts.</span>
+                        <span class="check-label">@L["Redact private details"]</span>
+                        <span class="field-hint">@L["Replaces your domain and SSID names, as set in the Project tab. Keep this on for public posts."]</span>
                     </span>
                 </label>
                 @if (_error is not null)
@@ -47,13 +47,13 @@
                 }
             </div>
             <footer class="modal-foot">
-                <button type="button" class="btn ghost" @onclick="Close">Cancel</button>
+                <button type="button" class="btn ghost" @onclick="Close">@L["Cancel"]</button>
                 <button type="button" class="btn primary" disabled="@_busy" @onclick="Run">
                     @if (_busy)
                     {
                         <span class="spinner"></span>
                     }
-                    Export @(_png ? "PNG" : "SVG")
+                    @L["Export {0}", _png ? "PNG" : "SVG"]
                 </button>
             </footer>
         </div>
@@ -84,7 +84,7 @@
         }
         catch (Exception e)
         {
-            _error = $"Export failed: {e.Message}";
+            _error = L["Export failed: {0}", e.Message];
         }
         _busy = false;
     }

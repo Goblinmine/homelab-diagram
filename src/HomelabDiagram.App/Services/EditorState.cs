@@ -37,13 +37,19 @@ public sealed class EditorState
     /// <summary>Raised when the project itself changed (for autosave).</summary>
     public event Action? ProjectChanged;
 
-    public EditorState()
+    private readonly Func<string, string> _localize;
+
+    public EditorState(Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
     {
+        _localize = s => l[s];
         History.Changed += OnHistoryChanged;
         Relayout();
     }
 
-    public RenderOptions Options => new() { Editor = true, Redacted = RedactedPreview };
+    public RenderOptions Options => new() { Editor = true, Redacted = RedactedPreview, Localize = _localize };
+
+    /// <summary>Options for an export (same language as the UI).</summary>
+    public RenderOptions ExportOptions(bool redacted) => new() { Editor = false, Redacted = redacted, Localize = _localize };
 
     public static string MarkupOf(SvgEl el) => Markup.GetValue(el, e => e.ToMarkup());
 
@@ -154,7 +160,7 @@ public sealed class EditorState
         // skip nodes whose ancestor is also selected (removed with it)
         var ids = Selection.Nodes.Where(id => !Ancestors(id).Any(Selection.Nodes.Contains)).ToList();
         if (ids.Count == 0) return;
-        Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = ids.Count == 1 ? "Delete" : $"Delete {ids.Count} items" });
+        Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" });
     }
 
     public IEnumerable<string> Ancestors(string id)

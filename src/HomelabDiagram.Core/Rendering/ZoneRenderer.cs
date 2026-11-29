@@ -68,7 +68,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                     maxWidth: width - 50 - pillW));
                 regions.Add(new HitRegion(z.Id, "zone", new Rect(zx, zy, width, zh)));
                 if (emptyHint)
-                    el.Add(dev.EmptyHint(zx + 16, zy + top, ColW, 40, "drop VMs, containers or groups here"));
+                    el.Add(dev.EmptyHint(zx + 16, zy + top, ColW, 40, Ctx.L("drop VMs, containers or groups here")));
 
                 for (var c = 0; c < cols; c++)
                 {
@@ -102,7 +102,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         }
                         if (chips.Count == 0 && Ctx.Options.Editor)
                         {
-                            el.Add(dev.EmptyHint(x, y, ColW, 40, "drop VMs / containers here"));
+                            el.Add(dev.EmptyHint(x, y, ColW, 40, Ctx.L("drop VMs / containers here")));
                             y += 40 + ChipGap;
                         }
                         slots.Add(new Slot(y - ChipGap / 2, chips.Count));

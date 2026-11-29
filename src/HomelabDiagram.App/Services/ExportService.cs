@@ -7,7 +7,8 @@ using HomelabDiagram.Core.Rendering;
 namespace HomelabDiagram.App.Services;
 
 /// <summary>SVG/PNG export with the Fira fonts embedded, so the image looks the same everywhere.</summary>
-public sealed partial class ExportService(HttpClient http, EditorState state, JsBridge js)
+public sealed partial class ExportService(HttpClient http, EditorState state, JsBridge js,
+    Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
 {
     private static readonly (string Family, int Weight, string File)[] FontFiles =
     [
@@ -28,7 +29,7 @@ public sealed partial class ExportService(HttpClient http, EditorState state, Js
     private async Task<(string Svg, Rect Bounds)> BuildAsync(bool redacted)
     {
         var options = new ExportOptions { Redacted = redacted, Fonts = await FontsAsync() };
-        var layout = new LayoutCache().Build(state.Project, new RenderOptions { Redacted = redacted, Editor = false });
+        var layout = new LayoutCache().Build(state.Project, state.ExportOptions(redacted));
         return (SvgExporter.Export(layout, options), layout.Bounds.Inflate(options.Padding));
     }
 
@@ -42,14 +43,14 @@ public sealed partial class ExportService(HttpClient http, EditorState state, Js
     {
         var (svg, _) = await BuildAsync(redacted);
         var name = await js.Invoke<string?>("saveText", BaseName(redacted) + ".svg", svg, "image/svg+xml");
-        return name is null ? "Export cancelled." : $"Saved {name}.";
+        return name is null ? l["Export cancelled."] : l["Saved {0}.", name];
     }
 
     public async Task<string> ExportPngAsync(bool redacted, double scale)
     {
         var (svg, b) = await BuildAsync(redacted);
         var size = await js.Invoke<string>("savePng", svg, b.W, b.H, scale, BaseName(redacted) + ".png");
-        return $"Saved {BaseName(redacted)}.png ({size} px).";
+        return l["Saved {0} ({1} px).", BaseName(redacted) + ".png", size];
     }
 
     private static string Slug(string s)

@@ -8,43 +8,43 @@
 
 @if (!_ready)
 {
-    <div class="boot" role="status"><span class="spinner"></span><span>Restoring your last diagram…</span></div>
+    <div class="boot" role="status"><span class="spinner"></span><span>@L["Restoring your last diagram…"]</span></div>
     return;
 }
 <div class="editor">
-    <header class="toolbar" role="toolbar" aria-label="Editor">
+    <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
         <div class="brand">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
-            <span class="brand-name">Homelab Diagram</span>
-            <span class="file-name" title="@State.FileName">@(State.FileName ?? "Untitled")@(Files.Dirty ? " •" : "")</span>
+            <span class="brand-name">@L["Homelab Diagram"]</span>
+            <span class="file-name" title="@State.FileName">@(State.FileName ?? L["Untitled"])@(Files.Dirty ? " •" : "")</span>
         </div>
         <div class="tool-group">
-            <button type="button" class="btn ghost" @onclick="NewProject" title="Start a new, empty diagram">New diagram</button>
-            <button type="button" class="btn ghost" @onclick="Open" title="Open a .homelab.json file (Ctrl+O)">Open file…</button>
-            <button type="button" class="btn ghost" @onclick="Save" title="Save the project file (Ctrl+S)">Save file</button>
+            <button type="button" class="btn ghost" @onclick="NewProject" title="@L["Start a new, empty diagram"]">@L["New diagram"]</button>
+            <button type="button" class="btn ghost" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]">@L["Open file…"]</button>
+            <button type="button" class="btn ghost" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]">@L["Save file"]</button>
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
-                    title="@(State.History.UndoLabel is { } u ? $"Undo {u} (Ctrl+Z)" : "Undo (Ctrl+Z)")" aria-label="Undo">
+                    title="@(State.History.UndoLabel is { } u ? L["Undo {0} (Ctrl+Z)", L[u]] : L["Undo (Ctrl+Z)"])" aria-label="@L["Undo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanRedo)" @onclick="State.Redo"
-                    title="@(State.History.RedoLabel is { } r ? $"Redo {r} (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)")" aria-label="Redo">
+                    title="@(State.History.RedoLabel is { } r ? L["Redo {0} (Ctrl+Shift+Z)", L[r]] : L["Redo (Ctrl+Shift+Z)"])" aria-label="@L["Redo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>
         <div class="tool-group">
-            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom / 1.25)" aria-label="Zoom out" title="Zoom out">−</button>
-            <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="Fit diagram (Ctrl+0)">@($"{_zoom * 100:0}%")</button>
-            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom / 1.25)" aria-label="@L["Zoom out"]" title="@L["Zoom out"]">−</button>
+            <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="@L["Fit diagram (Ctrl+0)"]">@($"{_zoom * 100:0}%")</button>
+            <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
-        <label class="toggle" title="Preview the diagram with your domain and SSID names hidden">
+        <label class="toggle" title="@L["Preview the diagram with your domain and SSID names hidden"]">
             <input type="checkbox" checked="@State.RedactedPreview" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span>Redacted preview</span>
+            <span>@L["Redacted preview"]</span>
         </label>
         <div class="spacer"></div>
-        <button type="button" class="btn primary" @onclick="() => _export = true">Export image</button>
+        <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
     </header>
 
     <Palette OnAdd="AddFromPalette" />
@@ -58,7 +58,7 @@
         {
             <span class="status-error" role="alert">
                 @err
-                <button type="button" class="link-btn" @onclick="State.ClearError">Dismiss</button>
+                <button type="button" class="link-btn" @onclick="State.ClearError">@L["Dismiss"]</button>
             </span>
         }
         else
@@ -68,9 +68,9 @@
         <span class="spacer"></span>
         @if (_serverDown)
         {
-            <span class="status-warn" title="The local server stopped. The editor keeps working; saving and exporting still work.">Server stopped</span>
+            <span class="status-warn" title="@L["The local server stopped. The editor keeps working; saving and exporting still work."]">@L["Server stopped"]</span>
         }
-        <span class="muted">@(Files.LastAutosave is { } t ? $"Autosaved {t:HH:mm:ss}" : "Autosave on")</span>
+        <span class="muted">@(Files.LastAutosave is { } t ? L["Autosaved {0}", t.ToString("T")] : L["Autosave on"])</span>
     </footer>
 </div>
 
@@ -93,7 +93,8 @@
         get
         {
             var p = State.Project;
-            return $"{p.Nodes.Count(n => n is DeviceNode)} devices · {p.Nodes.Count(n => n is GuestNode)} VMs/containers · {p.Cables.Count} cables · {p.Vlans.Count} networks";
+            return L["{0} devices · {1} VMs/containers · {2} cables · {3} networks",
+                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is GuestNode), p.Cables.Count, p.Vlans.Count];
         }
     }
 
@@ -146,10 +147,10 @@
     private async Task<bool> ConfirmDiscardAsync(string action)
     {
         if (!Files.Dirty || !Files.HasContent || _confirm is null) return true;
-        var name = State.FileName ?? "this diagram";
-        var r = await _confirm.AskAsync("Save changes first?",
-            $"“{name}” has changes that are not saved to a file. {action} replaces it. Your browser keeps only the latest diagram.",
-            "Save project", "Discard changes");
+        var name = State.FileName ?? L["this diagram"];
+        var r = await _confirm.AskAsync(L["Save changes first?"],
+            L["“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.", name, L[action]],
+            L["Save project"], L["Discard changes"]);
         return r switch
         {
             ConfirmDialog.ConfirmResult.Primary => await Files.SaveAsync() is not null,
@@ -160,13 +161,13 @@
 
     private async Task NewProject()
     {
-        if (!await ConfirmDiscardAsync("Starting a new diagram")) return;
+        if (!await ConfirmDiscardAsync(N("Starting a new diagram"))) return;
         Files.New();
     }
 
     private async Task Open()
     {
-        if (!await ConfirmDiscardAsync("Opening another file")) return;
+        if (!await ConfirmDiscardAsync(N("Opening another file"))) return;
         if (await Files.OpenAsync() is not null && _canvas is not null)
         {
             await Task.Delay(30);
@@ -178,14 +179,14 @@
 
     private async Task LoadExample()
     {
-        if (!await ConfirmDiscardAsync("Loading the example")) return;
+        if (!await ConfirmDiscardAsync(N("Loading the example"))) return;
         try
         {
             await Files.LoadExampleAsync();
         }
         catch (Exception e)
         {
-            State.Fail($"Could not load the example: {e.Message}");
+            State.Fail(L["Could not load the example: {0}", e.Message]);
         }
         await Task.Delay(30);
         if (_canvas is not null) await _canvas.FitAsync();
