@@ -1,101 +1,140 @@
+<div align="center">
+
 # homelab-diagram
 
-A browser editor for homelab network diagrams. It's like draw.io, but it knows what a switch port, a VLAN, a trunk and a Proxmox container are. An AI can write the diagram for you, and you fine-tune it by drag and drop.
+**Network diagrams for your homelab that know what a switch port, a VLAN and a Proxmox container are.**
 
-![Example diagram](docs/example.png)
+Describe your lab (or let an AI do it), then fine-tune the diagram by drag and drop. Runs in your browser, your data stays with you.
 
-![The editor](docs/editor.png)
+<p>
+  <img alt="Status: early preview" src="https://img.shields.io/badge/status-early%20preview-E8A33D?style=flat-square&labelColor=0f172a">
+  <img alt=".NET 11" src="https://img.shields.io/badge/.NET-11-3b82f6?style=flat-square&logo=dotnet&labelColor=0f172a">
+  <img alt="Windows, Linux, macOS" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-3b82f6?style=flat-square&labelColor=0f172a">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square&labelColor=0f172a"></a>
+  <a href="https://github.com/Goblinmine/homelab-diagram/discussions"><img alt="Discussions" src="https://img.shields.io/github/discussions/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
+  <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
+</p>
 
-> **Status:** early version of the rewrite (branch `web-editor`). The original Python tool (`build.py` + `inventory.yaml`) is on the [`legacy`](../../tree/legacy) branch.
+[Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
 
-## Features
+<br>
 
-- **Real network parts:** ISP box, firewall, switch with a port row, access point with SSIDs, servers with hardware tiles, VMs/containers, zones such as a DMZ, and a VLAN table and legend.
-- **Cables go port to port** and carry their link speed: **line width = speed**, trunks (tagged VLANs) are a light cable with a dark core, and access links use the VLAN colour. Dotted means logical/over the internet, dashed means a console link.
-- **Networks per port**: plain networks or VLANs (untagged and tagged), shown as ticks under the jack. Card borders take the device's network colour.
-- **Drag and drop:** positions are stored, so your manual layout sticks. Chips inside a server flow into columns automatically; drag them to reorder or move them between groups.
-- **Undo/redo** for everything, plus autosave in the browser; New/Open ask before replacing unsaved changes.
-- **Legend that fits:** shows only what your diagram uses (including its link speeds); rows and texts can be changed.
-- **Your colours:** every theme colour can be changed per project (Project tab → Colours).
-- **Ready for translation:** all UI texts live in `Strings.resx`; add `Strings.<lang>.resx` and an entry in `Languages.cs`.
-- **Export to SVG or PNG** with the fonts embedded, and **redaction** (your domain and SSID names hidden), so the image is safe to post.
-- **Service icons** from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), picked in the editor and saved inside the project file.
-- **Plain JSON project files** (`.homelab.json`) with a published [JSON Schema](schema/homelab-diagram.schema.json), so any AI can write one.
+<img src="docs/example.png" alt="A homelab diagram made with the editor: internet, ISP router, firewall, switch with VLAN ports, devices, and a Proxmox server with its VMs and containers" width="100%">
 
-## Quick start
+</div>
 
-### Download (no install)
+<br>
 
-Download the zip for your OS from the releases, extract it and start it:
+<h3 align="center">Three ways to your diagram</h3>
 
-| OS | Start |
-|---|---|
-| Windows | double-click `start.bat` |
-| Linux | `./start.sh` |
-| macOS | double-click `start.command` (first time: right-click → Open, the app isn't signed) |
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <b>By hand</b><br>
+      <sub>Drag switches, routers, servers and VMs from the palette, connect ports, set networks and VLANs. Cables route themselves.</sub>
+    </td>
+    <td align="center" width="33%">
+      <b>With an AI</b><br>
+      <sub>An AI interviews you about your lab and writes the project file (<a href="CLAUDE.md"><code>CLAUDE.md</code></a> tells it how). Open the file and the editor arranges everything.</sub>
+    </td>
+    <td align="center" width="33%">
+      <b>From the old tool</b><br>
+      <sub>Coming: import an <code>inventory.yaml</code> from the original Python script.</sub>
+    </td>
+  </tr>
+</table>
 
-A small local server starts on `http://127.0.0.1:4780` and opens your browser. Your diagram stays in your browser (autosave) and in the files you save. Close the tab and the server stops by itself about 10 seconds later (a reload doesn't stop it).
+<h3 align="center">Made for networks, not just boxes and arrows</h3>
 
-Options: `--port 5000` (fixed port), `--no-browser`, `--hosted` (run as a public server: no auto-shutdown, listens on the configured URLs).
+<p align="center">
+  Switches have real port rows with the networks of every port. Line width shows the link speed, trunks look different from access links,<br>
+  and cards take the colour of their network. Servers hold hardware, VMs, containers and zones such as a DMZ.
+</p>
 
-### From source
+<p align="center">
+  <img src="docs/editor.png" alt="The editor: palette on the left, the diagram in the middle, a switch's port table on the right" width="100%">
+</p>
 
-Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+<h3 align="center">Structure where it helps, freedom where you want it</h3>
+
+<p align="center">
+  Cards go wherever you drag them. VMs and containers flow into columns inside their server, so the 40th container doesn't mean tidying up the other 39.<br>
+  Double-click to rename, right-click for actions, copy and paste, undo everything. Notes, areas and custom values cover what the built-in parts don't.
+</p>
+
+<p align="center">
+  <img src="docs/img/editing.png" alt="Right-click menu on a card with rename, duplicate, copy, paste and delete" width="520">
+</p>
+
+<h3 align="center">Safe to share</h3>
+
+<p align="center">
+  Export a PNG or SVG with your real domain and Wi-Fi names replaced, ready for Reddit, a wiki or your docs.
+</p>
+
+<p align="center">
+  <img src="docs/img/export.png" alt="Export dialog with format, resolution and the option to redact private details" width="400">
+</p>
+
+<br>
+
+## Get started
+
+There is no ready-made download yet. Until the first release, run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
-git clone https://github.com/Goblinmine/homelab-diagram.git && cd homelab-diagram
-git checkout web-editor
-dotnet run --project src/HomelabDiagram.Server        # opens http://127.0.0.1:4780
-dotnet test                                           # tests
-scripts/publish.sh linux-x64                          # → dist/homelab-diagram-<version>-linux-x64.zip
+git clone https://github.com/Goblinmine/homelab-diagram.git
+cd homelab-diagram
+dotnet run --project src/HomelabDiagram.Server
 ```
 
-## Using the editor
+A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
 
-- **Add:** drag an item from the palette onto the canvas, or click it. VMs/containers, groups and zones go *into* a server: drop them onto it.
-- **Select and edit:** click a card, chip or cable. The panel on the right edits it. The VLANs tab manages your networks; the Project tab holds the title, your domain and the redaction settings.
-- **Connect:** drag from a free port (a jack on a port row, or the dot on a card's top edge) to another free port. Set the speed and the VLANs of both ends in the panel.
-- **Move:** drag cards (they snap to the grid and align with other cards); drag a cable's horizontal part to re-route it. Hold Alt to drag without snapping.
-- **Select:** click, Shift+click to add, or drag a box on empty canvas. Double-click (or F2) renames in place; right-click opens a menu with the actions for that item.
-- **Resize:** drag the handles of a selected card, area or zone (a zone's handle changes its number of columns).
-- **Navigate:** scroll to pan, Ctrl/⌘ + scroll to zoom, hold Space (or the middle mouse button) and drag to pan. Ctrl+0 fits the diagram.
-- **Keys:** Ctrl+Z / Ctrl+Shift+Z undo/redo, Ctrl+C / X / V copy, cut, paste (also between tabs), Ctrl+D duplicate, Delete removes, arrows nudge (Shift = bigger steps), Ctrl+S saves, Ctrl+O opens, Ctrl+E exports.
-- **Panels:** drag a panel's inner edge to resize it; collapse the palette to icons, hide the properties panel from the toolbar.
+**Coming with the first release:** a zip per OS. Extract it and start `start.bat` (Windows), `start.sh` (Linux) or `start.command` (macOS); no .NET installation needed.
 
-## Using it with an AI
+**Options:** `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser.
 
-The project file is plain JSON, described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). [`CLAUDE.md`](CLAUDE.md) tells an AI agent how to interview you about your lab and write the file. Positions are optional: open the file in the editor and it arranges everything, then you fine-tune.
+How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](docs/usage.md)**. In the app, press <kbd>?</kbd> for the keyboard overview.
 
-Open this repo in [Claude Code](https://claude.com/claude-code) and say *"help me make a diagram of my homelab"*. Other agents can use `CLAUDE.md` and the schema the same way.
+## Your data stays with you
 
-Planned: an MCP connection, so the AI edits the open diagram live.
+- The editor runs in your browser. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
+- The local server only serves the app on `127.0.0.1` and stops when you close the tab.
+- The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
+- Exports can hide your domain and Wi-Fi names (on by default).
 
-## How it is built
+## Roadmap
 
-```mermaid
-flowchart LR
-    UI["Editor UI<br/>(Blazor WebAssembly)"] -->|commands| CORE["Core<br/>model · commands · undo"]
-    FILE[".homelab.json"] -->|commands| CORE
-    CORE --> LAYOUT["layout + routing"] --> RENDER["SVG renderer"]
-    RENDER --> CANVAS["canvas"]
-    RENDER --> EXPORT["SVG / PNG export"]
+- The panels the original diagram had: port forwards ("open to the internet"), cloud services, storage pools, a flow explainer
+- An MCP connection, so an AI assistant can edit the open diagram live
+- Importer for the old `inventory.yaml`
+- Ready-made downloads for Windows, Linux and macOS, a light theme, a hosted version
+
+Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The direction of the editor is discussed in [#8](https://github.com/Goblinmine/homelab-diagram/discussions/8), and the project's logo and name in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Issues are for bugs, with steps to reproduce.
+
+The original Python script (`build.py` + `inventory.yaml`) is still available on the [`legacy`](https://github.com/Goblinmine/homelab-diagram/tree/legacy) branch.
+
+<details>
+<summary><b>Development</b></summary>
+<br>
+
+```bash
+dotnet test                                        # all tests
+dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser
+scripts/publish.sh linux-x64                       # → dist/homelab-diagram-<version>-linux-x64.zip
 ```
 
-- `src/HomelabDiagram.Core`: the model, the command layer (every change is a command, which gives undo/redo), layout, cable routing, the renderer and the SVG export. No UI dependency; the editor and the export use the same renderer.
-- `src/HomelabDiagram.App`: the Blazor WebAssembly editor.
-- `src/HomelabDiagram.Server`: a small ASP.NET Core host that serves the app and stops when the last tab closes.
-- `tools/make-fonts.sh`: rebuilds the bundled Fira font subsets and the text metrics used for layout.
+How the code is organised, the rules for changes, and how to add a translation: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Contributing
-
-Issues and pull requests are welcome. Run `dotnet test`. If you change the model, regenerate the schema with `UPDATE_SCHEMA=1 dotnet test`. For visual changes, include a screenshot.
+</details>
 
 ## Background
 
-This started as the Python script behind the network diagram of the author's own homelab, posted on r/homelab, built together with Claude in Claude Code. The web editor replaces it so that other labs work without editing code.
+This started as the script behind the network diagram of my own homelab, which I posted on r/homelab. It was built together with Claude in Claude Code. After the post got a lot of interest, the script became this editor, so that other labs work without editing code.
 
-## Credits & license
+## License
 
-- Code and the glyph icons: MIT, see [LICENSE](LICENSE).
-- Service icons: [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons), downloaded on demand; the logos belong to their projects.
-- Fonts: [Fira Sans / Fira Code](https://github.com/mozilla/Fira), SIL Open Font License (bundled as subsets, licences in `src/HomelabDiagram.App/wwwroot/fonts/`).
+The code and the built-in icons are MIT licensed, see [LICENSE](LICENSE).
+
+- Service icons come from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) and are downloaded on demand. The logos belong to their projects.
+- The fonts [Fira Sans and Fira Code](https://github.com/mozilla/Fira) are bundled under the SIL Open Font License (licences in `src/HomelabDiagram.App/wwwroot/fonts/`).

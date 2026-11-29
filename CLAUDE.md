@@ -8,7 +8,7 @@ Start by telling the user briefly how this works (interview → project file →
 
 ## Developing the tool itself
 
-If the task is changing the editor rather than making a diagram, see the README ("How it is built"). Rules for that work:
+If the task is changing the editor rather than making a diagram, see [CONTRIBUTING.md](CONTRIBUTING.md) (code layout, setup, translations). Rules for that work:
 
 - Every change to a project goes through a command in `src/HomelabDiagram.Core/Commands/` (UI, file import and the planned MCP tools share them; that's what gives undo/redo).
 - The renderer in `src/HomelabDiagram.Core/Rendering/` draws both the canvas and the export. Colours come from `Themes/dark.json` only.

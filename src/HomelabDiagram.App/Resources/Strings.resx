@@ -12,8 +12,8 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="1.6× matches the old build.py output." xml:space="preserve">
-    <value>1.6× matches the old build.py output.</value>
+  <data name="1.6× is sharp on most screens." xml:space="preserve">
+    <value>1.6× is sharp on most screens.</value>
   </data>
   <data name="50 Mbit/s" xml:space="preserve">
     <value>50 Mbit/s</value>
