@@ -141,7 +141,7 @@ public sealed class EditorState
 
     public void Select(Selection s)
     {
-        if (s.Single is null || s.Single != Selection.Single) FocusedPort = null;
+        if (s.Single is null || s.Single != Selection.Single) (FocusedPort, ConnectFor) = (null, null);
         Selection = s;
         Changed?.Invoke();
     }
@@ -165,6 +165,24 @@ public sealed class EditorState
         Changed?.Invoke();
     }
     public void ClearSelection() => Select(Selection.Empty);
+
+    /// <summary>"Connect to…" from the canvas: the node's panel opens its new-connection form.</summary>
+    public string? ConnectFor { get; private set; }
+
+    public void StartConnect(string node)
+    {
+        Selection = new Selection(new HashSet<string> { node }, null);
+        (FocusedPort, ConnectFor) = (null, node);
+        Changed?.Invoke();
+    }
+
+    /// <summary>True once when a "Connect to…" for this node is waiting (the form then opens).</summary>
+    public bool TakeConnect(string node)
+    {
+        if (ConnectFor != node) return false;
+        ConnectFor = null;
+        return true;
+    }
 
     private void PruneSelection()
     {

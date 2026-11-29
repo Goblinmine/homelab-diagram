@@ -38,6 +38,11 @@ public partial class Canvas
     private Pt _cableFromPt, _cursor;
     private PortRef? _cableTarget;
     private string? _segmentCable;
+    // hand routing: the route at the start of the drag, and what is dragged ("seg:3", "corner:3", "end:a", "end:b")
+    private RouteEdit? _route;
+    private string? _routePart;
+    private bool _alt;
+    private RouteEdit? _routeNow;   // the route while dragging: drawn on the canvas, stored on release
     private (HitRegion Region, NodeLayout Owner, Slot Slot)? _drop;
     private Rect? _ghost;
     private PortRef? _hoverPort;
@@ -47,7 +52,7 @@ public partial class Canvas
     {
         Gesture.MoveNodes or Gesture.Reorder => "grabbing",
         Gesture.Cable => "connecting",
-        Gesture.Segment => "row-resize",
+        Gesture.Segment => "grabbing",
         Gesture.Resize => "ew-resize",
         _ => _hoverPort is not null ? "port-hover" : "",
     };
@@ -126,6 +131,12 @@ public partial class Canvas
         _ghost = null;
         _toggleOnClick = false;
         _menu = null;
+        _alt = alt;
+        if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:")) && State.Selection.Cable is { } selCable)
+        {
+            StartRoute(selCable, handle);
+            return;
+        }
         if (handle is not null)
         {
             StartResize(handle, p);
@@ -135,12 +146,7 @@ public partial class Canvas
         if (cableId is not null && State.Project.FindCable(cableId) is not null)
         {
             State.SelectCable(cableId);
-            var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId);
-            if (rc is not null && rc.ChannelSegment >= 0)
-            {
-                _gesture = Gesture.Segment;
-                _segmentCable = cableId;
-            }
+            StartRoute(cableId, null, p);
             return;
         }
 
@@ -208,7 +214,10 @@ public partial class Canvas
                     ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
                 Rerender();
                 break;
-            case Gesture.Segment: DragSegment(p); break;
+            case Gesture.Segment:
+                _alt = alt;
+                DragRoute(p);
+                break;
             case Gesture.Resize:
                 if (ResizeCommand(p) is { } rc) State.Preview(rc);
                 break;
@@ -243,7 +252,9 @@ public partial class Canvas
                 State.FocusPort(up.Node, up.Port);
                 break;
             case Gesture.Segment when moved:
-                DragSegment(p, commit: true);
+                DragRoute(p);
+                if (_routeNow is not null && State.Project.FindCable(_segmentCable!) is { } routed)
+                    State.Dispatch(_routeNow.ToCommand(routed, State.Layout.Nodes));
                 break;
             case Gesture.Resize when moved:
                 if (ResizeCommand(p) is { } rc) State.Commit(rc); else State.CancelPreview();
@@ -255,7 +266,7 @@ public partial class Canvas
     [JSInvokable]
     public void OnPointerCancel(double x, double y, bool moved)
     {
-        if (_gesture is Gesture.MoveNodes or Gesture.Segment or Gesture.Resize) State.CancelPreview();
+        if (_gesture is Gesture.MoveNodes or Gesture.Resize) State.CancelPreview();
         _gesture = Gesture.None;
         ResetGesture();
     }
@@ -268,6 +279,10 @@ public partial class Canvas
         _cableFrom = null;
         _cableTarget = null;
         _segmentCable = null;
+        _route = null;
+        _routeNow = null;
+        _moveOffset = null;
+        _routePart = null;
         _pressedId = null;
         Rerender();
     }
@@ -354,12 +369,35 @@ public partial class Canvas
         if (cmds.Count > 0) State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move" });
     }
 
+    /// <summary>While cards are dragged they are only drawn offset (no relayout, no re-routing); the move is stored on release.</summary>
     private void MoveNodes(Pt p, bool snap)
     {
-        State.Preview(MoveCommand(p, snap, guides: true));
+        var o = MoveOffset(p, snap, guides: true);
+        if (_moveOffset == o) return;
+        _moveOffset = o;
+        Rerender();
     }
 
+    private Pt? _moveOffset;
+
+    private string TopOf(string id)
+    {
+        var n = State.Project.Find(id);
+        while (n?.Parent is { } parent && State.Project.Find(parent) is { } up) n = up;
+        return n?.Id ?? id;
+    }
+
+    private Pt OffsetOf(string id) =>
+        _moveOffset is { } o && _moveStart.ContainsKey(id) ? o : default;
+
     private Command MoveCommand(Pt p, bool snap, bool guides)
+    {
+        var (dx, dy) = MoveOffset(p, snap, guides);
+        var cmds = _moveStart.Select(kv => (Command)new MoveNode { Id = kv.Key, X = Math.Round(kv.Value.X + dx, 1), Y = Math.Round(kv.Value.Y + dy, 1) }).ToList();
+        return new Batch { Commands = [.. cmds], Name = "Move" };
+    }
+
+    private Pt MoveOffset(Pt p, bool snap, bool guides)
     {
         var dx = p.X - _start.X;
         var dy = p.Y - _start.Y;
@@ -373,8 +411,7 @@ public partial class Canvas
             dx = sx - ps.X;
             dy = sy - ps.Y;
         }
-        var cmds = _moveStart.Select(kv => (Command)new MoveNode { Id = kv.Key, X = Math.Round(kv.Value.X + dx, 1), Y = Math.Round(kv.Value.Y + dy, 1) }).ToList();
-        return new Batch { Commands = [.. cmds], Name = "Move" };
+        return new Pt(Math.Round(dx, 1), Math.Round(dy, 1));
     }
 
     /// <summary>Align edges/centres with other nodes within a few px; otherwise snap to the grid.</summary>
@@ -472,33 +509,137 @@ public partial class Canvas
             _ => null,
         };
         var speed = PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
-        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed } });
+        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
         if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
     }
 
-    private void DragSegment(Pt p, bool commit = false)
+    /// <summary>Starts dragging part of a cable: a stretch under the pointer, a corner or an end handle.</summary>
+    private void StartRoute(string cableId, string? handle, Pt? at = null)
     {
-        if (_segmentCable is null) return;
-        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == _segmentCable);
+        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId);
         if (rc is null) return;
-        var y = Math.Round(p.Y / 4) * 4;
-        var cmd = new SetCableWaypoints { Id = _segmentCable, Waypoints = [new Pt(rc.Points[0].X, y)] };
-        if (commit) State.Commit(cmd); else State.Preview(cmd);
+        var route = RouteEdit.From(rc);
+        var part = handle;
+        if (part is null && at is { } p && route.SegmentAt(p) is var i and >= 0) part = $"seg:{i}";
+        if (part is null) return;
+        _gesture = Gesture.Segment;
+        _segmentCable = cableId;
+        _route = route;
+        _routePart = part;
+    }
+
+    private double Snap(double v) => _alt ? Math.Round(v) : Math.Round(v / 4) * 4;
+
+    private void DragRoute(Pt p)
+    {
+        if (_segmentCable is null || _route is null || _routePart is null) return;
+        if (State.Project.FindCable(_segmentCable) is not { } cable) return;
+        var q = new Pt(Snap(p.X), Snap(p.Y));
+        RouteEdit? edited = null;
+        var colon = _routePart.IndexOf(':');
+        var (kind, arg) = (_routePart[..colon], _routePart[(colon + 1)..]);
+        switch (kind)
+        {
+            case "seg" when int.TryParse(arg, out var i):
+                var seg = _route.Segments()[i];
+                edited = _route.MoveSegment(i, seg.Vertical ? q.X : q.Y);
+                break;
+            case "corner" when int.TryParse(arg, out var k):
+                edited = _route.MoveCorner(k, q);
+                break;
+            case "end":
+                var end = arg == "a" ? cable.A : cable.B;
+                if (State.Layout.Nodes.TryGetValue(end.Node, out var nl) && nl.Ports.TryGetValue(end.Port, out var anchor))
+                    edited = _route.MoveEnd(arg == "a", p, nl, anchor);
+                break;
+        }
+        if (edited is null) return;
+        _routeNow = edited;
+        Rerender();
+    }
+
+    /// <summary>The cable being dragged, at its new route.</summary>
+    /// <summary>Cables drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
+    private List<RoutedCable> LiveCables()
+    {
+        if (DraggedCable() is { } d) return [d];
+        if (_moveOffset is not { } o) return [];
+        var live = new List<RoutedCable>();
+        foreach (var rc in State.Layout.Cables)
+        {
+            var (ma, mb) = (_moveStart.ContainsKey(rc.A.NodeId), _moveStart.ContainsKey(rc.B.NodeId));
+            if (!ma && !mb) continue;
+            CableEnd Shift(CableEnd e, bool m) => m ? e with { Point = new Pt(e.Point.X + o.X, e.Point.Y + o.Y) } : e;
+            var (a, b) = (Shift(rc.A, ma), Shift(rc.B, mb));
+            List<Pt> pts;
+            if (ma && mb) pts = [.. rc.Points.Select(q => new Pt(q.X + o.X, q.Y + o.Y))];
+            else
+            {
+                // quick stand-in route while dragging: out of each port, one horizontal run between
+                var ya = a.Point.Y + (a.FromAbove ? -RouteEdit.Stub : RouteEdit.Stub);
+                var yb = b.Point.Y + (b.FromAbove ? -RouteEdit.Stub : RouteEdit.Stub);
+                var mid = a.FromAbove == b.FromAbove ? (a.FromAbove ? Math.Min(ya, yb) : Math.Max(ya, yb)) : (a.Point.Y + b.Point.Y) / 2;
+                pts = CableRouter.Clean([a.Point, new Pt(a.Point.X, mid), new Pt(b.Point.X, mid), b.Point]);
+            }
+            live.Add(rc with { Points = pts, A = a, B = b });
+        }
+        return live;
+    }
+
+    private RoutedCable? DraggedCable()
+    {
+        if (_routeNow is not { } r || _segmentCable is null) return null;
+        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == _segmentCable);
+        return rc is null ? null : rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
+    }
+
+    // cable drawing is cached per layout; only the dragged cable is drawn fresh
+    private (DiagramLayout? Layout, string? Skip, string Cables, string Labels) _cableCache;
+
+    private void BuildCableCache()
+    {
+        var skip = _routeNow is not null ? _segmentCable : _moveOffset is not null ? string.Join(",", _moveStart.Keys) : null;
+        var moved = _routeNow is null && _moveOffset is not null;
+        if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
+        var cables = new StringBuilder();
+        var labels = new StringBuilder();
+        foreach (var c in State.Layout.Cables)
+        {
+            if (moved ? _moveStart.ContainsKey(c.A.NodeId) || _moveStart.ContainsKey(c.B.NodeId) : c.Cable.Id == skip) continue;
+            CableRenderer.Render(State.Layout.Ctx, c).WriteTo(cables);
+            CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
+        }
+        _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString());
+    }
+
+    /// <summary>Adds a small detour to the cable at <paramref name="p"/> that can be dragged into shape.</summary>
+    private Task AddBend(string cableId, Pt p)
+    {
+        if (State.Project.FindCable(cableId) is not { } cable || State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId) is not { } rc)
+            return Task.CompletedTask;
+        State.Dispatch(RouteEdit.From(rc).AddBend(p).ToCommand(cable, State.Layout.Nodes));
+        return Task.CompletedTask;
     }
 
     // ================================================================ markup
 
     private string CablesMarkup()
     {
-        var sb = new StringBuilder();
-        foreach (var c in State.Layout.Cables) CableRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
+        BuildCableCache();
+        var live = LiveCables();
+        if (live.Count == 0) return _cableCache.Cables;
+        var sb = new StringBuilder(_cableCache.Cables);
+        foreach (var c in live) CableRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
         return sb.ToString();
     }
 
     private string LabelsMarkup()
     {
-        var sb = new StringBuilder();
-        foreach (var c in State.Layout.Cables) CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
+        BuildCableCache();
+        var live = LiveCables();
+        if (live.Count == 0) return _cableCache.Labels;
+        var sb = new StringBuilder(_cableCache.Labels);
+        foreach (var c in live) CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
         return sb.ToString();
     }
 
@@ -511,16 +652,30 @@ public partial class Canvas
 
         foreach (var id in State.Selection.Nodes)
         {
-            if (State.RectOf(id) is not { } r) continue;
+            if (State.RectOf(id) is not { } r0) continue;
+            var shift = OffsetOf(TopOf(id));
+            var r = r0.Offset(shift.X, shift.Y);
             var nested = State.Project.Find(id)?.Parent is not null;
             var rr = r.Inflate(nested ? 3 : 6);
             sb.Append($"<rect class=\"sel\" x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"{(nested ? 11 : 16)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>");
         }
-        if (State.Selection.Cable is { } cid && State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cid) is { } rc)
+        if (State.Selection.Cable is { } cid && (DraggedCable() ?? State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cid)) is { } rc)
         {
             sb.Append($"<path d=\"{Draw.Rounded(rc.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(CableRenderer.LookOf(State.Layout.Ctx, rc.Cable).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
-            foreach (var end in new[] { rc.A, rc.B })
-                sb.Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"5\" fill=\"{sel}\" pointer-events=\"none\"/>");
+            if (_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true)
+            {
+                // corners move both stretches, ends slide along the card (or to its other edge)
+                foreach (var (k, pt) in RouteEdit.From(rc).Corners())
+                    sb.Append($"<g class=\"handle\" data-handle=\"corner:{k}\" style=\"cursor:move\">")
+                      .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"10\" fill=\"transparent\"/>")
+                      .Append($"<rect x=\"{F(pt.X - 4.5)}\" y=\"{F(pt.Y - 4.5)}\" width=\"9\" height=\"9\" rx=\"2\" fill=\"#0b0f15\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
+                      .Append("</g>");
+            }
+            foreach (var (end, name) in new[] { (rc.A, "a"), (rc.B, "b") })
+                sb.Append($"<g class=\"handle\" data-handle=\"end:{name}\" style=\"cursor:grab\">")
+                  .Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"11\" fill=\"transparent\"/>")
+                  .Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"6\" fill=\"{sel}\" stroke=\"#0b0f15\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
+                  .Append("</g>");
         }
         foreach (var (a, b) in _guides)
             sb.Append($"<line x1=\"{F(a.X)}\" y1=\"{F(a.Y)}\" x2=\"{F(b.X)}\" y2=\"{F(b.Y)}\" stroke=\"#f778ba\" stroke-width=\"1\" stroke-dasharray=\"4 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");

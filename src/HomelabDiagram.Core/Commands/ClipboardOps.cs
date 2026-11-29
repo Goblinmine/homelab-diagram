@@ -97,8 +97,8 @@ public static class ClipboardOps
                 Cable = c with
                 {
                     Id = NewId(c.Id),
-                    A = new PortRef(map[c.A.Node], c.A.Port),
-                    B = new PortRef(map[c.B.Node], c.B.Port),
+                    A = c.A with { Node = map[c.A.Node] },
+                    B = c.B with { Node = map[c.B.Node] },
                     Waypoints = [.. c.Waypoints.Select(w => new Pt(w.X + dx, w.Y + dy))],
                 },
             });

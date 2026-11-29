@@ -65,6 +65,9 @@ public abstract record Command
         _ => null,
     };
 
+    internal static Port? PortOf(Project p, PortRef r) =>
+        p.Find(r.Node) is { } n ? PortsOf(n)?.Find(x => x.Id == r.Port) : null;
+
     internal static Node WithPorts(Node n, ImmutableList<Port> ports) => n switch
     {
         DeviceNode d => d with { Ports = ports },
@@ -298,6 +301,8 @@ public sealed record SetPort : Command
     public required string Node { get; init; }
     public required string Port { get; init; }
     public required JsonObject Props { get; init; }
+    /// <summary>When the networks change, give the port at the other end of its cable the same ones.</summary>
+    public bool SyncPeer { get; init; }
     protected override string Describe() => "Edit port";
 
     protected override CommandResult Run(Project p)
@@ -309,7 +314,19 @@ public sealed record SetPort : Command
         var updated = ProjectJson.PortFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(old), Props));
         var list = ports.Replace(old, updated);
         CheckPorts(p, list);
-        return CommandResult.Success(Replace(p, n, WithPorts(n, list)));
+        p = Replace(p, n, WithPorts(n, list));
+        if (SyncPeer && (Props.ContainsKey("untagged") || Props.ContainsKey("tagged")))
+            p = CopyNetworks(p, updated, p.CableAt(Node, Port)?.Other(Node, Port));
+        return CommandResult.Success(p);
+    }
+
+    /// <summary>Gives the port <paramref name="to"/> the networks of <paramref name="from"/>.</summary>
+    internal static Project CopyNetworks(Project p, Port from, PortRef? to)
+    {
+        if (to is null || p.Find(to.Node) is not { } peer || PortsOf(peer) is not { } peerPorts) return p;
+        if (peerPorts.Find(x => x.Id == to.Port) is not { } pp) return p;
+        if (pp.Untagged == from.Untagged && pp.Tagged.SequenceEqual(from.Tagged)) return p;
+        return Replace(p, peer, WithPorts(peer, peerPorts.Replace(pp, pp with { Untagged = from.Untagged, Tagged = from.Tagged })));
     }
 }
 
@@ -333,6 +350,8 @@ public sealed record Connect : Command
 {
     /// <summary>Empty id = generated.</summary>
     public required Cable Cable { get; init; }
+    /// <summary>When only one end has networks set, give the other end the same ones.</summary>
+    public bool ShareNetworks { get; init; }
     protected override string Describe() => "Connect";
 
     protected override CommandResult Run(Project p)
@@ -348,7 +367,14 @@ public sealed record Connect : Command
             if (!ports.Any(x => x.Id == end.Port)) throw Err($"'{end.Node}' has no port '{end.Port}'");
             if (p.CableAt(end.Node, end.Port) is { } used) throw Err($"port {end} is already used by cable '{used.Id}'");
         }
-        return CommandResult.Success(p with { Cables = p.Cables.Add(c) }, c.Id);
+        p = p with { Cables = p.Cables.Add(c) };
+        if (ShareNetworks && PortOf(p, c.A) is { } pa && PortOf(p, c.B) is { } pb)
+        {
+            static bool Set(Port x) => x.Untagged is not null || x.Tagged.Count > 0;
+            if (Set(pa) && !Set(pb)) p = SetPort.CopyNetworks(p, pa, c.B);
+            else if (Set(pb) && !Set(pa)) p = SetPort.CopyNetworks(p, pb, c.A);
+        }
+        return CommandResult.Success(p, c.Id);
     }
 }
 
@@ -385,12 +411,23 @@ public sealed record SetCableWaypoints : Command
 {
     public required string Id { get; init; }
     public ImmutableList<Pt> Waypoints { get; init; } = [];
-    protected override string Describe() => Waypoints.IsEmpty ? "Reset route" : "Route cable";
+    /// <summary>Where each end touches its card. Leave all out (and no waypoints) to reset the route.</summary>
+    public PortSide? SideA { get; init; }
+    public double? AtA { get; init; }
+    public PortSide? SideB { get; init; }
+    public double? AtB { get; init; }
+    protected override string Describe() => Waypoints.IsEmpty && SideA is null && SideB is null && AtA is null && AtB is null ? "Reset route" : "Route cable";
 
     protected override CommandResult Run(Project p)
     {
         var c = p.FindCable(Id) ?? throw Err($"no cable '{Id}'");
-        return CommandResult.Success(p with { Cables = p.Cables.Replace(c, c with { Waypoints = Waypoints }) });
+        var updated = c with
+        {
+            Waypoints = Waypoints,
+            A = c.A with { Side = SideA, At = AtA },
+            B = c.B with { Side = SideB, At = AtB },
+        };
+        return CommandResult.Success(p with { Cables = p.Cables.Replace(c, updated) });
     }
 }
 

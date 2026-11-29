@@ -1,20 +1,22 @@
 @using HomelabDiagram.Core.Layout
 @using HomelabDiagram.App.Services
-@* One top-level node. Re-renders only when its layout (drawing) or position changes. *@
-<g data-node="@Layout.Node.Id" transform="translate(@F(Layout.X),@F(Layout.Y))">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>
+@* One top-level node. Re-renders only when its layout (drawing), position or drag offset changes. *@
+<g data-node="@Layout.Node.Id" transform="translate(@F(Layout.X + Offset.X),@F(Layout.Y + Offset.Y))">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>
 
 @code {
     [Parameter, EditorRequired] public NodeLayout Layout { get; set; } = null!;
+    /// <summary>Shift while the card is being dragged (the layout is updated on release).</summary>
+    [Parameter] public HomelabDiagram.Core.Model.Pt Offset { get; set; }
 
     private object? _lastElement;
     private double _lastX = double.NaN, _lastY = double.NaN;
 
     protected override bool ShouldRender()
     {
-        if (ReferenceEquals(_lastElement, Layout.Element) && _lastX == Layout.X && _lastY == Layout.Y) return false;
+        if (ReferenceEquals(_lastElement, Layout.Element) && _lastX == Layout.X + Offset.X && _lastY == Layout.Y + Offset.Y) return false;
         _lastElement = Layout.Element;
-        _lastX = Layout.X;
-        _lastY = Layout.Y;
+        _lastX = Layout.X + Offset.X;
+        _lastY = Layout.Y + Offset.Y;
         return true;
     }
 

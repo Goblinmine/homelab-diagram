@@ -138,7 +138,8 @@ public partial class Canvas
         {
             State.SelectCable(cableId);
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
-            items.Add(new(L["Reset route"], null, () => Run(new SetCableWaypoints { Id = cableId }), Disabled: cable.Waypoints.IsEmpty));
+            items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
+            items.Add(new(L["Reset route"], null, () => Run(new SetCableWaypoints { Id = cableId }), Disabled: !cable.Manual));
             items.Add(null);
             items.Add(new(L["Delete cable"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
         }
@@ -152,6 +153,8 @@ public partial class Canvas
             items.Add(new(L["Duplicate"], "Ctrl+D", () => { Duplicate(); return Task.CompletedTask; }));
             items.Add(new(L["Copy"], "Ctrl+C", CopyAsync));
             items.Add(new(L["Paste"], "Ctrl+V", () => PasteAsync(null)));
+            if (!many && n is DeviceNode or InternetNode)
+                items.Add(new(L["Connect to…"], null, () => { State.StartConnect(n.Id); return Task.CompletedTask; }));
             if (!many && n is DeviceNode d)
                 items.Add(new(L["Add port"], null, () => Run(new AddPort { Node = d.Id, Port = new Port { Id = Ids.NewPortId(d.Ports, $"port{d.Ports.Count + 1}"), Label = (d.Ports.Count + 1).ToString() } })));
             if (!many && n is DeviceNode or ZoneNode or GroupNode && Command.Accepts(n.Kind, "guest") && n is not DeviceNode { Role: not "server" and not "nas" })

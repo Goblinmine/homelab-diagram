@@ -170,11 +170,17 @@ export function init(svgEl, viewportEl, dotnetRef) {
   window.addEventListener('beforeunload', () => dotnet.invokeMethod('OnUnload'));
 }
 
+// one move in flight at a time: when .NET is slower than the frame rate, moves are dropped instead of queued
+let moving = false;
 function flush() {
-  if (!pending) return;
+  if (!pending || moving) return;
   const p = pending;
   pending = null;
-  dotnet.invokeMethodAsync('OnPointerMove', p.x, p.y, p.alt);
+  moving = true;
+  dotnet.invokeMethodAsync('OnPointerMove', p.x, p.y, p.alt).finally(() => {
+    moving = false;
+    if (pending) requestAnimationFrame(flush);
+  });
 }
 
 let hoverTimer = 0;

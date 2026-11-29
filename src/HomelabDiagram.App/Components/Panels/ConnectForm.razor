@@ -1,0 +1,138 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+@implements IDisposable
+
+@* Cables of a device or the internet node, and a form to add one without dragging between ports. *@
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Connections"] <span class="count">@Cables.Count</span></h3>
+        @if (!_open)
+        {
+            <button type="button" class="btn ghost small" @onclick="Open">@L["Connect to…"]</button>
+        }
+    </div>
+
+    @if (_open)
+    {
+        <div class="bulk-add">
+            <SelectField Label="@L["From port"]" Value="@_from" Options="PortOptions(Node)" ValueChanged="v => _from = v ?? NewPort" />
+            <SelectField Label="@L["To device"]" Value="@_target" Options="Targets" AllowEmpty EmptyText="@L["Choose a device"]"
+                         ValueChanged="v => { _target = v; _to = NewPort; }" />
+            @if (_target is not null && State.Project.Find(_target) is { } t)
+            {
+                <SelectField Label="@L["To port"]" Value="@_to" Options="PortOptions(t)" ValueChanged="v => _to = v ?? NewPort" />
+            }
+            <SelectField Label="@L["Link speed"]" Value="@_speed" Options="Speeds" ValueChanged='v => _speed = v ?? "1G"' />
+            <div class="button-row">
+                <button type="button" class="btn ghost" @onclick="() => _open = false">@L["Cancel"]</button>
+                <button type="button" class="btn" disabled="@(_target is null)" @onclick="Connect">@L["Connect"]</button>
+            </div>
+        </div>
+    }
+
+    @if (Cables.Count == 0 && !_open)
+    {
+        <p class="empty-inline">@L["No cables yet. Use Connect to… or drag from a port to another device's port."]</p>
+    }
+    else if (Cables.Count > 0)
+    {
+        <ul class="connection-list">
+            @foreach (var c in Cables)
+            {
+                var mine = c.A.Node == NodeId ? c.A : c.B;
+                var other = c.Other(mine.Node, mine.Port)!;
+                <li>
+                    <button type="button" class="connection" @onclick="() => State.SelectCable(c.Id)">
+                        <span class="mono">@PortName(Node, mine.Port)</span>
+                        <span aria-hidden="true">→</span>
+                        <span>@(State.Project.Find(other.Node)?.DisplayName ?? other.Node) · @PortName(State.Project.Find(other.Node), other.Port)</span>
+                        <span class="muted">@c.Speed</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string NodeId { get; set; } = "";
+
+    private const string NewPort = "\u0001new";
+    private bool _open;
+    private string _from = NewPort, _to = NewPort, _speed = "1G";
+    private string? _target;
+
+    private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
+
+    private Node? Node => State.Project.Find(NodeId);
+
+    private List<Cable> Cables => [.. State.Project.Cables.Where(c => c.A.Node == NodeId || c.B.Node == NodeId)];
+
+    private static IReadOnlyList<Port> PortsOf(Node? n) => n switch
+    {
+        DeviceNode d => d.Ports,
+        InternetNode i => i.Ports,
+        _ => [],
+    };
+
+    private static string PortName(Node? n, string port) => PortsOf(n).FirstOrDefault(p => p.Id == port) is { } p ? p.Label ?? p.Id : port;
+
+    /// <summary>Free ports first choice, then "New port".</summary>
+    private IEnumerable<(string, string)> PortOptions(Node? n) =>
+        PortsOf(n).Where(p => State.Project.CableAt(n!.Id, p.Id) is null)
+            .Select(p => (p.Id, p.Label is { } l && l != p.Id ? $"{l} ({p.Id})" : p.Id))
+            .Append((NewPort, L["New port"].Value));
+
+    private IEnumerable<(string, string)> Targets =>
+        State.Project.Nodes.Where(n => n.Id != NodeId && n is DeviceNode or InternetNode)
+            .OrderBy(n => n.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(n => (n.Id, n.DisplayName));
+
+    protected override void OnInitialized() => State.Changed += OnState;
+    public void Dispose() => State.Changed -= OnState;
+
+    protected override void OnParametersSet()
+    {
+        if (State.TakeConnect(NodeId)) Open();
+    }
+
+    private void OnState()
+    {
+        if (State.TakeConnect(NodeId))
+        {
+            Open();
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void Open()
+    {
+        _open = true;
+        _from = PortOptions(Node).First().Item1;
+        _target = null;
+        _to = NewPort;
+    }
+
+    private void Connect()
+    {
+        if (Node is not { } me || _target is null || State.Project.Find(_target) is not { } target) return;
+        var cmds = new List<Command>();
+        string End(Node n, string choice)
+        {
+            if (choice != NewPort) return choice;
+            var ports = PortsOf(n);
+            var number = ports.Count + 1;
+            var port = new Port { Id = Ids.NewPortId(ports, $"port{number}"), Label = number.ToString(), Type = _speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 };
+            cmds.Add(new AddPort { Node = n.Id, Port = port });
+            return port.Id;
+        }
+        var a = new PortRef(me.Id, End(me, _from));
+        var b = new PortRef(target.Id, End(target, _to));
+        cmds.Add(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = _speed }, ShareNetworks = true });
+        var r = State.Dispatch(new Batch { Commands = [.. cmds], Name = "Connect" });
+        if (!r.Ok) return;
+        _open = false;
+    }
+}

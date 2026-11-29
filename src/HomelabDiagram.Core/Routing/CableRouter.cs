@@ -7,27 +7,14 @@ namespace HomelabDiagram.Core.Routing;
 /// <summary>An end of a routed cable: where it touches the node and whether it enters from above.</summary>
 public readonly record struct CableEnd(Pt Point, bool FromAbove, bool OnRow, string NodeId);
 
-public sealed record RoutedCable(Cable Cable, IReadOnlyList<Pt> Points, CableEnd A, CableEnd B)
-{
-    /// <summary>Index of the horizontal "channel" segment the user can drag (-1 = none).</summary>
-    public int ChannelSegment
-    {
-        get
-        {
-            for (var i = 0; i < Points.Count - 1; i++)
-                if (Math.Abs(Points[i].Y - Points[i + 1].Y) < 0.5 && Math.Abs(Points[i].X - Points[i + 1].X) > 0.5)
-                    return i;
-            return -1;
-        }
-    }
-}
+public sealed record RoutedCable(Cable Cable, IReadOnlyList<Pt> Points, CableEnd A, CableEnd B);
 
 /// <summary>
 /// Orthogonal routing. Each cable leaves its port, and several candidate routes are scored: one horizontal channel,
 /// or a detour through a vertical lane between cards. Running through a card costs a lot, sharing a stretch with
 /// another cable costs some, crossings and length a little. Cables leaving the same card get separate lanes,
 /// ordered so they nest. Ports without a port row slide along the card edge towards their peer.
-/// Cables with manual waypoints keep their route.
+/// Cables routed by hand (waypoints or placed ends, see <see cref="RouteEdit"/>) keep their route.
 /// </summary>
 public static class CableRouter
 {
@@ -72,19 +59,23 @@ public static class CableRouter
             else pending.Add(Make(aTop, bTop, false, true));
         }
 
-        SlideEdgePorts(pending.Where(x => x.Cable.Waypoints.IsEmpty).ToList());
-        AssignLanes(pending.Where(x => x.Cable.Waypoints.IsEmpty).ToList());
+        SlideEdgePorts(pending.Where(x => !x.Cable.Manual).ToList());
+        AssignLanes(pending.Where(x => !x.Cable.Manual).ToList());
 
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(6))).ToList();
         var occupied = new List<(Pt A, Pt B)>();
         var result = new List<RoutedCable>();
         // manual routes first (they are fixed), then the auto routes, innermost lanes first
-        foreach (var x in pending.OrderBy(x => x.Cable.Waypoints.IsEmpty ? 1 : 0).ThenBy(x => Math.Abs(x.Lane - x.Upper.Point.Y)))
+        foreach (var x in pending.OrderBy(x => x.Cable.Manual ? 0 : 1).ThenBy(x => Math.Abs(x.Lane - x.Upper.Point.Y)))
         {
             var (a, b) = x.Swapped ? (x.Lower, x.Upper) : (x.Upper, x.Lower);
             List<Pt> pts;
-            if (!x.Cable.Waypoints.IsEmpty)
-                pts = Clean(ThroughWaypoints(a.Point, b.Point, x.Cable.Waypoints));
+            if (x.Cable.Manual)
+            {
+                a = Placed(x.Cable.A, x.Swapped ? x.LowerNode : x.UpperNode, x.Swapped ? x.LowerAnchor : x.UpperAnchor, a);
+                b = Placed(x.Cable.B, x.Swapped ? x.UpperNode : x.LowerNode, x.Swapped ? x.UpperAnchor : x.LowerAnchor, b);
+                pts = Clean(ThroughWaypoints(a.Point, b.Point, EffectiveWaypoints(a.Point, b.Point, x.Cable.Waypoints)));
+            }
             else
             {
                 var blockers = obstacles.Where(o => o.Id != x.Upper.NodeId && o.Id != x.Lower.NodeId).Select(o => o.Rect).ToList();
@@ -274,6 +265,34 @@ public static class CableRouter
         anchor = null!;
         if (!layouts.TryGetValue(r.Node, out layout!)) return false;
         return layout.Ports.TryGetValue(r.Port, out anchor!);
+    }
+
+    /// <summary>A hand-placed end: the chosen card edge and, for ports without a port row, the spot along it.</summary>
+    private static CableEnd Placed(PortRef r, NodeLayout node, PortAnchor anchor, CableEnd auto)
+    {
+        var top = r.Side switch { PortSide.Top => true, PortSide.Bottom => false, _ => auto.FromAbove };
+        var pt = node.Abs(top ? anchor.Top : anchor.Bottom);
+        if (r.Side is null && r.At is null) pt = auto.Point;
+        else if (r.At is { } at && (top ? anchor.SlideTop : anchor.SlideBottom) is { } range)
+            pt = pt with { X = node.X + Math.Clamp(at, range.Min, range.Max) };
+        return new CableEnd(pt, top, anchor.OnRow, r.Node);
+    }
+
+    /// <summary>The waypoints a manual route uses: without any, one horizontal run halfway between the ends.</summary>
+    public static IReadOnlyList<Pt> EffectiveWaypoints(Pt a, Pt b, IReadOnlyList<Pt> wps) =>
+        wps.Count > 0 ? wps : [new Pt(b.X, Math.Round((a.Y + b.Y) / 2))];
+
+    /// <summary>
+    /// The waypoints that reproduce an orthogonal polyline from <paramref name="pts"/>[0] to its last point:
+    /// the end of every horizontal stretch (see <see cref="ThroughWaypoints"/>).
+    /// </summary>
+    public static List<Pt> WaypointsOf(IReadOnlyList<Pt> pts)
+    {
+        var wps = new List<Pt>();
+        for (var i = 0; i < pts.Count - 1; i++)
+            if (Math.Abs(pts[i].Y - pts[i + 1].Y) < 0.01 && Math.Abs(pts[i].X - pts[i + 1].X) > 0.01)
+                wps.Add(pts[i + 1]);
+        return wps;
     }
 
     /// <summary>Vertical/horizontal legs through each waypoint, then into the end port.</summary>

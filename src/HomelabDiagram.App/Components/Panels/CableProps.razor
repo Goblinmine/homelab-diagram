@@ -26,10 +26,10 @@
 }
 <section class="panel-section">
     <div class="button-row">
-        <button type="button" class="btn ghost" disabled="@Cable.Waypoints.IsEmpty" @onclick="() => State.Dispatch(new SetCableWaypoints { Id = Cable.Id })">@L["Reset route"]</button>
+        <button type="button" class="btn ghost" disabled="@(!Cable.Manual)" @onclick="() => State.Dispatch(new SetCableWaypoints { Id = Cable.Id })">@L["Reset route"]</button>
         <button type="button" class="btn danger-ghost" @onclick="() => State.Dispatch(new Disconnect { Id = Cable.Id })">@L["Delete cable"]</button>
     </div>
-    <p class="field-hint">@L["Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk; otherwise it takes the colour of the port's network."]</p>
+    <p class="field-hint">@L["Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network."]</p>
 </section>
 
 @code {

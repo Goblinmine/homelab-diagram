@@ -947,6 +947,21 @@
               },
               "port": {
                 "type": "string"
+              },
+              "side": {
+                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "enum": [
+                  "top",
+                  "bottom",
+                  null
+                ]
+              },
+              "at": {
+                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -962,6 +977,21 @@
               },
               "port": {
                 "type": "string"
+              },
+              "side": {
+                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "enum": [
+                  "top",
+                  "bottom",
+                  null
+                ]
+              },
+              "at": {
+                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "required": [

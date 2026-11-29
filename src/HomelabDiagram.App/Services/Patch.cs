@@ -41,10 +41,11 @@ public static class Patch
         return patch.Count == 0 ? null : new SetCable { Id = before.Id, Props = patch };
     }
 
+    /// <summary>Network changes also go to the port at the other end of the cable.</summary>
     public static Command? Port(string node, Port before, Port after)
     {
         var patch = Diff(ProjectJson.ToJsonObject(before), ProjectJson.ToJsonObject(after), ["id"]);
-        return patch.Count == 0 ? null : new SetPort { Node = node, Port = before.Id, Props = patch };
+        return patch.Count == 0 ? null : new SetPort { Node = node, Port = before.Id, Props = patch, SyncPeer = true };
     }
 
     public static Command? Meta(Meta before, Meta after)

@@ -60,6 +60,9 @@
   <data name="Add area here" xml:space="preserve">
     <value>Add area here</value>
   </data>
+  <data name="Add bend here" xml:space="preserve">
+    <value>Add bend here</value>
+  </data>
   <data name="Add first network" xml:space="preserve">
     <value>Add first network</value>
   </data>
@@ -174,6 +177,9 @@
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
   </data>
+  <data name="Choose a device" xml:space="preserve">
+    <value>Choose a device</value>
+  </data>
   <data name="Choose an icon" xml:space="preserve">
     <value>Choose an icon</value>
   </data>
@@ -222,8 +228,14 @@
   <data name="Connect a cable" xml:space="preserve">
     <value>Connect a cable</value>
   </data>
+  <data name="Connect to…" xml:space="preserve">
+    <value>Connect to…</value>
+  </data>
   <data name="Connected to" xml:space="preserve">
     <value>Connected to</value>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>Connections</value>
   </data>
   <data name="Console (HDMI + USB)" xml:space="preserve">
     <value>Console (HDMI + USB)</value>
@@ -333,6 +345,9 @@
   <data name="Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works." xml:space="preserve">
     <value>Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works.</value>
   </data>
+  <data name="Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
+    <value>Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network.</value>
+  </data>
   <data name="Drag icons to change their order." xml:space="preserve">
     <value>Drag icons to change their order.</value>
   </data>
@@ -341,9 +356,6 @@
   </data>
   <data name="Drag onto the canvas, or click to add." xml:space="preserve">
     <value>Drag onto the canvas, or click to add.</value>
-  </data>
-  <data name="Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
-    <value>Drag the cable's horizontal part to move it. Tagged VLANs on either end make it a trunk; otherwise it takes the colour of the port's network.</value>
   </data>
   <data name="Drop a VM / container onto a server, a zone or a group." xml:space="preserve">
     <value>Drop a VM / container onto a server, a zone or a group.</value>
@@ -449,6 +461,9 @@
   </data>
   <data name="Free text anywhere" xml:space="preserve">
     <value>Free text anywhere</value>
+  </data>
+  <data name="From port" xml:space="preserve">
+    <value>From port</value>
   </data>
   <data name="Generic" xml:space="preserve">
     <value>Generic</value>
@@ -707,6 +722,12 @@
   </data>
   <data name="New label" xml:space="preserve">
     <value>New label</value>
+  </data>
+  <data name="New port" xml:space="preserve">
+    <value>New port</value>
+  </data>
+  <data name="No cables yet. Use Connect to… or drag from a port to another device's port." xml:space="preserve">
+    <value>No cables yet. Use Connect to… or drag from a port to another device's port.</value>
   </data>
   <data name="No device found for these switch ports, left them empty: {0}" xml:space="preserve">
     <value>No device found for these switch ports, left them empty: {0}</value>
@@ -1130,6 +1151,12 @@
   </data>
   <data name="Title, author and date are project settings. Edit them in the Project tab." xml:space="preserve">
     <value>Title, author and date are project settings. Edit them in the Project tab.</value>
+  </data>
+  <data name="To device" xml:space="preserve">
+    <value>To device</value>
+  </data>
+  <data name="To port" xml:space="preserve">
+    <value>To port</value>
   </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Trunk cable</value>

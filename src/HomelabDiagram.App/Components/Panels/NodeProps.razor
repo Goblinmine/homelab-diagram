@@ -34,6 +34,7 @@
             <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
             <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
         </section>
+        <ConnectForm NodeId="@d.Id" />
         <PortTable Device="d" />
         @if (d.Role is "ap" || d.Ssids.Count > 0)
         {
@@ -207,6 +208,7 @@
             <TextField Label="@L["Download"]" Value="@i.Down" Placeholder="@L["600 Mbit/s"]" ValueChanged="v => Set(i, i with { Down = v })" />
             <TextField Label="@L["Upload"]" Value="@i.Up" Placeholder="@L["50 Mbit/s"]" ValueChanged="v => Set(i, i with { Up = v })" />
         </section>
+        <ConnectForm NodeId="@i.Id" />
         break;
 
     case VlanTableNode vt:

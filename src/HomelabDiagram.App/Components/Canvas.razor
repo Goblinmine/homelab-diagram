@@ -17,7 +17,7 @@
         <g class="cables">@((MarkupString)CablesMarkup())</g>
         @foreach (var n in State.Layout.Nodes.Values)
         {
-            <NodeView @key="n.Node.Id" Layout="n" />
+            <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" />
         }
         <g class="cable-labels">@((MarkupString)LabelsMarkup())</g>
         <g class="overlay">@((MarkupString)OverlayMarkup())</g>

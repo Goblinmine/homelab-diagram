@@ -1,0 +1,187 @@
+using System.Collections.Immutable;
+using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Layout;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Routing;
+
+/// <summary>
+/// Editing a cable's route by hand. A route is its two ends plus waypoints (see <see cref="CableRouter.ThroughWaypoints"/>):
+/// every stretch of the drawn line is controlled by one coordinate of one waypoint, so dragging a stretch or a corner
+/// changes waypoint coordinates. Stretches that touch a port get a short stub first, so the port stays where it is.
+/// </summary>
+public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt> Waypoints)
+{
+    public const double Stub = 24;
+
+    /// <summary>A stretch of the line. <see cref="Target"/>: the waypoint whose X (vertical) or Y (horizontal) it follows;
+    /// -1 = the start port, <c>Waypoints.Count</c> = the end port (both fixed).</summary>
+    public readonly record struct Seg(Pt P, Pt Q, bool Vertical, int Target)
+    {
+        public double Length => Math.Abs(P.X - Q.X) + Math.Abs(P.Y - Q.Y);
+    }
+
+    /// <summary>Starts from what is drawn now (an automatic route becomes manual on the first edit).</summary>
+    public static RouteEdit From(RoutedCable rc)
+    {
+        var wps = CableRouter.WaypointsOf(rc.Points);
+        return new RouteEdit(rc.A.Point, rc.A.FromAbove, rc.B.Point, rc.B.FromAbove,
+            [.. CableRouter.EffectiveWaypoints(rc.A.Point, rc.B.Point, wps)]);
+    }
+
+    public List<Pt> Points() => CableRouter.Clean(CableRouter.ThroughWaypoints(A, B, Waypoints));
+
+    /// <summary>All stretches in drawing order, including zero-length ones.</summary>
+    public List<Seg> Segments()
+    {
+        var segs = new List<Seg>();
+        var cur = A;
+        for (var i = 0; i < Waypoints.Count; i++)
+        {
+            var w = Waypoints[i];
+            var corner = new Pt(cur.X, w.Y);
+            segs.Add(new Seg(cur, corner, true, i - 1));
+            segs.Add(new Seg(corner, w, false, i));
+            cur = w;
+        }
+        var last = new Pt(B.X, cur.Y);
+        segs.Add(new Seg(cur, last, false, Waypoints.Count - 1));
+        segs.Add(new Seg(last, B, true, Waypoints.Count));
+        return segs;
+    }
+
+    /// <summary>The visible stretch nearest to <paramref name="p"/>, or -1.</summary>
+    public int SegmentAt(Pt p)
+    {
+        var segs = Segments();
+        var best = -1;
+        var bestD = double.MaxValue;
+        for (var i = 0; i < segs.Count; i++)
+        {
+            if (segs[i].Length < 0.5) continue;
+            var d = Distance(p, segs[i]);
+            if (d < bestD) (best, bestD) = (i, d);
+        }
+        return best;
+    }
+
+    /// <summary>Corners between two visible stretches: (index of the first stretch, point).</summary>
+    public List<(int Index, Pt Point)> Corners()
+    {
+        var segs = Segments();
+        var visible = Enumerable.Range(0, segs.Count).Where(i => segs[i].Length >= 0.5).ToList();
+        var o = new List<(int, Pt)>();
+        for (var k = 0; k < visible.Count - 1; k++)
+        {
+            var (s, t) = (segs[visible[k]], segs[visible[k + 1]]);
+            if (s.Vertical != t.Vertical) o.Add((visible[k], s.Q));
+        }
+        return o;
+    }
+
+    /// <summary>Moves a stretch sideways to <paramref name="v"/> (X for vertical stretches, Y for horizontal ones).</summary>
+    public RouteEdit MoveSegment(int index, double v)
+    {
+        var segs = Segments();
+        if (index < 0 || index >= segs.Count) return this;
+        return Move(segs[index], v);
+    }
+
+    /// <summary>Drags the corner that ends stretch <paramref name="index"/>.</summary>
+    public RouteEdit MoveCorner(int index, Pt p)
+    {
+        var segs = Segments();
+        var next = index + 1;
+        while (next < segs.Count && segs[next].Length < 0.5) next++;
+        if (index < 0 || next >= segs.Count) return this;
+        var (s, t) = (segs[index], segs[next]);
+        var (h, v) = s.Vertical ? (t, s) : (s, t);
+        // the horizontal stretch only changes a coordinate; the vertical one may add a stub at a port
+        return Move(h, p.Y).Move(v, p.X);
+    }
+
+    private RouteEdit Move(Seg s, double v)
+    {
+        var wps = Waypoints.ToBuilder();
+        var n = wps.Count;
+        if (s.Vertical)
+        {
+            if (s.Target == -1)
+                wps.Insert(0, new Pt(v, A.Y + (AUp ? -Stub : Stub)));               // leave the start port straight, then turn
+            else if (s.Target >= n)
+            {
+                if (n > 0) wps[n - 1] = wps[n - 1] with { X = v };
+                wps.Add(new Pt(B.X, B.Y + (BUp ? -Stub : Stub)));                 // turn back above/below the end port
+            }
+            else wps[s.Target] = wps[s.Target] with { X = v };
+        }
+        else if (s.Target >= 0 && s.Target < n) wps[s.Target] = wps[s.Target] with { Y = v };
+        return this with { Waypoints = wps.ToImmutable() };
+    }
+
+    /// <summary>Adds a small detour (four new corners) in the stretch at <paramref name="p"/>, to drag from there.</summary>
+    public RouteEdit AddBend(Pt p)
+    {
+        var segs = Segments();
+        var i = SegmentAt(p);
+        if (i < 0) return this;
+        var s = segs[i];
+        var pts = new List<Pt>();
+        foreach (var seg in segs.Take(i)) pts.Add(seg.P);
+        pts.Add(s.P);
+        var half = Math.Min(24, s.Length / 3);
+        if (s.Vertical)
+        {
+            var dir = Math.Sign(s.Q.Y - s.P.Y);
+            var y = Math.Clamp(p.Y, Math.Min(s.P.Y, s.Q.Y) + half, Math.Max(s.P.Y, s.Q.Y) - half);
+            var x = s.P.X + 32;
+            pts.AddRange([new Pt(s.P.X, y - dir * half), new Pt(x, y - dir * half), new Pt(x, y + dir * half), new Pt(s.P.X, y + dir * half)]);
+        }
+        else
+        {
+            var dir = Math.Sign(s.Q.X - s.P.X);
+            var x = Math.Clamp(p.X, Math.Min(s.P.X, s.Q.X) + half, Math.Max(s.P.X, s.Q.X) - half);
+            var y = s.P.Y - 32;
+            pts.AddRange([new Pt(x - dir * half, s.P.Y), new Pt(x - dir * half, y), new Pt(x + dir * half, y), new Pt(x + dir * half, s.P.Y)]);
+        }
+        foreach (var seg in segs.Skip(i)) pts.Add(seg.Q);
+        return this with { Waypoints = [.. CableRouter.WaypointsOf(CableRouter.Clean(pts))] };
+    }
+
+    /// <summary>Moves one end along its card: the edge nearest to <paramref name="p"/>, and along it when the port can slide.</summary>
+    public RouteEdit MoveEnd(bool startEnd, Pt p, NodeLayout node, PortAnchor anchor)
+    {
+        var up = p.Y < node.Y + node.Height / 2;
+        var pt = node.Abs(up ? anchor.Top : anchor.Bottom);
+        if ((up ? anchor.SlideTop : anchor.SlideBottom) is { } range)
+            pt = pt with { X = node.X + Math.Clamp(Math.Round(p.X - node.X), range.Min, range.Max) };
+        return startEnd ? this with { A = pt, AUp = up } : this with { B = pt, BUp = up };
+    }
+
+    /// <summary>The command that stores this route on the cable.</summary>
+    public SetCableWaypoints ToCommand(Cable c, IReadOnlyDictionary<string, NodeLayout> layouts)
+    {
+        double? At(PortRef r, Pt pt, bool up) =>
+            layouts.TryGetValue(r.Node, out var n) && n.Ports.TryGetValue(r.Port, out var an) && (up ? an.SlideTop : an.SlideBottom) is not null
+                ? pt.X - n.X : null;
+        var wps = CableRouter.WaypointsOf(Points());
+        return new SetCableWaypoints
+        {
+            Id = c.Id,
+            Waypoints = [.. wps],
+            SideA = AUp ? PortSide.Top : PortSide.Bottom,
+            AtA = At(c.A, A, AUp),
+            SideB = BUp ? PortSide.Top : PortSide.Bottom,
+            AtB = At(c.B, B, BUp),
+        };
+    }
+
+    private static double Distance(Pt p, Seg s)
+    {
+        var (x0, x1) = (Math.Min(s.P.X, s.Q.X), Math.Max(s.P.X, s.Q.X));
+        var (y0, y1) = (Math.Min(s.P.Y, s.Q.Y), Math.Max(s.P.Y, s.Q.Y));
+        var dx = Math.Max(Math.Max(x0 - p.X, 0), p.X - x1);
+        var dy = Math.Max(Math.Max(y0 - p.Y, 0), p.Y - y1);
+        return Math.Sqrt(dx * dx + dy * dy);
+    }
+}
