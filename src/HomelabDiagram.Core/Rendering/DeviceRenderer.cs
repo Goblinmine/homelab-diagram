@@ -17,6 +17,10 @@ internal sealed class DeviceRenderer(Draw d)
     private const double PortPitch = 54;
     /// <summary>Longest field line on a card; longer values end in "…".</summary>
     private const double FieldLineMax = 360;
+    /// <summary>Closest a cable enters to a card's left or right end.</summary>
+    private const double EdgeEnd = 28;
+    /// <summary>Radius of a card's corners: a speed tag stays left of where the right corner starts to round.</summary>
+    private const double Corner = 12;
 
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
@@ -28,7 +32,7 @@ internal sealed class DeviceRenderer(Draw d)
     public SvgEl Folder(double x, double y, double w, double h, double tabW, string fill, string stroke, double sw)
     {
         var t = y - Tab;
-        const double r = 12, rt = 9, sl = 16;
+        const double r = Corner, rt = 9, sl = 16;
         string F(double v) => Draw.F(v);
         var path = $"M{F(x)},{F(y + h - r)} L{F(x)},{F(t + rt)} Q{F(x)},{F(t)} {F(x + rt)},{F(t)} L{F(x + tabW - sl)},{F(t)} " +
                    $"C{F(x + tabW - sl / 3)},{F(t)} {F(x + tabW - sl / 3)},{F(y)} {F(x + tabW + sl / 2)},{F(y)} " +
@@ -242,11 +246,17 @@ internal sealed class DeviceRenderer(Draw d)
 
         // ---- ports without a row: anchors along the top edge, right of the tab
         var edgePorts = n.ShowPortRow ? [] : n.Ports;
+        var rightRoom = new Dictionary<string, double>();
+        var edgeStart = tabW + EdgeEnd;   // top edge: right of the folder tab
         for (var i = 0; i < edgePorts.Count; i++)
         {
             var px = tabW + 34 + i * PortPitch;
             ports[edgePorts[i].Id] = new PortAnchor(edgePorts[i].Id, new Pt(px, B), new Pt(px, 0), false);
-            minW = Math.Max(minW, px + 30);
+            // the cable's speed tag sits right of where the cable enters: it stays left of the rounded corner where the
+            // edge has room, and never reaches past the card's side (a very narrow card grows a little for it)
+            var tag = Ctx.Project.CableAt(n.Id, edgePorts[i].Id) is { } cable ? CableRenderer.TagRoom(Ctx, cable) : 0;
+            rightRoom[edgePorts[i].Id] = Math.Max(EdgeEnd, tag + Corner);
+            minW = Math.Max(minW, Math.Max(px + 30, edgeStart + tag));
         }
 
         var width = Math.Max(n.W ?? 0, Math.Ceiling(minW));
@@ -257,9 +267,20 @@ internal sealed class DeviceRenderer(Draw d)
         foreach (var key in ports.Keys.ToList())
         {
             var a = ports[key] with { Bottom = ports[key].Top with { Y = height } };
-            // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab)
+            // cables to ports without a row may enter anywhere along the edge (top: right of the folder tab),
+            // leaving room for the speed tag on the right; the resting spot moves into that range too
             if (!a.OnRow)
-                a = a with { SlideTop = (tabW + 28, Math.Max(tabW + 28, width - 28)), SlideBottom = (28, Math.Max(28, width - 28)) };
+            {
+                var right = Math.Max(edgeStart, width - rightRoom[key]);
+                var x = Math.Min(a.Top.X, right);
+                a = a with
+                {
+                    Top = a.Top with { X = x },
+                    Bottom = a.Bottom with { X = x },
+                    SlideTop = (edgeStart, right),
+                    SlideBottom = (EdgeEnd, right),
+                };
+            }
             ports[key] = a;
         }
 

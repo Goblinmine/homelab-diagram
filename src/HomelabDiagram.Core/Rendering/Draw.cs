@@ -96,11 +96,15 @@ public sealed class Draw(RenderContext ctx)
         return (g, w);
     }
 
+    /// <summary>Width of a <see cref="Label"/>'s knock-out box.</summary>
+    public static double LabelWidth(RenderContext ctx, string? s, double size = 12, bool mono = false) =>
+        TextMetrics.Width(ctx.Sub(s), size, 500, mono) + 12;
+
     /// <summary>Text on a line, with a background knock-out.</summary>
     public SvgEl Label(double x, double y, string s, string? color = null, double size = 12, string anchor = "middle",
         bool mono = false, string? bg = null)
     {
-        var w = Width(s, size, 500, mono) + 12;
+        var w = LabelWidth(Ctx, s, size, mono);
         var bx = anchor == "middle" ? x - w / 2 : anchor == "start" ? x : x - w;
         return Group()
             .Add(Fill(bx, y - size - 2, w, size + 9, bg ?? T.Background, 5))

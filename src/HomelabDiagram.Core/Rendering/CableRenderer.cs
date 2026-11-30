@@ -56,6 +56,15 @@ public static class CableRenderer
         return g;
     }
 
+    private const double TagSize = 11, TagGap = 5;
+
+    /// <summary>
+    /// How far a physical cable's speed tag reaches right of the cable's centre line (0 for other kinds and for an
+    /// unknown speed, which have none). Uses the trunk width, the wider of the two, so the room doesn't depend on the other end's ports.
+    /// </summary>
+    public static double TagRoom(RenderContext ctx, Cable c) =>
+        c.Style != CableStyle.Physical || string.IsNullOrEmpty(c.Speed) ? 0 : ctx.Theme.TrunkWidth(c.Speed) / 2 + TagGap + Draw.LabelWidth(ctx, c.Speed, TagSize, true);
+
     /// <summary>Speed tags where a cable enters a device card, and the cable's own label (drawn over the nodes).</summary>
     public static SvgEl? Labels(RenderContext ctx, RoutedCable rc)
     {
@@ -67,9 +76,11 @@ public static class CableRenderer
         if (c.Style == CableStyle.Physical)
             foreach (var end in new[] { rc.A, rc.B })
             {
+                // right of the cable, just outside the card; the card keeps room for it (DeviceRenderer, edge ports).
+                // No tag for an unknown (empty) speed.
                 if (end.OnRow || string.IsNullOrEmpty(c.Speed) || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
                 var y = end.FromAbove ? end.Point.Y - 9 : end.Point.Y + 20;
-                g.Add(d.Label(end.Point.X + look.Width / 2 + 5, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, 11, "start", true));
+                g.Add(d.Label(end.Point.X + look.Width / 2 + TagGap, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, TagSize, "start", true));
                 any = true;
             }
         if (!string.IsNullOrWhiteSpace(c.Label) && rc.Points.Count >= 2)

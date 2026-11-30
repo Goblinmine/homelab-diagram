@@ -16,6 +16,10 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 **Ports.** A device's ports are a table: label, network and what's connected. The arrow opens the details (type, tagged VLANs, text under the jack). **Add ports** adds several at once, for example 8 × RJ45 numbered 9–16.
 
+**Wi-Fi.** Any device can list the Wi-Fi names (SSIDs) it broadcasts, each with its network: an access point, but also a router or ISP box with Wi-Fi built in. Open **Wi-Fi** in its panel (already open on an access point). The card lists them under its header; redacted exports show each SSID's redacted name, or its network's name.
+
+**Addresses inside a zone.** A VM or container in a zone needs only the last part of its IP (`.49`); the zone's network completes it. Without an IP, the chip shows its ID as the last part (`.201` for CT 201), and the IP field says so; type an address to use another one.
+
 **Your own values.** Lists such as role, link speed, hardware kind and VM/container kind have a **Custom…** entry for anything that isn't in the list. **Note** (free text) and **Area** (a labelled frame drawn behind cards, such as "Rack 1") cover the rest.
 
 **Notes and details.** Every card, chip, zone and panel has a closed **Notes and details** row at the top of its panel. Open it for things you want to keep with the diagram but not on it:

@@ -120,7 +120,8 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         };
     }
 
-    /// <summary>Right-hand id column of a chip: "CT 149", ".49"; a VLAN bar when it differs from the zone's.</summary>
+    /// <summary>Right-hand id column of a chip: "CT 149", ".49" (without an IP, ".149" from the ID); a VLAN bar when it
+    /// differs from the zone's.</summary>
     private void ChipIds(SvgEl el, GuestNode g, double x, double y, double w, double h, string? zoneVlan)
     {
         if (g.Vmid is { } id)
@@ -128,8 +129,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             var node = g.ClusterNode is null ? "" : $" · {g.ClusterNode}";
             el.Add(d.Text(x + w - 12, y + 21, $"{g.GuestKind} {id}{node}", 12, T.Faint, 500, "end", mono: true));
         }
-        var ip = g.Ip ?? (g.Vmid is { } v ? $".{v}" : null);
-        el.Add(d.Text(x + w - 12, y + 37, ip, 11, T.Faint, 500, "end", mono: true));
+        el.Add(d.Text(x + w - 12, y + 37, Search.ShownIp(Ctx.Project, g), 11, T.Faint, 500, "end", mono: true));
         if (g.Vlan is not null && g.Vlan != zoneVlan)
             el.Add(d.Fill(x, y + 8, 4, h - 16, Ctx.VlanColor(g.Vlan), 2));
     }
@@ -137,7 +137,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
     private double IdsWidth(GuestNode g)
     {
         var a = g.Vmid is { } id ? d.Width($"{g.GuestKind} {id}{(g.ClusterNode is null ? "" : $" · {g.ClusterNode}")}", 12, 500, true) : 0;
-        var b = d.Width(g.Ip ?? (g.Vmid is { } v ? $".{v}" : null), 11, 500, true);
+        var b = d.Width(Search.ShownIp(Ctx.Project, g), 11, 500, true);
         return Math.Max(a, b) + 20;
     }
 

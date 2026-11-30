@@ -8,132 +8,128 @@
 
 @* Notes, link, tags and fields: on every kind of node, closed until asked for. *@
 <section class="panel-section info-section">
-    <button type="button" class="disclosure" aria-expanded="@(_open ? "true" : "false")" aria-controls="@_id" @onclick="Toggle">
-        <svg class="disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="disclosure-title">@L["Notes and details"]</span>
-        <span class="disclosure-sub">@Summary</span>
-    </button>
-    @if (_open)
-    {
-        <div class="info-body" id="@_id">
-            <TextField Label="@L["Notes"]" Multiline Value="@Node.Notes" Placeholder="@L["e.g. {0}", L["Admin login is in Vaultwarden."]]"
-                       Hint="@L["For you: saved in the project file, never drawn on the diagram."]" ValueChanged="v => Set(Node with { Notes = v })" />
+    <Disclosure Title="@L["Notes and details"]" Summary="@Summary" Open="_open" OpenChanged="v => _open = v">
+        <TextField Label="@L["Notes"]" Multiline Value="@Node.Notes" Placeholder="@L["e.g. {0}", L["Admin login is in Vaultwarden."]]"
+                   Hint="@L["For you: saved in the project file, never drawn on the diagram."]" ValueChanged="v => Set(Node with { Notes = v })" />
 
-            <div class="field">
-                <label for="@(_id)-url">@L["Link"]</label>
-                <div class="inline-row">
-                    <input id="@(_id)-url" type="text" inputmode="url" class="mono" value="@(_urlDraft ?? Node.Url)" spellcheck="false"
-                           placeholder="@L["e.g. {0}", "https://nas.lan:5001"]" aria-describedby="@(_id)-url-hint"
-                           aria-invalid="@(_urlError ? "true" : null)" @onchange="SetUrl" />
-                    @if (Command.IsWebUrl(Node.Url) && !_urlError)
-                    {
-                        <a class="btn" href="@Node.Url" target="_blank" rel="noopener noreferrer" aria-label="@L["Open the link"]" title="@L["Open {0} in a new tab", Node.Url!]">@L["Open"]</a>
-                    }
-                    else
-                    {
-                        <button type="button" class="btn" disabled aria-label="@L["Open the link"]" title="@L["Add a link first"]">@L["Open"]</button>
-                    }
-                </div>
-                @if (_urlError)
+        <div class="field">
+            <label for="@(_id)-url">@L["Link"]</label>
+            <div class="inline-row">
+                <input id="@(_id)-url" type="text" inputmode="url" class="mono" value="@(_urlDraft ?? Node.Url)" spellcheck="false"
+                       placeholder="@L["e.g. {0}", "https://nas.lan:5001"]" aria-describedby="@(_id)-url-hint"
+                       aria-invalid="@(_urlError ? "true" : null)" @onchange="SetUrl" />
+                @if (Command.IsWebUrl(Node.Url) && !_urlError)
                 {
-                    <p class="field-error" id="@(_id)-url-hint">@L["Start the link with http:// or https://"]</p>
+                    <a class="btn" href="@Node.Url" target="_blank" rel="noopener noreferrer" aria-label="@L["Open the link"]" title="@L["Open {0} in a new tab", Node.Url!]">@L["Open"]</a>
                 }
                 else
                 {
-                    <p class="field-hint" id="@(_id)-url-hint">@L["Web interface or documentation. Not drawn."]</p>
+                    <button type="button" class="btn" disabled aria-label="@L["Open the link"]" title="@L["Add a link first"]">@L["Open"]</button>
                 }
             </div>
+            @if (_urlError)
+            {
+                <p class="field-error" id="@(_id)-url-hint">@L["Start the link with http:// or https://"]</p>
+            }
+            else
+            {
+                <p class="field-hint" id="@(_id)-url-hint">@L["Web interface or documentation. Not drawn."]</p>
+            }
+        </div>
 
-            <div class="field">
-                <label for="@(_id)-tag">@L["Tags"]</label>
-                @if (Tags.Count > 0)
-                {
-                    <ul class="tag-list" aria-label="@L["Tags"]">
-                        @foreach (var tag in Tags)
-                        {
-                            var t = tag;
-                            <li class="tag-chip">
-                                <span>@t</span>
-                                <button type="button" class="icon-btn small" aria-label="@L["Remove tag {0}", t]" title="@L["Remove tag {0}", t]" @onclick="() => RemoveTag(t)">×</button>
-                            </li>
-                        }
-                    </ul>
-                }
-                <input id="@(_id)-tag" type="text" list="@(_id)-tags" value="@_tagDraft" placeholder="@L["Add a tag, then Enter"]" spellcheck="false"
-                       aria-describedby="@(_id)-tag-hint" @oninput="e => _tagDraft = e.Value as string" @onkeydown="TagKey" @onchange="e => AddTags(e.Value as string)" />
-                <datalist id="@(_id)-tags">
-                    @foreach (var t in OtherTags)
+        <div class="field">
+            <label for="@(_id)-tag">@L["Tags"]</label>
+            @if (Tags.Count > 0)
+            {
+                <ul class="tag-list" aria-label="@L["Tags"]">
+                    @foreach (var tag in Tags)
                     {
-                        <option value="@t"></option>
+                        var t = tag;
+                        <li class="tag-chip">
+                            <span>@t</span>
+                            <button type="button" class="icon-btn small" aria-label="@L["Remove tag {0}", t]" title="@L["Remove tag {0}", t]" @onclick="() => RemoveTag(t)">×</button>
+                        </li>
                     }
-                </datalist>
-                <p class="field-hint" id="@(_id)-tag-hint">@L["Words to find it by in the outline, e.g. backup, critical. Not drawn."]</p>
-            </div>
-
-            <div class="field">
-                <span class="label" id="@(_id)-fields">@L["Fields"]</span>
-                @if (Fields.Count > 0)
+                </ul>
+            }
+            <input id="@(_id)-tag" type="text" list="@(_id)-tags" value="@_tagDraft" placeholder="@L["Add a tag, then Enter"]" spellcheck="false"
+                   aria-describedby="@(_id)-tag-hint" @oninput="e => _tagDraft = e.Value as string" @onkeydown="TagKey" @onchange="e => AddTags(e.Value as string)" />
+            <datalist id="@(_id)-tags">
+                @foreach (var t in OtherTags)
                 {
-                    <div class="field-table @(IsDevice ? "with-show" : null)" role="table" aria-labelledby="@(_id)-fields">
-                        <div class="field-row head" role="row">
-                            <span role="columnheader">@L["Name"]</span>
-                            <span role="columnheader">@L["Value"]</span>
+                    <option value="@t"></option>
+                }
+            </datalist>
+            <p class="field-hint" id="@(_id)-tag-hint">@L["Words to find it by in the outline, e.g. backup, critical. Not drawn."]</p>
+        </div>
+
+        <div class="field">
+            <span class="label" id="@(_id)-fields">@L["Fields"]</span>
+            @if (Fields.Count > 0)
+            {
+                <div class="field-table @(IsDevice ? "with-show" : null)" role="table" aria-labelledby="@(_id)-fields">
+                    <div class="field-row head" role="row">
+                        <span role="columnheader">@L["Name"]</span>
+                        <span role="columnheader">@L["Value"]</span>
+                        @if (IsDevice)
+                        {
+                            <span role="columnheader" title="@L["Show the field on the card"]">@L["On card"]</span>
+                        }
+                        <span role="columnheader" class="sr-only">@L["Remove"]</span>
+                    </div>
+                    @for (var i = 0; i < Fields.Count; i++)
+                    {
+                        var idx = i;
+                        var f = Fields[i];
+                        <div class="field-row" role="row">
+                            <input id="@(_id)-fname-@idx" class="f-name" type="text" value="@f.Name" list="@(_id)-names" spellcheck="false" aria-label="@L["Name of field {0}", idx + 1]"
+                                   title="@f.Name" aria-invalid="@(_nameError == idx ? "true" : null)" @onchange="e => SetName(idx, e.Value as string)" />
+                            <input class="f-value" type="text" value="@f.Value" spellcheck="false" aria-label="@L["Value of {0}", f.Name]"
+                                   @onchange='e => SetField(idx, f with { Value = (e.Value as string)?.Trim() ?? "" })' />
                             @if (IsDevice)
                             {
-                                <span role="columnheader" title="@L["Show the field on the card"]">@L["On card"]</span>
-                            }
-                            <span role="columnheader" class="sr-only">@L["Remove"]</span>
-                        </div>
-                        @for (var i = 0; i < Fields.Count; i++)
-                        {
-                            var idx = i;
-                            var f = Fields[i];
-                            <div class="field-row" role="row">
-                                <input id="@(_id)-fname-@idx" type="text" value="@f.Name" list="@(_id)-names" spellcheck="false" aria-label="@L["Name of field {0}", idx + 1]"
-                                       aria-invalid="@(_nameError == idx ? "true" : null)" @onchange="e => SetName(idx, e.Value as string)" />
-                                <input type="text" value="@f.Value" spellcheck="false" aria-label="@L["Value of {0}", f.Name]"
-                                       @onchange='e => SetField(idx, f with { Value = (e.Value as string)?.Trim() ?? "" })' />
-                                @if (IsDevice)
-                                {
-                                    <input type="checkbox" checked="@f.Show" aria-label="@L["Show {0} on the card", f.Name]" title="@L["Show the field on the card"]"
+                                @* in a narrow panel the header row is hidden and the box carries its own "On card" *@
+                                <label class="f-show" title="@L["Show the field on the card"]">
+                                    <input type="checkbox" checked="@f.Show" aria-label="@L["Show {0} on the card", f.Name]"
                                            @onchange="e => SetField(idx, f with { Show = e.Value is true })" />
-                                }
-                                <button type="button" class="icon-btn small" aria-label="@L["Remove field {0}", f.Name]" title="@L["Remove field {0}", f.Name]"
-                                        @onclick="() => SetFields(Fields.RemoveAt(idx))">×</button>
-                            </div>
-                        }
-                    </div>
-                    @if (_nameError is not null)
-                    {
-                        <p class="field-error" role="alert">@L["A field needs a name."]</p>
+                                    <span class="f-show-text" aria-hidden="true">@L["On card"]</span>
+                                </label>
+                            }
+                            <button type="button" class="icon-btn small f-remove" aria-label="@L["Remove field {0}", f.Name]" title="@L["Remove field {0}", f.Name]"
+                                    @onclick="() => SetFields(Fields.RemoveAt(idx))">×</button>
+                        </div>
                     }
-                }
-                <datalist id="@(_id)-names">
-                    @foreach (var s in Suggestions.Select(s => L[s].Value).Where(s => !Fields.Any(f => f.Name == s)))
-                    {
-                        <option value="@s"></option>
-                    }
-                </datalist>
-                <div>
-                    <button type="button" class="btn ghost small" disabled="@(Fields.Count >= Command.MaxFields)" @onclick="AddField">@L["Add field"]</button>
                 </div>
-                <p class="field-hint">
-                    @if (!IsDevice)
-                    {
-                        @L["Facts with a name, e.g. a serial number or a purchase date."]
-                    }
-                    else if (State.Project.Redaction.Fields)
-                    {
-                        @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports leave it out."]
-                    }
-                    else
-                    {
-                        @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports show it too (Project tab)."]
-                    }
-                </p>
+                @if (_nameError is not null)
+                {
+                    <p class="field-error" role="alert">@L["A field needs a name."]</p>
+                }
+            }
+            <datalist id="@(_id)-names">
+                @foreach (var s in Suggestions.Select(s => L[s].Value).Where(s => !Fields.Any(f => f.Name == s)))
+                {
+                    <option value="@s"></option>
+                }
+            </datalist>
+            <div>
+                <button type="button" class="btn ghost small" disabled="@(Fields.Count >= Command.MaxFields)" @onclick="AddField">@L["Add field"]</button>
             </div>
+            <p class="field-hint">
+                @if (!IsDevice)
+                {
+                    @L["Facts with a name, e.g. a serial number or a purchase date."]
+                }
+                else if (State.Project.Redaction.Fields)
+                {
+                    @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports leave it out."]
+                }
+                else
+                {
+                    @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports show it too (Project tab)."]
+                }
+            </p>
         </div>
-    }
+    </Disclosure>
 </section>
 
 @code {
@@ -178,8 +174,6 @@
         _focusName = null;
         await Js.InvokeVoid("focusId", $"{_id}-fname-{i}", true);
     }
-
-    private void Toggle() => _open = !_open;
 
     private void Set(Node after)
     {
