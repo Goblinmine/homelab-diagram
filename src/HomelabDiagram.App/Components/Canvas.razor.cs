@@ -91,6 +91,12 @@ public partial class Canvas
         if (State.RectOf(id) is { } r) await Js.InvokeVoid("reveal", r.X, r.Y, r.W, r.H);
     }
 
+    /// <summary>Centre a node (nested ones too) in the view, zooming in when the view is too far out to read it.</summary>
+    public async Task FocusNodeAsync(string id)
+    {
+        if (State.RectOf(id) is { } r) await Js.InvokeVoid("focusRect", r.X, r.Y, r.W, r.H);
+    }
+
     public async ValueTask DisposeAsync()
     {
         State.Changed -= Rerender;

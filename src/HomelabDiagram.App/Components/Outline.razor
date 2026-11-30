@@ -1,0 +1,386 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.App.Services
+@inject EditorState State
+@inject JsBridge Js
+@implements IDisposable
+
+@* The Outline tab: every node as nested in the file, top-level cards grouped by what they are, with search. *@
+@{ Build(); }
+<div class="outline" role="tabpanel" aria-label="@L["Outline"]" @ref="_root">
+    <div class="ol-search">
+        <div class="ol-search-label">
+            <label for="ol-search">@L["Find"]</label>
+            <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="ol-search-box">
+            <svg class="ol-search-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></g></svg>
+            <input id="ol-search" type="search" value="@Query" placeholder="@L["Name, IP, tag…"]" autocomplete="off" spellcheck="false"
+                   aria-describedby="@(Searching ? "ol-count" : null)" aria-controls="ol-tree" @ref="_input"
+                   @oninput="e => SetQuery(e.Value as string)" @onkeydown="SearchKey" />
+            @if (Searching)
+            {
+                <button type="button" class="icon-btn small ol-clear" aria-label="@L["Clear the search"]" title="@L["Clear the search"]" @onclick="Clear">×</button>
+            }
+        </div>
+        @if (Searching && _hits.Count > 0)
+        {
+            <p class="field-hint" id="ol-count" role="status">@(_hits.Count == 1 ? L["1 match"] : L["{0} matches", _hits.Count])</p>
+        }
+    </div>
+    <div class="panel-scroll outline-tree" id="ol-tree" role="tree" aria-label="@L["Every item in the diagram"]" aria-multiselectable="true" @ref="_tree">
+        @if (State.Project.Nodes.Count == 0)
+        {
+            <div class="empty-state compact">
+                <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 6h14M8 12h11M11 18h8"/><circle cx="5" cy="12" r="0.6"/><circle cx="8" cy="18" r="0.6"/></g></svg>
+                <h4>@L["Nothing in this diagram yet"]</h4>
+                <p>@L["Everything you add shows up here as a list you can search."]</p>
+                <button type="button" class="btn" @onclick="() => OnAddTab.InvokeAsync()">@L["Add something"]</button>
+            </div>
+        }
+        else if (Searching && _hits.Count == 0)
+        {
+            <div class="empty-state compact">
+                <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8.5 10.5h4"/></g></svg>
+                <h4 role="status">@L["Nothing matches “{0}”", Query.Trim()]</h4>
+                <p>@L["Search looks at names, IP addresses, hostnames, types, tags, field values and app names."]</p>
+                <button type="button" class="btn" @onclick="Clear">@L["Clear the search"]</button>
+            </div>
+        }
+        else
+        {
+            var focusable = FocusableRow();
+            @foreach (var (group, rows) in _groups)
+            {
+                <div class="ol-group" role="group" aria-label="@L[group]">
+                    <h3 class="ol-group-head" aria-hidden="true">@L[group]</h3>
+                    @foreach (var row in rows)
+                    {
+                        var n = row.Node;
+                        var selected = State.Selection.Nodes.Contains(n.Id);
+                        <div role="treeitem" id="ol-@n.Id" class="ol-row @(selected ? "selected" : null) @(row.Context ? "context" : null)"
+                             style="--depth: @row.Depth" aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
+                             aria-expanded="@(row.HasChildren ? (row.Expanded ? "true" : "false") : null)"
+                             tabindex="@(n.Id == focusable ? 0 : -1)" title="@L[KindName(n)]"
+                             draggable="@(n.Parent is null ? "false" : "true")" data-id="@n.Id" data-kind="@n.Kind"
+                             data-accepts="@string.Join(' ', TreeMove.ChildKinds(n.Kind))"
+                             data-parent-accepts="@string.Join(' ', TreeMove.ChildKinds(row.ParentKind))"
+                             data-anc="@string.Join(' ', State.Ancestors(n.Id))"
+                             @onclick="e => Activate(n.Id, e)">
+                            <span class="ol-main">
+                                @if (row.HasChildren)
+                                {
+                                    <span class="ol-twisty" aria-hidden="true" @onclick="() => Toggle(n.Id)" @onclick:stopPropagation="true">
+                                        <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="ol-twisty-space" aria-hidden="true"></span>
+                                }
+                                <img class="ol-icon" src="@IconFor(n)" alt="" />
+                                <span class="ol-name">@Marked(NameOf(n))</span>
+                            </span>
+                            @if (SubOf(row) is { } sub)
+                            {
+                                <span class="ol-sub @(row.Why is not null ? "why" : null)">@Marked(sub)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Query { get; set; } = "";
+    [Parameter] public EventCallback<string> QueryChanged { get; set; }
+    /// <summary>Nodes the user folded (owned by the sidebar, so it survives switching tabs).</summary>
+    [Parameter] public HashSet<string> CollapsedNodes { get; set; } = [];
+    [Parameter] public EventCallback<string> OnShow { get; set; }
+    [Parameter] public EventCallback OnAddTab { get; set; }
+
+    private ElementReference _root, _tree, _input;
+    private DotNetObjectReference<Outline>? _ref;
+    private bool _focusInput;
+    /// <summary>Folded while searching: starts empty for every new search, so no match is ever hidden by an old fold.</summary>
+    private readonly HashSet<string> _searchFolded = [];
+    private object? _lastSelection;
+    private string? _scrollTo;
+
+    private sealed record Row(Node Node, int Depth, bool HasChildren, bool Expanded, string? ParentKind, bool Context, string? Why);
+    private List<(string Group, List<Row> Rows)> _groups = [];
+    private Dictionary<string, SearchHit> _hits = [];
+    private string[] _words = [];
+
+    private bool Searching => !string.IsNullOrWhiteSpace(Query);
+
+    private static readonly string[] GroupOrder = [N("Edge"), N("Network"), N("Devices"), N("Servers and storage"), N("Notes and areas"), N("Panels")];
+
+    private static string GroupOf(Node n) => n switch
+    {
+        InternetNode => N("Edge"),
+        DeviceNode d => d.Role switch
+        {
+            "isp" or "firewall" => N("Edge"),
+            "switch" or "ap" => N("Network"),
+            "server" or "nas" => N("Servers and storage"),
+            _ => N("Devices"),
+        },
+        NoteNode or AreaNode => N("Notes and areas"),
+        _ => N("Panels"),
+    };
+
+    protected override void OnInitialized()
+    {
+        State.Changed += Changed;
+        _lastSelection = State.Selection;
+    }
+
+    public void Dispose()
+    {
+        State.Changed -= Changed;
+        _ref?.Dispose();
+    }
+
+    private void Changed()
+    {
+        if (!ReferenceEquals(_lastSelection, State.Selection))
+        {
+            _lastSelection = State.Selection;
+            // a node picked on the canvas: unfold its containers and scroll its row into view
+            foreach (var id in State.Selection.Nodes)
+                foreach (var a in State.Ancestors(id))
+                {
+                    CollapsedNodes.Remove(a);
+                    _searchFolded.Remove(a);
+                }
+            _scrollTo = State.Selection.Single;
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Ctrl+F: focus the search box and select its text.</summary>
+    public void FocusSearch()
+    {
+        _focusInput = true;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ref = DotNetObjectReference.Create(this);
+            await Js.InvokeVoid("initOutline", _tree, _ref);
+            _scrollTo ??= State.Selection.Single;
+        }
+        if (_focusInput)
+        {
+            _focusInput = false;
+            await Js.InvokeVoid("focusSelect", _input);
+        }
+        if (_scrollTo is { } id)
+        {
+            _scrollTo = null;
+            await Js.InvokeVoid("scrollIntoPanel", "ol-" + id);
+        }
+    }
+
+    /// <summary>The rows to show: the whole tree, or the matches with the containers around them.</summary>
+    private void Build()
+    {
+        var p = State.Project;
+        var words = Query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        _words = words;
+        _hits = Searching ? Search.Hits(p, Query).ToDictionary(h => h.Id) : [];
+        HashSet<string>? visible = null;
+        if (Searching)
+        {
+            visible = [.. _hits.Keys];
+            foreach (var id in _hits.Keys) visible.UnionWith(State.Ancestors(id));
+        }
+        var children = p.Nodes.Where(n => n.Parent is not null).ToLookup(n => n.Parent!);
+        var groups = new Dictionary<string, List<Row>>();
+
+        void Walk(Node n, int depth, string? parentKind, List<Row> rows)
+        {
+            var kids = children[n.Id].Where(c => visible is null || visible.Contains(c.Id)).ToList();
+            var expanded = !(Searching ? _searchFolded : CollapsedNodes).Contains(n.Id);
+            _hits.TryGetValue(n.Id, out var hit);
+            rows.Add(new Row(n, depth, kids.Count > 0, expanded, parentKind, Searching && hit is null, hit?.Matched));
+            if (!expanded) return;
+            foreach (var c in kids) Walk(c, depth + 1, n.Kind, rows);
+        }
+
+        foreach (var top in p.Nodes.Where(n => n.Parent is null && (visible is null || visible.Contains(n.Id))))
+        {
+            var g = GroupOf(top);
+            if (!groups.TryGetValue(g, out var rows)) groups[g] = rows = [];
+            Walk(top, 0, null, rows);
+        }
+        _groups = [.. GroupOrder.Where(groups.ContainsKey).Select(g => (g, groups[g]))];
+    }
+
+    /// <summary>The row that Tab lands on: the first selected one, else the first.</summary>
+    private string? FocusableRow()
+    {
+        var rows = _groups.SelectMany(g => g.Rows).ToList();
+        return (rows.FirstOrDefault(r => State.Selection.Nodes.Contains(r.Node.Id)) ?? rows.FirstOrDefault())?.Node.Id;
+    }
+
+    private async Task SetQuery(string? q)
+    {
+        Query = q ?? "";
+        _searchFolded.Clear();
+        await QueryChanged.InvokeAsync(Query);
+    }
+
+    private Task Clear()
+    {
+        _focusInput = true;   // back in the box, ready for the next search
+        return SetQuery("");
+    }
+
+    private async Task SearchKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Escape" when Searching:
+                await SetQuery("");
+                break;
+            case "ArrowDown":
+                await Js.InvokeVoid("focusFirstRow", _tree);
+                break;
+            case "Enter" when Searching && _groups.SelectMany(g => g.Rows).FirstOrDefault(r => !r.Context) is { } first:
+                // Ctrl+F, type, Enter: the first match is selected and shown
+                State.SelectNode(first.Node.Id);
+                await OnShow.InvokeAsync(first.Node.Id);
+                break;
+        }
+    }
+
+    private async Task Activate(string id, MouseEventArgs e)
+    {
+        var add = e.ShiftKey || e.CtrlKey || e.MetaKey;
+        State.SelectNode(id, add);
+        if (!add) await OnShow.InvokeAsync(id);
+    }
+
+    private void Toggle(string id)
+    {
+        var folded = Searching ? _searchFolded : CollapsedNodes;
+        if (!folded.Remove(id)) folded.Add(id);
+    }
+
+    /// <summary>A row dropped in the tree (from editor.js): before / after a sibling or into a container.</summary>
+    [JSInvokable]
+    public async Task OnOutlineDrop(string id, string target, string position)
+    {
+        var at = position switch { "before" => DropPosition.Before, "after" => DropPosition.After, _ => DropPosition.Into };
+        if (TreeMove.For(State.Project, id, target, at) is not { } cmd) return;
+        if (!State.Dispatch(cmd).Ok) return;
+        if (at == DropPosition.Into)
+        {
+            CollapsedNodes.Remove(target);
+            _searchFolded.Remove(target);
+        }
+        State.SelectNode(id);
+        await OnShow.InvokeAsync(id);
+    }
+
+    // ---- row texts
+
+    private string NameOf(Node n)
+    {
+        var name = n switch
+        {
+            TitleNode => State.Project.Meta.Title,
+            VlanTableNode v => v.Title,
+            LegendNode l => l.Title,
+            _ => n.DisplayName,
+        };
+        return string.IsNullOrWhiteSpace(name) ? n.Id : name;
+    }
+
+    private string? SubOf(Row row)
+    {
+        if (row.Why is not null) return row.Why;
+        var p = State.Project;
+        return row.Node switch
+        {
+            DeviceNode d => d.Ip,
+            GuestNode g => Search.ShownIp(p, g) ?? (g.Vmid is { } id ? $"{g.GuestKind} {id}" : null),
+            ZoneNode z when p.FindVlan(z.Vlan ?? "") is { } v && !v.Name.Equals(z.Name, StringComparison.OrdinalIgnoreCase) => v.Name,
+            TitleNode => L["Title"],
+            _ => null,
+        };
+    }
+
+    private string IconFor(Node n)
+    {
+        var name = n switch
+        {
+            DeviceNode d => d.Icons.FirstOrDefault(),
+            GuestNode g => g.Icons.FirstOrDefault(),
+            _ => null,
+        };
+        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, Glyph(n)) ?? "";
+    }
+
+    private static string Glyph(Node n) => n switch
+    {
+        InternetNode => "glyph-cloud",
+        DeviceNode d => d.Role switch
+        {
+            "isp" => "glyph-router", "firewall" => "glyph-shield", "switch" => "glyph-switch", "ap" => "glyph-antenna",
+            "server" => "glyph-server", "nas" => "glyph-hdd", "workstation" => "glyph-desktop", _ => "glyph-nic",
+        },
+        ZoneNode => "glyph-zone",
+        GroupNode => "glyph-folder",
+        GuestNode => "glyph-container",
+        NoteNode => "glyph-note",
+        AreaNode => "glyph-area",
+        VlanTableNode => "glyph-table",
+        LegendNode => "glyph-legend",
+        _ => "glyph-title",
+    };
+
+    private static string KindName(Node n) => n switch
+    {
+        DeviceNode => N("Device"), GuestNode g => g.GuestKind switch { "VM" => N("VM"), _ => N("Container") },
+        ZoneNode => N("Zone"), GroupNode => N("Group"), InternetNode => N("Internet"), VlanTableNode => N("Network table"),
+        LegendNode => N("Legend"), TitleNode => N("Title"), NoteNode => N("Note"), AreaNode => N("Area"), _ => n.Kind,
+    };
+
+    /// <summary>The text with the searched words marked.</summary>
+    private RenderFragment Marked(string text) => builder =>
+    {
+        if (_words.Length == 0)
+        {
+            builder.AddContent(0, text);
+            return;
+        }
+        var marks = new bool[text.Length];
+        foreach (var w in _words)
+            for (var i = text.IndexOf(w, StringComparison.OrdinalIgnoreCase); i >= 0; i = text.IndexOf(w, i + w.Length, StringComparison.OrdinalIgnoreCase))
+                for (var k = i; k < i + w.Length; k++) marks[k] = true;
+        var seq = 0;
+        for (var start = 0; start < text.Length;)
+        {
+            var on = marks[start];
+            var end = start;
+            while (end < text.Length && marks[end] == on) end++;
+            if (on)
+            {
+                builder.OpenElement(seq++, "mark");
+                builder.AddContent(seq++, text[start..end]);
+                builder.CloseElement();
+            }
+            else builder.AddContent(seq++, text[start..end]);
+            start = end;
+        }
+    };
+}

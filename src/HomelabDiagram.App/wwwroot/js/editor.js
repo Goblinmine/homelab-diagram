@@ -186,8 +186,12 @@ export function init(svgEl, viewportEl, dotnetRef) {
       else if (e.key === 'Tab') trapTab(modal, e);
       return;
     }
+    // the outline is a tree: arrows, Home/End, Enter and Space act on it, not on the canvas
+    const tree = e.target.closest?.('.outline-tree');
+    if (tree && outlineKey(tree, e)) return;
     if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
-    if (isTyping(e) && !((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) return;
+    // Ctrl+S and Ctrl+F also work while typing in a field
+    if (isTyping(e) && !((e.ctrlKey || e.metaKey) && 'sSfF'.includes(e.key))) return;
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
     if (handled) e.preventDefault();
   });
@@ -298,6 +302,115 @@ export async function clipRead() {
 
 export function focusSelect(el) { try { el.focus(); el.select?.(); } catch { } }
 
+/** Focus (and select the text of) an element by id, e.g. a row that was just added. */
+export function focusId(id, select) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus({ preventScroll: false });
+  if (select) el.select?.();
+}
+
+// ---------------------------------------------------------------- outline (tree of every node)
+
+function treeRows(tree) { return [...tree.querySelectorAll('[role=treeitem]')]; }
+
+function focusRow(rows, row) {
+  if (!row) return;
+  for (const r of rows) r.tabIndex = r === row ? 0 : -1;
+  row.focus();
+  scrollIntoPanel(row.id);
+}
+
+/** Keys on a focused outline row. Returns true when the key was handled here. */
+function outlineKey(tree, e) {
+  const row = e.target.closest?.('[role=treeitem]');
+  if (!row) return false;
+  const rows = treeRows(tree), i = rows.indexOf(row);
+  const level = +row.getAttribute('aria-level');
+  const toggle = () => row.querySelector('.ol-twisty')?.click();
+  switch (e.key) {
+    case 'ArrowDown': focusRow(rows, rows[i + 1]); break;
+    case 'ArrowUp':
+      if (i === 0) tree.closest('.outline')?.querySelector('.ol-search input')?.focus();
+      else focusRow(rows, rows[i - 1]);
+      break;
+    case 'Home': focusRow(rows, rows[0]); break;
+    case 'End': focusRow(rows, rows[rows.length - 1]); break;
+    case 'ArrowRight':
+      if (row.getAttribute('aria-expanded') === 'false') toggle();
+      else if (row.getAttribute('aria-expanded') === 'true') focusRow(rows, rows[i + 1]);
+      break;
+    case 'ArrowLeft':
+      if (row.getAttribute('aria-expanded') === 'true') toggle();
+      else focusRow(rows, rows.slice(0, i).reverse().find(r => +r.getAttribute('aria-level') < level));
+      break;
+    case 'Enter': case ' ': row.click(); break;
+    default: return false;
+  }
+  e.preventDefault();
+  return true;
+}
+
+/** From the search box, ArrowDown goes into the tree. */
+export function focusFirstRow(outline) {
+  const rows = treeRows(outline);
+  focusRow(rows, rows.find(r => r.getAttribute('aria-selected') === 'true') ?? rows[0]);
+}
+
+/**
+ * Drag rows of nested nodes (zones, groups, chips) before / after a sibling or into a container. Each row carries what
+ * it may hold (data-accepts), what its parent may hold (data-parent-accepts) and its ancestors (data-anc), all from
+ * Core's nesting rules, so only drops the move command will take are offered. The drop calls OnOutlineDrop.
+ */
+export function initOutline(el, dotnetRef) {
+  let drag = null;   // {id, kind}
+  let marked = null;
+  const clear = () => { marked?.classList.remove('drop-before', 'drop-after', 'drop-into'); marked = null; };
+  const where = (row, e) => {
+    if (!drag || row.dataset.id === drag.id || (row.dataset.anc ?? '').split(' ').includes(drag.id)) return null;
+    const into = (row.dataset.accepts ?? '').split(' ').includes(drag.kind);
+    const beside = (row.dataset.parentAccepts ?? '').split(' ').includes(drag.kind);
+    const b = row.getBoundingClientRect(), f = (e.clientY - b.top) / b.height;
+    if (into && (!beside || (f > 0.25 && f < 0.75))) return 'into';
+    if (beside) return f < 0.5 ? 'before' : 'after';
+    return null;
+  };
+  el.addEventListener('dragstart', e => {
+    const row = e.target.closest?.('[role=treeitem][draggable=true]');
+    if (!row) return;
+    drag = { id: row.dataset.id, kind: row.dataset.kind };
+    e.dataTransfer.setData('text/x-homelab-node', drag.id);
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  });
+  el.addEventListener('dragover', e => {
+    const row = e.target.closest?.('[role=treeitem]');
+    const pos = row ? where(row, e) : null;
+    if (marked !== row || !marked?.classList.contains('drop-' + pos)) {
+      clear();
+      if (pos) { row.classList.add('drop-' + pos); marked = row; }
+    }
+    if (!pos) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener('drop', e => {
+    const row = e.target.closest?.('[role=treeitem]');
+    const pos = row ? where(row, e) : null;
+    const id = drag?.id;
+    clear();
+    if (!pos || !id) return;
+    e.preventDefault();
+    dotnetRef.invokeMethodAsync('OnOutlineDrop', id, row.dataset.id, pos);
+  });
+  el.addEventListener('dragend', () => {
+    clear();
+    el.querySelector('.dragging')?.classList.remove('dragging');
+    drag = null;
+  });
+}
+
 export function setZoom(k) {
   const r = svg.getBoundingClientRect();
   const mx = r.width / 2, my = r.height / 2;
@@ -338,6 +451,30 @@ export function reveal(x, y, w, h) {
   }
   apply();
   reportView();
+}
+
+/** Centre a diagram rectangle in the view (a short glide). Zooms out when it doesn't fit, and in to a readable size
+ *  when the view is zoomed far out (finding something from the outline should show it, not a speck). */
+export function focusRect(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width || !w || !h) return;
+  const pad = 48;
+  const fitK = Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h));
+  let k = view.k;
+  if (k > fitK) k = fitK;
+  else if (k < 0.6) k = Math.min(fitK, 0.8);
+  const to = { k, x: r.width / 2 - (x + w / 2) * k, y: r.height / 2 - (y + h / 2) * k };
+  const from = { ...view };
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { view = to; apply(); reportView(); return; }
+  const t0 = performance.now(), ms = 220;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+    view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+    apply();
+    if (t < 1) requestAnimationFrame(step); else reportView();
+  };
+  requestAnimationFrame(step);
 }
 
 /** Diagram coordinates of the visible centre (where click-to-add places nodes). */
@@ -487,6 +624,11 @@ export function savePanelState(leftCollapsed, rightCollapsed) {
   writePanels({ leftCollapsed, rightCollapsed });
 }
 
+/** The left sidebar's tab ("add" or "outline"). */
+export function saveLeftTab(leftTab) {
+  writePanels({ leftTab });
+}
+
 /** Restore panel widths, wire the resize handles; returns the collapsed state for .NET. */
 export function initPanels(root) {
   const state = readPanels();
@@ -537,7 +679,7 @@ export function initPanels(root) {
     set(side, w + (grow ? 16 : -16));
   }, true);
   // until the user picks, the palette starts as icons on narrow windows so the canvas keeps its room
-  return { leftCollapsed: state.leftCollapsed ?? window.innerWidth < 1280, rightCollapsed: !!state.rightCollapsed };
+  return { leftCollapsed: state.leftCollapsed ?? window.innerWidth < 1280, rightCollapsed: !!state.rightCollapsed, leftTab: state.leftTab ?? 'add' };
 }
 
 /** Scroll an element into view inside its scrolling panel only (never the page). */

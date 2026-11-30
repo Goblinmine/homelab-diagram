@@ -1,0 +1,76 @@
+@* Left sidebar: Add (the palette) and Outline (every node as a tree, with search). Collapsed, it shows the palette as icons. *@
+<aside class="sidebar left" aria-label="@L["Add and outline"]">
+    <div class="tabs side-tabs" role="tablist">
+        @if (!Collapsed)
+        {
+            @foreach (var (key, label) in Tabs)
+            {
+                <button type="button" role="tab" class="tab @(Tab == key ? "active" : null)" aria-selected="@(Tab == key ? "true" : "false")"
+                        @onclick="() => SetTab(key)">@L[label]</button>
+            }
+        }
+        <button type="button" class="icon-btn collapse-btn" aria-label="@(Collapsed ? L["Expand the sidebar"] : L["Collapse the sidebar"])"
+                title="@(Collapsed ? L["Expand the sidebar"] : L["Collapse the sidebar"])" aria-expanded="@(Collapsed ? "false" : "true")"
+                @onclick="() => CollapsedChanged.InvokeAsync(!Collapsed)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@(Collapsed ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6")" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+    </div>
+    @if (Collapsed)
+    {
+        <div class="collapsed-tools">
+            <button type="button" class="icon-btn" aria-label="@L["Outline and search (Ctrl+F)"]" title="@L["Outline and search (Ctrl+F)"]" @onclick="OpenOutline">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></g></svg>
+            </button>
+        </div>
+    }
+    <div class="resizer" data-resize="left" role="separator" aria-orientation="vertical" aria-label="@L["Resize the sidebar"]" tabindex="0"></div>
+    @if (Tab == "outline" && !Collapsed)
+    {
+        <Outline @ref="_outline" Query="@_query" QueryChanged="q => _query = q" CollapsedNodes="_collapsedNodes"
+                 OnShow="OnShow" OnAddTab='() => SetTab("add")' />
+    }
+    else
+    {
+        <Palette OnAdd="OnAdd" Collapsed="Collapsed" />
+    }
+</aside>
+
+@code {
+    [Parameter] public EventCallback<string> OnAdd { get; set; }
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+    /// <summary>"add" or "outline".</summary>
+    [Parameter] public string Tab { get; set; } = "add";
+    [Parameter] public EventCallback<string> TabChanged { get; set; }
+    /// <summary>A node was picked in the outline: show it on the canvas.</summary>
+    [Parameter] public EventCallback<string> OnShow { get; set; }
+
+    private static readonly (string, string)[] Tabs = [("add", N("Add")), ("outline", N("Outline"))];
+
+    // kept here so switching tabs keeps the search and what is folded
+    private string _query = "";
+    private readonly HashSet<string> _collapsedNodes = [];
+    private Outline? _outline;
+    private bool _focusSearch;
+
+    private Task SetTab(string key) => key == Tab ? Task.CompletedTask : TabChanged.InvokeAsync(key);
+
+    /// <summary>Ctrl+F: the outline, expanded, with the search box focused (its text selected).</summary>
+    public async Task FocusSearchAsync()
+    {
+        _focusSearch = true;
+        if (Collapsed) await CollapsedChanged.InvokeAsync(false);
+        await SetTab("outline");
+        StateHasChanged();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // only once the outline is on screen (the reference may still point at one from an earlier visit)
+        if (!_focusSearch || _outline is null || Tab != "outline" || Collapsed) return;
+        _focusSearch = false;
+        _outline.FocusSearch();
+    }
+
+    private Task OpenOutline() => FocusSearchAsync();
+}

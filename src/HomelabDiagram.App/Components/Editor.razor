@@ -94,7 +94,8 @@
         <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
     </header>
 
-    <Palette OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed" />
+    <LeftSidebar @ref="_sidebar" OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed"
+                 Tab="@_leftTab" TabChanged="SetLeftTab" OnShow="ShowNode" />
     <main class="canvas-wrap">
         <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
     </main>
@@ -139,6 +140,9 @@
 
 @code {
     private Canvas? _canvas;
+    private LeftSidebar? _sidebar;
+    /// <summary>Left sidebar tab: "add" (palette) or "outline".</summary>
+    private string _leftTab = "add";
     private ConfirmDialog? _confirm;
     private double _zoom = 0.6;
     private bool _export;
@@ -177,6 +181,7 @@
         var panels = await Js.Invoke<PanelState>("initPanels", _editorEl);
         _leftCollapsed = panels.LeftCollapsed;
         _rightCollapsed = panels.RightCollapsed;
+        _leftTab = panels.LeftTab is "outline" ? "outline" : "add";
         StateHasChanged();
         if (_leftCollapsed || _rightCollapsed)
         {
@@ -223,6 +228,7 @@
             case "s" or "S": _ = Save(); return true;
             case "o" or "O": _ = Open(); return true;
             case "e" or "E": _export = true; Refresh(); return true;
+            case "f" or "F" when _sidebar is not null: _ = InvokeAsync(_sidebar.FocusSearchAsync); return true;
         }
         return false;
     }
@@ -356,12 +362,24 @@
     }
 
     private sealed record CenterPoint(double X, double Y);
-    private sealed record PanelState(bool LeftCollapsed, bool RightCollapsed);
+    private sealed record PanelState(bool LeftCollapsed, bool RightCollapsed, string? LeftTab);
 
     private async Task SetLeftCollapsed(bool v)
     {
         _leftCollapsed = v;
         await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+    }
+
+    private async Task SetLeftTab(string tab)
+    {
+        _leftTab = tab;
+        await Js.InvokeVoid("saveLeftTab", tab);
+    }
+
+    /// <summary>A node picked in the outline: centred on the canvas.</summary>
+    private async Task ShowNode(string id)
+    {
+        if (_canvas is not null) await _canvas.FocusNodeAsync(id);
     }
 
     private async Task ToggleRight()

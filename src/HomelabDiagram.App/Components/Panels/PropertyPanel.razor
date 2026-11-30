@@ -26,6 +26,7 @@
                     <span class="kind-pill">@L[KindName(node)]</span>
                     <span class="mono muted">@node.Id</span>
                 </div>
+                <NodeInfo @key="@("info:" + id)" Node="node" />
                 <NodeProps @key="id" Node="node" />
                 <section class="panel-section">
                     <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0}", L[KindName(node)].Value.ToLowerInvariant()]</button>
