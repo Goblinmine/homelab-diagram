@@ -642,8 +642,8 @@
   <data name="Icon" xml:space="preserve">
     <value>Icon</value>
   </data>
-  <data name="Imported from inventory.yaml" xml:space="preserve">
-    <value>Imported from inventory.yaml</value>
+  <data name="Imported from {0}" xml:space="preserve">
+    <value>Imported from {0}</value>
   </data>
   <data name="Imported the cloud services as a note; a dedicated panel is planned." xml:space="preserve">
     <value>Imported the cloud services as a note; a dedicated panel is planned.</value>
@@ -1640,6 +1640,12 @@
   </data>
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
+  </data>
+  <data name="{0} is not a homelab-diagram project file, so nothing was opened." xml:space="preserve">
+    <value>{0} is not a homelab-diagram project file, so nothing was opened.</value>
+  </data>
+  <data name="{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml." xml:space="preserve">
+    <value>{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.</value>
   </data>
   <data name="{0} items selected" xml:space="preserve">
     <value>{0} items selected</value>

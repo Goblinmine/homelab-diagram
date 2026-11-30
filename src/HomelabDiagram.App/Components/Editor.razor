@@ -145,7 +145,7 @@
 <ExportDialog @bind-Open="_export" />
 <ConfirmDialog @ref="_confirm" />
 <ShortcutsDialog @bind-Open="_keys" />
-<ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" />
+<ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
 
 @code {
     private Canvas? _canvas;

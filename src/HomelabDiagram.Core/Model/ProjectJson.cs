@@ -35,11 +35,35 @@ public static class ProjectJson
 
     public static string Serialize(Project p) => JsonSerializer.Serialize(p, ProjectJsonContext.Default.Project);
 
+    private static readonly JsonDocumentOptions ReadOptions = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
+
+    /// <summary>Top-level properties only a project file has; a JSON object with none of them is something else.</summary>
+    private static readonly string[] ProjectKeys = ["schemaVersion", "nodes", "cables", "vlans", "meta"];
+
+    /// <summary>
+    /// False for JSON that is clearly not a project (an array, or an object without schemaVersion, nodes, cables, vlans
+    /// or meta), so the editor can refuse it instead of opening an empty diagram. Broken JSON counts as a project:
+    /// <see cref="Deserialize"/> then says where it breaks.
+    /// </summary>
+    public static bool LooksLikeProject(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json, documentOptions: ReadOptions) is JsonObject o && ProjectKeys.Any(o.ContainsKey);
+        }
+        catch (JsonException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>Read a project file of any supported version (older files are upgraded, see <see cref="ProjectMigrations"/>).</summary>
     public static Project Deserialize(string json)
     {
-        var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip })
+        var node = JsonNode.Parse(json, documentOptions: ReadOptions)
                    as JsonObject ?? throw new JsonException("not a project file (expected a JSON object)");
+        if (!ProjectKeys.Any(node.ContainsKey))
+            throw new JsonException("not a homelab-diagram project file (it has no schemaVersion, nodes, cables, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
         var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new JsonException("empty project file");
         return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };

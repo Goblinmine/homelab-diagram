@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Themes;
 
@@ -42,9 +43,19 @@ public sealed class RenderContext
         if (string.IsNullOrEmpty(s)) return "";
         s = s.Replace("{domain}", ShownDomain);
         if (HideDomain && !string.IsNullOrWhiteSpace(Project.Meta.Domain))
-            s = s.Replace(Project.Meta.Domain!, Project.Redaction.DomainPlaceholder, StringComparison.OrdinalIgnoreCase);
+            s = (_domainPattern ??= DomainPattern(Project.Meta.Domain!.Trim())).Replace(s, Project.Redaction.DomainPlaceholder.Replace("$", "$$"));
         return s;
     }
+
+    private Regex? _domainPattern;
+
+    /// <summary>
+    /// The domain as whole host-name labels only, so a short domain such as "lan" leaves "VLAN" and "Planet" alone:
+    /// not inside a longer label ("example.com.au"), and a one-label domain only after a dot ("nas.lan", "*.lan").
+    /// </summary>
+    public static Regex DomainPattern(string domain) => new(
+        (domain.Contains('.') ? @"(?<![\p{L}\p{N}-])" : @"(?<=\.)") + Regex.Escape(domain) + @"(?![\p{L}\p{N}-]|\.[\p{L}\p{N}])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public string Fqdn(string host) => $"{host}.{ShownDomain}";
 
