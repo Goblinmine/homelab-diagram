@@ -25,7 +25,7 @@
 </section>
 <section class="panel-section">
     <h3>@L["Privacy"]</h3>
-    <TextField Label="@L["Your domain"]" Mono Value="@M.Domain" Placeholder="example.com"
+    <TextField Label="@L["Your domain"]" Mono Value="@M.Domain" Placeholder="@L["e.g. {0}", "example.com"]"
                Hint="@L["Public hosts are shown as host.domain. Hidden in redacted exports."]" ValueChanged="v => SetMeta(M with { Domain = v })" />
     <CheckField Label="@L["Hide the domain when redacted"]" Value="R.Domain" ValueChanged="v => SetRed(R with { Domain = v })" />
     <TextField Label="@L["Replacement domain"]" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />

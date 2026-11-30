@@ -12,7 +12,8 @@
                     @onclick="() => Tab = key">@L[label]</button>
         }
     </div>
-    <div class="panel-scroll" role="tabpanel">
+    @* a new key for another item: the panel starts at its top instead of keeping the last item's scroll position *@
+    <div class="panel-scroll" role="tabpanel" @key="ScrollKey">
         @if (Tab == "selection")
         {
             @if (State.Selection.Cable is { } cid && State.Project.FindCable(cid) is { } cable)
@@ -61,6 +62,10 @@
 @code {
     private static readonly (string, string)[] Tabs = [("selection", N("Selection")), ("vlans", N("Networks")), ("project", N("Project"))];
     private string Tab { get; set; } = "selection";
+    private string ScrollKey => Tab != "selection" ? Tab
+        : State.Selection.Cable is { } c ? "cable:" + c
+        : State.Selection.Single is { } id ? "node:" + id
+        : State.Selection.Nodes.Count > 1 ? "many" : "none";
     private object? _lastSelection;
 
     protected override void OnInitialized() => State.Changed += Changed;

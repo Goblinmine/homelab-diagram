@@ -74,4 +74,16 @@ public static class Presets
     ];
 
     public static Preset? Find(string key) => All.FirstOrDefault(p => p.Key == key);
+
+    private static readonly string[] NetworkColors = ["#58a6ff", "#f0883e", "#bc8cff", "#3fb950", "#e3b341", "#39c5cf", "#f85149", "#f778ba", "#a5d6ff", "#7ee787"];
+
+    /// <summary>The next network to add: "LAN" first, then "Network 2", "Network 3"… with the next colour.</summary>
+    public static Vlan NewNetwork(Project p, Func<int, string> numbered)
+    {
+        var vlans = p.Vlans;
+        var name = vlans.Any(v => v.Name.Equals("LAN", StringComparison.OrdinalIgnoreCase))
+            ? Enumerable.Range(2, 999).Select(numbered).First(n => vlans.All(v => v.Name != n))
+            : "LAN";
+        return new Vlan { Id = HomelabDiagram.Core.Commands.Ids.Unique(name, p.HasId), Name = name, Color = NetworkColors[vlans.Count % NetworkColors.Length] };
+    }
 }

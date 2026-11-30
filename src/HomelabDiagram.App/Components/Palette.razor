@@ -24,7 +24,8 @@
                 {
                     <button type="button" class="palette-item" draggable="true" title="@(Collapsed ? $"{L[p.Label]}: {L[p.Description]}" : L[p.Description])"
                             @onclick="() => OnAdd.InvokeAsync(p.Key)"
-                            ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy';"
+                            ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy'; window.homelabPreset = this.dataset.key;"
+                            ondragend="window.homelabPreset = null; window.homelabDiagram?.dragEnded?.();"
                             data-key="@p.Key">
                         <img src="@IconStore.DataUri(State.Project, p.Icon)" alt="" />
                         <span>@L[p.Label]</span>

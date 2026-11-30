@@ -96,4 +96,87 @@ public static class AutoPlace
         var r = new Batch { Commands = cmds, Name = "Arrange" }.Apply(p);
         return r.Project ?? p;
     }
+
+    private const double Grid = 8, FreeGap = 24, SearchStep = 32;
+
+    /// <summary>
+    /// Where a node added by clicking the palette goes (its top-left corner, on the 8 px grid), always on a free spot:
+    /// a network card next to the last card of its tier, or below the lowest card of an earlier tier
+    /// (internet → ISP box → firewall → switch → devices → servers); a panel below the other panels;
+    /// anything else around <paramref name="center"/> (the middle of the view).
+    /// </summary>
+    /// <param name="bounds">Rectangles of the top-level nodes as drawn (null = laid out here).</param>
+    public static Pt SpotFor(Project p, Node n, Pt center, IReadOnlyDictionary<string, Rect>? bounds = null)
+    {
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        var size = NodeRenderer.Render(ctx, n with { Id = "\u0001new", X = 0, Y = 0 });
+        var (w, h) = (size.Width, size.Height);
+        var placed = p.TopLevel.Where(x => x.X is not null && x.Y is not null)
+            .Select(x => (Node: x, Rect: bounds is not null && bounds.TryGetValue(x.Id, out var r) ? r : NodeRenderer.Render(ctx, x).Bounds))
+            .ToList();
+
+        Pt want;
+        var tier = Tier(n);
+        var same = placed.Where(x => tier >= 0 && Tier(x.Node) == tier).ToList();
+        var before = placed.Where(x => tier >= 0 && Tier(x.Node) >= 0 && Tier(x.Node) < tier).ToList();
+        bool IsPanel(Node x) => x is TitleNode or VlanTableNode or LegendNode;
+        var panels = placed.Where(x => IsPanel(n) && IsPanel(x.Node)).ToList();
+        if (same.Count > 0)
+        {
+            var last = same.MaxBy(x => (x.Rect.Bottom, x.Rect.Right));
+            want = new Pt(last.Rect.Right + NodeGap, last.Rect.Y);
+        }
+        else if (before.Count > 0)
+        {
+            var above = before.MaxBy(x => x.Rect.Bottom);
+            want = new Pt(above.Rect.Cx - w / 2, above.Rect.Bottom + RowGap);
+        }
+        else if (panels.Count > 0)
+        {
+            var above = panels.MaxBy(x => x.Rect.Bottom);
+            want = new Pt(above.Rect.X, above.Rect.Bottom + PanelGap);
+        }
+        else want = new Pt(center.X - w / 2, center.Y - h / 2);
+
+        // areas sit behind cards: they only avoid other areas, cards only avoid cards
+        var obstacles = placed.Where(x => x.Node is AreaNode == n is AreaNode).Select(x => x.Rect.Inflate(FreeGap)).ToList();
+        // network cards keep to their row when the spot is taken (a device goes beside a server, not below it)
+        return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, obstacles, rowFirst: same.Count + before.Count > 0);
+    }
+
+    private static double Snap(double v) => Math.Round(v / Grid) * Grid;
+
+    /// <summary>
+    /// The free spot nearest to <paramref name="want"/>: first along the same row when <paramref name="rowFirst"/>,
+    /// then in rings of candidates around it (below and right win ties).
+    /// </summary>
+    private static Pt FreeSpot(Pt want, double w, double h, List<Rect> obstacles, bool rowFirst)
+    {
+        bool Free(Pt at) => !obstacles.Any(o => o.Intersects(new Rect(at.X, at.Y, w, h)));
+        if (Free(want)) return want;
+        if (rowFirst)
+            for (var i = 1; i <= 120; i++)
+                foreach (var dx in new[] { i * SearchStep, -i * SearchStep })
+                    if (want with { X = want.X + dx } is var at && Free(at)) return at;
+        for (var ring = 1; ring <= 120; ring++)
+        {
+            var candidates = new List<(int I, int J)>();
+            for (var i = -ring; i <= ring; i++)
+            {
+                candidates.Add((i, -ring));
+                candidates.Add((i, ring));
+            }
+            for (var j = -ring + 1; j < ring; j++)
+            {
+                candidates.Add((-ring, j));
+                candidates.Add((ring, j));
+            }
+            foreach (var (i, j) in candidates.OrderBy(c => c.I * c.I + c.J * c.J).ThenBy(c => -c.J).ThenBy(c => -c.I))
+            {
+                var at = new Pt(want.X + i * SearchStep, want.Y + j * SearchStep);
+                if (Free(at)) return at;
+            }
+        }
+        return want;
+    }
 }

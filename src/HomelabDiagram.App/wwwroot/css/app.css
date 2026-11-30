@@ -69,10 +69,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
     background: var(--surface);
     border-bottom: 1px solid var(--border-subtle);
 }
-.brand { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.brand { display: flex; align-items: center; gap: var(--s2); min-width: 0; flex: none; }
 .brand svg { width: 24px; height: 24px; color: var(--accent-text); flex: none; }
 .brand-name { font-weight: 600; font-size: var(--fs-body); white-space: nowrap; }
-.file-name { color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* fixed width, so a longer name or the unsaved dot never moves the toolbar buttons */
+.file-name { color: var(--text-muted); width: 184px; flex: none; display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.file-name .file-text { overflow: hidden; text-overflow: ellipsis; }
+.file-name .dirty { flex: none; margin-left: var(--s1); }
+.btn .btn-icon { display: none; width: 20px; height: 20px; flex: none; }
 .tool-group { display: flex; align-items: center; gap: var(--s1); padding-left: var(--s4); border-left: 1px solid var(--border-subtle); }
 .spacer { flex: 1; }
 .zoom-label { min-width: 64px; font-variant-numeric: tabular-nums; }
@@ -136,7 +140,13 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .canvas.grabbing { cursor: grabbing; }
 .canvas.connecting, .canvas.port-hover { cursor: crosshair; }
 .canvas.row-resize { cursor: row-resize; }
-.canvas [data-node] { cursor: pointer; }
+.canvas [data-node] { cursor: move; }
+.canvas.port-hover [data-node] { cursor: crosshair; }   /* a free port: drag from here to draw a cable */
+.canvas.port-used, .canvas.port-used [data-node] { cursor: pointer; }   /* a port with a cable: click opens it in the port table */
+.canvas.connecting [data-node] { cursor: crosshair; }
+.canvas.grabbing [data-node] { cursor: grabbing; }
+.canvas.space [data-node] { cursor: grab; }
+.canvas.panning [data-node] { cursor: grabbing; }
 .canvas .cable-hit { pointer-events: stroke; cursor: pointer; }
 .canvas .cables, .canvas .cable-labels, .canvas .overlay { pointer-events: none; }
 .canvas .cables .cable-hit { pointer-events: stroke; }
@@ -144,7 +154,8 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
     position: absolute;
     inset: 0;
     display: grid;
-    place-items: center;
+    place-items: end center;   /* below the new diagram's title and network table, which sit top-left */
+    padding: var(--s5);
     pointer-events: none;
 }
 .canvas-empty .empty-state { pointer-events: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s6); max-width: 440px; }
@@ -253,6 +264,7 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .count { font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); background: var(--surface-2); padding: 0 var(--s2); border-radius: 999px; }
 .empty-inline { color: var(--text-muted); }
+.callout { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--surface-2); }
 
 /* ---------------------------------------------------------------- forms */
 .field { display: grid; gap: var(--s1); border: none; padding: 0; margin: 0; min-width: 0; }
@@ -272,7 +284,8 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #475569; }
 .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #3b82f640; }
 .field input[aria-invalid=true] { border-color: var(--danger); }
-.field input::placeholder, .field textarea::placeholder { color: #8391a6; }   /* 5.6:1 on the input background */
+/* examples, not values: clearly fainter than typed text (13.9:1) but still 4.6:1 on the input background */
+.field input::placeholder, .field textarea::placeholder, .port-row input::placeholder, .inline-row input::placeholder { color: #73829a; }
 .field-hint { font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.4; }
 .field-error { font-size: var(--fs-caption); color: var(--danger); font-weight: 500; }
 .field-ok { font-size: var(--fs-small); color: var(--ok); font-weight: 500; }
@@ -394,7 +407,7 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
     border-radius: var(--r-md); font-size: var(--fs-small);
 }
 .field .custom-input:focus-visible { outline: none; box-shadow: 0 0 0 3px #3b82f640; }
-.field .custom-input::placeholder { color: #8391a6; }
+.field .custom-input::placeholder { color: #73829a; }
 
 /* port table */
 .port-table { display: grid; gap: var(--s1); }
@@ -458,3 +471,22 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 .keys dd { margin: 0; color: var(--text-muted); }
 .keys kbd, .menu-item kbd { font: 500 var(--fs-caption) var(--mono); }
 .keys kbd { padding: 2px var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); }
+
+/* ---------------------------------------------------------------- narrow windows: the toolbar gives up text, never overlaps */
+@media (max-width: 1480px) {
+    .brand-name { display: none; }
+}
+@media (max-width: 1340px) {
+    .toggle .toggle-text { display: none; }
+    .file-name { width: 144px; }
+}
+@media (max-width: 1220px) {
+    .toolbar { gap: var(--s2); }
+    .tool-group { padding-left: var(--s2); }
+    .btn.collapsible { width: 36px; padding: 0; }
+    .btn.collapsible .btn-label { display: none; }
+    .btn.collapsible .btn-icon { display: block; }
+}
+@media (max-width: 1080px) {
+    .file-name { width: 112px; }
+}

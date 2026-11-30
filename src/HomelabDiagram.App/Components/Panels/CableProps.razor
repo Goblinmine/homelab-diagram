@@ -11,7 +11,7 @@
                  ValueChanged="v => Set(Cable with { Speed = v ?? Cable.Speed })" />
     <SelectField Label="@L["Kind"]" Value="@Cable.Style.ToString()" Options="@(Styles.Select(s => (s.Item1, L[s.Item2].Value)))"
                  ValueChanged="v => Set(Cable with { Style = Enum.Parse<CableStyle>(v ?? nameof(CableStyle.Physical)) })" />
-    <TextField Label="@L["Label"]" Value="@Cable.Label" Placeholder="@L["LACP · dual 2.5G"]" ValueChanged="v => Set(Cable with { Label = v })" />
+    <TextField Label="@L["Label"]" Value="@Cable.Label" Placeholder="@L["e.g. {0}", L["LACP · dual 2.5G"]]" ValueChanged="v => Set(Cable with { Label = v })" />
 </section>
 @foreach (var end in new[] { Cable.A, Cable.B })
 {
@@ -21,7 +21,7 @@
     <section class="panel-section">
         <h3>@L["{0} · port {1}", node!.DisplayName, port.Label ?? port.Id]</h3>
         <VlanPicker Label="@L["Networks on this port"]" Vlans="State.Project.Vlans" Untagged="@port.Untagged" Tagged="port.Tagged"
-                    Changed="v => SetPort(end.Node, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
+                    Changed="v => SetPort(end.Node, port, port with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" AddNetwork="AddNetwork" />
     </section>
 }
 <section class="panel-section">
@@ -38,10 +38,23 @@
     private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
     private static readonly (string, string)[] Styles = [("Physical", N("Physical cable")), ("Logical", N("Logical (over the internet)")), ("Console", N("Console (HDMI + USB)"))];
 
+    /// <summary>"pfSense WAN": the card's name and the port's label (as on the card), not the internal ids.</summary>
     private string End(PortRef r)
     {
         var n = State.Project.Find(r.Node);
-        return $"{n?.DisplayName ?? r.Node} {r.Port}";
+        var port = n is null ? null : n switch { DeviceNode d => d.Ports.Find(p => p.Id == r.Port), InternetNode i => i.Ports.Find(p => p.Id == r.Port), _ => null };
+        return $"{n?.DisplayName ?? r.Node} {port?.Label ?? r.Port}";
+    }
+
+    /// <summary>No networks yet: add the LAN and put both ends of this cable in it (one undo step).</summary>
+    private void AddNetwork()
+    {
+        var lan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        State.Dispatch(new Batch
+        {
+            Commands = [new AddVlan { Vlan = lan }, .. new[] { Cable.A, Cable.B }.Select(e => (Command)new SetPort { Node = e.Node, Port = e.Port, Props = new() { ["untagged"] = lan.Id } })],
+            Name = "Add network",
+        });
     }
 
     private void Set(Cable after)

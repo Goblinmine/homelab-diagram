@@ -62,6 +62,7 @@
 }
 @if (!State.Project.Nodes.Any(n => n is DeviceNode or InternetNode))
 {
+    @* at the bottom of the canvas: a new diagram is framed from the top-left, so its title and network table stay visible *@
     <div class="canvas-empty">
         <div class="empty-state">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -71,7 +72,6 @@
                 <button class="btn primary" @onclick="OnLoadExample">@L["Load example lab"]</button>
                 <button class="btn" @onclick="OnOpen">@L["Open project…"]</button>
             </div>
-            <p class="muted">@L["Open also reads the inventory.yaml of the old Python tool."]</p>
         </div>
     </div>
 }

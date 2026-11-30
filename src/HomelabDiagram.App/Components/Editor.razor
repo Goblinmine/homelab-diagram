@@ -14,15 +14,31 @@
 }
 <div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(_rightCollapsed ? "right-collapsed" : null)" @ref="_editorEl">
     <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
-        <div class="brand">
+        <div class="brand" title="@L["Homelab Diagram"]">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
             <span class="brand-name">@L["Homelab Diagram"]</span>
-            <span class="file-name" title="@State.FileName">@(State.FileName ?? L["Untitled"])@(Files.Dirty ? " •" : "")</span>
+            @* fixed width: a longer or shorter name never moves the buttons *@
+            <span class="file-name" title="@(State.FileName ?? L["{0} · not saved to a file yet", State.Project.Meta.Title])">
+                <span class="file-text">@(State.FileName ?? State.Project.Meta.Title)</span>
+                @if (Files.Dirty)
+                {
+                    <span class="dirty" title="@L["Changes not saved to a file"]">•</span>
+                }
+            </span>
         </div>
         <div class="tool-group">
-            <button type="button" class="btn ghost" @onclick="NewProject" title="@L["Start a new, empty diagram"]">@L["New diagram"]</button>
-            <button type="button" class="btn ghost" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]">@L["Open file…"]</button>
-            <button type="button" class="btn ghost" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]">@L["Save file"]</button>
+            <button type="button" class="btn ghost collapsible" @onclick="NewProject" title="@L["Start a new, empty diagram"]" aria-label="@L["New diagram"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13.5 3.5V9H19M12 11.5v6M9 14.5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["New diagram"]</span>
+            </button>
+            <button type="button" class="btn ghost collapsible" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]" aria-label="@L["Open file…"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["Open file…"]</span>
+            </button>
+            <button type="button" class="btn ghost collapsible" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]" aria-label="@L["Save file"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["Save file"]</span>
+            </button>
             <div class="menu-anchor">
                 <button type="button" class="btn ghost" aria-haspopup="menu" aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">
                     @L["More"]
@@ -65,9 +81,9 @@
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
         <label class="toggle" title="@L["Preview the diagram with your domain and SSID names hidden"]">
-            <input type="checkbox" checked="@State.RedactedPreview" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
+            <input type="checkbox" checked="@State.RedactedPreview" aria-label="@L["Redacted preview"]" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span>@L["Redacted preview"]</span>
+            <span class="toggle-text">@L["Redacted preview"]</span>
         </label>
         <div class="spacer"></div>
         <button type="button" class="btn ghost icon-only" aria-pressed="@(_rightCollapsed ? "false" : "true")"
@@ -94,7 +110,13 @@
         }
         else if (State.LastInfo is { } info)
         {
-            <span class="status-ok" role="status">@info</span>
+            <span class="status-ok" role="status">
+                @info
+                @if (State.InfoUndoable && State.History.CanUndo)
+                {
+                    <button type="button" class="link-btn" @onclick="State.Undo">@L["Undo"]</button>
+                }
+            </span>
         }
         else
         {
@@ -156,6 +178,12 @@
         _leftCollapsed = panels.LeftCollapsed;
         _rightCollapsed = panels.RightCollapsed;
         StateHasChanged();
+        if (_leftCollapsed || _rightCollapsed)
+        {
+            // the canvas was fitted at its first size; a collapsed panel made it wider
+            await Task.Delay(30);
+            if (_canvas is not null) await _canvas.FitAsync();
+        }
     }
 
     [JSInvokable]
@@ -177,6 +205,12 @@
 
     private bool ShellKey(string key, bool ctrl, bool shift)
     {
+        if (key == "Escape" && _more)
+        {
+            _more = false;
+            Refresh();
+            return true;
+        }
         if (key == "?" && !ctrl)
         {
             _keys = true;
@@ -257,10 +291,10 @@
     private async Task<bool> ConfirmDiscardAsync(string action)
     {
         if (!Files.Dirty || !Files.HasContent || _confirm is null) return true;
-        var name = State.FileName ?? L["this diagram"];
-        var r = await _confirm.AskAsync(L["Save changes first?"],
-            L["“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.", name, L[action]],
-            L["Save project"], L["Discard changes"]);
+        var message = State.FileName is { } name
+            ? L["“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.", name, L[action]]
+            : L["This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.", L[action]];
+        var r = await _confirm.AskAsync(L["Save changes first?"], message, L["Save project"], L["Discard changes"]);
         return r switch
         {
             ConfirmDialog.ConfirmResult.Primary => await Files.SaveAsync() is not null,
@@ -273,6 +307,8 @@
     {
         if (!await ConfirmDiscardAsync(N("Starting a new diagram"))) return;
         Files.New();
+        await Task.Delay(30);
+        if (_canvas is not null) await _canvas.FitAsync();
     }
 
     private async Task Open()

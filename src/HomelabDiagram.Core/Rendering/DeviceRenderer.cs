@@ -75,15 +75,27 @@ internal sealed class DeviceRenderer(Draw d)
             ix += 58;
         }
         var tx = ix + 8;
-        var dy = n.Os is null && n.Config is null ? 8 : 0;
-        body.Add(d.Text(tx, B + 28 + dy, n.Model ?? Ctx.L("custom build"), 14, n.Model is null ? T.Muted : T.Text, 500));
-        if (n.Ip is not null || n.Host is not null || n.Internal is not null)
-            body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
-        body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
-        body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
+        var hasAddr = n.Ip is not null || n.Host is not null || n.Internal is not null;
+        if (n.Model is not null)
+        {
+            var dy = n.Os is null && n.Config is null ? 8 : 0;
+            body.Add(d.Text(tx, B + 28 + dy, n.Model, 14, T.Text, 500));
+            if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
+            body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
+            body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
+        }
+        else
+        {
+            // no model (self-built, or not filled in yet): no model line; the other lines sit centred next to the icon
+            var rows = new List<Func<double, SvgEl?>>();
+            if (hasAddr) rows.Add(y => d.Addr(tx, y, n.Ip, n.Host, n.Internal, addrColor));
+            if (n.Os is not null) rows.Add(y => d.Text(tx, y, n.Os, 12, T.Muted));
+            if (n.Config is not null) rows.Add(y => d.Text(tx, y, n.Config, 12, T.Faint));
+            for (var i = 0; i < rows.Count; i++) body.Add(rows[i](B + 46 - (rows.Count - 1) * 9 + i * 18));
+        }
         var headerTextW = new[]
         {
-            d.Width(n.Model ?? Ctx.L("custom build"), 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
+            d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
             d.Width(n.Os, 12), d.Width(n.Config, 12),
         }.Max();
         var headerRight = tx + headerTextW;

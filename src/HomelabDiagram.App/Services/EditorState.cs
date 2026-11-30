@@ -38,9 +38,11 @@ public sealed class EditorState
     public event Action? ProjectChanged;
 
     private readonly Func<string, string> _localize;
+    private readonly Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> L;
 
     public EditorState(Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
     {
+        L = l;
         _localize = s => l[s];
         History.Changed += OnHistoryChanged;
         Relayout();
@@ -56,6 +58,7 @@ public sealed class EditorState
     private void OnHistoryChanged()
     {
         LastInfo = null;
+        InfoUndoable = false;
         Relayout();
         PruneSelection();
         Version++;
@@ -126,9 +129,13 @@ public sealed class EditorState
     /// <summary>Short confirmation in the status area ("Project copied"); cleared by the next change.</summary>
     public string? LastInfo { get; private set; }
 
-    public void Notify(string message)
+    /// <summary>The status message is about the last change: the status bar offers Undo next to it.</summary>
+    public bool InfoUndoable { get; private set; }
+
+    public void Notify(string message, bool undoable = false)
     {
         LastInfo = message;
+        InfoUndoable = undoable;
         LastError = null;
         Changed?.Invoke();
     }
@@ -195,13 +202,16 @@ public sealed class EditorState
     {
         if (Selection.Cable is { } c)
         {
-            Dispatch(new Disconnect { Id = c });
+            if (Dispatch(new Disconnect { Id = c }).Ok) Notify(L["Cable deleted."], undoable: true);
             return;
         }
         // skip nodes whose ancestor is also selected (removed with it)
         var ids = Selection.Nodes.Where(id => !Ancestors(id).Any(Selection.Nodes.Contains)).ToList();
         if (ids.Count == 0) return;
-        Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" });
+        // panels have no name of their own (DisplayName falls back to the id)
+        var named = ids.Count == 1 && Project.Find(ids[0]) is { } one && one.DisplayName != one.Id ? one.DisplayName : null;
+        if (!Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" }).Ok) return;
+        Notify(named is not null ? L["Deleted “{0}”.", named] : ids.Count == 1 ? L["Deleted 1 item."] : L["Deleted {0} items.", ids.Count], undoable: true);
     }
 
     public IEnumerable<string> Ancestors(string id)

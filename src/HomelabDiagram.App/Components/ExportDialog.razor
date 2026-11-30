@@ -7,7 +7,7 @@
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="export-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="export-title">@L["Export image"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="Close">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
             </header>
             <div class="modal-body">
                 <fieldset class="field">

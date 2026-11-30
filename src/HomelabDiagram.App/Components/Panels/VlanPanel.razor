@@ -24,6 +24,16 @@
     else
     {
         <p class="field-hint">@L["A network can be a VLAN (give it a VLAN ID) or a plain network without tagging."]</p>
+        @if (State.Project.Vlans.Count == 1 && Unset is var (ports, cards) && ports + cards > 0)
+        {
+            var only = State.Project.Vlans[0];
+            @* most labs have one plain network: offer it for everything that has none yet (one undo step) *@
+            <div class="callout" role="status">
+                <p>@L["No network yet: {0}.", string.Join(", ", new[] { CountText(ports, N("1 port"), N("{0} ports")), CountText(cards, N("1 card"), N("{0} cards")) }.Where(x => x is not null))]</p>
+                <p class="field-hint">@L["The internet side (ISP box, WAN ports) is left out."]</p>
+                <div><button type="button" class="btn small" @onclick="() => UseEverywhere(only.Id)">@L["Use {0} for all of them", only.Name]</button></div>
+            </div>
+        }
     }
     @foreach (var v in State.Project.Vlans)
     {
@@ -39,11 +49,11 @@
                              ValueChanged="x => SetVlanId(v, x)" />
                 @if (v.VlanId is null)
                 {
-                    <TextField Label="@L["Label"]" Value="@v.Tag" Placeholder="@L["WireGuard"]" Hint="@L["Optional, shown before the name in the network table"]"
+                    <TextField Label="@L["Label"]" Value="@v.Tag" Placeholder="@L["e.g. {0}", L["WireGuard"]]" Hint="@L["Optional, shown before the name in the network table"]"
                                ValueChanged="x => Set(v, v with { Tag = x })" />
                 }
-                <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="192.168.1.0/24" Error="@(SubnetError(v.Subnet) is { } err ? L[err].Value : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
-                <TextField Label="@L["Policy"]" Value="@v.Note" Placeholder="@L["internet only"]" Hint="@L["One line on what this network may reach"]" ValueChanged="x => Set(v, v with { Note = x })" />
+                <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="@L["e.g. {0}", "192.168.1.0/24"]" Error="@(SubnetError(v.Subnet) is { } err ? L[err].Value : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
+                <TextField Label="@L["Policy"]" Value="@v.Note" Placeholder="@L["e.g. {0}", L["trusted, full access"]]" Hint="@L["One line on what this network may reach, e.g. internet only"]" ValueChanged="x => Set(v, v with { Note = x })" />
                 <div class="field">
                     <label for="c-@v.Id">@L["Colour"]</label>
                     <div class="color-row">
@@ -52,7 +62,7 @@
                     </div>
                 </div>
                 <div class="item-actions">
-                    <span class="muted mono">@L["key: {0} · used {1}×", v.Id, Uses(v.Id)]</span>
+                    <span class="muted" title="@L["Key in the project file: {0}", v.Id]">@(Uses(v.Id) switch { 0 => L["Not used yet"], 1 => L["Used by 1 port or card"], var n => L["Used by {0} ports and cards", n] })</span>
                     <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">@L["Delete network"]</button>
                 </div>
             </div>
@@ -62,7 +72,12 @@
 
 @code {
     private string? _justAdded;
-    private static readonly string[] Palette = ["#58a6ff", "#f0883e", "#bc8cff", "#3fb950", "#e3b341", "#39c5cf", "#f85149", "#f778ba", "#a5d6ff", "#7ee787"];
+
+    private (int Ports, int Cards) Unset => (NetworkUse.UnsetPorts(State.Project).Count(), NetworkUse.UnsetCards(State.Project).Count());
+
+    private void UseEverywhere(string vlan) => State.Dispatch(NetworkUse.UseEverywhere(State.Project, vlan));
+
+    private string? CountText(int n, string one, string many) => n switch { 0 => null, 1 => L[one], _ => L[many, n] };
 
     private static string Summary(Vlan v)
     {
@@ -72,14 +87,9 @@
 
     private void Add()
     {
-        var vlans = State.Project.Vlans;
-        var name = vlans.Any(v => v.Name.Equals("LAN", StringComparison.OrdinalIgnoreCase))
-            ? Enumerable.Range(2, 999).Select(i => L["Network {0}", i].Value).First(n => vlans.All(v => v.Name != n))
-            : "LAN";
-        var id = Ids.Unique(name, State.Project.HasId);
-        var color = Palette[vlans.Count % Palette.Length];
-        var r = State.Dispatch(new AddVlan { Vlan = new Vlan { Id = id, Name = name, Color = color } });
-        if (r.Ok) _justAdded = id;
+        var vlan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        var r = State.Dispatch(new AddVlan { Vlan = vlan });
+        if (r.Ok) _justAdded = vlan.Id;
     }
 
     private void SetVlanId(Vlan v, double? id)

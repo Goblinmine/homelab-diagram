@@ -4,7 +4,7 @@
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="keys-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="keys-title">@L["Keyboard and mouse"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => OpenChanged.InvokeAsync(false)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="() => OpenChanged.InvokeAsync(false)">×</button>
             </header>
             <div class="modal-body">
                 @foreach (var (group, rows) in Groups)
@@ -32,7 +32,7 @@
     private static readonly (string, (string, string)[])[] Groups =
     [
         (N("Canvas"), [
-            ("Space + drag", N("Pan")), ("Ctrl + scroll", N("Zoom")), ("Ctrl+0", N("Fit the diagram")),
+            ("Scroll / Space + drag", N("Pan")), ("Ctrl + scroll", N("Zoom")), ("Ctrl+0", N("Fit the diagram")),
             ("Drag on empty canvas", N("Select with a box")), ("Shift + click", N("Add to the selection")),
             ("Double-click / F2", N("Rename")), ("Right-click", N("Actions for an item")),
         ]),

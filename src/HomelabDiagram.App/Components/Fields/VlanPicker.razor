@@ -2,7 +2,12 @@
 @* The port's own network (untagged) + tagged VLANs (only networks with a VLAN ID can be tagged). *@
 <fieldset class="vlan-picker">
     <legend>@Label</legend>
-    @if (Vlans.Count == 0)
+    @if (Vlans.Count == 0 && AddNetwork.HasDelegate)
+    {
+        <p class="field-hint">@L["No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab."]</p>
+        <div><button type="button" class="btn small" @onclick="AddNetwork">@L["Add LAN and use it here"]</button></div>
+    }
+    else if (Vlans.Count == 0)
     {
         <p class="field-hint">@L["Add networks in the Networks tab first."]</p>
     }
@@ -46,6 +51,8 @@
     [Parameter] public IReadOnlyList<string> Tagged { get; set; } = [];
     [Parameter] public bool ShowTagged { get; set; } = true;
     [Parameter] public EventCallback<(string? Untagged, IReadOnlyList<string> Tagged)> Changed { get; set; }
+    /// <summary>Shown as a button while there are no networks: adds one and uses it on this port.</summary>
+    [Parameter] public EventCallback AddNetwork { get; set; }
 
     /// <summary>Networks with a VLAN ID, plus anything already tagged (so it can be removed).</summary>
     private List<Vlan> Taggable => Vlans.Where(v => v.VlanId is not null || Tagged.Contains(v.Id)).ToList();

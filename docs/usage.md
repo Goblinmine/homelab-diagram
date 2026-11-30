@@ -6,11 +6,11 @@ The editor has three parts: the **palette** on the left (things you can add), th
 
 ## Build your diagram
 
-**Add things.** Drag an item from the palette onto the canvas, or click it to add it in the middle of the view. VMs and containers, groups and zones go *into* a server: drop them onto the server, a zone or a group.
+**Add things.** Drag an item from the palette onto the canvas, or click it: a click puts it on a free spot, in the order internet → ISP box → firewall → switch → devices → servers (below the card before it, or next to one of its kind), and scrolls it into view. VMs and containers, groups and zones go *into* a server: drop them onto the server, a zone or a group (it lights up while you drag), or select the server and click them.
 
-**Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour.
+**Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour. While there is only one network, the tab offers to use it for every port and card that has none yet (the internet side, ISP box and WAN ports, is left out). A cable or port without networks also has an **Add LAN and use it here** button.
 
-**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's top edge. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
+**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's edge (shown when you point at or select the card). You can also drop the cable anywhere on a card: it goes into the card's first free port, or a new port when all are taken. **Connect to…** in the panel does the same with lists, starting at the first free port. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
 
 **Edit.** Click a card, chip or cable and change it in the panel on the right. Double-click (or <kbd>F2</kbd>) renames it on the canvas. Right-click opens a menu with the actions for that item.
 
@@ -32,7 +32,8 @@ The editor has three parts: the **palette** on the left (things you can add), th
 
 - Click selects, <kbd>Shift</kbd>+click adds to the selection, dragging on empty canvas selects with a box. <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything.
 - Scroll to pan, <kbd>Ctrl</kbd> (or <kbd>⌘</kbd>) + scroll to zoom. Hold <kbd>Space</kbd> or the middle mouse button and drag to pan. <kbd>Ctrl</kbd>+<kbd>0</kbd> fits the diagram.
-- The panels can be resized by dragging their inner edge. The palette collapses to icons, and the toolbar button next to **Export image** hides the properties panel.
+- The panels can be resized by dragging their inner edge. The palette collapses to icons (on windows narrower than 1280 px it starts that way), and the toolbar button next to **Export image** hides the properties panel. On narrow windows the toolbar shows icons instead of some labels; hover them for the name.
+- **New diagram** starts at 100 % with the title in the top-left corner. <kbd>Ctrl</kbd>+<kbd>0</kbd> fits the diagram, up to 100 %.
 
 ## Keyboard
 
@@ -41,7 +42,8 @@ The editor has three parts: the **palette** on the left (things you can add), th
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> | Copy, cut, paste (also between browser tabs) |
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate |
-| <kbd>Delete</kbd> | Delete |
+| <kbd>Delete</kbd> | Delete (the status bar offers Undo) |
+| <kbd>Esc</kbd> | Close a dialog or menu; otherwise clear the selection |
 | <kbd>F2</kbd> | Rename |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Save / open a project file |
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Export an image |
@@ -54,7 +56,7 @@ The **Project** tab holds:
 - the title and optional labels under it (a location, a version…)
 - your domain: public hostnames are shown as `host.your-domain`
 - the redaction settings
-- the theme colours: every colour can be changed, and reset
+- the theme colours (under **Theme colours**): every colour can be changed, and reset
 - the editor language
 
 The **legend** shows a row for everything your diagram uses, including only the link speeds that occur. Select it to choose rows by hand or change their text.

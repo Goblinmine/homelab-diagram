@@ -97,6 +97,8 @@ export function init(svgEl, viewportEl, dotnetRef) {
     dotnet.invokeMethodAsync('OnContextMenu', p.x, p.y, e.clientX - r.left, e.clientY - r.top, cable);
   });
 
+  svg.addEventListener('pointerleave', () => { if (!drag) dotnet.invokeMethodAsync('OnHoverEnd'); });
+
   svg.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.pointerId) {
       if (!drag) {
@@ -145,9 +147,28 @@ export function init(svgEl, viewportEl, dotnetRef) {
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
 
-  svg.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  // palette drag: a preview follows the pointer (one .NET call per frame); the key is set by the palette's dragstart
+  let dragOver = null;
+  const dragClear = () => { dragOver = null; dotnet.invokeMethodAsync('OnPaletteDragOver', null, 0, 0); };
+  window.homelabDiagram.dragEnded = dragClear;
+  svg.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!window.homelabPreset) return;
+    const p = toDiagram(e.clientX, e.clientY);
+    const first = dragOver === null;
+    dragOver = { key: window.homelabPreset, x: p.x, y: p.y };
+    if (first) requestAnimationFrame(() => {
+      const d = dragOver;
+      if (!d) return;
+      dragOver = null;
+      dotnet.invokeMethodAsync('OnPaletteDragOver', d.key, d.x, d.y);
+    });
+  });
+  svg.addEventListener('dragleave', e => { if (!svg.contains(e.relatedTarget)) dragClear(); });
   svg.addEventListener('drop', e => {
     e.preventDefault();
+    dragOver = null;
     const key = e.dataTransfer.getData('text/x-homelab-preset');
     if (!key) return;
     const p = toDiagram(e.clientX, e.clientY);
@@ -158,6 +179,13 @@ export function init(svgEl, viewportEl, dotnetRef) {
   document.addEventListener('pointerdown', () => document.body.classList.remove('kbd'), true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Tab') document.body.classList.add('kbd');
+    // an open dialog owns the keyboard: Esc closes it, Tab stays inside, no editor shortcuts underneath
+    const modal = topModal();
+    if (modal) {
+      if (e.key === 'Escape') { e.preventDefault(); modal.querySelector('[data-close]')?.click(); }
+      else if (e.key === 'Tab') trapTab(modal, e);
+      return;
+    }
     if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
     if (isTyping(e) && !((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) return;
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
@@ -168,6 +196,52 @@ export function init(svgEl, viewportEl, dotnetRef) {
   });
 
   window.addEventListener('beforeunload', () => dotnet.invokeMethod('OnUnload'));
+  watchModals();
+}
+
+// ---------------------------------------------------------------- dialogs: focus moves in, stays in, and returns
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function topModal() {
+  const all = document.querySelectorAll('.modal-backdrop .modal');
+  return all.length ? all[all.length - 1] : null;
+}
+
+function focusables(m) { return [...m.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null); }
+
+function focusFirst(m) {
+  const el = m.querySelector('[autofocus]') ?? m.querySelector('.modal-foot .btn.primary:not([disabled])')
+    ?? focusables(m.querySelector('.modal-body') ?? m)[0] ?? focusables(m)[0];
+  el?.focus({ preventScroll: true });
+}
+
+function trapTab(m, e) {
+  const els = focusables(m);
+  if (!els.length) { e.preventDefault(); return; }
+  const first = els[0], last = els[els.length - 1], active = document.activeElement;
+  if (!m.contains(active)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+}
+
+/** Moves focus into a dialog when it opens and back to what had it (e.g. the button that opened it) when it closes. */
+function watchModals() {
+  let shown = null, opener = null;
+  new MutationObserver(() => {
+    const m = topModal();
+    if (m === shown) return;
+    if (m && !shown) opener = document.activeElement;
+    shown = m;
+    if (m) {
+      if (!m.contains(document.activeElement)) focusFirst(m);
+      return;
+    }
+    const back = opener;
+    opener = null;
+    if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true });
+    else svg.focus({ preventScroll: true });
+  }).observe(document.body, { childList: true, subtree: true });
 }
 
 // one move in flight at a time: when .NET is slower than the frame rate, moves are dropped instead of queued
@@ -235,13 +309,33 @@ export function setZoom(k) {
   reportView();
 }
 
-/** Fit a diagram rectangle into the visible canvas. */
-export function fit(x, y, w, h) {
+/** Fit a diagram rectangle into the visible canvas (never above 100 %); topLeft = start at the top-left corner instead of centring. */
+export function fit(x, y, w, h, topLeft) {
   const r = svg.getBoundingClientRect();
   if (!r.width || !w || !h) return;
   const pad = 48;
-  const k = Math.min(1.5, Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
-  view = { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  const k = Math.min(1, Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
+  view = topLeft ? { k, x: pad - x * k, y: pad - y * k } : { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  apply();
+  reportView();
+}
+
+/** Pan just enough that a diagram rectangle is fully visible; zoom out only when it can't fit. */
+export function reveal(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width) return;
+  const pad = 32;
+  if (w * view.k > r.width - pad * 2 || h * view.k > r.height - pad * 2) {
+    const k = Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h));
+    view = { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  } else {
+    const sx = view.x + x * view.k, sy = view.y + y * view.k, sr = sx + w * view.k, sb = sy + h * view.k;
+    const dx = sx < pad ? pad - sx : sr > r.width - pad ? r.width - pad - sr : 0;
+    const dy = sy < pad ? pad - sy : sb > r.height - pad ? r.height - pad - sb : 0;
+    if (!dx && !dy) return;
+    view.x += dx;
+    view.y += dy;
+  }
   apply();
   reportView();
 }
@@ -442,7 +536,8 @@ export function initPanels(root) {
     const grow = (e.key === 'ArrowRight') === (side === 'left');
     set(side, w + (grow ? 16 : -16));
   }, true);
-  return { leftCollapsed: !!state.leftCollapsed, rightCollapsed: !!state.rightCollapsed };
+  // until the user picks, the palette starts as icons on narrow windows so the canvas keeps its room
+  return { leftCollapsed: state.leftCollapsed ?? window.innerWidth < 1280, rightCollapsed: !!state.rightCollapsed };
 }
 
 /** Scroll an element into view inside its scrolling panel only (never the page). */

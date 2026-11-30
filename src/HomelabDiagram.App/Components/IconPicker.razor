@@ -10,7 +10,7 @@
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="icon-picker-title">@L["Choose an icon"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => Icons.ClosePicker(null)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="() => Icons.ClosePicker(null)">×</button>
             </header>
             <div class="modal-body">
                 <div class="field">

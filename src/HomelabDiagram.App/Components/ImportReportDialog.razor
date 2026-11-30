@@ -5,7 +5,7 @@
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="import-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="import-title">@L["Imported from inventory.yaml"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="Close">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
             </header>
             <div class="modal-body">
                 <p class="muted">@L["The old file was converted. Check these points, then save it as a project file:"]</p>

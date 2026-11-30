@@ -13,18 +13,18 @@
             <h3>@L["Card"]</h3>
             <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
             <TextField Label="@L["Type"]" Value="@d.Type" Hint="@L["Shown in the tab, e.g. switch, server"]" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
-            <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["custom build"]" ValueChanged="v => Set(d, d with { Model = v })" />
+            <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
             <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(Roles)" AllowCustom CustomPlaceholder="@L["e.g. UPS, printer, PDU"]" Hint="@L["Used to arrange new files and pick defaults"]"
                          ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
             <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
         </section>
         <section class="panel-section">
             <h3>@L["Address"]</h3>
-            <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="10.0.10.20" ValueChanged="v => Set(d, d with { Ip = v })" />
+            <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
             <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
             <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
-            <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["Proxmox VE 9.2"]" ValueChanged="v => Set(d, d with { Os = v })" />
-            <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@L["configured as pure L2 switch"]" ValueChanged="v => Set(d, d with { Config = v })" />
+            <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
+            <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
         </section>
         <section class="panel-section">
             <h3>@L["Network"]</h3>
@@ -78,7 +78,7 @@
                         <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)" AllowCustom CustomPlaceholder="@L["e.g. PSU, UPS, TPU"]"
                                      ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Label = v ?? h.Label, Icon = GlyphFor(v) ?? h.Icon }) })" />
                         <TextField Label="@L["Part"]" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
-                        <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["passthrough → TrueNAS"]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
+                        <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["e.g. {0}", L["passthrough → TrueNAS"]]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
                         <div class="item-actions">
                             <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(d, d with { Hardware = Move(d.Hardware, idx, -1) })">@L["Move up"]</button>
                             <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Hardware = d.Hardware.RemoveAt(idx) })">@L["Delete part"]</button>
@@ -120,7 +120,7 @@
             <SelectField Label="@L["Kind"]" Value="@g.GuestKind" Options="@(Loc([("CT", N("Container (CT)")), ("VM", N("Virtual machine (VM)"))]))" AllowCustom CustomPlaceholder="@L["e.g. LXC, Jail, Pod"]"
                          ValueChanged='v => Set(g, g with { GuestKind = v ?? "CT" })' />
             <NumberField Label="@L["ID"]" Value="g.Vmid" Min="0" Hint="@L["Proxmox VMID, shown as CT 149"]" ValueChanged="v => Set(g, g with { Vmid = v is null ? null : (int)v })" />
-            <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["reverse proxy · SSO"]" ValueChanged="v => Set(g, g with { Note = v })" />
+            <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", L["reverse proxy · SSO"]]" ValueChanged="v => Set(g, g with { Note = v })" />
             <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
             <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
             @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
@@ -137,7 +137,7 @@
             <SelectField Label="@L["Reachable from"]" Value="@g.Exposure" Options="@(Loc([("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))]))" AllowEmpty EmptyText="@L["Not set"]"
                          ValueChanged="v => Set(g, g with { Exposure = v })" />
             <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
-            <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="pve2" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
+            <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="@L["e.g. {0}", "pve2"]" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
         </section>
         <section class="panel-section">
             <div class="section-head">
@@ -204,9 +204,9 @@
         <section class="panel-section">
             <h3>@L["Internet"]</h3>
             <TextField Label="@L["Name"]" Value="@i.Name" ValueChanged='v => Set(i, i with { Name = v ?? "Internet" })' />
-            <TextField Label="@L["Note"]" Value="@i.Note" Placeholder="@L["semi-static public IPv4"]" ValueChanged="v => Set(i, i with { Note = v })" />
-            <TextField Label="@L["Download"]" Value="@i.Down" Placeholder="@L["600 Mbit/s"]" ValueChanged="v => Set(i, i with { Down = v })" />
-            <TextField Label="@L["Upload"]" Value="@i.Up" Placeholder="@L["50 Mbit/s"]" ValueChanged="v => Set(i, i with { Up = v })" />
+            <TextField Label="@L["Note"]" Value="@i.Note" Placeholder="@L["e.g. {0}", L["semi-static public IPv4"]]" ValueChanged="v => Set(i, i with { Note = v })" />
+            <TextField Label="@L["Download"]" Value="@i.Down" Placeholder="@L["e.g. {0}", L["600 Mbit/s"]]" ValueChanged="v => Set(i, i with { Down = v })" />
+            <TextField Label="@L["Upload"]" Value="@i.Up" Placeholder="@L["e.g. {0}", L["50 Mbit/s"]]" ValueChanged="v => Set(i, i with { Up = v })" />
         </section>
         <ConnectForm NodeId="@i.Id" />
         break;
@@ -261,7 +261,7 @@
     case AreaNode ar:
         <section class="panel-section">
             <h3>@L["Area"]</h3>
-            <TextField Label="@L["Name"]" Value="@ar.Name" Placeholder="@L["Rack 1"]" ValueChanged='v => Set(ar, ar with { Name = v ?? "" })' />
+            <TextField Label="@L["Name"]" Value="@ar.Name" Placeholder="@L["e.g. {0}", L["Rack 1"]]" ValueChanged='v => Set(ar, ar with { Name = v ?? "" })' />
             <TextField Label="@L["Note"]" Value="@ar.Note" ValueChanged="v => Set(ar, ar with { Note = v })" />
             <SelectField Label="@L["Network"]" Value="@ar.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Gives the frame the network's colour"]" ValueChanged="v => Set(ar, ar with { Vlan = v })" />
             <NumberField Label="@L["Width"]" Value="ar.W ?? 600" Min="120" Step="8" ValueChanged="v => Set(ar, ar with { W = Math.Max(120, v ?? 600) })" />
@@ -314,6 +314,19 @@
     /// <summary>Translate the display texts of an option list.</summary>
     private IEnumerable<(string, string)> Loc(IEnumerable<(string Value, string Text)> options) =>
         options.Select(o => (o.Value, L[o.Text].Value));
+
+    /// <summary>Placeholder examples that fit the card's role (product names, not translated).</summary>
+    private static string ModelExample(string role) => role switch
+    {
+        "isp" => "FRITZ!Box 5590 Fiber", "firewall" => "Protectli VP2420", "switch" => "MikroTik CRS310-8G+2S+IN", "ap" => "UniFi U7 Pro",
+        "server" => "Minisforum MS-01", "nas" => "Synology DS923+", "workstation" => "ThinkPad T14", "kvm" => "PiKVM V4 Plus", _ => "Raspberry Pi 5",
+    };
+
+    private static string OsExample(string role) => role switch
+    {
+        "isp" => "FRITZ!OS 8.0", "firewall" => "pfSense 2.8", "switch" => "RouterOS 7.16", "ap" => "UniFi 8.6", "server" => "Proxmox VE 9.2",
+        "nas" => "DSM 7.2", "workstation" => "Fedora 43", "kvm" => "PiKVM OS", _ => "Debian 13",
+    };
 
     private static string? GlyphFor(string? kind) => kind switch
     {

@@ -69,7 +69,7 @@
                                      ValueChanged="v => SetPort(p, p with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
                         <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
                         <VlanPicker Label="@L["Networks"]" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
-                                    Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
+                                    Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" AddNetwork="() => AddNetwork(p)" />
                         <div class="item-actions">
                             <span class="muted mono">@L["id: {0}", p.Id]</span>
                             <span class="button-row">
@@ -143,6 +143,17 @@
     private void SetPort(Port before, Port after)
     {
         if (Patch.Port(Device.Id, before, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    /// <summary>No networks yet: add the LAN and put this port (and the port at the other end of its cable) in it, as one undo step.</summary>
+    private void AddNetwork(Port p)
+    {
+        var lan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        State.Dispatch(new Batch
+        {
+            Commands = [new AddVlan { Vlan = lan }, new SetPort { Node = Device.Id, Port = p.Id, Props = new() { ["untagged"] = lan.Id }, SyncPeer = true }],
+            Name = "Add network",
+        });
     }
 
     private void SetNetwork(Port p, string? network) =>

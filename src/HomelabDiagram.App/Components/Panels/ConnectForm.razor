@@ -19,7 +19,7 @@
         <div class="bulk-add">
             <SelectField Label="@L["From port"]" Value="@_from" Options="PortOptions(Node)" ValueChanged="v => _from = v ?? NewPort" />
             <SelectField Label="@L["To device"]" Value="@_target" Options="Targets" AllowEmpty EmptyText="@L["Choose a device"]"
-                         ValueChanged="v => { _target = v; _to = NewPort; }" />
+                         ValueChanged="v => { _target = v; _to = FirstChoice(v is null ? null : State.Project.Find(v)); }" />
             @if (_target is not null && State.Project.Find(_target) is { } t)
             {
                 <SelectField Label="@L["To port"]" Value="@_to" Options="PortOptions(t)" ValueChanged="v => _to = v ?? NewPort" />
@@ -79,6 +79,9 @@
 
     private static string PortName(Node? n, string port) => PortsOf(n).FirstOrDefault(p => p.Id == port) is { } p ? p.Label ?? p.Id : port;
 
+    /// <summary>The first free port, or "New port" when every port has a cable.</summary>
+    private string FirstChoice(Node? n) => PortOptions(n).First().Item1;
+
     /// <summary>Free ports first choice, then "New port".</summary>
     private IEnumerable<(string, string)> PortOptions(Node? n) =>
         PortsOf(n).Where(p => State.Project.CableAt(n!.Id, p.Id) is null)
@@ -110,7 +113,7 @@
     private void Open()
     {
         _open = true;
-        _from = PortOptions(Node).First().Item1;
+        _from = FirstChoice(Node);
         _target = null;
         _to = NewPort;
     }
@@ -122,9 +125,7 @@
         string End(Node n, string choice)
         {
             if (choice != NewPort) return choice;
-            var ports = PortsOf(n);
-            var number = ports.Count + 1;
-            var port = new Port { Id = Ids.NewPortId(ports, $"port{number}"), Label = number.ToString(), Type = _speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 };
+            var port = Connections.NewPort(PortsOf(n), _speed);
             cmds.Add(new AddPort { Node = n.Id, Port = port });
             return port.Id;
         }
