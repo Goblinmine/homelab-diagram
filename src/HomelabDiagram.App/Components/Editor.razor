@@ -12,7 +12,7 @@
     <div class="boot" role="status"><span class="spinner"></span><span>@L["Restoring your last diagram…"]</span></div>
     return;
 }
-<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(_rightCollapsed ? "right-collapsed" : null)" @ref="_editorEl">
+<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(RightHidden ? "right-collapsed" : null) @(_overlay ? "right-overlay" : null)" @ref="_editorEl">
     <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
         <div class="brand" title="@L["Homelab Diagram"]">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
@@ -80,21 +80,30 @@
             <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="@L["Fit diagram (Ctrl+0)"]">@($"{_zoom * 100:0}%")</button>
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
-        <label class="toggle" title="@L["Preview the diagram with your domain and SSID names hidden"]">
+        <label class="toggle" title="@L["Redacted preview: the diagram with your domain and SSID names hidden"]">
             <input type="checkbox" checked="@State.RedactedPreview" aria-label="@L["Redacted preview"]" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            @* stands in for the text on narrow windows *@
+            <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5l17 17M10.6 5.6A9.5 9.5 0 0 1 12 5.5c4.6 0 7.9 3.6 9 6.5a12 12 0 0 1-2.6 3.8M6.7 6.7C4.6 8 3.3 10 2.9 12c1.1 2.9 4.4 6.5 9.1 6.5 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="toggle-text">@L["Redacted preview"]</span>
         </label>
         <div class="spacer"></div>
-        <button type="button" class="btn ghost icon-only" aria-pressed="@(_rightCollapsed ? "false" : "true")"
-                title="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])"
-                aria-label="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(_rightCollapsed ? "0" : ".35")"/></svg>
+        <button type="button" class="btn ghost icon-only" aria-pressed="@(RightHidden ? "false" : "true")"
+                title="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])"
+                aria-label="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(RightHidden ? "0" : ".35")"/></svg>
         </button>
         <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
     </header>
 
     <Palette OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed" />
+    @* why a clicked palette item could not be added, next to the item *@
+    <div class="hint-layer" role="status" aria-live="polite">
+        @if (_hint is { } hint)
+        {
+            <div class="hint-pop fixed" style="left:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.X))px;top:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.Y))px">@hint.Text</div>
+        }
+    </div>
     <main class="canvas-wrap">
         <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
     </main>
@@ -143,7 +152,6 @@
     private double _zoom = 0.6;
     private bool _export;
     private bool _serverDown;
-    private bool _leftCollapsed, _rightCollapsed;
     private bool _more, _keys, _importReport;
     private ElementReference _editorEl;
     /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
@@ -174,11 +182,12 @@
         if (!_ready || _ref is not null) return;
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("connectLifetime", _ref);
-        var panels = await Js.Invoke<PanelState>("initPanels", _editorEl);
-        _leftCollapsed = panels.LeftCollapsed;
-        _rightCollapsed = panels.RightCollapsed;
+        var panels = await Js.Invoke<PanelState>("initPanels", _editorEl, _ref);
+        (_leftPick, _leftPickTight, _rightPick) = (panels.LeftCollapsed, panels.LeftCollapsedTight, panels.RightCollapsed);
+        FitPanels(panels.Width, panels.Left, panels.Right);
+        _seenSelection = State.Selection;
         StateHasChanged();
-        if (_leftCollapsed || _rightCollapsed)
+        if (_leftCollapsed || RightHidden)
         {
             // the canvas was fitted at its first size; a collapsed panel made it wider
             await Task.Delay(30);
@@ -194,7 +203,16 @@
         Refresh();
     }
 
-    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void Refresh()
+    {
+        // narrow windows: a new selection brings the floating properties panel back (or hides it when nothing is selected)
+        if (!ReferenceEquals(_seenSelection, State.Selection))
+        {
+            _seenSelection = State.Selection;
+            _overlayPick = null;
+        }
+        InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {
@@ -205,9 +223,9 @@
 
     private bool ShellKey(string key, bool ctrl, bool shift)
     {
-        if (key == "Escape" && _more)
+        if (key == "Escape" && (_more || _hint is not null))
         {
-            _more = false;
+            (_more, _hint) = (false, null);
             Refresh();
             return true;
         }
@@ -351,22 +369,72 @@
 
     private async Task AddFromPalette(string key)
     {
+        _hint = null;
         var c = await Js.Invoke<CenterPoint>("center");
-        _canvas?.AddPreset(key, new Pt(c.X, c.Y), dropped: false);
+        if (_canvas?.AddPreset(key, new Pt(c.X, c.Y), dropped: false) is not { } why) return;
+        // it needs a container the user has to pick: say so next to the palette item, not in the status bar
+        var item = await Js.Invoke<ScreenRect?>("rectOf", $".palette-item[data-key=\"{key}\"]");
+        var palette = await Js.Invoke<ScreenRect?>("rectOf", ".sidebar.left");
+        var id = ++_hintId;
+        _hint = new Hint(why, Math.Max(item?.Right ?? 0, palette?.Right ?? 0) + 8, item is null ? 160 : (item.Top + item.Bottom) / 2);
+        StateHasChanged();
+        await Task.Delay(6000);
+        if (id == _hintId) _hint = null;   // the handler's end renders
     }
 
+    private sealed record Hint(string Text, double X, double Y);
+    private Hint? _hint;
+    private int _hintId;
+
     private sealed record CenterPoint(double X, double Y);
-    private sealed record PanelState(bool LeftCollapsed, bool RightCollapsed);
+    private sealed record ScreenRect(double Left, double Top, double Right, double Bottom);
+    private sealed record PanelState(double Width, double Left, double Right, bool? LeftCollapsed, bool? LeftCollapsedTight, bool? RightCollapsed);
+
+    // ---- the side panels fit the window. With less than MinCanvas px left for the canvas the palette folds to icons;
+    // when even that is not enough, the properties panel floats over the canvas and shows only while something is
+    // selected. What the user picks by hand wins: the palette remembers one pick for roomy and one for tight windows.
+    private const double MinCanvas = 600, PaletteIcons = 56;
+    private bool _leftCollapsed, _overlay, _tight;
+    private bool? _leftPick, _leftPickTight, _rightPick;
+    /// <summary>Floating panel opened or closed by hand; reset when the selection changes.</summary>
+    private bool? _overlayPick;
+    private Selection? _seenSelection;
+
+    private bool RightHidden => _overlay ? !(_overlayPick ?? !State.Selection.IsEmpty) : _rightPick ?? false;
+
+    private void FitPanels(double width, double left, double right)
+    {
+        _overlay = width - PaletteIcons - right < MinCanvas;
+        // only a properties panel the user hid frees room; the floating one comes back with every selection
+        _tight = width - left - (!_overlay && _rightPick == true ? 0 : right) < MinCanvas;
+        _leftCollapsed = _tight ? _leftPickTight ?? true : _leftPick ?? false;
+    }
+
+    /// <summary>The window was resized (once per frame): fold or unfold the panels.</summary>
+    [JSInvokable]
+    public void OnRoom(double width, double left, double right)
+    {
+        var before = (_leftCollapsed, _overlay);
+        FitPanels(width, left, right);
+        if (before != (_leftCollapsed, _overlay)) StateHasChanged();
+    }
 
     private async Task SetLeftCollapsed(bool v)
     {
         _leftCollapsed = v;
-        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+        if (_tight) _leftPickTight = v;
+        else _leftPick = v;
+        await Js.InvokeVoid("savePanelState", _tight ? new { leftCollapsedTight = v } : (object)new { leftCollapsed = v });
     }
 
     private async Task ToggleRight()
     {
-        _rightCollapsed = !_rightCollapsed;
-        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+        if (_overlay)
+        {
+            _overlayPick = RightHidden;   // hidden → open it, shown → close it
+            return;
+        }
+        _rightPick = !RightHidden;
+        await Js.InvokeVoid("savePanelState", new { rightCollapsed = _rightPick });
     }
 }

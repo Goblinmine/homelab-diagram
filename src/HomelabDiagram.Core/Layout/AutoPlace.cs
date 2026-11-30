@@ -147,6 +147,22 @@ public static class AutoPlace
     private static double Snap(double v) => Math.Round(v / Grid) * Grid;
 
     /// <summary>
+    /// The containers a nested item added by clicking the palette could go into when nothing that takes it is selected:
+    /// servers for a zone, servers and NAS boxes for a VM / container, zones for a group (in diagram order).
+    /// With exactly one, the item goes there; with none or several, the editor asks the user.
+    /// </summary>
+    public static IReadOnlyList<string> ContainersFor(Project p, string kind) =>
+    [
+        .. p.Nodes.Where(n => kind switch
+        {
+            "zone" => n is DeviceNode { Role: "server" },
+            "guest" => n is DeviceNode { Role: "server" or "nas" },
+            "group" => n is ZoneNode,
+            _ => false,
+        }).Select(n => n.Id),
+    ];
+
+    /// <summary>
     /// The free spot nearest to <paramref name="want"/>: first along the same row when <paramref name="rowFirst"/>,
     /// then in rings of candidates around it (below and right win ties).
     /// </summary>

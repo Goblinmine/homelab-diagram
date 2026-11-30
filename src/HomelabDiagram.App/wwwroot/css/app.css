@@ -55,7 +55,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     display: grid;
     --left-w: 232px;
     --right-w: 360px;
-    grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+    /* the column widths are separate from the panel widths: the remembered widths are set inline (--left-w, --right-w),
+       which would win over a collapsed state set on the widths themselves */
+    --left-col: var(--left-w);
+    --right-col: var(--right-w);
+    grid-template-columns: var(--left-col) minmax(0, 1fr) var(--right-col);
     grid-template-rows: 56px minmax(0, 1fr) 40px;
     grid-template-areas: "tool tool tool" "left canvas right" "status status status";
     height: 100vh;
@@ -89,9 +93,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .sidebar.left { grid-area: left; border-right: 1px solid var(--border-subtle); position: relative; }
 .sidebar.right { grid-area: right; border-left: 1px solid var(--border-subtle); position: relative; }
-.editor.left-collapsed { --left-w: 56px; }
-.editor.right-collapsed { --right-w: 0px; }
+.editor.left-collapsed { --left-col: 56px; }
+.editor.right-collapsed, .editor.right-overlay { --right-col: 0px; }
 .editor.right-collapsed .sidebar.right { display: none; }
+/* narrow windows: the properties panel floats over the canvas while something is selected */
+.editor.right-overlay .sidebar.right {
+    position: fixed; top: 56px; bottom: 40px; right: 0; z-index: 20;
+    width: min(var(--right-w), calc(100vw - 56px - var(--s6)));
+    box-shadow: var(--shadow);
+}
 
 /* panel resize handles: an 8 px grab area on the inner edge */
 .resizer { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
@@ -115,7 +125,7 @@ body.resizing { cursor: col-resize; user-select: none; }
 .collapse-btn svg { width: 18px; height: 18px; }
 .sidebar-head { padding: var(--s4) var(--s4) var(--s2); display: grid; gap: var(--s1); }
 .sidebar-head h2 { font-size: var(--fs-body); }
-.panel-scroll { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: var(--s6); }
+.panel-scroll { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: var(--s6); scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
 
 .canvas-wrap { grid-area: canvas; position: relative; min-width: 0; min-height: 0; }
 .statusbar {
@@ -213,6 +223,19 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); }
 .toggle input:focus-visible + .toggle-track { box-shadow: var(--focus); }
 .toggle:hover { color: var(--text); }
+.toggle-icon { display: none; width: 20px; height: 20px; flex: none; }
+
+/* why a palette item or a drop could not be added: a short bubble next to it */
+.hint-layer { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.hint-pop {
+    position: absolute; z-index: 30; width: max-content; max-width: 280px; padding: var(--s2) var(--s3); transform: translateY(-50%);
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-md);
+    box-shadow: var(--shadow); color: var(--text); font-size: var(--fs-small); line-height: 1.4; pointer-events: none;
+    animation: hint-in .12s ease-out;
+}
+.hint-pop.fixed { position: fixed; }
+.hint-pop.below { transform: translate(-50%, var(--s4)); }
+@keyframes hint-in { from { opacity: 0; } }
 
 /* ---------------------------------------------------------------- palette */
 .palette-group { padding: var(--s2) var(--s3) var(--s3); display: grid; gap: var(--s1); }
@@ -331,6 +354,7 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .item-body { padding: var(--s2) var(--s3) var(--s4); display: grid; gap: var(--s4); }
 .item-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .item-actions .muted { font-size: var(--fs-caption); }
+.node-id { font-size: var(--fs-caption); color: var(--text-muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
 
 /* icons */
@@ -351,14 +375,18 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* ---------------------------------------------------------------- modal */
 .modal-backdrop { position: fixed; inset: 0; background: rgb(2 6 23 / .6); display: grid; place-items: center; z-index: 50; padding: var(--s5); }
+/* max-height from the window, not 100 %: a percentage of the backdrop's auto grid row grew with the content (a long icon list),
+   which pushed the dialog's top below the middle of the window */
 .modal {
-    width: min(760px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column;
+    width: min(760px, 100%); max-height: min(720px, calc(100vh - 2 * var(--s5))); display: flex; flex-direction: column;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow);
 }
 .modal.narrow { width: min(440px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s4) var(--s4) var(--s5); border-bottom: 1px solid var(--border-subtle); }
 .modal-head h2 { font-size: var(--fs-sub); }
 .modal-body { padding: var(--s5); overflow-y: auto; display: grid; gap: var(--s5); align-content: start; }
+/* stays above the scrolling list (icon picker) */
+.modal-search { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border-subtle); flex: none; }
 .import-notes { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); }
 .modal-foot { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s4) var(--s5); border-top: 1px solid var(--border-subtle); }
 
@@ -424,6 +452,15 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .port-row.open, .port-row.focused { background: var(--surface-2); box-shadow: 0 0 0 4px var(--surface-2); }
 .port-row.focused { box-shadow: 0 0 0 4px var(--surface-2), inset 3px 0 0 var(--accent); }
 .tag-count { margin-left: var(--s1); font-size: var(--fs-caption); font-weight: 600; color: var(--text); background: var(--surface-3); border-radius: 999px; padding: 0 6px; }
+/* a trunk port's network cell: looks like the select next to it, opens the port's details */
+.port-row .trunk-cell {
+    display: flex; align-items: center; gap: var(--s1); width: 100%; height: 32px; padding: 0 var(--s2); min-width: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--fs-small); cursor: pointer; text-align: left;
+}
+.port-row .trunk-cell .tag-count { margin-left: 0; }
+.port-row .trunk-cell:hover { border-color: #475569; background: var(--surface-2); }
+.port-row .trunk-cell:active { background: var(--surface-3); }
+.port-row .trunk-cell:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #3b82f640; }
 .port-detail { display: grid; gap: var(--s4); padding: var(--s3); margin: 0 0 var(--s2); background: var(--surface-2); border-radius: 0 0 var(--r-md) var(--r-md); }
 .bulk-add { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface-2); border-radius: var(--r-md); }
 .connection-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
@@ -478,6 +515,7 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 }
 @media (max-width: 1340px) {
     .toggle .toggle-text { display: none; }
+    .toggle .toggle-icon { display: block; }
     .file-name { width: 144px; }
 }
 @media (max-width: 1220px) {
@@ -489,4 +527,13 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 }
 @media (max-width: 1080px) {
     .file-name { width: 112px; }
+}
+/* tablets: the name gives way (it stays in the tooltip), the unsaved dot stays */
+@media (max-width: 920px) {
+    .file-name { width: auto; }
+    .file-name .file-text { display: none; }
+}
+@media (max-width: 800px) {
+    .zoom-label { min-width: 48px; padding: 0 var(--s2); }
+    .toolbar .btn.primary { padding: 0 var(--s3); }
 }

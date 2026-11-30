@@ -6,7 +6,7 @@ The editor has three parts: the **palette** on the left (things you can add), th
 
 ## Build your diagram
 
-**Add things.** Drag an item from the palette onto the canvas, or click it: a click puts it on a free spot, in the order internet → ISP box → firewall → switch → devices → servers (below the card before it, or next to one of its kind), and scrolls it into view. VMs and containers, groups and zones go *into* a server: drop them onto the server, a zone or a group (it lights up while you drag), or select the server and click them.
+**Add things.** Drag an item from the palette onto the canvas, or click it: a click puts it on a free spot, in the order internet → ISP box → firewall → switch → devices → servers (below the card before it, or next to one of its kind), and scrolls it into view. VMs and containers, groups and zones go *into* a server: drop them onto the server, a zone or a group (it lights up while you drag), or select the server and click them. With only one server (or, for a group, one zone) a click is enough. A new item is selected and its name is ready to type over: type it and press <kbd>Enter</kbd>, or <kbd>Esc</kbd> to keep the default.
 
 **Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour. While there is only one network, the tab offers to use it for every port and card that has none yet (the internet side, ISP box and WAN ports, is left out). A cable or port without networks also has an **Add LAN and use it here** button.
 
@@ -31,8 +31,8 @@ The editor has three parts: the **palette** on the left (things you can add), th
 ## Select and navigate
 
 - Click selects, <kbd>Shift</kbd>+click adds to the selection, dragging on empty canvas selects with a box. <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything.
-- Scroll to pan, <kbd>Ctrl</kbd> (or <kbd>⌘</kbd>) + scroll to zoom. Hold <kbd>Space</kbd> or the middle mouse button and drag to pan. <kbd>Ctrl</kbd>+<kbd>0</kbd> fits the diagram.
-- The panels can be resized by dragging their inner edge. The palette collapses to icons (on windows narrower than 1280 px it starts that way), and the toolbar button next to **Export image** hides the properties panel. On narrow windows the toolbar shows icons instead of some labels; hover them for the name.
+- Scroll to pan, <kbd>Ctrl</kbd> (or <kbd>⌘</kbd>) + scroll to zoom (about 10 % per notch; a trackpad pinch zooms too). Hold <kbd>Space</kbd> or the middle mouse button and drag to pan. <kbd>Ctrl</kbd>+<kbd>0</kbd> fits the diagram.
+- The panels can be resized by dragging their inner edge. The palette collapses to icons, and the toolbar button next to **Export image** hides the properties panel. When the window gets too narrow for the canvas (also while you resize it), the palette folds to icons by itself; on even narrower windows the properties panel floats over the canvas and shows while something is selected. Your own choice wins: unfold the palette on a narrow window and it stays unfolded there. On narrow windows the toolbar shows icons instead of some labels; hover them for the name.
 - **New diagram** starts at 100 % with the title in the top-left corner. <kbd>Ctrl</kbd>+<kbd>0</kbd> fits the diagram, up to 100 %.
 
 ## Keyboard
