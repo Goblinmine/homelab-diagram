@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """Render the homelab diagram (r/homelab style) from inventory.yaml.
 
-[INPUT]: 网络清单、SVG 图标、系统字体及 librsvg。
-[OUTPUT]: 按主题绘制 SVG，并转换为 PNG。
-[POS]: 独立绘图入口；fetch_icons.py 提供服务图标。
-[PROTOCOL]: Update this header on change, then check AGENTS.md
-
 Usage: python3 build.py [--dark|--light] [--unredacted] [--inventory FILE]
                                          → out/homelab.svg + out/homelab.png
                                             (--dark / --light add the mode to the name;
