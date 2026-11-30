@@ -78,8 +78,17 @@
   <data name="Add a link first" xml:space="preserve">
     <value>Add a link first</value>
   </data>
+  <data name="Add a server first: VMs and containers go inside a server." xml:space="preserve">
+    <value>Add a server first: VMs and containers go inside a server.</value>
+  </data>
+  <data name="Add a server first: a zone goes inside a server." xml:space="preserve">
+    <value>Add a server first: a zone goes inside a server.</value>
+  </data>
   <data name="Add a tag, then Enter" xml:space="preserve">
     <value>Add a tag, then Enter</value>
+  </data>
+  <data name="Add a zone to a server first: a group goes inside a zone." xml:space="preserve">
+    <value>Add a zone to a server first: a group goes inside a zone.</value>
   </data>
   <data name="Add and outline" xml:space="preserve">
     <value>Add and outline</value>
@@ -672,6 +681,9 @@
   <data name="KVM, IoT coordinator, printer, …" xml:space="preserve">
     <value>KVM, IoT coordinator, printer, …</value>
   </data>
+  <data name="Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
   <data name="Key in the project file: {0}" xml:space="preserve">
     <value>Key in the project file: {0}</value>
   </data>
@@ -821,6 +833,9 @@
   </data>
   <data name="Network of port {0}" xml:space="preserve">
     <value>Network of port {0}</value>
+  </data>
+  <data name="Network of port {0}: {1}" xml:space="preserve">
+    <value>Network of port {0}: {1}</value>
   </data>
   <data name="Network table" xml:space="preserve">
     <value>Network table</value>
@@ -1014,9 +1029,6 @@
   <data name="Ports" xml:space="preserve">
     <value>Ports</value>
   </data>
-  <data name="Preview the diagram with your domain and SSID names hidden" xml:space="preserve">
-    <value>Preview the diagram with your domain and SSID names hidden</value>
-  </data>
   <data name="Privacy" xml:space="preserve">
     <value>Privacy</value>
   </data>
@@ -1061,6 +1073,9 @@
   </data>
   <data name="Redacted preview" xml:space="preserve">
     <value>Redacted preview</value>
+  </data>
+  <data name="Redacted preview: the diagram with your domain and SSID names hidden" xml:space="preserve">
+    <value>Redacted preview: the diagram with your domain and SSID names hidden</value>
   </data>
   <data name="Redo" xml:space="preserve">
     <value>Redo</value>
@@ -1181,6 +1196,15 @@
   </data>
   <data name="Secondary text" xml:space="preserve">
     <value>Secondary text</value>
+  </data>
+  <data name="Select a server first, or drag the zone onto one." xml:space="preserve">
+    <value>Select a server first, or drag the zone onto one.</value>
+  </data>
+  <data name="Select a server, zone or group first, or drag the VM / container onto one." xml:space="preserve">
+    <value>Select a server, zone or group first, or drag the VM / container onto one.</value>
+  </data>
+  <data name="Select a zone first, or drag the group onto one." xml:space="preserve">
+    <value>Select a zone first, or drag the group onto one.</value>
   </data>
   <data name="Select all" xml:space="preserve">
     <value>Select all</value>
@@ -1362,6 +1386,9 @@
   <data name="To port" xml:space="preserve">
     <value>To port</value>
   </data>
+  <data name="Trunk" xml:space="preserve">
+    <value>Trunk</value>
+  </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Trunk cable</value>
   </data>
@@ -1370,6 +1397,12 @@
   </data>
   <data name="Trunk port" xml:space="preserve">
     <value>Trunk port</value>
+  </data>
+  <data name="Trunk · tagged {0}" xml:space="preserve">
+    <value>Trunk · tagged {0}</value>
+  </data>
+  <data name="Trunk · untagged {0} · tagged {1}" xml:space="preserve">
+    <value>Trunk · untagged {0} · tagged {1}</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>
@@ -1505,9 +1538,6 @@
   </data>
   <data name="free" xml:space="preserve">
     <value>free</value>
-  </data>
-  <data name="id: {0}" xml:space="preserve">
-    <value>id: {0}</value>
   </data>
   <data name="jellyfin, proxmox, unifi…" xml:space="preserve">
     <value>jellyfin, proxmox, unifi…</value>

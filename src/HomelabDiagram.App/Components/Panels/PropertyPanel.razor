@@ -24,12 +24,15 @@
             {
                 <div class="panel-head">
                     <span class="kind-pill">@L[KindName(node)]</span>
-                    <span class="mono muted">@node.Id</span>
                 </div>
                 <NodeInfo @key="@("info:" + id)" Node="node" />
                 <NodeProps @key="id" Node="node" />
                 <section class="panel-section">
-                    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0}", L[KindName(node)].Value.ToLowerInvariant()]</button>
+                    @* the key is for the project file (cables, parents, AI tools): at the end, not in the header ("ID" is a VM's VMID) *@
+                    <div class="item-actions">
+                        <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0}", L[KindName(node)].Value.ToLowerInvariant()]</button>
+                        <span class="node-id" title="@L["Key in the project file: {0}", node.Id]">@L["Key"] <span class="mono">@node.Id</span></span>
+                    </div>
                 </section>
             }
             else if (State.Selection.Nodes.Count > 1)

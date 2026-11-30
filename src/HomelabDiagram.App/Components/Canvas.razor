@@ -38,6 +38,12 @@
                @onfocusout="() => CommitRename(_renameValue ?? rn.Text)" />
     }
 }
+<div class="hint-layer" role="status" aria-live="polite">
+    @if (_hint is { } hint)
+    {
+        <div class="hint-pop below" style="left:@F(hint.Left)px;top:@F(hint.Top)px">@hint.Text</div>
+    }
+</div>
 @if (_menu is { } menu)
 {
     <div class="menu-backdrop" @onclick="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>

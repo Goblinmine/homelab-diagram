@@ -50,7 +50,11 @@ export function init(svgEl, viewportEl, dotnetRef) {
     if (e.ctrlKey || e.metaKey) {
       const r = svg.getBoundingClientRect();
       const mx = e.clientX - r.left, my = e.clientY - r.top;
-      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-e.deltaY * 0.0025)));
+      // a mouse wheel notch (deltaY 100–200, or lines/pages) is one ~10 % step; a trackpad pinch sends small
+      // deltas (Chromium: about 100 × ln(scale)), which stay proportional, so the canvas follows the fingers
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+      const step = Math.max(-10, Math.min(10, dy));
+      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-step * 0.01)));
       view.x = mx - (mx - view.x) * (k / view.k);
       view.y = my - (my - view.y) * (k / view.k);
       view.k = k;
@@ -290,7 +294,18 @@ function hideBox() { if (boxEl) boxEl.style.display = 'none'; }
 export function getView() { return view; }
 
 /** Diagram point → position inside the canvas element (for overlays such as the rename field). */
-export function toLocal(x, y) { return { x: view.x + x * view.k, y: view.y + y * view.k, k: view.k }; }
+export function toLocal(x, y) {
+  const r = svg.getBoundingClientRect();
+  return { x: view.x + x * view.k, y: view.y + y * view.k, k: view.k, w: visibleWidth(r), h: r.height };
+}
+
+/** Width of the canvas that the floating properties panel (narrow windows) leaves visible; it shows while something is selected. */
+function visibleWidth(r) {
+  const ed = svg.closest('.editor');
+  if (!ed?.classList.contains('right-overlay')) return r.width;
+  const panel = Math.min(parseFloat(getComputedStyle(ed).getPropertyValue('--right-w')) || 360, window.innerWidth - 56 - 32);
+  return Math.max(Math.min(r.width, 240), r.width - panel);
+}
 
 /** System clipboard (falls back silently when the browser refuses). */
 export async function clipWrite(text) {
@@ -300,7 +315,8 @@ export async function clipRead() {
   try { return await navigator.clipboard.readText(); } catch { return null; }
 }
 
-export function focusSelect(el) { try { el.focus(); el.select?.(); } catch { } }
+// preventScroll: the page has overflow hidden, but focus() would still scroll it sideways to an input near the edge
+export function focusSelect(el) { try { el.focus({ preventScroll: true }); el.select?.(); } catch { } }
 
 /** Focus (and select the text of) an element by id, e.g. a row that was just added. */
 export function focusId(id, select) {
@@ -437,13 +453,13 @@ export function fit(x, y, w, h, topLeft) {
 export function reveal(x, y, w, h) {
   const r = svg.getBoundingClientRect();
   if (!r.width) return;
-  const pad = 32;
-  if (w * view.k > r.width - pad * 2 || h * view.k > r.height - pad * 2) {
-    const k = Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h));
-    view = { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  const pad = 32, vw = visibleWidth(r);
+  if (w * view.k > vw - pad * 2 || h * view.k > r.height - pad * 2) {
+    const k = Math.max(0.1, Math.min((vw - pad * 2) / w, (r.height - pad * 2) / h));
+    view = { k, x: (vw - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
   } else {
     const sx = view.x + x * view.k, sy = view.y + y * view.k, sr = sx + w * view.k, sb = sy + h * view.k;
-    const dx = sx < pad ? pad - sx : sr > r.width - pad ? r.width - pad - sr : 0;
+    const dx = sx < pad ? pad - sx : sr > vw - pad ? vw - pad - sr : 0;
     const dy = sy < pad ? pad - sy : sb > r.height - pad ? r.height - pad - sb : 0;
     if (!dx && !dy) return;
     view.x += dx;
@@ -458,12 +474,12 @@ export function reveal(x, y, w, h) {
 export function focusRect(x, y, w, h) {
   const r = svg.getBoundingClientRect();
   if (!r.width || !w || !h) return;
-  const pad = 48;
-  const fitK = Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h));
+  const pad = 48, vw = visibleWidth(r);
+  const fitK = Math.max(0.1, Math.min((vw - pad * 2) / w, (r.height - pad * 2) / h));
   let k = view.k;
   if (k > fitK) k = fitK;
   else if (k < 0.6) k = Math.min(fitK, 0.8);
-  const to = { k, x: r.width / 2 - (x + w / 2) * k, y: r.height / 2 - (y + h / 2) * k };
+  const to = { k, x: vw / 2 - (x + w / 2) * k, y: r.height / 2 - (y + h / 2) * k };
   const from = { ...view };
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { view = to; apply(); reportView(); return; }
@@ -480,7 +496,7 @@ export function focusRect(x, y, w, h) {
 /** Diagram coordinates of the visible centre (where click-to-add places nodes). */
 export function center() {
   const r = svg.getBoundingClientRect();
-  return toDiagram(r.left + r.width / 2, r.top + r.height / 2);
+  return toDiagram(r.left + visibleWidth(r) / 2, r.top + r.height / 2);
 }
 
 // ---------------------------------------------------------------- files
@@ -620,8 +636,9 @@ function writePanels(patch) {
   localStorage.setItem(PANEL_KEY, JSON.stringify({ ...readPanels(), ...patch }));
 }
 
-export function savePanelState(leftCollapsed, rightCollapsed) {
-  writePanels({ leftCollapsed, rightCollapsed });
+/** Remember the user's own pick: patch = { leftCollapsed } (roomy window), { leftCollapsedTight } (tight window) or { rightCollapsed }. */
+export function savePanelState(patch) {
+  writePanels(patch);
 }
 
 /** The left sidebar's tab ("add" or "outline"). */
@@ -629,8 +646,13 @@ export function saveLeftTab(leftTab) {
   writePanels({ leftTab });
 }
 
-/** Restore panel widths, wire the resize handles; returns the collapsed state for .NET. */
-export function initPanels(root) {
+function room(state) {
+  return { width: window.innerWidth, left: state.left ?? LIMITS.left[2], right: state.right ?? LIMITS.right[2] };
+}
+
+/** Restore panel widths, wire the resize handles; returns the stored picks and the room for .NET,
+ *  and reports the room again whenever the window is resized (once per frame), so the editor can fold its panels. */
+export function initPanels(root, dotnetRef) {
   const state = readPanels();
   for (const side of ['left', 'right']) {
     if (state[side]) root.style.setProperty(`--${side}-w`, `${state[side]}px`);
@@ -678,8 +700,17 @@ export function initPanels(root) {
     const grow = (e.key === 'ArrowRight') === (side === 'left');
     set(side, w + (grow ? 16 : -16));
   }, true);
-  // until the user picks, the palette starts as icons on narrow windows so the canvas keeps its room
-  return { leftCollapsed: state.leftCollapsed ?? window.innerWidth < 1280, rightCollapsed: !!state.rightCollapsed, leftTab: state.leftTab ?? 'add' };
+  let raf = 0;
+  window.addEventListener('resize', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const r = room(readPanels());
+      dotnetRef.invokeMethodAsync('OnRoom', r.width, r.left, r.right);
+    });
+  });
+  return { ...room(state), leftCollapsed: state.leftCollapsed ?? null, leftCollapsedTight: state.leftCollapsedTight ?? null, rightCollapsed: state.rightCollapsed ?? null,
+    leftTab: state.leftTab ?? 'add' };
 }
 
 /** Scroll an element into view inside its scrolling panel only (never the page). */
@@ -689,4 +720,10 @@ export function scrollIntoPanel(id) {
   if (!el || !box) return;
   const e = el.getBoundingClientRect(), b = box.getBoundingClientRect();
   if (e.top < b.top + 8 || e.bottom > b.bottom - 8) box.scrollTop += e.top - b.top - b.height / 3;
+}
+
+/** Screen rectangle of the first element matching a selector (to place a hint next to it), or null. */
+export function rectOf(selector) {
+  const r = document.querySelector(selector)?.getBoundingClientRect();
+  return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
 }

@@ -58,7 +58,12 @@ public partial class Canvas
         var pos = await Js.Invoke<LocalPoint>("toLocal", r.X, r.Y);
         var bodyTop = n is DeviceNode ? 0 : 0;
         State.SelectNode(id);
-        _rename = new RenameState(id, null, text, pos.X, pos.Y + bodyTop, Math.Max(220, r.W * pos.K), n is NoteNode);
+        _renameValue = null;   // not the text typed into the last rename
+        // inside the canvas, also for a card at its edge (e.g. a new one beside the last of its row)
+        var width = Math.Min(Math.Max(220, r.W * pos.K), Math.Max(220, pos.W - 16));
+        var left = Math.Max(8, Math.Min(pos.X, pos.W - width - 8));
+        var top = Math.Max(8, Math.Min(pos.Y + bodyTop, pos.H - (n is NoteNode ? 104 : 44)));
+        _rename = new RenameState(id, null, text, left, top, width, n is NoteNode);
         _focusRename = true;
         StateHasChanged();
     }
@@ -70,12 +75,14 @@ public partial class Canvas
         var mid = rc.Points[rc.Points.Count / 2];
         var pos = await Js.Invoke<LocalPoint>("toLocal", mid.X, mid.Y);
         State.SelectCable(id);
+        _renameValue = null;
         _rename = new RenameState(null, id, rc.Cable.Label ?? "", pos.X - 110, pos.Y - 18, 220, false);
         _focusRename = true;
         StateHasChanged();
     }
 
-    private sealed record LocalPoint(double X, double Y, double K);
+    /// <summary>A point inside the canvas element, the zoom, and the canvas size.</summary>
+    private sealed record LocalPoint(double X, double Y, double K, double W = 0, double H = 0);
 
     /// <summary>The text a double-click edits, or null when the node has none.</summary>
     private string? NameOf(Node n) => n switch
@@ -192,7 +199,7 @@ public partial class Canvas
     private Task AddChildAsync(string parent, Node child)
     {
         var r = State.Dispatch(new AddNode { Node = child });
-        if (r.Ok) State.SelectNode(r.Created[0]);
+        if (r.Ok) Added(r.Created[0], child, reveal: true);
         return Task.CompletedTask;
     }
 

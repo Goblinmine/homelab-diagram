@@ -151,6 +151,7 @@ public partial class Canvas
         _ghost = null;
         _toggleOnClick = false;
         _menu = null;
+        _hint = null;
         _alt = alt;
         if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:")) && State.Selection.Cable is { } selCable)
         {
@@ -314,7 +315,11 @@ public partial class Canvas
     }
 
     [JSInvokable]
-    public void OnBackgroundClick() => State.ClearSelection();
+    public void OnBackgroundClick()
+    {
+        _hint = null;
+        State.ClearSelection();
+    }
 
     [JSInvokable]
     public void OnHover(double x, double y)
@@ -814,10 +819,28 @@ public partial class Canvas
     // ================================================================ palette
 
     [JSInvokable]
-    public void OnPaletteDrop(string key, double x, double y)
+    public async Task OnPaletteDrop(string key, double x, double y)
     {
         _paletteDrag = null;
-        AddPreset(key, new Pt(x, y), dropped: true);
+        if (AddPreset(key, new Pt(x, y), dropped: true) is { } why) await ShowHintAt(new Pt(x, y), why);
+    }
+
+    // ---- why a drop did nothing: said at the pointer, not in the status bar
+    private sealed record HintState(string Text, double Left, double Top);
+    private HintState? _hint;
+    private int _hintId;
+
+    private async Task ShowHintAt(Pt p, string text)
+    {
+        var pos = await Js.Invoke<LocalPoint>("toLocal", p.X, p.Y);
+        var id = ++_hintId;
+        // centred below the pointer, kept inside the canvas (the bubble is at most 280 px wide)
+        _hint = new HintState(text, Math.Clamp(pos.X, 148, Math.Max(148, pos.W - 148)), Math.Min(pos.Y, Math.Max(0, pos.H - 96)));
+        Rerender();
+        await Task.Delay(6000);
+        if (id != _hintId) return;
+        _hint = null;
+        Rerender();
     }
 
     /// <summary>A palette item being dragged over the canvas (null key: it left or was dropped). Drives the drop preview.</summary>
@@ -880,12 +903,14 @@ public partial class Canvas
     /// <summary>
     /// Add a palette item: dropped = at the point (into the container under it, or top-level);
     /// clicked = on a free spot (next in the internet → ISP → firewall → switch → devices → servers order, or near
-    /// <paramref name="at"/>, the middle of the view), scrolled into view.
+    /// <paramref name="at"/>, the middle of the view), scrolled into view; a nested item goes into the selection,
+    /// or into the only container that takes it. The new item is selected and its name is ready to type over.
     /// </summary>
-    public void AddPreset(string key, Pt at, bool dropped)
+    /// <returns>Null when it was added, else why not (the caller shows it next to the palette item or the drop point).</returns>
+    public string? AddPreset(string key, Pt at, bool dropped)
     {
         var preset = Presets.Find(key);
-        if (preset is null) return;
+        if (preset is null) return null;
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
         {
@@ -895,10 +920,8 @@ public partial class Canvas
             else
                 spot = AutoPlace.SpotFor(State.Project, node, at, State.Layout.Nodes.ToDictionary(kv => kv.Key, kv => kv.Value.Bounds));
             var r = State.Dispatch(new AddNode { Node = node with { X = spot.X, Y = spot.Y } });
-            if (!r.Ok) return;
-            State.SelectNode(r.Created[0]);
-            if (!dropped) _ = InvokeAsync(() => RevealAsync(r.Created[0]));
-            return;
+            if (r.Ok) Added(r.Created[0], node, reveal: !dropped);
+            return null;
         }
 
         // nested kinds: find a container under the point (or the selection when added by click)
@@ -909,26 +932,59 @@ public partial class Canvas
         {
             if (DropTargetAt(node.Kind, at) is { } t) (parent, column, index) = (t.Parent, t.Column, t.Index);
         }
-        else if (State.Selection.Single is { } sel && State.Project.Find(sel) is { } s)
+        else
         {
-            if (Command.Accepts(s.Kind, node.Kind)) parent = s.Id;
-            else if (s.Parent is { } sp && Command.Accepts(State.Project.Find(sp)?.Kind, node.Kind)) parent = sp;
+            if (State.Selection.Single is { } sel && State.Project.Find(sel) is { } s)
+            {
+                if (Command.Accepts(s.Kind, node.Kind)) parent = s.Id;
+                else if (s.Parent is { } sp && Command.Accepts(State.Project.Find(sp)?.Kind, node.Kind)) parent = sp;
+            }
+            // nothing that takes it is selected: the only server (zone, VM) or the only zone (group), else ask
+            if (parent is null)
+            {
+                var hosts = AutoPlace.ContainersFor(State.Project, node.Kind);
+                if (hosts.Count == 1) parent = hosts[0];
+                else
+                    return (node.Kind, hosts.Count) switch
+                    {
+                        ("zone", 0) => L["Add a server first: a zone goes inside a server."],
+                        ("zone", _) => L["Select a server first, or drag the zone onto one."],
+                        ("group", 0) => L["Add a zone to a server first: a group goes inside a zone."],
+                        ("group", _) => L["Select a zone first, or drag the group onto one."],
+                        ("guest", 0) => L["Add a server first: VMs and containers go inside a server."],
+                        ("guest", _) => L["Select a server, zone or group first, or drag the VM / container onto one."],
+                        _ => L["This item needs a container."],
+                    };
+            }
         }
         if (parent is null)
-        {
-            State.Fail(node.Kind switch
+            return node.Kind switch
             {
                 "guest" => L["Drop a VM / container onto a server, a zone or a group."],
                 "group" => L["Drop a group onto a zone."],
                 "zone" => L["Drop a zone onto a server."],
                 _ => L["This item needs a container."],
-            });
-            return;
-        }
+            };
         node = node with { Parent = parent };
         if (column is { } c)
             node = node switch { GroupNode g => g with { Column = c }, GuestNode g => g with { Column = c }, _ => node };
         var res = State.Dispatch(new AddNode { Node = node, Index = index });
-        if (res.Ok) State.SelectNode(res.Created[0]);
+        if (res.Ok) Added(res.Created[0], node, reveal: !dropped);
+        return null;
+    }
+
+    /// <summary>
+    /// A new item is selected and takes the keyboard: its name (a note's text) is ready to type over, as after a double-click.
+    /// Not for the internet cloud and the network table / legend, whose names rarely change.
+    /// </summary>
+    private void Added(string id, Node node, bool reveal)
+    {
+        State.SelectNode(id);
+        var rename = node is DeviceNode or GuestNode or ZoneNode or GroupNode or NoteNode or AreaNode or TitleNode;
+        _ = InvokeAsync(async () =>
+        {
+            if (reveal) await RevealAsync(id);
+            if (rename && State.Selection.Single == id) await StartRename(id);
+        });
     }
 }

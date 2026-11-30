@@ -39,6 +39,8 @@
     [Parameter] public EventCallback<string> OnAdd { get; set; }
     [Parameter] public bool Collapsed { get; set; }
     [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+    /// <summary>Unfold for the outline without counting as the user's pick (the window size may fold it again).</summary>
+    [Parameter] public EventCallback ExpandForSearch { get; set; }
     /// <summary>"add" or "outline".</summary>
     [Parameter] public string Tab { get; set; } = "add";
     [Parameter] public EventCallback<string> TabChanged { get; set; }
@@ -59,7 +61,7 @@
     public async Task FocusSearchAsync()
     {
         _focusSearch = true;
-        if (Collapsed) await CollapsedChanged.InvokeAsync(false);
+        if (Collapsed) await ExpandForSearch.InvokeAsync();
         await SetTab("outline");
         StateHasChanged();
     }
