@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Render the homelab diagram (r/homelab style) from inventory.yaml.
 
+[INPUT]: 网络清单、SVG 图标、系统字体及 librsvg。
+[OUTPUT]: 按主题绘制 SVG，并转换为 PNG。
+[POS]: 独立绘图入口；fetch_icons.py 提供服务图标。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+
 Usage: python3 build.py [--dark|--light] [--unredacted] [--inventory FILE]
                                          → out/homelab.svg + out/homelab.png
                                             (--dark / --light add the mode to the name;
@@ -93,6 +98,10 @@ def accent(color):
     """Darken inventory accents for readable text on light cards, retaining their hue."""
     if MODE == "dark":
         return color
+    if re.fullmatch(r"#[0-9a-fA-F]{3}", color):
+        color = "#" + "".join(c * 2 for c in color[1:])
+    elif not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        raise SystemExit(f"invalid accent color {color!r}: expected #RGB or #RRGGBB")
     rgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     while True:
         linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]

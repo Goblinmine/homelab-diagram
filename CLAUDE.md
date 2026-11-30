@@ -97,3 +97,5 @@ Pool disk groups that don't fit next to each other wrap to a second row; the ass
 - `python3 build.py --inventory other.yaml` renders a different inventory file, handy for trying changes without touching `inventory.yaml`.
 - `--light` and `--dark` select the palette and add the mode to the output name (`out/homelab-light.*` / `out/homelab-dark.*`); without a flag the output keeps the plain `out/homelab.*` name, so explicit renders can coexist with the default one.
 - A device whose cable enters from above must have its entry point right of its folder tab (see how `KVM_IN`/`AP_IN` use `tab_width()`).
+
+- 浅色主题的清单颜色接受 `#RGB` 与 `#RRGGBB`；三位颜色展开后再计算亮度。
