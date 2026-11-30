@@ -48,6 +48,17 @@ public sealed class RenderContext
 
     public string Fqdn(string host) => $"{host}.{ShownDomain}";
 
+    /// <summary>Fields drawn on a card: those marked show, none in redacted output when the project hides fields.</summary>
+    public IEnumerable<NodeField> ShownFields(Node n) =>
+        Options.Redacted && Project.Redaction.Fields ? [] : (n.Fields ?? []).Where(f => f.Show);
+
+    /// <summary>Wraps a card title in a link to the node's url: only in an unredacted export (never on the canvas,
+    /// where a click selects, and never in redacted output, where the address would be a private detail).</summary>
+    public SvgEl Link(Node n, SvgEl title) =>
+        Options.Editor || Options.Redacted || !Commands.Command.IsWebUrl(n.Url)
+            ? title
+            : new SvgEl("a").A("href", n.Url).A("target", "_blank").Add(title);
+
     /// <summary>Built-in text in the current language (the English text is the key).</summary>
     public string L(string english) => Options.Localize?.Invoke(english) ?? english;
 

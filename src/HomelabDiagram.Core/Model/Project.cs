@@ -71,6 +71,8 @@ public sealed record Redaction
     public bool Domain { get; init; } = true;
     public string DomainPlaceholder { get; init; } = "redacted.com";
     public bool SsidNames { get; init; } = true;
+    /// <summary>Leave the fields shown on cards (serials, warranty dates…) out of redacted output.</summary>
+    public bool Fields { get; init; } = true;
 }
 
 /// <summary>

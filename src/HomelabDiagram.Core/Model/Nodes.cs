@@ -28,6 +28,19 @@ public abstract record Node
     /// <summary>Width override for top-level nodes; null = the kind's default width.</summary>
     public double? W { get; init; }
 
+    /// <summary>Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.</summary>
+    [JsonPropertyOrder(100)]
+    public string? Notes { get; init; }
+    /// <summary>Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.</summary>
+    [JsonPropertyOrder(101)]
+    public string? Url { get; init; }
+    /// <summary>Short words to find things by ("backup", "critical"). Not drawn.</summary>
+    [JsonPropertyOrder(102)]
+    public ImmutableList<string>? Tags { get; init; }
+    /// <summary>Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.</summary>
+    [JsonPropertyOrder(103)]
+    public ImmutableList<NodeField>? Fields { get; init; }
+
     [JsonIgnore]
     public string Kind => this switch
     {
@@ -228,6 +241,16 @@ public sealed record Ssid
     public string? Vlan { get; init; }
     /// <summary>PPSK: one SSID, the password picks the VLAN.</summary>
     public ImmutableList<string> Vlans { get; init; } = [];
+}
+
+/// <summary>A named value on a node: "Serial: 2130QWR123", "Warranty until: 2027-03".</summary>
+public sealed record NodeField
+{
+    public string Name { get; init; } = "";
+    public string Value { get; init; } = "";
+    /// <summary>Draw "name: value" on the device card (left out of redacted output when redaction.fields is on).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Show { get; init; }
 }
 
 public sealed record GuestApp

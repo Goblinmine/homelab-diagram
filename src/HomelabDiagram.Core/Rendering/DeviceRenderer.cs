@@ -15,6 +15,8 @@ internal sealed class DeviceRenderer(Draw d)
     private const double GuestW = 480;
     private const double ColGap = 20;
     private const double PortPitch = 54;
+    /// <summary>Longest field line on a card; longer values end in "…".</summary>
+    private const double FieldLineMax = 360;
 
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
@@ -76,13 +78,26 @@ internal sealed class DeviceRenderer(Draw d)
         }
         var tx = ix + 8;
         var hasAddr = n.Ip is not null || n.Host is not null || n.Internal is not null;
+        // fields marked "show": one muted line each, under the OS / extra line
+        var fieldLines = Ctx.ShownFields(n).Select(f => $"{f.Name}: {f.Value}").ToList();
+        var lastLine = 0.0;   // baseline of the last header line (body coordinates), when fields add lines
         if (n.Model is not null)
         {
-            var dy = n.Os is null && n.Config is null ? 8 : 0;
+            var dy = n.Os is null && n.Config is null && fieldLines.Count == 0 ? 8 : 0;
             body.Add(d.Text(tx, B + 28 + dy, n.Model, 14, T.Text, 500));
             if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
             body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
             body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
+            if (fieldLines.Count > 0)
+            {
+                var fy = (n.Config is not null ? 84 : n.Os is not null ? 66 : hasAddr ? 48 : 28) + 18.0;
+                foreach (var line in fieldLines)
+                {
+                    body.Add(d.Text(tx, B + fy, line, 12, T.Muted, maxWidth: FieldLineMax));
+                    lastLine = fy;
+                    fy += 18;
+                }
+            }
         }
         else
         {
@@ -91,15 +106,21 @@ internal sealed class DeviceRenderer(Draw d)
             if (hasAddr) rows.Add(y => d.Addr(tx, y, n.Ip, n.Host, n.Internal, addrColor));
             if (n.Os is not null) rows.Add(y => d.Text(tx, y, n.Os, 12, T.Muted));
             if (n.Config is not null) rows.Add(y => d.Text(tx, y, n.Config, 12, T.Faint));
-            for (var i = 0; i < rows.Count; i++) body.Add(rows[i](B + 46 - (rows.Count - 1) * 9 + i * 18));
+            foreach (var line in fieldLines) rows.Add(y => d.Text(tx, y, line, 12, T.Muted, maxWidth: FieldLineMax));
+            // centred while they fit next to the icon; more lines start at the model line's height and grow the card
+            var top = Math.Max(28, 46 - (rows.Count - 1) * 9.0);
+            for (var i = 0; i < rows.Count; i++) body.Add(rows[i](B + top + i * 18));
+            if (fieldLines.Count > 0) lastLine = top + (rows.Count - 1) * 18;
         }
         var headerTextW = new[]
         {
             d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
             d.Width(n.Os, 12), d.Width(n.Config, 12),
+            fieldLines.Count == 0 ? 0 : fieldLines.Max(l => Math.Min(FieldLineMax, d.Width(l, 12))),
         }.Max();
         var headerRight = tx + headerTextW;
         var band = n.Config is not null ? 96.0 : 86.0;
+        if (fieldLines.Count > 0) band = Math.Max(band, lastLine + 12);
         var minW = Math.Max(headerRight + 24, tabW + 40);
 
         // ---- port row
@@ -243,7 +264,7 @@ internal sealed class DeviceRenderer(Draw d)
         }
 
         g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
-        g.Add(TabTitle(0, B, n.Name, n.Type));
+        g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type)));
         g.AddRange(body.OfType<SvgEl>());
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B };
     }

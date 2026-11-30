@@ -59,6 +59,10 @@
         },
         "ssidNames": {
           "type": "boolean"
+        },
+        "fields": {
+          "description": "Leave the fields shown on cards (serials, warranty dates…) out of redacted output.",
+          "type": "boolean"
         }
       }
     },
@@ -226,6 +230,53 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "show": {
+                      "description": "Draw \"name: value\" on the device card (left out of redacted output when redaction.fields is on).",
+                      "type": "boolean"
+                    }
+                  }
+                }
               }
             },
             "required": [
@@ -423,6 +474,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -481,6 +567,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -528,6 +649,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -668,6 +824,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -707,6 +898,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -749,6 +975,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -808,6 +1069,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -859,6 +1155,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -921,6 +1252,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [

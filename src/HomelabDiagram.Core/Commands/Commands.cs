@@ -92,8 +92,28 @@ public abstract record Command
                 throw Err($"no VLAN '{id}'");
     }
 
+    /// <summary>Most fields a node may carry (they are for a few facts, not a database).</summary>
+    public const int MaxFields = 30;
+
+    /// <summary>An absolute http:// or https:// address.</summary>
+    public static bool IsWebUrl(string? s) =>
+        Uri.TryCreate(s, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
+
+    /// <summary>Notes, link, tags and fields: the same rules for every kind of node.</summary>
+    private static void CheckInfo(Node n)
+    {
+        if (n.Url is not null && !IsWebUrl(n.Url)) throw Err("url must start with http:// or https://");
+        if (n.Tags?.Any(string.IsNullOrWhiteSpace) == true) throw Err("a tag can't be empty");
+        if (n.Fields is { } fields)
+        {
+            if (fields.Count > MaxFields) throw Err($"at most {MaxFields} fields per node");
+            if (fields.Any(f => string.IsNullOrWhiteSpace(f.Name))) throw Err("every field needs a name");
+        }
+    }
+
     protected static void CheckNode(Project p, Node n)
     {
+        CheckInfo(n);
         switch (n)
         {
             case DeviceNode d:
