@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="1 SSID" xml:space="preserve">
+    <value>1 SSID</value>
+  </data>
   <data name="1 card" xml:space="preserve">
     <value>1 card</value>
   </data>
@@ -476,6 +479,12 @@
   </data>
   <data name="Editor" xml:space="preserve">
     <value>Editor</value>
+  </data>
+  <data name="Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one." xml:space="preserve">
+    <value>Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.</value>
+  </data>
+  <data name="Empty: the chip shows {0}, the ID as the last part. Type an address to use another one." xml:space="preserve">
+    <value>Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.</value>
   </data>
   <data name="Every item in the diagram" xml:space="preserve">
     <value>Every item in the diagram</value>
@@ -1335,6 +1344,9 @@
   <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
     <value>The DMZ groups were spread over {0} columns; drag them where you had them.</value>
   </data>
+  <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
+    <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
+  </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
   </data>
@@ -1467,6 +1479,9 @@
   <data name="Web interface or documentation. Not drawn." xml:space="preserve">
     <value>Web interface or documentation. Not drawn.</value>
   </data>
+  <data name="Wi-Fi" xml:space="preserve">
+    <value>Wi-Fi</value>
+  </data>
   <data name="Wi-Fi access point with SSIDs" xml:space="preserve">
     <value>Wi-Fi access point with SSIDs</value>
   </data>
@@ -1539,6 +1554,9 @@
   <data name="free" xml:space="preserve">
     <value>free</value>
   </data>
+  <data name="from the ID: {0}" xml:space="preserve">
+    <value>from the ID: {0}</value>
+  </data>
   <data name="jellyfin, proxmox, unifi…" xml:space="preserve">
     <value>jellyfin, proxmox, unifi…</value>
   </data>
@@ -1586,6 +1604,9 @@
   </data>
   <data name="used: {0}" xml:space="preserve">
     <value>used: {0}</value>
+  </data>
+  <data name="{0} SSIDs" xml:space="preserve">
+    <value>{0} SSIDs</value>
   </data>
   <data name="{0} cards" xml:space="preserve">
     <value>{0} cards</value>

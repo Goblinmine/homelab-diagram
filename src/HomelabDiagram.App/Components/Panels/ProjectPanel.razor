@@ -5,8 +5,8 @@
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 
+@* no heading: the tab above already says Project *@
 <section class="panel-section">
-    <h3>@L["Project"]</h3>
     <TextField Label="@L["Title"]" Value="@M.Title" ValueChanged='v => SetMeta(M with { Title = v ?? "My Homelab" })' />
     <div class="field">
         <span class="label">@L["Labels under the title"]</span>

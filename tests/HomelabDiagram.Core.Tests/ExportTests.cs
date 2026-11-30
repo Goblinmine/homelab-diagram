@@ -44,6 +44,34 @@ public class ExportTests
         Assert.DoesNotContain("SecretNet", SvgExporter.Export(p, new ExportOptions { Redacted = true }));
         Assert.Contains("SecretNet", SvgExporter.Export(p, new ExportOptions { Redacted = false }));
     }
+
+    [Theory]
+    [InlineData("pfsense")]   // a firewall / router with Wi-Fi built in (port row)
+    [InlineData("ont")]       // an ISP box
+    [InlineData("nas")]       // anything else
+    public void Any_device_draws_its_ssids_like_an_access_point(string id)
+    {
+        var p = Example();
+        var dev = p.Find<DeviceNode>(id)!;
+        var wifi = p with
+        {
+            Nodes = p.Nodes.Replace(dev, dev with
+            {
+                Ssids = [new Ssid { Name = "SecretNet", RedactedName = "Home Wi-Fi", Vlan = "20" }, new Ssid { Name = "Visitors", Vlan = "50" }],
+            }),
+        };
+        var open = SvgExporter.Export(wifi, new ExportOptions { Redacted = false });
+        Assert.Contains("SSIDs", open);
+        Assert.Contains("SecretNet", open);
+        Assert.Contains("VLAN 50 · GUEST", open);
+        var redacted = SvgExporter.Export(wifi, new ExportOptions { Redacted = true });
+        Assert.DoesNotContain("SecretNet", redacted);
+        Assert.DoesNotContain("Visitors", redacted);
+        Assert.Contains("Home Wi-Fi", redacted);
+        // the card grows by the list (two rows), as on an access point
+        double Height(Project q) => new LayoutCache().Build(q, new HomelabDiagram.Core.Rendering.RenderOptions()).Nodes[id].Height;
+        Assert.Equal(Height(p) + 20 + 2 * 17 + 8, Height(wifi), 3);
+    }
 }
 
 public class LegendTests

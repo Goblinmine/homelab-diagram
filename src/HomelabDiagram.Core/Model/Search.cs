@@ -108,7 +108,8 @@ public static class Search
         return string.Join('.', net.Take(4 - tail.Length).Concat(tail));
     }
 
-    private static bool InZone(Project p, Node n)
+    /// <summary>Is the node inside a zone (directly or in one of its groups)?</summary>
+    public static bool InZone(Project p, Node n)
     {
         for (var cur = p.Find(n.Parent ?? ""); cur is not null; cur = p.Find(cur.Parent ?? ""))
             if (cur is ZoneNode) return true;

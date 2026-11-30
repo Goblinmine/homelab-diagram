@@ -1,0 +1,24 @@
+@* A row that opens and closes part of a panel: title on the left, a short summary of what's inside on the right. *@
+<button type="button" class="disclosure" aria-expanded="@(Open ? "true" : "false")" aria-controls="@_id" @onclick="Toggle">
+    <svg class="disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="disclosure-title">@Title</span>
+    <span class="disclosure-sub">@Summary</span>
+</button>
+@if (Open)
+{
+    <div class="info-body" id="@_id">
+        @ChildContent
+    </div>
+}
+
+@code {
+    private readonly string _id = "dc" + Guid.NewGuid().ToString("N")[..6];
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Summary { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Task Toggle() => OpenChanged.InvokeAsync(!Open);
+}

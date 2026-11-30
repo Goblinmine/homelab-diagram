@@ -115,10 +115,11 @@ public static class CableRouter
             if (items.Count == 0) continue;
             var xs = items.Select(i => i.Want).ToArray();
             for (var i = 1; i < xs.Length; i++) xs[i] = Math.Max(xs[i], xs[i - 1] + Spacing);
-            var max = items[0].node.X + items[0].range!.Value.Max;
+            // each end's own range: ports keep different room at the right end for their speed tag
+            var max = double.MaxValue;
             for (var i = xs.Length - 1; i >= 0; i--)
             {
-                xs[i] = Math.Min(xs[i], max);
+                xs[i] = Math.Min(xs[i], Math.Min(max, items[i].node.X + items[i].range!.Value.Max));
                 max = xs[i] - Spacing;
             }
             for (var i = 0; i < items.Count; i++)
