@@ -1,6 +1,8 @@
-# CLAUDE.md – adapting this diagram to someone else's homelab
+# CLAUDE.md – building a homelab diagram with this tool
 
-You are helping a user turn **their** homelab into a diagram like `docs/example.png`. The repo currently describes the original author's lab. Your job: find out what their lab looks like, rewrite `inventory.yaml`, adapt the layout in `build.py`, and iterate on the render with them until they are happy.
+homelab-diagram turns a YAML description of a homelab (`inventory.yaml`) into a large SVG/PNG network diagram like `docs/example.png`. You are helping a user build the diagram for **their** lab: find out what it looks like, write `inventory.yaml`, adapt the layout in `build.py` where their lab differs from the example, and iterate on the render with them until they are happy.
+
+The shipped `inventory.yaml` is an example lab (one ISP router, firewall, switch, a Proxmox host with a DMZ, TrueNAS storage, a media pipeline). Treat it as a reference for the schema, not as the user's data. If they already have an inventory of their own, start from that instead of interviewing from scratch.
 
 Start by telling the user briefly how this works (interview → inventory → layout → render/feedback rounds), then begin the interview. Don't ask everything at once.
 
@@ -9,13 +11,16 @@ Start by telling the user briefly how this works (interview → inventory → la
 - `inventory.yaml` – all content: VLANs, devices, switch ports, port forwards, server hardware, VMs/containers, storage pools, the media pipeline.
 - `build.py` – hand-placed layout. Draws an SVG with absolute coordinates (logical canvas `W = 2400`, height `H`), embeds icons as base64, converts to PNG with `rsvg-convert -z 1.6` (so PNG pixels = SVG units × 1.6).
 - `fetch_icons.py` – downloads service icons into `icons/` (dashboard-icons). Own glyphs `icons/glyph-*.svg` are in the repo.
-- Output: `out/homelab.png` (redacted, safe to post, dark theme) and `out/homelab-unredacted.png` (`--unredacted`). An explicit `--dark` or `--light` adds the mode to the name: `out/homelab-<mode>[-unredacted].png`.
+- `netbox_inventory.py` – optional: fills inventory fields from NetBox (read-only) and writes a new inventory file, see [Optional: NetBox as a data source](#optional-netbox-as-a-data-source).
+- Output: `out/homelab.png` (redacted, dark theme) and `out/homelab-unredacted.png` (`--unredacted`). An explicit `--dark` or `--light` adds the mode: `out/homelab-<mode>[-unredacted].png`.
 
 ### What is generic and what is hardcoded
 
 Generic (driven by the YAML): VLAN table, legend, "Open to the internet" card, cloud services, OPNsense hardware/services lists, switch ports (labels, VLAN ticks, colors), device cards, SSIDs, server hardware tiles, guest cards, DMZ groups and their chips, multi-app container cards, storage pools, the media pipeline nodes and shares.
 
-Hardcoded in `build.py` (you will almost certainly edit these):
+Some keys and identifiers are named after the example lab (`fritzbox` = ISP router, `opnsense` = firewall, `terra` = hypervisor host, `madcat` = workstation). They are just keys: keep them in the schema and put the user's devices behind them, so the names on the diagram come from `name`/`type`/`model`.
+
+The layout is the part that does not adapt by itself. Hardcoded in `build.py` (you will almost certainly edit these for a lab that differs from the example):
 
 | Section (search for) | What's fixed | Typical change |
 |---|---|---|
@@ -53,14 +58,14 @@ Useful read-only commands if you have access (ask first): Proxmox `pct list`, `q
 
 1. Write `inventory.yaml` for their lab (keep the schema; extend it when needed and teach `build.py` the new fields).
 2. Adapt `build.py`: decide which panels exist, adjust the hardcoded positions above, remove sections they don't need.
-3. `python3 fetch_icons.py` (add new icons to `ICON_MAP` first: local name → name in [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); dark icons need a `-light` variant or an entry in `RECOLOR`). A light-only icon gets recolored at render time when it is listed in `WHITE_ARTWORK` in `build.py`; brand artwork outside that set stays untouched.
+3. `python3 fetch_icons.py` (add new icons to `ICON_MAP` first: local name → name in [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); dark icons need a `-light` variant or an entry in `RECOLOR`). Light-only artwork must be listed in `WHITE_ARTWORK` in `build.py` so its ink is recolored for light mode.
 4. `python3 build.py`, then **look at `out/homelab.png` yourself** before showing it. Zoom into busy areas: `magick out/homelab.png -crop 1400x600+X+Y +repage -resize 70% /tmp/crop.png` (X/Y in PNG pixels = SVG coordinates × 1.6). Look for overlapping text, cables crossing cards, text running out of boxes, empty gaps.
 5. Show the user, take feedback, change, re-render. Expect many small rounds, that's normal.
-6. Before they share it: render without `--unredacted` and `grep` `out/homelab.svg` for their real domain, SSID names and anything private. Render `--light` too and inspect it: white-only icons must be dark, and trunks invert to a dark cable with a light core.
+6. Before they share it: render without `--unredacted` and `grep` `out/homelab.svg` for their real domain, SSID names and anything private.
 
 ## Design rules (keep them unless the user wants otherwise)
 
-- **Line width = negotiated link speed** (`SPEED_W`), plus a small speed tag where a cable reaches a device. Trunks (tagged VLANs) are a light cable with a dark core in dark mode and a dark cable with a light core in light mode; access links use the VLAN color.
+- **Line width = negotiated link speed** (`SPEED_W`), plus a small speed tag where a cable reaches a device. Trunks (tagged VLANs) are a light cable with a dark core in dark mode, inverted in light mode; access links use the VLAN color.
 - Only **physical cables are solid lines**. Dotted = logical, over the internet (VPN, cloud services). Dashed grey = KVM console.
 - **Card border = the device's VLAN color**; devices on a trunk (firewall, switch, hypervisor, APs with several SSIDs) get the neutral `TRUNK_BORDER`.
 - **Physical devices** use the folder-tab card: tab = `name · type`; body = icon, full model name (or what it is, for self-built machines), `IP · hostname` in the VLAN color, OS + version.
@@ -89,12 +94,41 @@ All optional; leaving them out renders exactly as before.
 
 Pool disk groups that don't fit next to each other wrap to a second row; the assert tells you how tall the pool box must be.
 
+## Optional: NetBox as a data source
+
+If the user documents the lab in NetBox, ask whether the facts should come from there. Then the file they keep is a *base inventory* with `netbox:` links, and `netbox_inventory.py` writes the inventory that `build.py` renders:
+
+```bash
+NETBOX_URL=https://netbox.example.com python3 netbox_inventory.py [--base inventory.yaml] [--out out/inventory-netbox.yaml]
+python3 build.py --inventory out/inventory-netbox.yaml
+```
+
+Token: `NETBOX_TOKEN`, or the file `NETBOX_TOKEN_FILE` (default `~/.netbox_token`); v1 tokens and v2 tokens (`nbt_…`) both work. The script only sends GET requests, so a read-only token is enough. The output goes to `out/` by default, which is git-ignored: it holds the user's real names and IPs.
+
+**Rule:** NetBox fills a field only when it is missing from the entry or set to the string `netbox`. A value written in the base file always wins (the report lists where it differs from NetBox). The `netbox:` keys are removed from the output.
+
+| Base entry | NetBox object | Fields filled |
+|---|---|---|
+| `vlans[]` with `netbox: <VID>` | VLAN with that VID, IPv4 prefix assigned to it | `name`, `subnet`, `tag` (`VLAN <VID>`). Rows without `netbox:` still map port VLANs when their `key` is the VID |
+| `fritzbox`, `opnsense`, `switch`, `terra`, `devices.<key>` with `netbox: <device name>` | device | `model` (manufacturer + device type), `ip` (primary IPv4), `os` (platform) |
+| `switch` with `ports` missing or `ports: netbox` | the device's interfaces | `ports`: RJ45 → `etherN`, SFP/SFP+ → `sfppN` (N from a label `Port N` / `SFP+ N`, else NetBox order); `to` = cable peer, shown as the card `name` when the peer is a linked card, `free` without a cable or when disabled; `speed` (`10G`, `2.5G`, …); `untagged` / `tagged` from the 802.1Q mode (`tagged-all` = every VLAN in the table) |
+| `opnsense`, `terra` with `hw` missing, or an item `netbox` in `hw` | modules with the module type profiles CPU, Memory, GPU, Hard disk (NetBox 4.3+) | hardware tiles: CPU (cores, speed), MEMORY (total + class, sub `4× 8 GB`), GPU, SSD/HDD (identical disks grouped as `7× …`). A module's description, if set, becomes the sub line (e.g. `passthrough → TrueNAS`). The `netbox` item is replaced by the tiles, other items stay (NETWORK tiles: NetBox has no NIC model) |
+| guests in `terra.dmz_groups[].guests` and `terra.other_guests` with `netbox: <VM name>` | virtual machine | `id` (custom field `vmid`, else a numeric `serial`), `ip` (primary IPv4; DMZ chips get `.<last octet>`), `note` (DMZ: the VM description; other guests: `<kind> <id> · N vCPU · M GB`) |
+
+Stays in the base file: colors, VLAN notes, `type`, icons, `internal`/`host`/`exposure`, services, SSIDs, port forwards, pools, apps, the media pipeline. `kind` (VM/CT) is not guessed.
+
+When adapting:
+- The per-port `speed` is informational: link widths are drawn in `build.py` (`# links switch → devices`). Use it to pick the `SPEED_W` of each cable.
+- `build.py` addresses ports by name (`PORTS["ether3"]`, `PORTS["sfpp2"]`); after importing a switch with other ports, fix those references and the switch width (`bw`, the assert tells you).
+- A VLAN used on a port but missing from the `vlans` table is left off the port and reported, since every key needs a color.
+- The report lists NetBox VMs on the `terra` device that have no card, so nothing is forgotten.
+
 ## Gotchas
 
 - Fonts: **Fira Sans** and **Fira Code** must be installed, otherwise rsvg falls back and every width calculation is off.
 - jsDelivr sometimes refuses single icons with 403; `fetch_icons.py` falls back to raw GitHub.
 - When content grows, grow the section heights (`ZH`, pool boxes, …); the asserts tell you where. The canvas height follows on its own.
 - `python3 build.py --inventory other.yaml` renders a different inventory file, handy for trying changes without touching `inventory.yaml`.
-- `--light` and `--dark` select the palette and add the mode to the output name (`out/homelab-light.*` / `out/homelab-dark.*`); without a flag the output keeps the plain `out/homelab.*` name, so explicit renders can coexist with the default one.
 - A device whose cable enters from above must have its entry point right of its folder tab (see how `KVM_IN`/`AP_IN` use `tab_width()`).
+- Render `--light` when checking changes: white-only icons must remain visible and trunks must invert.
 - Light-mode inventory colors accept `#RGB` and `#RRGGBB`; short hex is expanded before luminance calculation.
