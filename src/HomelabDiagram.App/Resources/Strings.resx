@@ -573,8 +573,8 @@
   <data name="Format" xml:space="preserve">
     <value>Format</value>
   </data>
-  <data name="Found {0} SSIDs but no access point to put them on." xml:space="preserve">
-    <value>Found {0} SSIDs but no access point to put them on.</value>
+  <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
+    <value>Found {0} SSIDs but no device to put them on.</value>
   </data>
   <data name="Free port" xml:space="preserve">
     <value>Free port</value>
@@ -1400,6 +1400,9 @@
   </data>
   <data name="The editor reloads; your diagram is kept. Texts you typed are not translated." xml:space="preserve">
     <value>The editor reloads; your diagram is kept. Texts you typed are not translated.</value>
+  </data>
+  <data name="The file has no access point, so its SSIDs are on {0}: move them if another device sends them." xml:space="preserve">
+    <value>The file has no access point, so its SSIDs are on {0}: move them if another device sends them.</value>
   </data>
   <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
     <value>The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor.</value>

@@ -449,14 +449,21 @@ public static partial class LegacyInventory
             Warn("Imported the port forwards as a note; a dedicated panel is planned.");
         }
 
-        /// <summary>SSIDs go to the device named in their <c>ap</c> field, else the first access point, else a device with Wi-Fi.</summary>
+        /// <summary>
+        /// SSIDs go to the device named in their <c>ap</c> field, else the first access point, else the device that
+        /// mentions Wi-Fi (router first, then the ISP box), else the router or the ISP box: any card can carry SSIDs.
+        /// </summary>
         private void Ssids(IEnumerable<YamlNode> list)
         {
             var ssids = list.OfType<YamlMappingNode>().ToList();
             if (ssids.Count == 0) return;
             var devices = _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote").ToList();
-            var fallback = devices.FirstOrDefault(d => d.Role == "ap")
-                           ?? devices.FirstOrDefault(d => WifiWords().IsMatch($"{d.Type} {d.Model} {d.Name}"));
+            var wifi = devices.Where(d => WifiWords().IsMatch($"{d.Type} {d.Model} {d.Name}"))
+                .OrderBy(d => d.Role switch { "firewall" => 0, "isp" => 1, _ => 2 }).ToList();
+            var fallback = devices.FirstOrDefault(d => d.Role == "ap") ?? wifi.FirstOrDefault()
+                           ?? devices.FirstOrDefault(d => d.Role == "firewall") ?? devices.FirstOrDefault(d => d.Role == "isp");
+            if (fallback is { Role: not "ap" } && ssids.Any(s => Str(s, "ap") is null))
+                Warn("The file has no access point, so its SSIDs are on {0}: move them if another device sends them.", fallback.Name);
             var homeless = 0;
             foreach (var s in ssids)
             {
@@ -473,7 +480,7 @@ public static partial class LegacyInventory
                 _nodes[i] = d with { Ssids = d.Ssids.Add(ssid) };
             }
             if (homeless > 0)
-                Warn("Found {0} SSIDs but no access point to put them on.", homeless.ToString());
+                Warn("Found {0} SSIDs but no device to put them on.", homeless.ToString());
             if (ssids.Any(s => Get(s, "band") is not null || Get(s, "bands") is not null))
                 Warn("Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet.");
         }

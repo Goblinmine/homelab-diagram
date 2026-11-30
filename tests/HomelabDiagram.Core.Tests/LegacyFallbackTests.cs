@@ -511,4 +511,16 @@ public class LegacyFallbackTests
         Assert.Equal(["Home"], Dev(p, "rt-1").Ssids.Select(s => s.Name));
         Assert.Equal(["Attic"], Dev(p, "attic ap").Ssids.Select(s => s.Name));
     }
+
+    [Theory]
+    [InlineData("router: {name: \"rt-1\", type: router, ip: \"10.6.0.1\"}\nmodem: {name: \"box\", type: \"ISP modem\"}", "rt-1")]
+    [InlineData("router: {name: \"rt-1\", type: router, ip: \"10.6.0.1\"}\nmodem: {name: \"box\", type: \"ISP modem with Wi-Fi\"}", "box")]
+    [InlineData("modem: {name: \"box\", type: \"ISP modem\"}", "box")]
+    public void Without_an_access_point_SSIDs_go_to_the_router_or_the_isp_box(string devices, string expected)
+    {
+        var r = Import(devices + "\nssids:\n  - {name: Home}\n  - {name: Guest}");
+        Assert.Equal(["Home", "Guest"], Dev(r.Project, expected).Ssids.Select(s => s.Name));
+        Assert.True(Says(r, $"SSIDs are on {expected}"));
+        Assert.False(Says(r, "no device to put them on"));
+    }
 }
