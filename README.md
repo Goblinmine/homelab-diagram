@@ -10,7 +10,7 @@ Turn a YAML description of your homelab into a detailed network diagram (SVG + P
 
 - **One YAML file** (`inventory.yaml`) holds everything the picture shows: VLANs, devices, switch ports, port forwards, hardware, VMs/containers, pools.
 - **Switch ports with VLANs**: tall bar = untagged, short bars = tagged.
-- **Line width = negotiated link speed** (10G / 2.5G / 1G / 100M); trunks are a white cable with a dark core.
+- **Line width = negotiated link speed** (10G / 2.5G / 1G / 100M); trunks are a light cable with a dark core (inverted in light mode).
 - **Device cards** with name, type, model, IP · hostname and OS; card border in the VLAN color.
 - **Hypervisor view**: hardware tiles, VMs/CTs, DMZ groups with ID/IP/hostname, multi-app containers as one card with a row per app, storage pools with disks, vdevs and usage.
 - **Redaction built in**: by default your real domain and SSID names are replaced, so the PNG is safe to post publicly.
@@ -55,7 +55,7 @@ Requirements: Python 3.11+, **rsvg-convert** (librsvg) and the fonts **Fira Sans
 Then, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/Goblinmine/homelab-diagram.git && cd homelab-diagram
+git clone --branch legacy https://github.com/Goblinmine/homelab-diagram.git && cd homelab-diagram
 uv sync                         # creates .venv with PyYAML + Pillow from uv.lock
 uv run fetch_icons.py           # downloads the service icons into icons/ (once)
 uv run build.py                 # → out/homelab.svg + out/homelab.png (redacted)
@@ -71,7 +71,14 @@ This renders the example lab. Edit `inventory.yaml` to describe yours.
 uv run build.py                          # redacted: out/homelab.svg + .png
 uv run build.py --unredacted             # real domain/SSIDs: out/homelab-unredacted.svg + .png
 uv run build.py --inventory other.yaml   # render a different inventory file
+uv run build.py --dark                   # out/homelab-dark.svg + .png
+uv run build.py --light                  # out/homelab-light.svg + .png
+uv run build.py --light --unredacted     # out/homelab-light-unredacted.svg + .png
 ```
+
+Without a theme flag, dark mode keeps the existing `homelab` output name. An explicit
+`--dark` or `--light` adds the mode before `-unredacted`. Passing both is an error.
+Themes change only colors and icon ink, not coordinates or labels.
 
 ## Configuration
 
