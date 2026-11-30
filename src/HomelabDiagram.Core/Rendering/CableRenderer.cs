@@ -67,7 +67,7 @@ public static class CableRenderer
         if (c.Style == CableStyle.Physical)
             foreach (var end in new[] { rc.A, rc.B })
             {
-                if (end.OnRow || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
+                if (end.OnRow || string.IsNullOrEmpty(c.Speed) || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
                 var y = end.FromAbove ? end.Point.Y - 9 : end.Point.Y + 20;
                 g.Add(d.Label(end.Point.X + look.Width / 2 + 5, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, 11, "start", true));
                 any = true;

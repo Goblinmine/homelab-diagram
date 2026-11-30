@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="&quot;{0}&quot; describes a group of devices (a cluster?): its members became devices, the group itself has no card yet." xml:space="preserve">
+    <value>"{0}" describes a group of devices (a cluster?): its members became devices, the group itself has no card yet.</value>
+  </data>
   <data name="1 card" xml:space="preserve">
     <value>1 card</value>
   </data>
@@ -149,6 +152,9 @@
   </data>
   <data name="Add {0} ports" xml:space="preserve">
     <value>Add {0} ports</value>
+  </data>
+  <data name="Added &quot;{0}&quot; to the guest {1} {2} it describes." xml:space="preserve">
+    <value>Added "{0}" to the guest {1} {2} it describes.</value>
   </data>
   <data name="Address" xml:space="preserve">
     <value>Address</value>
@@ -327,6 +333,9 @@
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Could not open {0}: {1}</value>
   </data>
+  <data name="Could not read the &quot;{0}&quot; section: expected a list of networks with key, name and subnet." xml:space="preserve">
+    <value>Could not read the "{0}" section: expected a list of networks with key, name and subnet.</value>
+  </data>
   <data name="Credentials in" xml:space="preserve">
     <value>Credentials in</value>
   </data>
@@ -440,9 +449,6 @@
   </data>
   <data name="Drop it on a server, a zone or a group" xml:space="preserve">
     <value>Drop it on a server, a zone or a group</value>
-  </data>
-  <data name="Dropped the badge of {0}: add it as an icon if you want it." xml:space="preserve">
-    <value>Dropped the badge of {0}: add it as an icon if you want it.</value>
   </data>
   <data name="Duplicate" xml:space="preserve">
     <value>Duplicate</value>
@@ -681,6 +687,9 @@
   <data name="KVM, IoT coordinator, printer, …" xml:space="preserve">
     <value>KVM, IoT coordinator, printer, …</value>
   </data>
+  <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
+    <value>Kept details the card has no place for as fields (Notes and details): {0}.</value>
+  </data>
   <data name="Key" xml:space="preserve">
     <value>Key</value>
   </data>
@@ -731,6 +740,18 @@
   </data>
   <data name="Leave empty to fit the content" xml:space="preserve">
     <value>Leave empty to fit the content</value>
+  </data>
+  <data name="Left out details the editor can't hold yet: {0}." xml:space="preserve">
+    <value>Left out details the editor can't hold yet: {0}.</value>
+  </data>
+  <data name="Left out entries that repeat a device: {0}." xml:space="preserve">
+    <value>Left out entries that repeat a device: {0}.</value>
+  </data>
+  <data name="Left out references to networks that are not in the networks list: {0}." xml:space="preserve">
+    <value>Left out references to networks that are not in the networks list: {0}.</value>
+  </data>
+  <data name="Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet." xml:space="preserve">
+    <value>Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet.</value>
   </data>
   <data name="Legend" xml:space="preserve">
     <value>Legend</value>
@@ -867,8 +888,8 @@
   <data name="No cables yet. Use Connect to… or drag from a port to another device's port." xml:space="preserve">
     <value>No cables yet. Use Connect to… or drag from a port to another device's port.</value>
   </data>
-  <data name="No device found for these switch ports, left them empty: {0}" xml:space="preserve">
-    <value>No device found for these switch ports, left them empty: {0}</value>
+  <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
+    <value>No device found for these ports, kept the text under the jack: {0}</value>
   </data>
   <data name="No icon matches “{0}”." xml:space="preserve">
     <value>No icon matches “{0}”.</value>
@@ -1067,6 +1088,12 @@
   </data>
   <data name="Reachable from" xml:space="preserve">
     <value>Reachable from</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as devices; check their role and type: {1}." xml:space="preserve">
+    <value>Read "{0}" as devices; check their role and type: {1}.</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as {1} guests in {2}: check that they run there." xml:space="preserve">
+    <value>Read "{0}" as {1} guests in {2}: check that they run there.</value>
   </data>
   <data name="Redact private details" xml:space="preserve">
     <value>Redact private details</value>
@@ -1287,8 +1314,20 @@
   <data name="Shows a row for every line style, speed and label the diagram uses" xml:space="preserve">
     <value>Shows a row for every line style, speed and label the diagram uses</value>
   </data>
+  <data name="Skipped &quot;{0}&quot;: groups of guests, but no server to put them in." xml:space="preserve">
+    <value>Skipped "{0}": groups of guests, but no server to put them in.</value>
+  </data>
   <data name="Skipped the unknown section &quot;{0}&quot;." xml:space="preserve">
     <value>Skipped the unknown section "{0}".</value>
+  </data>
+  <data name="Skipped {0} entries in &quot;{1}&quot; that are not devices (a device needs a name and an IP, model, OS or type)." xml:space="preserve">
+    <value>Skipped {0} entries in "{1}" that are not devices (a device needs a name and an IP, model, OS or type).</value>
+  </data>
+  <data name="Skipped {0} entries under &quot;devices&quot; that are not devices (a device needs at least a name)." xml:space="preserve">
+    <value>Skipped {0} entries under "devices" that are not devices (a device needs at least a name).</value>
+  </data>
+  <data name="Skipped {0} networks without a key, id or name." xml:space="preserve">
+    <value>Skipped {0} networks without a key, id or name.</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Start a new, empty diagram</value>
@@ -1350,6 +1389,9 @@
   <data name="The editor reloads; your diagram is kept. Texts you typed are not translated." xml:space="preserve">
     <value>The editor reloads; your diagram is kept. Texts you typed are not translated.</value>
   </data>
+  <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
+    <value>The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor.</value>
+  </data>
   <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
     <value>The internet side (ISP box, WAN ports) is left out.</value>
   </data>
@@ -1358,9 +1400,6 @@
   </data>
   <data name="The network devices on this port are in (untagged / access)." xml:space="preserve">
     <value>The network devices on this port are in (untagged / access).</value>
-  </data>
-  <data name="The old file has no link speeds: check the speed of each cable in the editor." xml:space="preserve">
-    <value>The old file has no link speeds: check the speed of each cable in the editor.</value>
   </data>
   <data name="The old file was converted. Check these points, then save it as a project file:" xml:space="preserve">
     <value>The old file was converted. Check these points, then save it as a project file:</value>
@@ -1586,6 +1625,9 @@
   </data>
   <data name="used: {0}" xml:space="preserve">
     <value>used: {0}</value>
+  </data>
+  <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
+    <value>{0} cables have no link speed because the old file gives none: set it on each cable in the editor.</value>
   </data>
   <data name="{0} cards" xml:space="preserve">
     <value>{0} cards</value>

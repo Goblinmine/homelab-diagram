@@ -47,13 +47,17 @@ public class LegacyImportTests
     {
         var p = Legacy().Project;
         var fw = Dev(p, "OPNsense");
-        var lacp = CablesOf(p, fw.Id).Where(c => c.Speed == "2.5G").ToList();
+        var lacp = CablesOf(p, fw.Id).Where(c => c.B.Port.StartsWith("lacp")).ToList();
         Assert.Equal(2, lacp.Count);
         Assert.Contains("LACP", Assert.Single(lacp, c => c.Label is not null).Label);
 
         var madcat = CablesOf(p, Dev(p, "MADCAT").Id).ToList();
         Assert.Equal(2, madcat.Count);
-        Assert.Contains(madcat, c => c.Speed == "10G");
+        Assert.Contains(madcat, c => Dev(p, "MADCAT").Ports.Single(x => x.Id == c.B.Port).Type == PortType.Sfp);
+        // the old file has no speeds: none are made up, except the Fritzbox LAN port's own label
+        var isp = Dev(p, "FRITZ!Box");
+        Assert.All(p.Cables.Where(c => c.A.Node != isp.Id), c => Assert.Equal("", c.Speed));
+        Assert.Equal("1G", Assert.Single(CablesOf(p, fw.Id), c => c.A.Node == isp.Id).Speed); // lan_ports[opnsense_port]
 
         var terra = Dev(p, "terra");
         var up = Assert.Single(CablesOf(p, terra.Id));
@@ -85,7 +89,12 @@ public class LegacyImportTests
         var wide = p.Children(Dev(p, "terra").Id).OfType<GuestNode>().ToList();
         Assert.Equal(4, wide.Count);
         Assert.Equal("VM", wide.Single(g => g.Vmid == 133).GuestKind);
-        Assert.Contains("ESPHome", wide.Single(g => g.Vmid == 106).Note);
+        Assert.Equal("vm-133", wide.Single(g => g.Vmid == 133).Id);
+        // Home Assistant add-ons: a row each, named from addons_text, icons mapped to dashboard-icons names
+        var ha = wide.Single(g => g.Vmid == 106);
+        Assert.Equal(["Z2M", "MQTT", "OTBR", "Matter", "ESPHome"], ha.Apps.Select(a => a.Name));
+        Assert.Equal(["zigbee2mqtt", "mosquitto", "thread", "matter-light", "esphome"], ha.Apps.Select(a => a.Icon));
+        Assert.Equal(["home-assistant"], ha.Icons);
     }
 
     [Fact]
@@ -95,7 +104,7 @@ public class LegacyImportTests
         var notes = r.Project.Nodes.OfType<NoteNode>().ToList();
         Assert.Equal(4, notes.Count); // cloud services, port forwards, pools, media pipeline
         Assert.Contains(notes, n => n.Text.StartsWith("Open to the internet") && n.Text.Contains("*.example.com"));
-        Assert.Contains(r.Warnings, w => w.ToString().Contains("link speeds"));
+        Assert.Contains(r.Warnings, w => w.ToString().Contains("no link speed"));
         Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("unknown section"));
     }
 

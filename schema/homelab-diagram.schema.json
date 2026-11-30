@@ -1366,7 +1366,7 @@
             ]
           },
           "speed": {
-            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width).",
+            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width). Empty = not known (drawn at the 1G width, without a speed tag).",
             "type": "string"
           },
           "style": {

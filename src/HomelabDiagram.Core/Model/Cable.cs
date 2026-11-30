@@ -38,7 +38,7 @@ public sealed record Cable
     public required string Id { get; init; }
     public required PortRef A { get; init; }
     public required PortRef B { get; init; }
-    /// <summary>"10G", "2.5G", "1G", "100M"… (theme maps it to a width).</summary>
+    /// <summary>"10G", "2.5G", "1G", "100M"… (theme maps it to a width). Empty = not known (drawn at the 1G width, without a speed tag).</summary>
     public string Speed { get; init; } = "1G";
     public CableStyle Style { get; init; } = CableStyle.Physical;
     public string? Label { get; init; }

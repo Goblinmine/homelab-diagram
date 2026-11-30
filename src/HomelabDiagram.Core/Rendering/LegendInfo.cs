@@ -36,6 +36,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                 case CableStyle.Logical: used.Add("logical"); break;
                 default:
                     used.Add(CableRenderer.LookOf(ctx, c).Trunk ? "trunk" : "access");
+                    if (string.IsNullOrEmpty(c.Speed)) break; // not known yet (imported files): nothing to explain
                     used.Add("speed");
                     speeds.Add(c.Speed);
                     break;
