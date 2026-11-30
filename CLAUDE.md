@@ -27,7 +27,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 {
   "schemaVersion": 1,
   "meta": { "title": "My Homelab", "labels": ["Home network"], "domain": "example.com" },
-  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true },
+  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true, "fields": true },
   "vlans": [
     { "id": "lan", "name": "LAN", "subnet": "192.168.1.0/24", "color": "#58a6ff", "note": "trusted" },
     { "id": "20", "tag": "VLAN 20", "name": "DMZ", "subnet": "10.0.20.0/24", "color": "#f0883e" }
@@ -48,6 +48,15 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 | `zone` | inside a device | bordered area such as the DMZ: `name`, `vlan`, `note`, `columns` |
 | `group` | inside a zone | optional heading with chips: `name`, `column` (0-based) |
 | `guest` | inside a device (wide card), a zone (chip, set `column`) or a group (chip) | VM/container: `name`, `guestKind` (`CT`/`VM`), `vmid`, `ip` (`.49` inside a zone), `vlan` (only when it differs from the zone's), `icons`, `note`, `host` + `exposure` (`public` / `local` = LAN/VPN only), `internal`, `docker`, `clusterNode`, `apps` (one row per app: `icon`, `name`, `host` or `note`) |
+
+**Notes and details on any node** (all optional, all kinds): `notes` (free text for the owner, never drawn), `url` (web UI or docs, `http://` or `https://`), `tags` (words to find it by, e.g. `["backup", "critical"]`), `fields` (at most 30 named facts: `{ "name": "Serial", "value": "2130QWR123" }`; add `"show": true` to draw `name: value` under the OS line of a device card). Serials, MAC addresses, purchase and warranty dates, rack positions and *where* the credentials are kept go here, not into `config` or `note`, which stay the one line shown on the card. Redacted exports leave shown fields out while `redaction.fields` is true (the default).
+
+```jsonc
+{ "kind": "device", "id": "nas", "name": "vault", "role": "nas", /* … */
+  "url": "https://vault.lan:5001", "tags": ["backup", "critical"],
+  "notes": "Admin login is in Vaultwarden → Homelab.",
+  "fields": [ { "name": "Serial", "value": "2130QWR123" }, { "name": "Warranty until", "value": "2027-03", "show": true } ] }
+```
 
 **Networks** live in `vlans` (the key is kept for compatibility). A network is a VLAN when its `tag` is `VLAN <id>`; leave `tag` out (or use a label such as `WireGuard`) for a plain network without tagging. Ports, devices, zones and guests refer to networks by `id`.
 
@@ -75,6 +84,7 @@ Ask in rounds of 3–6 questions, grouped by topic, and offer defaults. If the u
 6. **Other devices:** workstations, KVM, access points (SSIDs → VLANs), IoT coordinators, NAS boxes, anything with a cable.
 7. **Server(s):** hypervisor + version, CPU, RAM, GPU, NICs, disks and what is passed through to which VM.
 8. **Guests:** every VM/container: ID, IP, VLAN, what runs in it; several apps in one container (often Docker) become one chip with a row per app. Which apps are public (`host` + `exposure: public`), LAN-only (`exposure: local`), or have no web UI (`internal`)?
+9. **Documentation (optional):** web UI links, serials, purchase and warranty dates, rack positions, where credentials are kept (never the credentials themselves) → `url`, `fields`, `notes`, `tags`. Which facts should be shown on the card?
 
 Useful read-only commands if you have access (ask first): Proxmox `pct list`, `qm list`, `pct config <id>`; `docker ps`; `ip -br a`; `lspci`; `lsblk -o NAME,MODEL,SIZE`.
 

@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-The editor has three parts: the **palette** on the left (things you can add), the **canvas** in the middle (your diagram), and the **properties panel** on the right. It has three tabs: Selection, Networks and Project.
+The editor has three parts: the **sidebar** on the left, the **canvas** in the middle (your diagram), and the **properties panel** on the right. The sidebar has two tabs: **Add** (the palette: things you can add) and **Outline** (everything in your diagram as a list you can search). The properties panel has three tabs: Selection, Networks and Project.
 
 ## Build your diagram
 
@@ -18,6 +18,13 @@ The editor has three parts: the **palette** on the left (things you can add), th
 
 **Your own values.** Lists such as role, link speed, hardware kind and VM/container kind have a **Custom…** entry for anything that isn't in the list. **Note** (free text) and **Area** (a labelled frame drawn behind cards, such as "Rack 1") cover the rest.
 
+**Notes and details.** Every card, chip, zone and panel has a closed **Notes and details** row at the top of its panel. Open it for things you want to keep with the diagram but not on it:
+
+- **Notes:** free text, e.g. where the admin login is kept. Never drawn.
+- **Link:** the web interface or documentation (`http://` or `https://`); **Open** opens it in a new tab. An SVG exported without redaction links the card's title to it.
+- **Tags:** words to find things by in the outline, such as `backup` or `critical`. Type one and press <kbd>Enter</kbd>; tags used elsewhere are suggested.
+- **Fields:** named facts such as Serial, MAC, Purchased, Warranty until, Credentials in or Rack position (suggested; any name works). On a device, tick **On card** to draw `name: value` under the OS line. Redacted exports leave those lines out (Project tab → **Hide card fields when redacted**).
+
 **Icons.** Service icons (Proxmox, Jellyfin, UniFi…) come from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) collection. Pick them with **Add icon…**; a chosen icon is stored in your project file. Drag icons to change their order.
 
 ## Arrange
@@ -27,6 +34,16 @@ The editor has three parts: the **palette** on the left (things you can add), th
 - **Resize:** drag the handles of a selected card, area or zone. A zone's handle changes its number of columns.
 - **Cables** route themselves around cards. Drag a cable's horizontal part to give it your own route. **More → Reset all cable routes** undoes that.
 - **More → Arrange everything automatically** lays out the whole diagram from scratch.
+
+## Find things: the outline
+
+The **Outline** tab lists every node as it is nested in your diagram: cards grouped into Edge, Network, Devices, Servers and storage, Notes and areas, and Panels, with zones, groups and chips under their server.
+
+- <kbd>Ctrl</kbd>+<kbd>F</kbd> opens it (also from the collapsed sidebar) and puts the cursor in **Find**. The search looks at names, ids, IP addresses (a chip's `.49` counts as its full address in the zone's network), hostnames, type, model, tags, field values, app rows, services and hardware. Every word must match. Rows around a match are shown for context; the count says how many matched.
+- <kbd>Enter</kbd> selects the first match and shows it; a click on any row does the same (<kbd>Shift</kbd>+click adds to the selection). The canvas glides to it and zooms in when it was too far out to read.
+- <kbd>↓</kbd> moves from the search into the list; <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> move, <kbd>←</kbd>/<kbd>→</kbd> fold and unfold, <kbd>Enter</kbd> selects. <kbd>Esc</kbd> in the search clears it.
+- **Drag a row** onto another to move a zone, group or chip before or after it, or onto a server, zone or group to put it inside (the row lights up where it will go). Dropped next to a chip in another column, it takes that column. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back.
+- Selecting something on the canvas unfolds the outline down to it.
 
 ## Select and navigate
 
@@ -45,6 +62,7 @@ The editor has three parts: the **palette** on the left (things you can add), th
 | <kbd>Delete</kbd> | Delete (the status bar offers Undo) |
 | <kbd>Esc</kbd> | Close a dialog or menu; otherwise clear the selection |
 | <kbd>F2</kbd> | Rename |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search the outline |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Save / open a project file |
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Export an image |
 | <kbd>?</kbd> | Keyboard overview in the app |
@@ -55,7 +73,7 @@ The **Project** tab holds:
 
 - the title and optional labels under it (a location, a version…)
 - your domain: public hostnames are shown as `host.your-domain`
-- the redaction settings
+- the redaction settings: hide the domain, SSID names and the fields shown on cards
 - the theme colours (under **Theme colours**): every colour can be changed, and reset
 - the editor language
 
@@ -65,7 +83,7 @@ The **legend** shows a row for everything your diagram uses, including only the 
 
 - **Autosave:** your diagram is saved in the browser automatically. **Save file** writes a `.homelab.json` project file, which you can open again, keep in git, or give to an AI.
 - **Replacing unsaved work:** New, Open and Load example ask before they replace changes that aren't saved to a file.
-- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain and Wi-Fi names, so the image is safe to post. **Redacted preview** in the toolbar shows that on the canvas.
+- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain and Wi-Fi names and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
 - **More → Copy project as JSON / Open project from clipboard:** move a diagram to or from an AI chat.
 
 ### Coming from the old Python tool
