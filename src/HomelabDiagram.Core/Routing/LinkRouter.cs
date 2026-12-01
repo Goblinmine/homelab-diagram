@@ -15,7 +15,8 @@ public readonly record struct LabelSpot(double X, double Y, string Anchor);
 /// <item>Two boxes that line up are joined by a straight line, at a spot no other link uses.</item>
 /// <item>Otherwise every way out of both ends (each side of a card; a chip from the side, by the gap beside its column) is joined
 /// by orthogonal candidates, and the cheapest wins: crossing a card, a chip or a card's text costs most, then length, bends and
-/// running along another link. Ends spread along an edge instead of sharing a point.</item>
+/// running along another link (of another kind or not) or close beside a card: a line keeps 12 px from the cards it passes, or
+/// takes the middle of a narrower gap. Ends spread along an edge instead of sharing a point.</item>
 /// <item>Links of one kind from one node with the same label and network (Wi-Fi to three clients) form a bundle: they leave
 /// together, share a trunk and fan out near their ends, with the label drawn once.</item>
 /// <item>A label goes on the longest stretch where it covers no card, chip or other label; with no such stretch it is left out.</item>
@@ -33,6 +34,13 @@ public static class LinkRouter
     /// <summary>Ends keep this far from a corner (cards have rounded corners).</summary>
     private const double Inset = 12;
     private const double Cross = 100_000, Bend = 40, UsedEnd = 600;
+    /// <summary>
+    /// A line keeps this far from the cards it passes, or it looks like the card's frame (a selection): closer costs
+    /// <see cref="Hug"/> × (Clear − distance)² per px, so in a narrower gap the middle is cheapest.
+    /// </summary>
+    private const double Clear = 12, Hug = 0.1;
+    /// <summary>Lines closer than this side by side look like one; that costs <see cref="Beside"/> per px (other than a bundle's own).</summary>
+    private const double Near = 8, Beside = 30;
 
     private enum Dir { None, Up, Down, Left, Right }
 
@@ -83,6 +91,9 @@ public static class LinkRouter
         public readonly List<(Pt A, Pt B, Pending? Owner)> Occupied = [];
         public readonly HashSet<(double, double)> UsedEnds = [];
         public readonly List<Rect> Labels = [];
+        /// <summary>The middles of the gaps between two cards too narrow for a lane <see cref="Clear"/> from both: x of the gaps
+        /// side by side, y of the gaps one above the other.</summary>
+        public List<double> GapXs = [], GapYs = [];
     }
 
     public static List<RoutedLink> Route(RenderContext ctx, IReadOnlyDictionary<string, NodeLayout> layouts, IReadOnlyList<RoutedLink>? cables = null)
@@ -101,6 +112,7 @@ public static class LinkRouter
             Layouts = layouts,
         };
         foreach (var c in cables ?? []) Take(scene, c.Points, null);
+        Gaps(scene);
 
         // hand-made routes are fixed
         foreach (var x in list.Where(x => x.Link.Manual))
@@ -253,8 +265,50 @@ public static class LinkRouter
         for (var i = 0; i < pts.Count - 1; i++) s.Occupied.Add((pts[i], pts[i + 1], owner));
     }
 
+    /// <summary>What running close along the cards costs (see <see cref="Clear"/>): only outside a card, beside its edge.</summary>
+    private static double Hugging(ReadOnlySpan<Pt> pts, Scene s, double enough)
+    {
+        double cost = 0;
+        for (var i = 0; i < pts.Length - 1; i++)
+        {
+            var (p, q) = (pts[i], pts[i + 1]);
+            var across = Math.Abs(p.Y - q.Y) < 0.01;
+            if (!across && Math.Abs(p.X - q.X) >= 0.01) continue;
+            var (a0, a1, at) = across ? (Math.Min(p.X, q.X), Math.Max(p.X, q.X), p.Y) : (Math.Min(p.Y, q.Y), Math.Max(p.Y, q.Y), p.X);
+            foreach (var (_, r) in s.Cards)
+            {
+                var (lo, hi, b0, b1) = across ? (r.Y, r.Bottom, r.X, r.Right) : (r.X, r.Right, r.Y, r.Bottom);
+                var d = at < lo ? lo - at : at > hi ? at - hi : -1;
+                if (d < 0 || d >= Clear) continue;
+                var along = Math.Min(a1, b1) - Math.Max(a0, b0);
+                if (along <= 0) continue;
+                cost += along * (Clear - d) * (Clear - d) * Hug;
+                if (cost > enough) return cost;
+            }
+        }
+        return cost;
+    }
+
+    /// <summary>The middles of the gaps between cards side by side (or one above the other) narrower than two clear lanes.</summary>
+    private static void Gaps(Scene s)
+    {
+        var xs = new HashSet<double>();
+        var ys = new HashSet<double>();
+        foreach (var (_, a) in s.Cards)
+            foreach (var (_, b) in s.Cards)
+            {
+                var gx = b.X - a.Right;
+                if (gx > 0 && gx < 2 * (Gap + 5) && b.Y < a.Bottom && b.Bottom > a.Y) xs.Add(Math.Round((a.Right + b.X) / 2));
+                var gy = b.Y - a.Bottom;
+                if (gy > 0 && gy < 2 * (Gap + 5) && b.X < a.Right && b.Right > a.X) ys.Add(Math.Round((a.Bottom + b.Y) / 2));
+            }
+        s.GapXs = [.. xs];
+        s.GapYs = [.. ys];
+    }
+
     /// <summary>
-    /// What running along and across the stretches already taken costs: side by side (within a few px) 4 per px, a crossing 25.
+    /// What running along and across the stretches already taken costs: side by side (closer than <see cref="Near"/>)
+    /// <see cref="Beside"/> per px, a crossing 25.
     /// Running along a stretch of the same bundle is cheap: that is how a bundle shares its trunk.
     /// </summary>
     private static double Shared(ReadOnlySpan<Pt> pts, Pending x, Scene s, double enough = double.MaxValue)
@@ -270,11 +324,11 @@ public static class LinkRouter
                 var mine = false;
                 if (h1 == h2)
                 {
-                    if (h1 ? Math.Abs(p.Y - u.Y) > 4 : Math.Abs(p.X - u.X) > 4) continue;
+                    if (h1 ? Math.Abs(p.Y - u.Y) >= Near : Math.Abs(p.X - u.X) >= Near) continue;
                     mine = owner is not null && x.Bundle is not null && x.Bundle.Contains(owner);
                     var (a0, a1, b0, b1) = h1 ? (p.X, q.X, u.X, v.X) : (p.Y, q.Y, u.Y, v.Y);
                     var overlap = Math.Max(0, Math.Min(Math.Max(a0, a1), Math.Max(b0, b1)) - Math.Max(Math.Min(a0, a1), Math.Min(b0, b1)));
-                    cost += overlap * (mine ? -0.7 : 4);
+                    cost += overlap * (mine ? -0.7 : Beside);
                     continue;
                 }
                 if (owner is not null && x.Bundle is not null && x.Bundle.Contains(owner)) continue;
@@ -299,7 +353,7 @@ public static class LinkRouter
                 if (owner is not null && x.Bundle is not null && x.Bundle.Contains(owner)) continue;
                 var (p, q) = (pts[i], pts[i + 1]);
                 var h1 = Math.Abs(p.Y - q.Y) < 0.01;
-                if (h1 != (Math.Abs(u.Y - v.Y) < 0.01) || (h1 ? Math.Abs(p.Y - u.Y) > 4 : Math.Abs(p.X - u.X) > 4)) continue;
+                if (h1 != (Math.Abs(u.Y - v.Y) < 0.01) || (h1 ? Math.Abs(p.Y - u.Y) >= Near : Math.Abs(p.X - u.X) >= Near)) continue;
                 var (a0, a1, b0, b1) = h1 ? (p.X, q.X, u.X, v.X) : (p.Y, q.Y, u.Y, v.Y);
                 len += Math.Max(0, Math.Min(Math.Max(a0, a1), Math.Max(b0, b1)) - Math.Max(Math.Min(a0, a1), Math.Min(b0, b1)));
             }
@@ -347,7 +401,7 @@ public static class LinkRouter
             var aligned = sa is PortSide.Left or PortSide.Right ? Math.Abs(pa.Y - pb.Y) < 0.5 : Math.Abs(pa.X - pb.X) < 0.5;
             if (!aligned || s.UsedEnds.Contains(Key(pa)) || s.UsedEnds.Contains(Key(pb))) continue;
             List<Pt> pts = [pa, pb];
-            if (Crossings(pts, blockers) > 0 || Along(pts, x, s) > 0) continue;
+            if (Crossings(pts, blockers) > 0 || Along(pts, x, s) > 0 || Hugging(CollectionsMarshal.AsSpan(pts), s, 0) > 0) continue;
             (x.A.Side, x.A.Point, x.B.Side, x.B.Point) = (sa, pa, sb, pb);
             // the rest of a bundle leaves from the same spot
             var (dx, dy, dir) = sa switch
@@ -452,7 +506,7 @@ public static class LinkRouter
     /// <paramref name="a"/> and <paramref name="b"/>; else lanes up and down, at an x near the ends' x.
     /// <paramref name="fine"/>: inside a card, where the gaps between chips are narrow.
     /// </summary>
-    private static List<double> Lanes(double a, double b, List<Rect> blockers, bool fine, bool horizontal)
+    private static List<double> Lanes(double a, double b, List<Rect> blockers, bool fine, bool horizontal, Scene s)
     {
         var (lo, hi) = (Math.Min(a, b), Math.Max(a, b));
         var list = new List<double> { Math.Round((a + b) / 2), lo - Spread, hi + Spread };
@@ -462,6 +516,10 @@ public static class LinkRouter
             var (r0, r1) = horizontal ? (r.Y, r.Bottom) : (r.X, r.Right);
             if (r1 > lo - 600 && r0 < hi + 600) { list.Add(r0 - n0); list.Add(r1 + n0); list.Add(r0 - n1); list.Add(r1 + n1); }
         }
+        // and through the narrow gaps between cards, in the middle
+        if (!fine)
+            foreach (var g in horizontal ? s.GapYs : s.GapXs)
+                if (g > lo - 600 && g < hi + 600) list.Add(g);
         return Nearest(list, (a + b) / 2);
     }
 
@@ -586,6 +644,8 @@ public static class LinkRouter
                 if (Dearer(cost - rebate * len)) return;
                 cost += Crossings(p, c1, c2, q, mids, best is { } b ? (b.Cost - cost + rebate * len) / Cross : double.MaxValue) * Cross;
                 if (Dearer(cost - rebate * len)) return;
+                cost += Hugging(pts, s, best is { } b5 ? b5.Cost - cost + rebate * len : double.MaxValue);
+                if (Dearer(cost - rebate * len)) return;
                 cost += Shared(pts, x, s, rebate == 0 && best is { } b4 ? b4.Cost - cost : double.MaxValue);
                 if (best is null || cost < best.Value.Cost) best = (cost, [.. pts], aa, bb, c1, c2);
             }
@@ -616,7 +676,7 @@ public static class LinkRouter
             bool Level(double a, double b) => a <= 0.01 || b <= 0.01;
             var (dx, dy) = (Math.Abs(p.X - q.X), Math.Abs(p.Y - q.Y));
             if (!exact || !Dearer(Least(dx, dy / 2, dy / 2)))
-                foreach (var y in Lanes(p.Y, q.Y, mids, both, horizontal: true))
+                foreach (var y in Lanes(p.Y, q.Y, mids, both, horizontal: true, s))
                 {
                     var (a, b) = (Math.Abs(p.Y - y), Math.Abs(y - q.Y));
                     if (exact && Level(a, b) && dx > 0.01) continue;
@@ -624,7 +684,7 @@ public static class LinkRouter
                     Candidate(new Pt(p.X, y), new Pt(q.X, y));
                 }
             if (!exact || !Dearer(Least(dy, dx / 2, dx / 2)))
-                foreach (var x0 in Lanes(p.X, q.X, mids, both, horizontal: false))
+                foreach (var x0 in Lanes(p.X, q.X, mids, both, horizontal: false, s))
                 {
                     var (a, b) = (Math.Abs(p.X - x0), Math.Abs(x0 - q.X));
                     if (exact && Level(a, b) && dy > 0.01) continue;
