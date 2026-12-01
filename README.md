@@ -48,7 +48,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 <p align="center">
   Switches have real port rows with the networks of every port. Line width shows the link speed, trunks look different from access links,<br>
-  and cards take the colour of their network. Servers hold hardware, VMs, containers and zones such as a DMZ.
+  and cards take the colour of their network. Any device holds hardware, VMs, containers, apps, storage pools and zones such as a DMZ.
 </p>
 
 <p align="center">
@@ -58,7 +58,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 <h3 align="center">Structure where it helps, freedom where you want it</h3>
 
 <p align="center">
-  Cards go wherever you drag them. VMs and containers flow into columns inside their server, so the 40th container doesn't mean tidying up the other 39.<br>
+  Cards go wherever you drag them. VMs and containers flow into columns inside their device, so the 40th container doesn't mean tidying up the other 39.<br>
   Double-click to rename, right-click for actions, copy and paste, undo everything. Notes, areas and custom values cover what the built-in parts don't.
 </p>
 

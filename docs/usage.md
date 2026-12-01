@@ -6,7 +6,9 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 ## Build your diagram
 
-**Add things.** Drag an item from the palette onto the canvas, or click it: a click puts it on a free spot, in the order internet → ISP box → firewall → switch → devices → servers (below the card before it, or next to one of its kind), and scrolls it into view. VMs and containers, groups and zones go *into* a server: drop them onto the server, a zone or a group (it lights up while you drag), or select the server and click them. With only one server (or, for a group, one zone) a click is enough. A new item is selected and its name is ready to type over: type it and press <kbd>Enter</kbd>, or <kbd>Esc</kbd> to keep the default.
+**Add things.** Drag an entry from the palette onto the canvas, or click it: a click puts it on a free spot, in the order internet → ISP box → firewall → switch → devices → servers → UPS / PDU (below the card before it, or next to one of its kind; a VPS / cloud host goes next to the internet), and scrolls it into view. Everything under **Inside a device** (containers, VMs, Docker containers, apps, storage pools, zones and groups) goes *into* a device: drop it onto any device, a zone or a group (the places that take it are outlined while you drag, the one under the pointer lights up), or select the device and click it. With only one server or NAS (or, for a group, one zone) a click is enough. Something new is selected and its name is ready to type over: type it and press <kbd>Enter</kbd>, or <kbd>Esc</kbd> to keep the default.
+
+**Items in any box.** A VM, a container, an app, a pod or a storage pool is an *item*: a chip in a zone or a group, or a wide card directly in its device. Any device can hold items and zones: Docker on the NAS, Pi-hole on a Raspberry Pi, a container on the router. Use a zone to keep things apart, e.g. "Docker" and "Storage" on a NAS. An item's **Type** (CT, VM, DOCKER, APP, POOL… or your own) and **ID** (a VMID or a name) are shown together as "CT 149". **Rows** list several apps in one container, or the datasets and shares of a pool. Rule of thumb: what the box does itself (DNS, DHCP, VPN server) is a **service** on the device; what has its own name, address or ID is an item.
 
 **Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour. While there is only one network, the tab offers to use it for every port and card that has none yet (the internet side, ISP box and WAN ports, is left out). A cable or port without networks also has an **Add LAN and use it here** button.
 
@@ -14,13 +16,17 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 **Edit.** Click a card, chip or cable and change it in the panel on the right. Double-click (or <kbd>F2</kbd>) renames it on the canvas. Right-click opens a menu with the actions for that item.
 
+**Change type.** **Change type…** (at the top of the panel, or in the right-click menu) turns a device or an item into another kind of the same: an "Other device" into a single-board computer or a NAS, a container into a VM or a storage pool. It sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays); the name, addresses, ports and their cables, everything inside and your notes stay.
+
+**Move to another device.** Drag a chip, an item card or a zone onto another device (or into another zone or group) to move it there, or use **Move to…** (panel or right-click menu): a list of every place that can take it, with a search box; <kbd>Enter</kbd> picks the first match. The status bar says where it went and offers Undo.
+
 **Ports.** A device's ports are a table: label, network and what's connected. The arrow opens the details (type, tagged VLANs, text under the jack). **Add ports** adds several at once, for example 8 × RJ45 numbered 9–16.
 
 **Wi-Fi.** Any device can list the Wi-Fi names (SSIDs) it broadcasts, each with its network: an access point, but also a router or ISP box with Wi-Fi built in. Open **Wi-Fi** in its panel (already open on an access point). The card lists them under its header; redacted exports show each SSID's redacted name, or its network's name.
 
-**Addresses inside a zone.** A VM or container in a zone needs only the last part of its IP (`.49`); the zone's network completes it. Without an IP, the chip shows its ID as the last part (`.201` for CT 201), and the IP field says so; type an address to use another one.
+**Addresses inside a zone.** An item in a zone needs only the last part of its IP (`.49`); the zone's network completes it. Without an IP, the chip shows a numeric ID as the last part (`.201` for CT 201), and the IP field says so; type an address to use another one.
 
-**Your own values.** Lists such as role, link speed, hardware kind and VM/container kind have a **Custom…** entry for anything that isn't in the list. **Note** (free text) and **Area** (a labelled frame drawn behind cards, such as "Rack 1") cover the rest.
+**Your own values.** Lists such as role, link speed, hardware kind and item type have a **Custom…** entry for anything that isn't in the list. **Note** (free text) and **Area** (a labelled frame drawn behind cards, such as "Rack 1") cover the rest.
 
 **Notes and details.** Every card, chip, zone and panel has a closed **Notes and details** row at the top of its panel. Open it for things you want to keep with the diagram but not on it:
 
@@ -34,19 +40,19 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 ## Arrange
 
 - **Move:** drag cards. They snap to an 8 px grid and align with other cards. Hold <kbd>Alt</kbd> to drag without snapping. Arrow keys nudge the selection (<kbd>Shift</kbd> for bigger steps).
-- **Inside a server:** VMs and containers flow into the zone's columns. Drag a chip to reorder it or move it to another column or group.
+- **Inside a device:** items flow into the zone's columns. Drag a chip to reorder it or move it to another column or group, or onto another device to move it there.
 - **Resize:** drag the handles of a selected card, area or zone. A zone's handle changes its number of columns.
 - **Cables** route themselves around cards. Drag a cable's horizontal part to give it your own route. **More → Reset all cable routes** undoes that.
 - **More → Arrange everything automatically** lays out the whole diagram from scratch.
 
 ## Find things: the outline
 
-The **Outline** tab lists every node as it is nested in your diagram: cards grouped into Edge, Network, Devices, Servers and storage, Notes and areas, and Panels, with zones, groups and chips under their server.
+The **Outline** tab lists every node as it is nested in your diagram: cards grouped into Edge, Network, Devices, Servers and storage, Notes and areas, and Panels, with zones, groups and items under their device.
 
-- <kbd>Ctrl</kbd>+<kbd>F</kbd> opens it (also from the collapsed sidebar) and puts the cursor in **Find**. The search looks at names, ids, IP addresses (a chip's `.49` counts as its full address in the zone's network), hostnames, type, model, tags, field values, app rows, services and hardware. Every word must match. Rows around a match are shown for context; the count says how many matched.
+- <kbd>Ctrl</kbd>+<kbd>F</kbd> opens it (also from the collapsed sidebar) and puts the cursor in **Find**. The search looks at names, ids, IP addresses (a chip's `.49` counts as its full address in the zone's network), hostnames, type, model, tags, field values, item rows, services and hardware. Every word must match. Rows around a match are shown for context; the count says how many matched.
 - <kbd>Enter</kbd> selects the first match and shows it; a click on any row does the same (<kbd>Shift</kbd>+click adds to the selection). The canvas glides to it and zooms in when it was too far out to read.
 - <kbd>↓</kbd> moves from the search into the list; <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> move, <kbd>←</kbd>/<kbd>→</kbd> fold and unfold, <kbd>Enter</kbd> selects. <kbd>Esc</kbd> in the search clears it.
-- **Drag a row** onto another to move a zone, group or chip before or after it, or onto a server, zone or group to put it inside (the row lights up where it will go). Dropped next to a chip in another column, it takes that column. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back.
+- **Drag a row** onto another to move a zone, group or item before or after it, or onto a device, zone or group to put it inside (the row lights up where it will go). Dropped next to a chip in another column, it takes that column. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back.
 - Selecting something on the canvas unfolds the outline down to it.
 
 ## Select and navigate
@@ -92,7 +98,9 @@ The **legend** shows a row for everything your diagram uses, including only the 
 
 ### Coming from the old Python tool
 
-**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards, cloud services, storage pools and media pipeline, which come in as notes until they get their own panels. Save the result as a `.homelab.json`.
+**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. Guests become items; apps listed on a Pi, a NAS or a laptop become an item each (in an "Apps" zone when there are many); storage pools and volumes become pool items in a "Storage" zone of the device they are on (a TrueNAS VM's pools go to its host); cloud services become cloud hosts next to the internet. A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards and media pipeline, which come in as notes until they get their own panels. Save the result as a `.homelab.json`.
+
+**Older project files.** A `.homelab.json` saved by an earlier version (file format 1, with "guests") opens without a message and looks the same; saving writes format 2.
 
 ## Working with an AI
 
