@@ -535,6 +535,11 @@ export function initInventory(table, dotnetRef) {
   // called after every drawing: only an element it hasn't seen yet gets the listeners
   if (inv?.table === table) return;
   inv = { table, dotnet: dotnetRef, active: inv?.active ?? null };
+  // Shift-, Ctrl- and double-clicks select rows or open an editor, not the text in the cells (an open editor's text can be)
+  table.addEventListener('mousedown', e => {
+    if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1)) return;
+    if (e.target.closest('tbody tr[data-id]') && !e.target.closest('.inv-editor')) e.preventDefault();
+  });
   table.addEventListener('click', e => {
     const tr = e.target.closest('tbody tr[data-id]');
     if (!tr) return;
