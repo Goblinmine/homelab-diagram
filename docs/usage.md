@@ -75,6 +75,38 @@ The **Outline** tab lists every node as it is nested in your diagram: cards grou
 - **Drag a row** onto another to move a zone, group or item before or after it, or onto a device, zone or group to put it inside (the row lights up where it will go). Dropped next to a chip in another column, it takes that column. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back.
 - Selecting something on the canvas unfolds the outline down to it.
 
+## The inventory: your lab as a list
+
+**Inventory** in the toolbar (next to **Diagram**) shows every device, the internet and every item (VM, container, app, pool…) as a table: name, type, IP, hostname, network, what it runs on and tags. It is the same project, not a copy: what you change in one view is in the other, and the selection is shared.
+
+- **Columns:** the IP of a chip is its full address (`.49` completed with its network's subnet); the network is the item's own or its zone's (shown lighter), plus overlay networks such as Tailscale. **Columns** adds ID, Connected to (the other ends of its links), Powered by (power links, with the outlet), Model, OS, Public host, Local name, Link, Notes, and a column for every field name you use (Serial, Rack position…). Your choice of columns and sort is remembered in this browser.
+- **Sort** by clicking a column header: ascending, descending, then back to the diagram's order (top to bottom, each host followed by its items). IP addresses sort by number.
+- **Filter** (<kbd>Ctrl</kbd>+<kbd>F</kbd>) works like the outline's search, and also finds devices and items by their network's name (`SERVERS`).
+- **Edit in place:** double-click a cell, or move to it with the arrow keys and press <kbd>Enter</kbd> or <kbd>F2</kbd>. <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Network and type are lists. A chip's short `.49` address stays short while the new address is in the same subnet. Cells worked out from the diagram (runs on, hostname, links) say where to change them.
+- **Select rows:** click, <kbd>Ctrl</kbd>+click or the checkbox to add, <kbd>Shift</kbd>+click (or <kbd>Shift</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>) for a range, <kbd>Space</kbd> on a row, <kbd>Ctrl</kbd>+<kbd>A</kbd> for every shown row. **Edit selected…** opens the form in the properties panel (below). **Show in diagram** (also the target icon at the end of each row) switches to the diagram with the row selected and centred.
+- **Problems:** a strip above the table lists broken references (a link to a card or port that isn't there, a member of a missing overlay network, an unknown network or parent), IP addresses used by more than one device or item (an app on its host's address doesn't count), and addresses outside their network's subnet. Click one to select the card and see it in the diagram. The **Inventory** button shows how many there are, so a file with problems says so when you open it.
+- **Export list** (the primary button in this view, <kbd>Ctrl</kbd>+<kbd>E</kbd>): the shown columns as CSV (spreadsheets, scripts) or Markdown (a table to paste into a wiki), saved as a file or copied. With a filter on, choose the shown rows or all. **Redact private details** (on by default) replaces your domain and public IP addresses and leaves out notes, links and fields.
+
+### Edit several at once
+
+Select several cards, chips or rows (on the canvas, in the outline or in the inventory) and the properties panel offers **Edit them together**: put them on a network, make them members of an overlay network (or take them out), add or remove a tag, set or remove one field, change their type (when they are all devices or all items). Each change is one step: one <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it for all of them.
+
+### Import a device list
+
+**Import device list…** (in the inventory, or **More → Import a device list**) reads a CSV file with a header row, or a JSON list of objects, from a script, a router's DHCP table or a spreadsheet:
+
+| Column | What it does |
+|---|---|
+| `name` | the card's name (also `hostname`) |
+| `ip` | its IP address |
+| `mac` | kept as the field MAC |
+| `parent` | the device (or zone) it runs on: a new row with a parent becomes an item there, and an item that moved follows it |
+| `medium` | `ethernet` (default), `wifi` (a Wi-Fi link from the access point that sends its network) or `vpn` (a member of the overlay network) |
+| `network` | a network's name, key or VLAN number; networks the diagram doesn't have yet are added |
+| `kind` | what it is: `server`, `nas`, `ap`, `switch`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`) |
+
+`model`, `os`, `url`, `notes` and `tags` (comma-separated) are read too; any other column becomes a field (`Serial`, `Rack position`…). A row finds its card by name, then IP, then MAC, and updates it; rows that find none are added (new devices below the diagram). Before anything changes, a summary says how many cards get new details and how many are new, and what to check; the import is one undo step.
+
 ## Select and navigate
 
 - Click selects, <kbd>Shift</kbd>+click adds to the selection, dragging on empty canvas selects with a box. <kbd>Ctrl</kbd>+<kbd>A</kbd> selects everything.
@@ -92,9 +124,9 @@ The **Outline** tab lists every node as it is nested in your diagram: cards grou
 | <kbd>Delete</kbd> | Delete (the status bar offers Undo) |
 | <kbd>Esc</kbd> | Close a dialog or menu; otherwise clear the selection |
 | <kbd>F2</kbd> | Rename |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search the outline |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search the outline (in the inventory: filter it) |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Save / open a project file |
-| <kbd>Ctrl</kbd>+<kbd>E</kbd> | Export an image |
+| <kbd>Ctrl</kbd>+<kbd>E</kbd> | Export an image (in the inventory: export the list) |
 | <kbd>?</kbd> | Keyboard overview in the app |
 
 ## Project settings
@@ -103,7 +135,7 @@ The **Project** tab holds:
 
 - the title and optional labels under it (a location, a version…)
 - your domain: public hostnames are shown as `host.your-domain`
-- the redaction settings: hide the domain, SSID names and the fields shown on cards
+- the redaction settings: hide the domain, SSID names, the fields shown on cards and public IP addresses (a WAN or VPS address becomes `x.x.x.x`; private, Tailscale and example addresses stay)
 - the theme colours (under **Theme colours**): every colour can be changed, and reset
 - the editor language
 
@@ -113,7 +145,7 @@ The **legend** shows a row for everything your diagram uses, including only the 
 
 - **Autosave:** your diagram is saved in the browser automatically. **Save file** writes a `.homelab.json` project file, which you can open again, keep in git, or give to an AI.
 - **Replacing unsaved work:** New, Open and Load example ask before they replace changes that aren't saved to a file.
-- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain and Wi-Fi names and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
+- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain, Wi-Fi names and public IP addresses and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
 - **More → Copy project as JSON / Open project from clipboard:** move a diagram to or from an AI chat.
 
 ### Coming from the old Python tool

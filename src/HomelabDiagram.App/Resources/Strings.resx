@@ -237,6 +237,9 @@
   <data name="Add something" xml:space="preserve">
     <value>Add something</value>
   </data>
+  <data name="Add the row to the selection" xml:space="preserve">
+    <value>Add the row to the selection</value>
+  </data>
   <data name="Add to the selection" xml:space="preserve">
     <value>Add to the selection</value>
   </data>
@@ -705,6 +708,9 @@
   <data name="Edit selected…" xml:space="preserve">
     <value>Edit selected…</value>
   </data>
+  <data name="Edit the cell (Enter saves, Esc cancels)" xml:space="preserve">
+    <value>Edit the cell (Enter saves, Esc cancels)</value>
+  </data>
   <data name="Edit them together" xml:space="preserve">
     <value>Edit them together</value>
   </data>
@@ -759,6 +765,9 @@
   <data name="Export list" xml:space="preserve">
     <value>Export list</value>
   </data>
+  <data name="Export the list" xml:space="preserve">
+    <value>Export the list</value>
+  </data>
   <data name="Export {0}" xml:space="preserve">
     <value>Export {0}</value>
   </data>
@@ -791,6 +800,9 @@
   </data>
   <data name="Filter" xml:space="preserve">
     <value>Filter</value>
+  </data>
+  <data name="Filter the list" xml:space="preserve">
+    <value>Filter the list</value>
   </data>
   <data name="Find" xml:space="preserve">
     <value>Find</value>
@@ -1190,6 +1202,9 @@
   </data>
   <data name="Move" xml:space="preserve">
     <value>Move</value>
+  </data>
+  <data name="Move between cells" xml:space="preserve">
+    <value>Move between cells</value>
   </data>
   <data name="Move into" xml:space="preserve">
     <value>Move into</value>
@@ -1800,6 +1815,9 @@
   <data name="Select a device, zone or group first, or drag it onto one." xml:space="preserve">
     <value>Select a device, zone or group first, or drag it onto one.</value>
   </data>
+  <data name="Select a range of rows" xml:space="preserve">
+    <value>Select a range of rows</value>
+  </data>
   <data name="Select a zone first, or drag the group onto one." xml:space="preserve">
     <value>Select a zone first, or drag the group onto one.</value>
   </data>
@@ -1808,6 +1826,9 @@
   </data>
   <data name="Select all shown rows" xml:space="preserve">
     <value>Select all shown rows</value>
+  </data>
+  <data name="Select every shown row" xml:space="preserve">
+    <value>Select every shown row</value>
   </data>
   <data name="Select the first match and show it" xml:space="preserve">
     <value>Select the first match and show it</value>

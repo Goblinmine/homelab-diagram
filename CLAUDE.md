@@ -6,6 +6,10 @@ homelab-diagram is a browser editor for homelab network diagrams. A diagram is a
 
 If the user has an `inventory.yaml` from the old Python tool, they can open it in the editor directly (Open reads it and lists what it could not carry over); refine the result instead of interviewing from scratch.
 
+If the user has a **device list** (a script's output, DHCP leases, a spreadsheet), they can import it in the editor (**Inventory → Import device list…**): a CSV with a header row, or a JSON list of objects, with the columns `name`, `ip`, `mac`, `parent` (the device it runs on: makes a new row an item there), `medium` (`ethernet` / `wifi` / `vpn`), `network` (name, key or VLAN number) and `kind` (`server`, `nas`, `ap`, `pi`, `phone`, `vps`… or `vm`, `ct`, `docker`, `app` for items); `model`, `os`, `url`, `notes`, `tags` are read too and any other column becomes a field. Rows update the card they match (by name, then IP, then MAC) and add the rest. Writing such a list can be quicker than writing the project file for a lab with many clients.
+
+The editor's **Inventory** view lists every device and item with IP, network, host and tags, and a **Problems** strip (broken references, duplicate IPs, IPs outside their network's subnet). After the user opens your file, ask them to check it there.
+
 Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
 
 ## Developing the tool itself
@@ -27,7 +31,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 {
   "schemaVersion": 3,
   "meta": { "title": "My Homelab", "labels": ["Home network"], "domain": "example.com" },
-  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true, "fields": true },
+  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true, "fields": true, "publicIps": true },
   "vlans": [
     { "id": "lan", "name": "LAN", "subnet": "192.168.1.0/24", "color": "#58a6ff", "note": "trusted" },
     { "id": "20", "tag": "VLAN 20", "name": "DMZ", "subnet": "10.0.20.0/24", "color": "#f0883e" },
@@ -112,7 +116,7 @@ Links into a zone or an item are drawn over the cards. Links of one kind from on
 
 **Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, … use the `-light` variant for dark logos). The editor downloads them on open. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-pool`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-sbc`, `glyph-phone`, `glyph-cloud`, `glyph-ups`, `glyph-pdu`, `glyph-container`, `glyph-docker`, `glyph-app`.
 
-Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `overlays`, `parent` and link end refers to something that exists (opening a file does not check references yet: a link to a missing node or port is simply not drawn, and an unknown VLAN shows grey).
+Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `overlays`, `parent` and link end refers to something that exists (a link to a missing node or port is not drawn and an unknown VLAN shows grey; the editor's Inventory lists them under Problems, with duplicate IPs and IPs outside their subnet).
 
 ## The interview
 
@@ -143,4 +147,4 @@ Useful read-only commands if you have access (ask first): Proxmox `pct list`, `q
 
 ## Before they share it
 
-Export with "Redact private details" on (the default). Check that the domain in the Project tab is their real one (so it gets replaced) and that every SSID has a redacted name.
+Export with "Redact private details" on (the default): it replaces the domain, SSID names and public IP addresses (a WAN or VPS address) and leaves out the fields shown on cards; the inventory's CSV and Markdown export also leave out notes and links. Check that the domain in the Project tab is their real one (so it gets replaced) and that every SSID has a redacted name.
