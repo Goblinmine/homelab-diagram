@@ -20,6 +20,11 @@ public partial class Canvas
     /// <summary>Keyboard shortcuts the editor shell handles (save, open…). Return true when handled.</summary>
     [Parameter] public Func<string, bool, bool, bool>? ShellKey { get; set; }
     [Parameter] public EventCallback<double> ZoomChanged { get; set; }
+    /// <summary>On screen. Behind the inventory the canvas draws nothing and leaves the keyboard to the shell, except undo,
+    /// redo, Delete and Escape; it draws the current diagram again when it comes back.</summary>
+    [Parameter] public bool Active { get; set; } = true;
+
+    protected override bool ShouldRender() => Active;
 
     private ElementReference _svg, _viewport;
     private DotNetObjectReference<Canvas>? _ref;
@@ -365,6 +370,17 @@ public partial class Canvas
     public bool OnKey(string key, bool ctrl, bool shift)
     {
         if (ShellKey?.Invoke(key, ctrl, shift) == true) return true;
+        if (!Active)
+        {
+            switch (key)
+            {
+                case "Escape": State.ClearSelection(); return true;
+                case "Delete" or "Backspace" when !ctrl: State.DeleteSelection(); return true;
+                case "z" or "Z" when ctrl && !shift: State.Undo(); return true;
+                case "z" or "Z" or "y" or "Y" when ctrl: State.Redo(); return true;
+            }
+            return false;
+        }
         switch (key)
         {
             case "Escape" when _menu is not null || _rename is not null:

@@ -55,6 +55,44 @@ public sealed class EditorState
 
     public static string MarkupOf(SvgEl el) => Markup.GetValue(el, e => e.ToMarkup());
 
+    /// <summary>"diagram" (the canvas) or "inventory" (the table of every device and item).</summary>
+    public string View { get; private set; } = "diagram";
+    public bool InInventory => View == "inventory";
+
+    public void SetView(string view)
+    {
+        if (view == View) return;
+        View = view;
+        Changed?.Invoke();
+    }
+
+    private Project? _rowsFor, _problemsFor;
+    private IReadOnlyList<InventoryRow> _rows = [];
+    private IReadOnlyList<Problem> _problems = [];
+
+    /// <summary>The inventory's rows for the current project (worked out once per change).</summary>
+    public IReadOnlyList<InventoryRow> InventoryRows
+    {
+        get
+        {
+            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project), Project);
+            return _rows;
+        }
+    }
+
+    /// <summary>Broken references, duplicate IPs and IPs outside their subnet in the current project (worked out once per change).</summary>
+    public IReadOnlyList<Problem> Problems
+    {
+        get
+        {
+            if (!ReferenceEquals(_problemsFor, Project)) (_problems, _problemsFor) = (HomelabDiagram.Core.Model.Problems.Check(Project), Project);
+            return _problems;
+        }
+    }
+
+    /// <summary>A problem's text in the editor's language, with its values filled in.</summary>
+    public string Describe(Problem p) => L[p.Text, [.. p.Args]];
+
     private void OnHistoryChanged()
     {
         LastInfo = null;

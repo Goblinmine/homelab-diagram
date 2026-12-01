@@ -1,0 +1,251 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Templates
+@using HomelabDiagram.App.Services
+@inject EditorState State
+
+@* Several nodes selected (on the canvas, in the outline or the inventory): change their network, overlay membership, tags,
+   one field or type together. Each change is one batch, so one undo step. *@
+<section class="panel-section">
+    <h3>@L["{0} items selected", Nodes.Count]</h3>
+    <p class="muted">@Summary</p>
+</section>
+<section class="panel-section bulk-edit" id="bulk-edit" aria-label="@L["Edit selected"]">
+    <h3>@L["Edit them together"]</h3>
+    @if (Networked.Count > 0 && Networks.Count > 0)
+    {
+        var common = Common(Networked, NetworkOf);
+        <div class="field">
+            <label for="@(_id)-net">@L["Network"]</label>
+            <select id="@(_id)-net" @onchange="e => SetNetwork(e.Value as string)">
+                @if (common.Mixed)
+                {
+                    <option value="@Keep" selected disabled>@L["Several networks"]</option>
+                }
+                <option value="" selected="@(!common.Mixed && common.Value is null)">@L["None"]</option>
+                @foreach (var v in Networks)
+                {
+                    <option value="@v.Id" selected="@(!common.Mixed && common.Value == v.Id)">@(v.VlanId is { } n ? $"{n} · {v.Name}" : v.Name)</option>
+                }
+            </select>
+            @if (Networked.Count < Nodes.Count)
+            {
+                <p class="field-hint">@L["Sets it for the {0} devices, items, zones and areas among them.", Networked.Count]</p>
+            }
+            else
+            {
+                <p class="field-hint">@L["An item on its zone's network keeps none of its own."]</p>
+            }
+        </div>
+    }
+    @if (Joinable.Count > 0 && Overlays.Count > 0)
+    {
+        <fieldset class="vlan-picker">
+            <legend>@L["Member of"]</legend>
+            <div class="chips" role="group" aria-label="@L["Overlay networks"]">
+                @foreach (var o in Overlays)
+                {
+                    var overlay = o;
+                    var members = Joinable.Count(n => n.OverlayIds.Contains(overlay.Id));
+                    var state = members == 0 ? "false" : members == Joinable.Count ? "true" : "mixed";
+                    var all = members == Joinable.Count;
+                    var css = all ? "on" : members > 0 ? "some" : null;
+                    <button type="button" class="chip-toggle @css" aria-pressed="@state" style="--vlan:@overlay.Color"
+                            title="@(all ? L["Take them out of {0}", overlay.Name] : L["Make them all members of {0}", overlay.Name])"
+                            @onclick="() => SetMember(overlay, !all)">
+                        <span class="dot"></span>@overlay.Name
+                        @if (state == "mixed")
+                        {
+                            <span class="muted" aria-hidden="true">@members/@Joinable.Count</span>
+                        }
+                    </button>
+                }
+            </div>
+            <p class="field-hint">@L["For the devices and items among them."]</p>
+        </fieldset>
+    }
+    <div class="field">
+        <label for="@(_id)-tag">@L["Tags"]</label>
+        @if (TagCounts.Count > 0)
+        {
+            <ul class="tag-list" aria-label="@L["Tags on the selected"]">
+                @foreach (var (tag, count) in TagCounts)
+                {
+                    var t = tag;
+                    <li class="tag-chip">
+                        <span>@t@(count < Nodes.Count ? $" · {count}" : "")</span>
+                        <button type="button" class="icon-btn small" aria-label="@L["Remove tag {0} from all", t]" title="@L["Remove tag {0} from all", t]" @onclick="() => RemoveTag(t)">×</button>
+                    </li>
+                }
+            </ul>
+        }
+        <input id="@(_id)-tag" type="text" list="@(_id)-tags" value="@_tagDraft" placeholder="@L["Add a tag to all, then Enter"]" spellcheck="false"
+               @oninput="e => _tagDraft = e.Value as string" @onkeydown="TagKey" />
+        <datalist id="@(_id)-tags">
+            @foreach (var t in AllTags)
+            {
+                <option value="@t"></option>
+            }
+        </datalist>
+    </div>
+    <fieldset class="vlan-picker">
+        <legend>@L["Set a field"]</legend>
+        <div class="bulk-field">
+            <div class="field">
+                <label for="@(_id)-fname">@L["Name"]</label>
+                <input id="@(_id)-fname" type="text" list="@(_id)-fnames" value="@_fieldName" spellcheck="false" placeholder="@L["e.g. {0}", L["Rack position"]]"
+                       @oninput="e => _fieldName = e.Value as string" />
+            </div>
+            <div class="field">
+                <label for="@(_id)-fvalue">@L["Value"]</label>
+                <input id="@(_id)-fvalue" type="text" value="@_fieldValue" spellcheck="false" @oninput="e => _fieldValue = e.Value as string" @onkeydown="FieldKey" />
+            </div>
+        </div>
+        <datalist id="@(_id)-fnames">
+            @foreach (var n in FieldNames)
+            {
+                <option value="@n"></option>
+            }
+        </datalist>
+        <div class="button-row">
+            <button type="button" class="btn small" disabled="@string.IsNullOrWhiteSpace(_fieldName)" @onclick="SetField">
+                @(string.IsNullOrWhiteSpace(_fieldValue) ? L["Remove from all"] : L["Set on all {0}", Nodes.Count])
+            </button>
+        </div>
+        <p class="field-hint">@L["The same name and value on every selected one; an empty value removes the field."]</p>
+    </fieldset>
+    @if (Typed.Count > 0)
+    {
+        @if (Typed.Select(n => n.Kind).Distinct().Count() == 1)
+        {
+            var common = Common(Typed, n => Template.Current(n)?.Key);
+            <div class="field">
+                <label for="@(_id)-type">@L["Type"]</label>
+                <select id="@(_id)-type" @onchange="e => SetType(e.Value as string)">
+                    @if (common.Mixed || common.Value is null)
+                    {
+                        <option value="@Keep" selected disabled>@(common.Mixed ? L["Several types"] : L["Own type"])</option>
+                    }
+                    @foreach (var t in Template.For(Typed[0]))
+                    {
+                        <option value="@t.Key" selected="@(!common.Mixed && common.Value == t.Key)">@L[t.Label]</option>
+                    }
+                </select>
+                <p class="field-hint">@L["Name, addresses, ports, links and what they hold stay."]</p>
+            </div>
+        }
+        else
+        {
+            <p class="field-hint">@L["To change the type, select only devices or only items."]</p>
+        }
+    }
+</section>
+<section class="panel-section">
+    @if (!State.InInventory)
+    {
+        <p class="muted">@L["Drag one of them to move them together, or use the arrow keys."]</p>
+    }
+    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0} items", Nodes.Count]</button>
+</section>
+
+@code {
+    private const string Keep = "\u0001keep";
+    private readonly string _id = "bulk" + Guid.NewGuid().ToString("N")[..6];
+    private string? _tagDraft, _fieldName, _fieldValue;
+
+    private static readonly string[] Suggestions = [N("Serial"), N("MAC"), N("Purchased"), N("Warranty until"), N("Credentials in"), N("Rack position")];
+
+    private List<Node> Nodes => [.. State.Selection.Nodes.Select(State.Project.Find).OfType<Node>()];
+    private IReadOnlyList<string> Ids => [.. Nodes.Select(n => n.Id)];
+    private List<Node> Networked => [.. Nodes.Where(BulkEdit.HasNetwork)];
+    private List<Node> Joinable => [.. Nodes.Where(BulkEdit.CanJoin)];
+    private List<Node> Typed => [.. Nodes.Where(BulkEdit.HasType)];
+    private List<Vlan> Networks => [.. State.Project.Vlans.Where(v => !v.Overlay)];
+    private List<Vlan> Overlays => [.. State.Project.Vlans.Where(v => v.Overlay)];
+
+    /// <summary>"3 devices · 1 item · 1 zone".</summary>
+    private string Summary => string.Join(" · ", Nodes.GroupBy(n => n.Kind).Select(g => g.Key switch
+    {
+        "device" => g.Count() == 1 ? L["1 device"] : L["{0} devices", g.Count()],
+        "item" => g.Count() == 1 ? L["1 item"] : L["{0} items", g.Count()],
+        "zone" => g.Count() == 1 ? L["1 zone"] : L["{0} zones", g.Count()],
+        "group" => g.Count() == 1 ? L["1 group"] : L["{0} groups", g.Count()],
+        "internet" => L["the internet"],
+        _ => g.Count() == 1 ? L["1 other"] : L["{0} others", g.Count()],
+    }).Select(s => s.ToString()));
+
+    /// <summary>The network shown for a node: its own, or for an item the one it gets from its zone.</summary>
+    private string? NetworkOf(Node n) => n switch
+    {
+        ItemNode => Search.NetworkOf(State.Project, n),
+        DeviceNode d => d.Vlan,
+        ZoneNode z => z.Vlan,
+        AreaNode a => a.Vlan,
+        _ => null,
+    };
+
+    private static (bool Mixed, string? Value) Common(IEnumerable<Node> nodes, Func<Node, string?> of)
+    {
+        var values = nodes.Select(of).Distinct().ToList();
+        return values.Count == 1 ? (false, values[0]) : (true, null);
+    }
+
+    private List<(string Tag, int Count)> TagCounts =>
+        [.. Nodes.SelectMany(n => (n.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase)).GroupBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (g.First(), g.Count())).OrderBy(t => t.Item1, StringComparer.OrdinalIgnoreCase)];
+
+    private IEnumerable<string> AllTags => State.Project.Nodes.SelectMany(n => n.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase);
+
+    private IEnumerable<string> FieldNames =>
+        State.Project.Nodes.SelectMany(n => n.Fields ?? []).Select(f => f.Name.Trim()).Concat(Suggestions.Select(s => L[s].Value))
+            .Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private void Run(Command? cmd, string done)
+    {
+        if (cmd is null) return;
+        if (State.Dispatch(cmd).Ok) State.Notify(done, undoable: true);
+    }
+
+    private void SetNetwork(string? vlan)
+    {
+        if (vlan == Keep) return;
+        var id = string.IsNullOrEmpty(vlan) ? null : vlan;
+        Run(BulkEdit.SetNetwork(State.Project, Ids, id),
+            id is null ? L["Took them off their network."] : L["Put them on {0}.", State.Project.FindVlan(id)?.Name ?? id]);
+    }
+
+    private void SetMember(Vlan overlay, bool member) =>
+        Run(BulkEdit.SetMember(State.Project, Ids, overlay.Id, member),
+            member ? L["Made them members of {0}.", overlay.Name] : L["Took them out of {0}.", overlay.Name]);
+
+    private void TagKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter") return;
+        var tags = (_tagDraft ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        _tagDraft = "";
+        if (tags.Length == 0) return;
+        Run(BulkEdit.AddTags(State.Project, Ids, tags), tags.Length == 1 ? L["Added the tag “{0}”.", tags[0]] : L["Added {0} tags.", tags.Length]);
+    }
+
+    private void RemoveTag(string tag) => Run(BulkEdit.RemoveTag(State.Project, Ids, tag), L["Removed the tag “{0}”.", tag]);
+
+    private void FieldKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_fieldName)) SetField();
+    }
+
+    private void SetField()
+    {
+        var name = _fieldName?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        var value = _fieldValue?.Trim();
+        Run(BulkEdit.SetField(State.Project, Ids, name, value),
+            string.IsNullOrEmpty(value) ? L["Removed the field {0}.", name] : L["Set {0} to {1}.", name, value]);
+    }
+
+    private void SetType(string? key)
+    {
+        if (key is null or Keep || Template.Find(key) is not { } t) return;
+        Run(BulkEdit.ApplyTemplate(State.Project, Ids, key), L["Changed them to {0}.", L[t.Label]]);
+    }
+}

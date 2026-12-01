@@ -12,7 +12,7 @@
     <div class="boot" role="status"><span class="spinner"></span><span>@L["Restoring your last diagram…"]</span></div>
     return;
 }
-<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(RightHidden ? "right-collapsed" : null) @(_overlay ? "right-overlay" : null)" @ref="_editorEl">
+<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(RightHidden ? "right-collapsed" : null) @(_overlay ? "right-overlay" : null) @(State.InInventory ? "inventory-view" : null)" @ref="_editorEl">
     <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
         <div class="brand" title="@L["Homelab Diagram"]">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
@@ -25,6 +25,20 @@
                     <span class="dirty" title="@L["Changes not saved to a file"]">•</span>
                 }
             </span>
+        </div>
+        @* the same project as a drawing or as a list; the list shows the problem count, so a file with problems says so on open *@
+        <div class="segmented view-switch" role="group" aria-label="@L["View"]">
+            <button type="button" class="@(State.InInventory ? null : "on")" aria-pressed="@(State.InInventory ? "false" : "true")"
+                    title="@L["The diagram"]" @onclick='() => State.SetView("diagram")'>@L["Diagram"]</button>
+            <button type="button" class="@(State.InInventory ? "on" : null)" aria-pressed="@(State.InInventory ? "true" : "false")"
+                    title="@(State.Problems.Count > 0 ? L["Every device and item as a list, with {0} problems to check", State.Problems.Count] : L["Every device and item as a list"])"
+                    @onclick='() => State.SetView("inventory")'>
+                @L["Inventory"]
+                @if (State.Problems.Count > 0)
+                {
+                    <span class="problem-badge" aria-label="@(State.Problems.Count == 1 ? L["1 problem"] : L["{0} problems", State.Problems.Count])">@State.Problems.Count</span>
+                }
+            </button>
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost collapsible" @onclick="NewProject" title="@L["Start a new, empty diagram"]" aria-label="@L["New diagram"]">
@@ -50,6 +64,7 @@
                     <div class="context-menu dropdown" role="menu" @onkeydown="MoreKey">
                         <div class="menu-head">@L["File"]</div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(LoadExample)"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ImportDeviceList)"><span>@L["Import a device list (CSV or JSON)…"]</span></button>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(DownloadSchema)"><span>@L["Download the file format (JSON Schema)"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <div class="menu-head">@L["For AI tools"]</div>
@@ -75,26 +90,36 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>
+        @if (!State.InInventory)
+        {
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom / 1.25)" aria-label="@L["Zoom out"]" title="@L["Zoom out"]">−</button>
             <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="@L["Fit diagram (Ctrl+0)"]">@($"{_zoom * 100:0}%")</button>
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
         <LayersMenu />
-        <label class="toggle" title="@L["Redacted preview: the diagram with your domain and SSID names hidden"]">
+        <label class="toggle" title="@L["Redacted preview: the diagram with your domain, SSID names and public IP addresses hidden"]">
             <input type="checkbox" checked="@State.RedactedPreview" aria-label="@L["Redacted preview"]" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             @* stands in for the text on narrow windows *@
             <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5l17 17M10.6 5.6A9.5 9.5 0 0 1 12 5.5c4.6 0 7.9 3.6 9 6.5a12 12 0 0 1-2.6 3.8M6.7 6.7C4.6 8 3.3 10 2.9 12c1.1 2.9 4.4 6.5 9.1 6.5 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="toggle-text">@L["Redacted preview"]</span>
         </label>
+        }
         <div class="spacer"></div>
         <button type="button" class="btn ghost icon-only" aria-pressed="@(RightHidden ? "false" : "true")"
                 title="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])"
                 aria-label="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(RightHidden ? "0" : ".35")"/></svg>
         </button>
-        <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
+        @if (State.InInventory)
+        {
+            <button type="button" class="btn primary" @onclick="() => _inventory?.OpenExport()" title="@L["Save the list as CSV or Markdown (Ctrl+E)"]">@L["Export list"]</button>
+        }
+        else
+        {
+            <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
+        }
     </header>
 
     <LeftSidebar @ref="_sidebar" OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed"
@@ -106,8 +131,12 @@
             <div class="hint-pop fixed" style="left:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.X))px;top:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.Y))px">@hint.Text</div>
         }
     </div>
-    <main class="canvas-wrap">
-        <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+    @* both views stay on the page, so switching keeps the canvas's pan and zoom and the list's filter and sort *@
+    <main class="canvas-wrap" hidden="@State.InInventory">
+        <Canvas @ref="_canvas" Active="!State.InInventory" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+    </main>
+    <main class="inventory-wrap" hidden="@(!State.InInventory)">
+        <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList" />
     </main>
     <PropertyPanel />
 
@@ -149,10 +178,15 @@
 <ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
 <ChangeTypeDialog />
 <MoveToDialog OnMoved="ShowNode" />
+<DeviceListDialog @bind-Open="_deviceList" Result="_deviceListResult" FileName="@(_deviceListFile ?? "")" OnApply="ApplyDeviceList" />
 
 @code {
     private Canvas? _canvas;
+    private InventoryView? _inventory;
     private LeftSidebar? _sidebar;
+    private bool _deviceList;
+    private HomelabDiagram.Core.Import.DeviceListResult? _deviceListResult;
+    private string? _deviceListFile;
     /// <summary>Left sidebar tab: "add" (palette) or "outline".</summary>
     private string _leftTab = "add";
     private ConfirmDialog? _confirm;
@@ -248,8 +282,11 @@
         {
             case "s" or "S": _ = Save(); return true;
             case "o" or "O": _ = Open(); return true;
+            case "e" or "E" when State.InInventory: _inventory?.OpenExport(); return true;
             case "e" or "E": _export = true; Refresh(); return true;
+            case "f" or "F" when State.InInventory && _inventory is not null: _inventory.FocusFilter(); return true;
             case "f" or "F" when _sidebar is not null: _ = InvokeAsync(_sidebar.FocusSearchAsync); return true;
+            case "a" or "A" when State.InInventory && _inventory is not null: _inventory.SelectAllShown(); return true;
         }
         return false;
     }
@@ -451,6 +488,59 @@
     {
         if (_canvas is not null) await _canvas.FocusNodeAsync(id);
     }
+
+    /// <summary>Show in diagram (a row, a problem): back to the canvas, the node selected and centred.</summary>
+    private async Task ShowInDiagram(string id)
+    {
+        if (State.Project.Find(id) is null) return;
+        if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
+        State.SetView("diagram");
+        StateHasChanged();
+        // the canvas has to be on screen (and drawn) before it can centre anything
+        await Task.Delay(30);
+        await ShowNode(id);
+    }
+
+    /// <summary>Edit selected… in the inventory: the properties panel (opened if hidden) with its first field focused.</summary>
+    private async Task EditSelected()
+    {
+        if (RightHidden)
+        {
+            if (_overlay) _overlayPick = true;
+            else _rightPick = false;
+        }
+        StateHasChanged();
+        await Task.Delay(30);
+        await Js.InvokeVoid("focusFirstIn", State.Selection.Nodes.Count > 1 ? "#bulk-edit" : ".sidebar.right .panel-scroll");
+    }
+
+    /// <summary>Pick a CSV or JSON device list, then show what it would change.</summary>
+    private async Task ImportDeviceList()
+    {
+        var file = await Js.Invoke<OpenedFile?>("openText", ".csv,.json,.tsv,.txt,text/csv,application/json");
+        if (file is null) return;
+        try
+        {
+            var rows = HomelabDiagram.Core.Import.DeviceList.Parse(file.Text);
+            _deviceListResult = HomelabDiagram.Core.Import.DeviceList.Plan(State.Project, rows);
+            _deviceListFile = file.Name;
+            _deviceList = true;
+        }
+        catch (FormatException e)
+        {
+            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, e.Message]);
+        }
+    }
+
+    private void ApplyDeviceList()
+    {
+        if (_deviceListResult?.Command is not { } cmd) return;
+        if (!State.Dispatch(cmd).Ok) return;
+        State.Notify(L["Imported {0}: {1} updated, {2} added.", _deviceListFile ?? "", _deviceListResult.Updated, _deviceListResult.Added], undoable: true);
+        _deviceListResult = null;
+    }
+
+    private sealed record OpenedFile(string Name, string Text);
 
     private async Task ToggleRight()
     {

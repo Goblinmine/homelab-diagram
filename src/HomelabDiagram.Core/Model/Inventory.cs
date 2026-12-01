@@ -73,7 +73,8 @@ public static class Inventory
 {
     private static string N(string english) => english;
 
-    /// <summary>The built-in columns in their default order; <see cref="InventoryColumn.Default"/> ones are shown at first.</summary>
+    /// <summary>The built-in columns in their default order; <see cref="InventoryColumn.Default"/> ones are shown at first.
+    /// (Location joins them once areas know what they hold, phase 5.)</summary>
     public static IReadOnlyList<InventoryColumn> Builtin { get; } =
     [
         new("name", N("Name"), true),
@@ -85,7 +86,6 @@ public static class Inventory
         new("runsOn", N("Runs on"), true),
         new("connected", N("Connected to")),
         new("power", N("Powered by")),
-        new("location", N("Location")),
         new("tags", N("Tags"), true),
         new("model", N("Model")),
         new("os", N("OS")),

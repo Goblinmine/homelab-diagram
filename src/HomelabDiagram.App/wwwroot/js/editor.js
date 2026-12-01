@@ -193,6 +193,9 @@ export function init(svgEl, viewportEl, dotnetRef) {
     // the outline is a tree: arrows, Home/End, Enter and Space act on it, not on the canvas
     const tree = e.target.closest?.('.outline-tree');
     if (tree && outlineKey(tree, e)) return;
+    // the inventory is a grid: arrows, Home/End, Page Up/Down, Enter, F2 and Space act on its cells
+    const grid = e.target.closest?.('.inv-table');
+    if (grid && gridKey(grid, e)) return;
     // a menu (context menu, the link kinds, Layers): arrows move between its items; Enter and Space press the focused one
     // (the browser does that); no editor shortcuts underneath, only Escape closes it
     const menu = e.target.closest?.('.context-menu');
@@ -470,6 +473,126 @@ export function initOutline(el, dotnetRef) {
     el.querySelector('.dragging')?.classList.remove('dragging');
     drag = null;
   });
+}
+
+// ---------------------------------------------------------------- inventory (a grid: one row per device and item)
+
+let inv = null;   // {table, dotnet, active: {id, col}}
+
+function invRows() { return inv ? [...inv.table.querySelectorAll('tbody tr[data-id]')] : []; }
+function invCells(tr) { return tr ? [...tr.querySelectorAll('td[data-col]')] : []; }
+
+/** Moves the keyboard to a cell: it becomes the grid's one tab stop. */
+function invFocus(td, scroll = true) {
+  if (!td || !inv) return;
+  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== td) c.tabIndex = -1;
+  td.tabIndex = 0;
+  td.focus({ preventScroll: true });
+  if (scroll) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  inv.active = { id: td.parentElement.dataset.id, col: td.dataset.col };
+}
+
+/** Keys on a focused inventory cell. Returns true when the key was handled here (the rest go to the editor's shortcuts). */
+function gridKey(table, e) {
+  const td = e.target.closest?.('td[data-col]');
+  if (!td || e.target !== td || !inv) return false;
+  const tr = td.parentElement, rows = invRows(), r = rows.indexOf(tr);
+  const cells = invCells(tr), c = cells.indexOf(td);
+  const at = (row, col) => invCells(rows[Math.max(0, Math.min(rows.length - 1, row))])[col] ?? null;
+  let next = null;
+  switch (e.key) {
+    case 'ArrowDown': next = at(r + 1, c); break;
+    case 'ArrowUp': next = at(r - 1, c); break;
+    case 'ArrowRight': next = cells[c + 1] ?? null; break;
+    case 'ArrowLeft': next = cells[c - 1] ?? null; break;
+    case 'Home': next = e.ctrlKey || e.metaKey ? at(0, c) : cells[0]; break;
+    case 'End': next = e.ctrlKey || e.metaKey ? at(rows.length - 1, c) : cells[cells.length - 1]; break;
+    case 'PageDown': next = at(r + 10, c); break;
+    case 'PageUp': next = at(r - 10, c); break;
+    case 'Enter': case 'F2':
+      // only a fresh press on the cell itself: the Enter that ends an edit (in the editor) or a held key never opens the next one
+      if (!e.repeat) inv.dotnet.invokeMethodAsync('OnCellKey', tr.dataset.id, td.dataset.col, e.key);
+      e.preventDefault();
+      return true;
+    case ' ':
+      inv.dotnet.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
+      e.preventDefault();
+      return true;
+    default: return false;
+  }
+  e.preventDefault();
+  if (next && next !== td) {
+    invFocus(next);
+    // Shift+Up/Down selects the rows passed over, like Shift+click
+    if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))
+      inv.dotnet.invokeMethodAsync('OnRowClick', next.parentElement.dataset.id, false, true);
+  }
+  return true;
+}
+
+/** Clicks on rows (select), checkboxes (add to the selection), the Show button, and double-clicks (edit a cell). */
+export function initInventory(table, dotnetRef) {
+  inv = { table, dotnet: dotnetRef, active: null };
+  table.addEventListener('click', e => {
+    const tr = e.target.closest('tbody tr[data-id]');
+    if (!tr) return;
+    if (e.target.closest('.inv-editor')) return;   // the open editor in a cell
+    const td = e.target.closest('td[data-col]');
+    if (e.target.closest('.inv-check')) {
+      e.preventDefault();   // the selection sets the box
+      invFocus(td, false);
+      dotnetRef.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
+      return;
+    }
+    if (e.target.closest('.inv-show')) {
+      dotnetRef.invokeMethodAsync('OnShowRow', tr.dataset.id);
+      return;
+    }
+    if (td) invFocus(td, false);
+    dotnetRef.invokeMethodAsync('OnRowClick', tr.dataset.id, e.ctrlKey || e.metaKey, e.shiftKey);
+  });
+  table.addEventListener('dblclick', e => {
+    const td = e.target.closest('tbody td[data-col]');
+    if (!td || e.target.closest('.inv-editor, .inv-check, .inv-show')) return;
+    dotnetRef.invokeMethodAsync('OnCellKey', td.parentElement.dataset.id, td.dataset.col, 'dblclick');
+  });
+}
+
+/** After the table was drawn: exactly one cell is the tab stop (the last active one, else the first). */
+export function inventoryRendered() {
+  if (!inv) return;
+  const keep = inv.active && [...inv.table.querySelectorAll('tbody tr[data-id]')].find(tr => tr.dataset.id === inv.active.id)
+    ?.querySelector(`td[data-col="${CSS.escape(inv.active.col)}"]`);
+  const stop = keep ?? inv.table.querySelector('tbody td[data-col]');
+  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== stop) c.tabIndex = -1;
+  if (stop) stop.tabIndex = 0;
+}
+
+/** Back on a cell after editing it (or on a row picked elsewhere). */
+export function inventoryFocus(id, col) {
+  if (!inv) return;
+  const tr = [...inv.table.querySelectorAll('tbody tr[data-id]')].find(t => t.dataset.id === id);
+  const td = tr?.querySelector(`td[data-col="${CSS.escape(col ?? '')}"]`) ?? invCells(tr)[1] ?? invCells(tr)[0];
+  invFocus(td);
+}
+
+export function disposeInventory() { inv = null; }
+
+/** Shown columns and sort of the inventory (this browser only). */
+export function loadInventoryPrefs() {
+  try { return JSON.parse(localStorage.getItem('inventory') ?? 'null'); } catch { return null; }
+}
+
+export function saveInventoryPrefs(prefs) {
+  try { localStorage.setItem('inventory', JSON.stringify(prefs)); } catch { }
+}
+
+/** Focus the first control of a form (Edit selected… in the panel). */
+export function focusFirstIn(selector) {
+  const root = document.querySelector(selector);
+  const el = root?.querySelector('select:not([disabled]), input:not([disabled]), button:not([disabled])');
+  root?.scrollIntoView({ block: 'nearest' });
+  el?.focus({ preventScroll: true });
 }
 
 export function setZoom(k) {
