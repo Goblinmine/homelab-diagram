@@ -118,6 +118,9 @@
         break;
 
     case ItemNode g:
+        // a pool, a share or a Zigbee device has no web UI and runs nothing: those fields only show when they hold something
+        var plain = PlainItem(g);
+        var rows = RowWords(g);
         <section class="panel-section">
             <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
             <SelectField Label="@L["Type"]" Value="@(g.Type.Length == 0 ? null : g.Type)" Options="Loc(NodeKinds.ItemTypes)" AllowEmpty AllowCustom
@@ -127,7 +130,10 @@
                        ValueChanged="v => Set(g, g with { Ref = v })" />
             <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", NotePlaceholder(g)]" ValueChanged="v => Set(g, g with { Note = v })" />
             <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
-            <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
+            @if (CanRunDocker(g) || g.Docker)
+            {
+                <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
+            }
             @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
             {
                 <NumberField Label="@L["Column"]" Value="g.Column + 1" Min="1" Max="12" Hint="@L["Or drag the chip to another column"]"
@@ -138,20 +144,32 @@
             <h3>@L["Address"]</h3>
             <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
             <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Inside a zone: only when it differs from the zone's network"]" ValueChanged="v => Set(g, g with { Vlan = v })" />
-            <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
-            <SelectField Label="@L["Reachable from"]" Value="@g.Exposure" Options="@(Loc([("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))]))" AllowEmpty EmptyText="@L["Not set"]"
-                         ValueChanged="v => Set(g, g with { Exposure = v })" />
-            <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
-            <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="@L["e.g. {0}", "pve2"]" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
+            @if (!plain || g.Host is not null)
+            {
+                <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
+            }
+            @if (!plain || g.Exposure is not null)
+            {
+                <SelectField Label="@L["Reachable from"]" Value="@g.Exposure" Options="@(Loc([("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))]))" AllowEmpty EmptyText="@L["Not set"]"
+                             ValueChanged="v => Set(g, g with { Exposure = v })" />
+            }
+            @if (!plain || g.Internal is not null)
+            {
+                <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
+            }
+            @if (!plain || g.ClusterNode is not null)
+            {
+                <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="@L["e.g. {0}", "pve2"]" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
+            }
         </section>
         <section class="panel-section">
             <div class="section-head">
-                <h3>@L["Rows"] <span class="count">@g.Rows.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Rows = g.Rows.Add(new ItemRow { Name = RowStem(g) }) })'>@L["Add row"]</button>
+                <h3>@L[rows.Heading] <span class="count">@g.Rows.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Rows = g.Rows.Add(new ItemRow { Name = rows.Stem }) })'>@L[rows.Add]</button>
             </div>
             @if (g.Rows.Count == 0)
             {
-                <p class="empty-inline">@L["One row per app in a container (e.g. Docker), or per dataset or share in a storage pool."]</p>
+                <p class="empty-inline">@L[rows.Empty]</p>
             }
             @for (var i = 0; i < g.Rows.Count; i++)
             {
@@ -161,14 +179,17 @@
                     <summary><span class="item-title">@a.Name</span><span class="item-sub">@(a.Host ?? a.Note)</span></summary>
                     <div class="item-body">
                         <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Name = v ?? "" }) })' />
-                        <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
+                        @if (!plain || a.Host is not null)
+                        {
+                            <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
+                        }
                         <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"] : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
                         <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
                                   IconsChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
                                   Pick="() => PickIcon(n => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = n }) }))" />
                         <div class="item-actions">
                             <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Rows = Move(g.Rows, idx, -1) })">@L["Move up"]</button>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Rows = g.Rows.RemoveAt(idx) })">@L["Delete row"]</button>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Rows = g.Rows.RemoveAt(idx) })">@L[rows.Delete]</button>
                         </div>
                     </div>
                 </details>
@@ -185,7 +206,7 @@
         </section>
         <section class="panel-section">
             <div class="button-row">
-                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = z.Id })'>@L["Add VM / container"]</button>
+                <button type="button" class="btn ghost" @onclick="() => AddContainer(z.Id)">@L["Add container or app"]</button>
                 <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>@L["Add group"]</button>
             </div>
             <p class="field-hint">@L["Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly."]</p>
@@ -199,7 +220,7 @@
                          ValueChanged="v => Set(gr, gr with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
         </section>
         <section class="panel-section">
-            <button type="button" class="btn ghost" @onclick='() => AddChild(gr.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = gr.Id })'>@L["Add VM / container"]</button>
+            <button type="button" class="btn ghost" @onclick="() => AddContainer(gr.Id)">@L["Add container or app"]</button>
         </section>
         break;
 
@@ -354,8 +375,24 @@
 
     private bool InZone(ItemNode g) => Search.InZone(State.Project, g);
 
-    /// <summary>What a new row is called: an app in a container, a share in a storage pool.</summary>
-    private static string RowStem(ItemNode g) => g.Type is "POOL" or "SHARE" ? "share" : "App";
+    /// <summary>Pools, shares and Zigbee devices: no web UI, no Docker, nothing reachable by name.</summary>
+    private static bool PlainItem(ItemNode g) => g.Type.Trim().ToUpperInvariant() is "POOL" or "SHARE" or "ZB";
+
+    /// <summary>"Runs Docker" (the badge on a VM or container that runs its apps in Docker): containers, VMs and own types.</summary>
+    private static bool CanRunDocker(ItemNode g) => g.Type.Trim().ToUpperInvariant() is not ("DOCKER" or "APP" or "POD" or "POOL" or "SHARE" or "ZB");
+
+    /// <summary>What an item's rows are: apps in a container or VM, datasets and shares in a pool, plain rows otherwise.</summary>
+    private static (string Heading, string Add, string Delete, string Stem, string Empty) RowWords(ItemNode g) => g.Type.Trim().ToUpperInvariant() switch
+    {
+        "CT" or "VM" or "DOCKER" or "APP" or "POD" =>
+            (N("Apps"), N("Add app"), N("Delete app"), "App", N("Several apps in one container or VM (e.g. Docker) get one row each.")),
+        "POOL" => (N("Datasets and shares"), N("Add share"), N("Delete share"), "share", N("One row per dataset or share, with SMB, NFS or its size as the note.")),
+        _ => (N("Rows"), N("Add row"), N("Delete row"), "Row", N("One row per app in a container (e.g. Docker), or per dataset or share in a storage pool.")),
+    };
+
+    /// <summary>Add container or app: a container (CT) on a server, a Docker container anywhere else.</summary>
+    private void AddContainer(string parent) =>
+        AddChild(parent, HomelabDiagram.Core.Templates.Template.ContainerFor(State.Project, parent).Create() with { Parent = parent });
 
     private string NotePlaceholder(ItemNode g) => g.Type switch
     {

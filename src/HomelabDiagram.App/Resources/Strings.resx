@@ -93,9 +93,6 @@
   <data name="Add SSID" xml:space="preserve">
     <value>Add SSID</value>
   </data>
-  <data name="Add VM / container" xml:space="preserve">
-    <value>Add VM / container</value>
-  </data>
   <data name="Add a device first: VMs, containers, apps and pools go inside a device." xml:space="preserve">
     <value>Add a device first: VMs, containers, apps and pools go inside a device.</value>
   </data>
@@ -114,11 +111,17 @@
   <data name="Add and outline" xml:space="preserve">
     <value>Add and outline</value>
   </data>
+  <data name="Add app" xml:space="preserve">
+    <value>Add app</value>
+  </data>
   <data name="Add area here" xml:space="preserve">
     <value>Add area here</value>
   </data>
   <data name="Add bend here" xml:space="preserve">
     <value>Add bend here</value>
+  </data>
+  <data name="Add container or app" xml:space="preserve">
+    <value>Add container or app</value>
   </data>
   <data name="Add field" xml:space="preserve">
     <value>Add field</value>
@@ -162,6 +165,9 @@
   <data name="Add service" xml:space="preserve">
     <value>Add service</value>
   </data>
+  <data name="Add share" xml:space="preserve">
+    <value>Add share</value>
+  </data>
   <data name="Add something" xml:space="preserve">
     <value>Add something</value>
   </data>
@@ -191,6 +197,9 @@
   </data>
   <data name="App" xml:space="preserve">
     <value>App</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>Apps</value>
   </data>
   <data name="Area" xml:space="preserve">
     <value>Area</value>
@@ -396,6 +405,9 @@
   <data name="Dashed border" xml:space="preserve">
     <value>Dashed border</value>
   </data>
+  <data name="Datasets and shares" xml:space="preserve">
+    <value>Datasets and shares</value>
+  </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
   </data>
@@ -404,6 +416,9 @@
   </data>
   <data name="Delete SSID" xml:space="preserve">
     <value>Delete SSID</value>
+  </data>
+  <data name="Delete app" xml:space="preserve">
+    <value>Delete app</value>
   </data>
   <data name="Delete cable" xml:space="preserve">
     <value>Delete cable</value>
@@ -422,6 +437,9 @@
   </data>
   <data name="Delete service" xml:space="preserve">
     <value>Delete service</value>
+  </data>
+  <data name="Delete share" xml:space="preserve">
+    <value>Delete share</value>
   </data>
   <data name="Delete {0}" xml:space="preserve">
     <value>Delete {0}</value>
@@ -1038,6 +1056,9 @@
   <data name="One row per app in a container (e.g. Docker), or per dataset or share in a storage pool." xml:space="preserve">
     <value>One row per app in a container (e.g. Docker), or per dataset or share in a storage pool.</value>
   </data>
+  <data name="One row per dataset or share, with SMB, NFS or its size as the note." xml:space="preserve">
+    <value>One row per dataset or share, with SMB, NFS or its size as the note.</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
   </data>
@@ -1385,6 +1406,9 @@
   </data>
   <data name="Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay." xml:space="preserve">
     <value>Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay.</value>
+  </data>
+  <data name="Several apps in one container or VM (e.g. Docker) get one row each." xml:space="preserve">
+    <value>Several apps in one container or VM (e.g. Docker) get one row each.</value>
   </data>
   <data name="Several changes" xml:space="preserve">
     <value>Several changes</value>

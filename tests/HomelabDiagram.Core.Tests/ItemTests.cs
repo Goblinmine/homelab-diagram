@@ -268,6 +268,19 @@ public class ItemTests
     }
 
     [Fact]
+    public void Add_container_or_app_adds_a_ct_on_a_server_and_docker_elsewhere()
+    {
+        var p = TestData.Small().Run(
+            new AddNode { Node = Template.Find("sbc")!.Create() with { Id = "pi", X = 0, Y = 900 } },
+            new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "nas", X = 600, Y = 900 } });
+        Assert.Equal("ct", Template.ContainerFor(p, "srv").Key);      // a hypervisor
+        Assert.Equal("ct", Template.ContainerFor(p, "g1").Key);       // a group in a zone on it
+        Assert.Equal("docker", Template.ContainerFor(p, "nas").Key);
+        Assert.Equal("docker", Template.ContainerFor(p, "pi").Key);   // a single-board PC runs Docker, not LXC
+        Assert.Equal("docker", Template.ContainerFor(p, "pc").Key);
+    }
+
+    [Fact]
     public void Items_are_found_by_type_ref_and_rows()
     {
         var p = TestData.Small().Run(new AddNode

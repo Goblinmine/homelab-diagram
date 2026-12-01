@@ -110,6 +110,17 @@ public sealed record Template(string Key, string Label, string Group, string Ico
 
     public static Template? Find(string key) => All.FirstOrDefault(t => t.Key == key);
 
+    /// <summary>
+    /// What "Add container or app" puts into a device, zone or group: a container (CT) on a server (a hypervisor), a Docker
+    /// container anywhere else (a NAS, a Pi, a router).
+    /// </summary>
+    public static Template ContainerFor(Project p, string containerId)
+    {
+        var n = p.Find(containerId);
+        while (n is not null and not DeviceNode) n = n.Parent is { } up ? p.Find(up) : null;
+        return Find(n is DeviceNode { Role: "server" } && !(Find("sbc")!.Matches((DeviceNode)n)) ? "ct" : "docker")!;
+    }
+
     /// <summary>Templates a node can change to with <see cref="Commands.ApplyTemplate"/>: those of its own kind, for devices and items.</summary>
     public static IReadOnlyList<Template> For(Node n) =>
         n is DeviceNode or ItemNode ? [.. All.Where(t => t.Kind == n.Kind)] : [];

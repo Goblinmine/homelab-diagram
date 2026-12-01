@@ -164,8 +164,10 @@ public partial class Canvas
                 items.Add(new(L["Connect to…"], null, () => { State.StartConnect(n.Id); return Task.CompletedTask; }));
             if (!many && n is DeviceNode d)
                 items.Add(new(L["Add port"], null, () => Run(new AddPort { Node = d.Id, Port = new Port { Id = Ids.NewPortId(d.Ports, $"port{d.Ports.Count + 1}"), Label = (d.Ports.Count + 1).ToString() } })));
+            // what suits the host: a container (CT) on a server, a Docker container on a NAS, a Pi, a router…
             if (!many && n is DeviceNode or ZoneNode or GroupNode)
-                items.Add(new(L["Add VM / container"], null, () => AddChildAsync(n.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = n.Id })));
+                items.Add(new(L["Add container or app"], null,
+                    () => AddChildAsync(n.Id, HomelabDiagram.Core.Templates.Template.ContainerFor(State.Project, n.Id).Create() with { Parent = n.Id })));
             if (!many && HomelabDiagram.Core.Templates.Template.For(n).Count > 0)
                 items.Add(new(L["Change type…"], null, () => { State.OpenNodeDialog("type", n.Id); return Task.CompletedTask; }));
             if (!many && n.Parent is not null)
