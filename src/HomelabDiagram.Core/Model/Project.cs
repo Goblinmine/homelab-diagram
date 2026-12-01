@@ -95,6 +95,10 @@ public sealed record Vlan
     public string? Subnet { get; init; }
     public string Color { get; init; } = "#58a6ff";
     public string? Note { get; init; }
+    /// <summary>An overlay network (Tailscale, ZeroTier, another mesh VPN): devices and items are its members (their
+    /// <c>overlays</c>) instead of reaching it by cable, and show a dot in its colour.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Overlay { get; init; }
 
     /// <summary>The 802.1Q VLAN ID when <see cref="Tag"/> is "VLAN n"; null for a plain network.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

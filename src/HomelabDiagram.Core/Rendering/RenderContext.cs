@@ -77,6 +77,9 @@ public sealed class RenderContext
 
     public string VlanColor(string? id, string? fallback = null) => Vlan(id)?.Color ?? fallback ?? Theme.Unknown;
 
+    /// <summary>The overlay networks a device or an item is a member of (those that exist), in its order.</summary>
+    public IReadOnlyList<Vlan> OverlaysOf(Node n) => [.. n.OverlayIds.Select(Vlan).OfType<Vlan>()];
+
     /// <summary>"VLAN 10 · LAN", or just the name when the tag isn't a VLAN number.</summary>
     public string VlanTag(string id)
     {

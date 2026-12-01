@@ -141,6 +141,17 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         return Math.Max(a, b) + 20;
     }
 
+    /// <summary>A chip's name, with a small dot after it per overlay network the item is a member of.</summary>
+    private SvgEl? Name(ItemNode g, double x, double y, double max)
+    {
+        var overlays = Ctx.OverlaysOf(g);
+        if (overlays.Count == 0) return d.Text(x, y, g.Name, 14.5, T.Text, 600, maxWidth: max);
+        var room = max - Draw.DotsWidth(overlays.Count, 10);
+        return d.Group()
+            .Add(d.Text(x, y, g.Name, 14.5, T.Text, 600, maxWidth: room))
+            .Add(d.OverlayDots(x + Math.Min(d.Width(g.Name, 14.5, 600), room) + 6, y - 5, overlays, 4, 10));
+    }
+
     /// <summary>The item's first icon, or the glyph of its type when it has none.</summary>
     public static string IconOf(ItemNode g) => g.Icons.Count > 0 ? g.Icons[0] : Templates.Template.ItemGlyph(g.Type);
 
@@ -159,7 +170,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Icon(IconOf(g), x + 12, y + 12, 26));
                 tx = x + 46;
             }
-            el.Add(d.Text(tx, y + 22, g.Name, 14.5, T.Text, 600, maxWidth: x + w - tx - 6 - idsW));
+            el.Add(Name(g, tx, y + 22, x + w - tx - 6 - idsW));
             el.Add(d.Text(tx, y + 38, g.Note, 11.5, T.Muted, maxWidth: x + w - tx - 6 - idsW));
             ChipIds(el, g, x, y, w, h, zoneVlan);
             for (var k = 0; k < g.Rows.Count; k++)
@@ -187,7 +198,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             nx = icons.Count == 0 ? x + 14 : ix + 6;
         }
         var avail = x + w - nx - IdsWidth(g);
-        el.Add(d.Text(nx, y + 21, g.Name, 14.5, T.Text, 600, maxWidth: avail));
+        el.Add(Name(g, nx, y + 21, avail));
         el.Add(d.Text(nx, y + 37, g.Note, 11.5, T.Muted, maxWidth: avail));
         var (name, ncol) = Ctx.Hostname(g.Host, g.Internal);
         if (name is not null)

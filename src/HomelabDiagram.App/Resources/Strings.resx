@@ -27,6 +27,9 @@
   <data name="1 match" xml:space="preserve">
     <value>1 match</value>
   </data>
+  <data name="1 member" xml:space="preserve">
+    <value>1 member</value>
+  </data>
   <data name="1 port" xml:space="preserve">
     <value>1 port</value>
   </data>
@@ -492,6 +495,9 @@
   <data name="Devices" xml:space="preserve">
     <value>Devices</value>
   </data>
+  <data name="Devices and items join it under Member of in their panel; each member shows a dot in its colour. Unticking removes every member." xml:space="preserve">
+    <value>Devices and items join it under Member of in their panel; each member shows a dot in its colour. Unticking removes every member.</value>
+  </data>
   <data name="Diagram canvas" xml:space="preserve">
     <value>Diagram canvas</value>
   </data>
@@ -674,6 +680,9 @@
   </data>
   <data name="For AI tools" xml:space="preserve">
     <value>For AI tools</value>
+  </data>
+  <data name="For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it." xml:space="preserve">
+    <value>For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it.</value>
   </data>
   <data name="For you: saved in the project file, never drawn on the diagram." xml:space="preserve">
     <value>For you: saved in the project file, never drawn on the diagram.</value>
@@ -930,6 +939,9 @@
   <data name="Matches" xml:space="preserve">
     <value>Matches</value>
   </data>
+  <data name="Member of" xml:space="preserve">
+    <value>Member of</value>
+  </data>
   <data name="Memory" xml:space="preserve">
     <value>Memory</value>
   </data>
@@ -1184,6 +1196,15 @@
   </data>
   <data name="Outline and search (Ctrl+F)" xml:space="preserve">
     <value>Outline and search (Ctrl+F)</value>
+  </data>
+  <data name="Overlay dots" xml:space="preserve">
+    <value>Overlay dots</value>
+  </data>
+  <data name="Overlay network" xml:space="preserve">
+    <value>Overlay network</value>
+  </data>
+  <data name="Overlay networks such as Tailscale: a member shows a dot in the network's colour." xml:space="preserve">
+    <value>Overlay networks such as Tailscale: a member shows a dot in the network's colour.</value>
   </data>
   <data name="PDU" xml:space="preserve">
     <value>PDU</value>
@@ -1731,11 +1752,11 @@
   <data name="Use {0} for all of them" xml:space="preserve">
     <value>Use {0} for all of them</value>
   </data>
-  <data name="Used by 1 port or card" xml:space="preserve">
-    <value>Used by 1 port or card</value>
+  <data name="Used by 1 port, card or link" xml:space="preserve">
+    <value>Used by 1 port, card or link</value>
   </data>
-  <data name="Used by {0} ports and cards" xml:space="preserve">
-    <value>Used by {0} ports and cards</value>
+  <data name="Used by {0} ports, cards and links" xml:space="preserve">
+    <value>Used by {0} ports, cards and links</value>
   </data>
   <data name="Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text." xml:space="preserve">
     <value>Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text.</value>
@@ -1866,6 +1887,9 @@
   <data name="local DNS only" xml:space="preserve">
     <value>local DNS only</value>
   </data>
+  <data name="member of an overlay network (Tailscale…)" xml:space="preserve">
+    <value>member of an overlay network (Tailscale…)</value>
+  </data>
   <data name="nightly backup" xml:space="preserve">
     <value>nightly backup</value>
   </data>
@@ -1889,6 +1913,12 @@
   </data>
   <data name="over the internet (not a cable)" xml:space="preserve">
     <value>over the internet (not a cable)</value>
+  </data>
+  <data name="overlay · {0} member" xml:space="preserve">
+    <value>overlay · {0} member</value>
+  </data>
+  <data name="overlay · {0} members" xml:space="preserve">
+    <value>overlay · {0} members</value>
   </data>
   <data name="passthrough → TrueNAS" xml:space="preserve">
     <value>passthrough → TrueNAS</value>
@@ -1946,6 +1976,9 @@
   </data>
   <data name="{0} matches" xml:space="preserve">
     <value>{0} matches</value>
+  </data>
+  <data name="{0} members" xml:space="preserve">
+    <value>{0} members</value>
   </data>
   <data name="{0} ports" xml:space="preserve">
     <value>{0} ports</value>

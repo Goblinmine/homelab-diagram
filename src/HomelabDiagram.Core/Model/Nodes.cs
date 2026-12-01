@@ -57,6 +57,15 @@ public abstract record Node
         _ => "unknown",
     };
 
+    /// <summary>The overlay networks a device or an item is a member of (ids; empty for other nodes).</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> OverlayIds => this switch
+    {
+        DeviceNode { Overlays: { } o } => o,
+        ItemNode { Overlays: { } o } => o,
+        _ => [],
+    };
+
     /// <summary>Name shown in the UI (falls back to the id).</summary>
     [JsonIgnore]
     public string DisplayName => this switch
@@ -112,6 +121,8 @@ public sealed record DeviceNode : Node
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
     public ImmutableList<Service> Services { get; init; } = [];
     public ImmutableList<Ssid> Ssids { get; init; } = [];
+    /// <summary>Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.</summary>
+    public ImmutableList<string>? Overlays { get; init; }
 }
 
 /// <summary>Bordered area inside a device, e.g. the DMZ or "Docker". Holds groups and items laid out in columns.</summary>
@@ -159,6 +170,8 @@ public sealed record ItemNode : Node
     public ImmutableList<ItemRow> Rows { get; init; } = [];
     /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
+    /// <summary>Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.</summary>
+    public ImmutableList<string>? Overlays { get; init; }
 
     /// <summary>"CT 200", "POD web-0"; null without a ref.</summary>
     [JsonIgnore]

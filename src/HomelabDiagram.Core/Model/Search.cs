@@ -5,7 +5,7 @@ public sealed record SearchHit(string Id, string? Matched);
 
 /// <summary>
 /// Finds nodes by what you remember about them: name, id, IP address, hostname, type, model, tag, field value,
-/// item row, service or hardware part. Used by the editor's outline (and later the inventory and MCP tools).
+/// item row, service or hardware part, overlay network. Used by the editor's outline (and later the inventory and MCP tools).
 /// </summary>
 public static class Search
 {
@@ -83,6 +83,13 @@ public static class Search
                 yield return t.Text;
                 break;
         }
+        // members of an overlay network are found by its name and label ("Tailscale", "tailnet")
+        foreach (var o in n.OverlayIds)
+            if (p.FindVlan(o) is { } v)
+            {
+                yield return v.Name;
+                yield return v.Tag;
+            }
         foreach (var t in n.Tags ?? []) yield return "#" + t;
         foreach (var f in n.Fields ?? []) yield return $"{f.Name}: {f.Value}";
         yield return n.Notes;

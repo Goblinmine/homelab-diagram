@@ -39,7 +39,7 @@
     {
         <details class="item" open="@(v.Id == _justAdded)">
             <summary>
-                <span class="swatch" style="background:@v.Color"></span>
+                <span class="swatch @(v.Overlay ? "dot" : null)" style="background:@v.Color"></span>
                 <span class="item-title">@v.Name</span>
                 <span class="item-sub mono">@Summary(v)</span>
             </summary>
@@ -54,6 +54,9 @@
                 }
                 <TextField Label="@L["Subnet"]" Mono Value="@v.Subnet" Placeholder="@L["e.g. {0}", "192.168.1.0/24"]" Error="@(SubnetError(v.Subnet) is { } err ? L[err].Value : null)" ValueChanged="x => Set(v, v with { Subnet = x })" />
                 <TextField Label="@L["Policy"]" Value="@v.Note" Placeholder="@L["e.g. {0}", L["trusted, full access"]]" Hint="@L["One line on what this network may reach, e.g. internet only"]" ValueChanged="x => Set(v, v with { Note = x })" />
+                <CheckField Label="@L["Overlay network"]" Value="v.Overlay"
+                            Hint="@(v.Overlay ? L["Devices and items join it under Member of in their panel; each member shows a dot in its colour. Unticking removes every member."] : L["For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it."])"
+                            ValueChanged="x => Set(v, v with { Overlay = x })" />
                 <div class="field">
                     <label for="c-@v.Id">@L["Colour"]</label>
                     <div class="color-row">
@@ -62,7 +65,7 @@
                     </div>
                 </div>
                 <div class="item-actions">
-                    <span class="muted" title="@L["Key in the project file: {0}", v.Id]">@(Uses(v.Id) switch { 0 => L["Not used yet"], 1 => L["Used by 1 port or card"], var n => L["Used by {0} ports and cards", n] })</span>
+                    <span class="muted" title="@L["Key in the project file: {0}", v.Id]">@(Uses(v.Id) switch { 0 => L["Not used yet"], 1 => L["Used by 1 port, card or link"], var n => L["Used by {0} ports, cards and links", n] })</span>
                     <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemoveVlan { Id = v.Id })">@L["Delete network"]</button>
                 </div>
             </div>
@@ -79,11 +82,14 @@
 
     private string? CountText(int n, string one, string many) => n switch { 0 => null, 1 => L[one], _ => L[many, n] };
 
-    private static string Summary(Vlan v)
+    private string Summary(Vlan v)
     {
         var tag = v.VlanId is { } n ? $"VLAN {n}" : v.Tag;
-        return string.Join(" · ", new[] { tag, v.Subnet }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var members = v.Overlay ? Members(v.Id) switch { 1 => L["1 member"].Value, var m => L["{0} members", m].Value } : null;
+        return string.Join(" · ", new[] { tag, v.Subnet, members }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
+
+    private int Members(string id) => State.Project.Nodes.Count(n => n.OverlayIds.Contains(id));
 
     private void Add()
     {
@@ -107,13 +113,13 @@
         if (Patch.Vlan(before, after) is { } cmd) State.Dispatch(cmd);
     }
 
-    private int Uses(string id) => State.Project.Nodes.Sum(n => n switch
+    private int Uses(string id) => State.Project.Nodes.Sum(n => (n.OverlayIds.Contains(id) ? 1 : 0) + n switch
     {
         DeviceNode d => (d.Vlan == id ? 1 : 0) + d.Ports.Count(p => p.Untagged == id || p.Tagged.Contains(id)),
         ItemNode i => i.Vlan == id ? 1 : 0,
         ZoneNode z => z.Vlan == id ? 1 : 0,
         _ => 0,
-    });
+    }) + State.Project.Links.Count(l => l.Vlan == id);
 
     private static string? SubnetError(string? s)
     {

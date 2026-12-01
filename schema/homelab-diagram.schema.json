@@ -110,6 +110,10 @@
               "string",
               "null"
             ]
+          },
+          "overlay": {
+            "description": "An overlay network (Tailscale, ZeroTier, another mesh VPN): devices and items are its members (their overlays) instead of reaching it by cable, and show a dot in its colour.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -444,6 +448,16 @@
                       }
                     }
                   }
+                }
+              },
+              "overlays": {
+                "description": "Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
                 }
               },
               "id": {
@@ -799,6 +813,16 @@
               "column": {
                 "description": "Zone column (0-based) when the item sits directly in a zone, without a group.",
                 "type": "integer"
+              },
+              "overlays": {
+                "description": "Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
               },
               "id": {
                 "type": "string"

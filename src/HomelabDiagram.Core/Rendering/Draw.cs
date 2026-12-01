@@ -111,6 +111,23 @@ public sealed class Draw(RenderContext ctx)
             .Add(Text(bx + w / 2, y + 1, s, size, color ?? T.Muted, 500, "middle", mono));
     }
 
+    /// <summary>Distance between overlay dots, and their radius.</summary>
+    public const double DotPitch = 12, DotR = 4.5;
+
+    /// <summary>Room the overlay dots after a name take (0 without any).</summary>
+    public static double DotsWidth(int count, double pitch = DotPitch) => count == 0 ? 0 : 6 + count * pitch;
+
+    /// <summary>One dot per overlay network (Tailscale, ZeroTier…) the node is a member of, from <paramref name="x"/> (the first
+    /// dot's left edge) along the line at <paramref name="cy"/>.</summary>
+    public SvgEl OverlayDots(double x, double cy, IReadOnlyList<Vlan> overlays, double r = DotR, double pitch = DotPitch)
+    {
+        var g = Group("overlays");
+        for (var i = 0; i < overlays.Count; i++)
+            g.Add(new SvgEl("circle").A("cx", x + r + i * pitch).A("cy", cy).A("r", r).A("fill", overlays[i].Color)
+                .Add(new SvgEl("title") { Text = Ctx.Sub(overlays[i].Name) }));
+        return g;
+    }
+
     /// <summary>VLAN indicator bars for a port: tall = untagged, short = tagged. up = grows upwards.</summary>
     public SvgEl? Ticks(double cx, double y, string? untagged, IReadOnlyList<string> tagged, bool up = false)
     {

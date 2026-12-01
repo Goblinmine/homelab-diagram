@@ -27,8 +27,13 @@ internal sealed class DeviceRenderer(Draw d)
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
 
-    public double TabWidth(string name, string type, string? glyph = null) =>
-        16 + (glyph is null ? 0 : TabGlyph) + d.Width(name, 20, 700) + 7 + d.Width("·", 20, 700) + 7 + d.Width(type, 14, 600) + 18;
+    /// <summary>Where the tab's "name · type" text ends (the overlay dots go after it).</summary>
+    private double TabTextEnd(string name, string type, string? glyph) =>
+        16 + (glyph is null ? 0 : TabGlyph) + d.Width(name, 20, 700) + 7 + d.Width("·", 20, 700) + 7 + d.Width(type, 14, 600);
+
+    /// <summary>The folder tab's width: "name · type", a glyph before it and one dot per overlay network after it.</summary>
+    public double TabWidth(string name, string type, string? glyph = null, int overlays = 0) =>
+        TabTextEnd(name, type, glyph) + 18 + Draw.DotsWidth(overlays);
 
     /// <summary>Glyph drawn in the tab before the name: a cloud on cloud hosts (VPS, off-site services).</summary>
     public static string? TabGlyphOf(DeviceNode n) => n.Role == "cloud" ? "glyph-cloud" : null;
@@ -69,7 +74,8 @@ internal sealed class DeviceRenderer(Draw d)
         var ports = new Dictionary<string, PortAnchor>();
         const double B = Tab;   // body top
         var glyph = TabGlyphOf(n);
-        var tabW = TabWidth(n.Name, n.Type, glyph);
+        var overlays = Ctx.OverlaysOf(n);
+        var tabW = TabWidth(n.Name, n.Type, glyph, overlays.Count);
 
         var color = Ctx.VlanColor(n.Vlan, T.TrunkBorder);
         var stroke = n.Trunk || n.Vlan is null ? T.TrunkBorder : color + "aa";
@@ -294,6 +300,7 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
         if (glyph is not null) g.Add(d.Icon(glyph, 14, B - Tab + 8, 20));
         g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
+        if (overlays.Count > 0) g.Add(d.OverlayDots(TabTextEnd(n.Name, n.Type, glyph) + 10, B - Tab / 2, overlays));
         g.AddRange(body.OfType<SvgEl>());
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW };
     }
@@ -383,7 +390,9 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(pill);
             pillW = pw + 10;
         }
-        g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW));
+        g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW - Draw.DotsWidth(Ctx.OverlaysOf(gst).Count)));
+        if (Ctx.OverlaysOf(gst) is { Count: > 0 } ov)
+            g.Add(d.OverlayDots(x + 60 + Math.Min(d.Width(gst.Name, 17, 600), w - 74 - pillW - Draw.DotsWidth(ov.Count)) + 8, y + 26, ov));
         g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
         // the note, else the type ("CT 101", "DOCKER"); with a note, the type goes to the right unless the note starts with it
         var note = gst.Note ?? gst.TypeLabel;

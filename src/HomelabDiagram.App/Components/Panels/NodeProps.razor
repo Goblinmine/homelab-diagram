@@ -33,6 +33,7 @@
             <CheckField Label="@L["On a trunk"]" Value="d.Trunk" Hint="@L["Neutral border: the device carries several networks (tagged VLANs)"]" ValueChanged="v => Set(d, d with { Trunk = v })" />
             <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
             <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
+            <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
         </section>
         <ConnectForm NodeId="@d.Id" />
         <PortTable Device="d" />
@@ -161,6 +162,7 @@
             {
                 <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="@L["e.g. {0}", "pve2"]" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
             }
+            <OverlayPicker Overlays="OverlayNetworks" Selected="g.Overlays" Changed="v => Set(g, g with { Overlays = v })" />
         </section>
         <section class="panel-section">
             <div class="section-head">
@@ -306,6 +308,8 @@
     private IEnumerable<(string, string)> VlanOptions =>
         State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
 
+    private IReadOnlyList<Vlan> OverlayNetworks => [.. State.Project.Vlans.Where(v => v.Overlay)];
+
     private static IReadOnlyList<string> LegendKeys => HomelabDiagram.Core.Rendering.LegendInfo.AllKeys;
 
     private static string RowName(string key) => key switch
@@ -313,7 +317,7 @@
         "trunk" => N("Trunk cable"), "access" => N("Access cable"), "console" => N("Console cable"), "logical" => N("Tunnel / VPN"),
         "wireless" => N("Wi-Fi"), "power" => N("Power link"), "flow" => N("Flow link"),
         "speed" => N("Line width = speed"), "public" => N("Public hostname"), "internal" => N("Local name"), "lan" => N("LAN-only badge"),
-        "ticks" => N("Port network ticks"), _ => key,
+        "ticks" => N("Port network ticks"), "overlay" => N("Overlay dots"), _ => key,
     };
 
     /// <summary>Turning a row on or off switches the legend to manual rows, starting from what is shown now.</summary>

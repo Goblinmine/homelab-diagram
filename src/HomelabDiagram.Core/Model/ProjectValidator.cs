@@ -35,6 +35,11 @@ public static class ProjectValidator
                 case ItemNode i: Vlan(i.Vlan, i.Id); break;
                 case AreaNode a: Vlan(a.Vlan, a.Id); break;
             }
+            foreach (var o in n.OverlayIds)
+            {
+                Vlan(o, $"{n.Id} overlay");
+                if (p.FindVlan(o) is { Overlay: false }) problems.Add($"{n.Id}: network '{o}' is not an overlay network");
+            }
         }
 
         var used = new HashSet<string>();

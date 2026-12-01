@@ -7,7 +7,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
 {
     /// <summary>Every row, in the standard order. "logical" is the tunnel row (its key from before links had kinds).</summary>
     public static readonly IReadOnlyList<string> AllKeys =
-        ["trunk", "access", "console", "logical", "wireless", "power", "flow", "speed", "public", "internal", "lan", "ticks"];
+        ["trunk", "access", "console", "logical", "wireless", "power", "flow", "speed", "public", "internal", "lan", "ticks", "overlay"];
 
     /// <summary>English default text of a row (translate with RenderContext.L).</summary>
     public static string DefaultText(string key) => key switch
@@ -24,6 +24,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
         "internal" => "local DNS only",
         "lan" => "only from LAN / VPN",
         "ticks" => "port networks (tall = untagged)",
+        "overlay" => "member of an overlay network (Tailscale…)",
         _ => key,
     };
 
@@ -50,6 +51,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                     break;
             }
         }
+        if (p.Nodes.Any(n => n.OverlayIds.Any(o => p.FindVlan(o) is not null))) used.Add("overlay");
         foreach (var n in p.Nodes)
         {
             switch (n)

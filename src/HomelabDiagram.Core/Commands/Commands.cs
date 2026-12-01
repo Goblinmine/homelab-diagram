@@ -127,7 +127,7 @@ public abstract record Command
         switch (n)
         {
             case DeviceNode d:
-                CheckVlanRefs(p, [d.Vlan]);
+                CheckVlanRefs(p, [d.Vlan, .. d.Overlays ?? []]);
                 CheckPorts(p, d.Ports);
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 break;
@@ -142,7 +142,7 @@ public abstract record Command
                 if (a.H is < 40 or > 20000) throw Err("area height must be 40–20000");
                 break;
             case ItemNode i:
-                CheckVlanRefs(p, [i.Vlan]);
+                CheckVlanRefs(p, [i.Vlan, .. i.Overlays ?? []]);
                 if (i.Type.Length > MaxTypeLength) throw Err($"type must be at most {MaxTypeLength} characters (CT, VM, DOCKER, POOL…)");
                 if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
                 if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
@@ -161,6 +161,10 @@ public abstract record Command
             CheckVlanRefs(p, port.Tagged.Prepend(port.Untagged));
         }
     }
+
+    /// <summary>A membership list without <paramref name="id"/> (null when nothing is left, so the file stays clean).</summary>
+    internal static ImmutableList<string>? Leave(ImmutableList<string>? list, string id) =>
+        list?.Remove(id) is { Count: > 0 } rest ? rest : null;
 
     /// <summary>Nodes a link may end on: anything drawn as a box (a device, the internet, a zone, an item).</summary>
     public static bool IsLinkEnd(Node n) => n is DeviceNode or InternetNode or ZoneNode or ItemNode;
@@ -603,7 +607,19 @@ public sealed record SetVlan : Command
         var v = NeedVlan(p, Id);
         if (Props.ContainsKey("id")) throw Err("a VLAN's key can't be changed");
         var updated = ProjectJson.VlanFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(v), Props));
-        return CommandResult.Success(p with { Vlans = p.Vlans.Replace(v, updated) });
+        p = p with { Vlans = p.Vlans.Replace(v, updated) };
+        // no longer an overlay: nothing is a member of it any more
+        if (v.Overlay && !updated.Overlay)
+            p = p with
+            {
+                Nodes = [.. p.Nodes.Select(n => n switch
+                {
+                    DeviceNode d when d.Overlays?.Contains(Id) == true => d with { Overlays = Leave(d.Overlays, Id) },
+                    ItemNode i when i.Overlays?.Contains(Id) == true => i with { Overlays = Leave(i.Overlays, Id) },
+                    _ => n,
+                })],
+            };
+        return CommandResult.Success(p);
     }
 }
 
@@ -625,10 +641,11 @@ public sealed record RemoveVlan : Command
                 Vlan = Drop(d.Vlan),
                 Ports = [.. d.Ports.Select(Clean)],
                 Ssids = [.. d.Ssids.Select(s => s with { Vlan = Drop(s.Vlan), Vlans = s.Vlans.Remove(Id) })],
+                Overlays = Leave(d.Overlays, Id),
             },
             InternetNode i => i with { Ports = [.. i.Ports.Select(Clean)] },
             ZoneNode z => z with { Vlan = Drop(z.Vlan) },
-            ItemNode i => i with { Vlan = Drop(i.Vlan) },
+            ItemNode i => i with { Vlan = Drop(i.Vlan), Overlays = Leave(i.Overlays, Id) },
             _ => n,
         };
         return CommandResult.Success(p with
