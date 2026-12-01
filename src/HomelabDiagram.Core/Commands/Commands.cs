@@ -17,6 +17,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(SetNodeProps), "setNodeProps")]
 [JsonDerivedType(typeof(ReparentNode), "reparentNode")]
 [JsonDerivedType(typeof(ReorderNode), "reorderNode")]
+[JsonDerivedType(typeof(ApplyTemplate), "applyTemplate")]
 [JsonDerivedType(typeof(AddPort), "addPort")]
 [JsonDerivedType(typeof(SetPort), "setPort")]
 [JsonDerivedType(typeof(RemovePort), "removePort")]
@@ -79,9 +80,9 @@ public abstract record Command
     public static bool Accepts(string? parentKind, string childKind) => (parentKind, childKind) switch
     {
         (null, "internet" or "device" or "title" or "vlanTable" or "legend" or "note" or "area") => true,
-        ("device", "zone" or "guest") => true,
-        ("zone", "group" or "guest") => true,
-        ("group", "guest") => true,
+        ("device", "zone" or "item") => true,
+        ("zone", "group" or "item") => true,
+        ("group", "item") => true,
         _ => false,
     };
 
@@ -94,6 +95,12 @@ public abstract record Command
 
     /// <summary>Most fields a node may carry (they are for a few facts, not a database).</summary>
     public const int MaxFields = 30;
+
+    /// <summary>Longest item type ("CT", "DOCKER", "POOL"…): it is a short tag before the ref.</summary>
+    public const int MaxTypeLength = 16;
+
+    /// <summary>Longest item ref (a VMID, a pod or container name).</summary>
+    public const int MaxRefLength = 64;
 
     /// <summary>An absolute http:// or https:// address.</summary>
     public static bool IsWebUrl(string? s) =>
@@ -131,11 +138,12 @@ public abstract record Command
                 CheckVlanRefs(p, [a.Vlan]);
                 if (a.H is < 40 or > 20000) throw Err("area height must be 40–20000");
                 break;
-            case GuestNode g:
-                CheckVlanRefs(p, [g.Vlan]);
-                if (string.IsNullOrWhiteSpace(g.GuestKind) || g.GuestKind.Length > 16) throw Err("guestKind must be 1–16 characters (CT, VM, LXC, Jail…)");
-                if (g.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
-                if (g.Column < 0) throw Err("guest column must be ≥ 0");
+            case ItemNode i:
+                CheckVlanRefs(p, [i.Vlan]);
+                if (i.Type.Length > MaxTypeLength) throw Err($"type must be at most {MaxTypeLength} characters (CT, VM, DOCKER, POOL…)");
+                if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
+                if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
+                if (i.Column < 0) throw Err("item column must be ≥ 0");
                 break;
         }
     }
@@ -293,6 +301,29 @@ public sealed record ReorderNode : Command
     {
         var n = Need(p, Id);
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes.Remove(n), n, Index) });
+    }
+}
+
+/// <summary>
+/// Change what a device or item is, with a template from <see cref="Templates.Template.All"/>: a device takes the template's
+/// role, type, port row and (unless the user picked their own) icons; an item its type and icons. Name, addresses, ports and
+/// their cables, children and notes stay. Refuses a template of another node kind.
+/// </summary>
+public sealed record ApplyTemplate : Command
+{
+    public required string Id { get; init; }
+    /// <summary>Template key ("sbc", "nas", "docker", "pool"…).</summary>
+    public required string Template { get; init; }
+    protected override string Describe() => "Change type";
+
+    protected override CommandResult Run(Project p)
+    {
+        var n = Need(p, Id);
+        var t = Templates.Template.Find(Template) ?? throw Err($"no template '{Template}'");
+        if (n is not (DeviceNode or ItemNode)) throw Err($"a {n.Kind} has no type to change");
+        var updated = Templates.Template.Apply(n, t) ?? throw Err($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
+        CheckNode(p, updated);
+        return CommandResult.Success(Replace(p, n, updated));
     }
 }
 
@@ -482,7 +513,7 @@ public sealed record SetVlan : Command
     }
 }
 
-/// <summary>Removes a VLAN and every reference to it (ports, devices, guests, zones, SSIDs).</summary>
+/// <summary>Removes a VLAN and every reference to it (ports, devices, items, zones, SSIDs).</summary>
 public sealed record RemoveVlan : Command
 {
     public required string Id { get; init; }
@@ -503,7 +534,7 @@ public sealed record RemoveVlan : Command
             },
             InternetNode i => i with { Ports = [.. i.Ports.Select(Clean)] },
             ZoneNode z => z with { Vlan = Drop(z.Vlan) },
-            GuestNode g => g with { Vlan = Drop(g.Vlan) },
+            ItemNode i => i with { Vlan = Drop(i.Vlan) },
             _ => n,
         };
         return CommandResult.Success(p with { Vlans = p.Vlans.Remove(v), Nodes = [.. p.Nodes.Select(Strip)] });

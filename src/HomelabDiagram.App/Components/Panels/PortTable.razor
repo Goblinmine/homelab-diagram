@@ -165,7 +165,7 @@
     /// <summary>No networks yet: add the LAN and put this port (and the port at the other end of its cable) in it, as one undo step.</summary>
     private void AddNetwork(Port p)
     {
-        var lan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        var lan = HomelabDiagram.Core.Templates.Template.NewNetwork(State.Project, i => L["Network {0}", i]);
         State.Dispatch(new Batch
         {
             Commands = [new AddVlan { Vlan = lan }, new SetPort { Node = Device.Id, Port = p.Id, Props = new() { ["untagged"] = lan.Id }, SyncPeer = true }],

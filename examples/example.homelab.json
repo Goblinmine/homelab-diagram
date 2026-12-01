@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "meta": {
     "title": "Homelab",
     "labels": [
@@ -598,12 +598,12 @@
       ]
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "vm-100",
       "parent": "hydra",
       "name": "Home Assistant OS",
-      "guestKind": "VM",
-      "vmid": 100,
+      "type": "VM",
+      "ref": "100",
       "icons": [
         "home-assistant"
       ],
@@ -614,12 +614,12 @@
       "exposure": "local"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-101",
       "parent": "hydra",
       "name": "Omada Controller",
-      "guestKind": "CT",
-      "vmid": 101,
+      "type": "CT",
+      "ref": "101",
       "icons": [
         "omada"
       ],
@@ -629,12 +629,12 @@
       "internal": "omada"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "vm-102",
       "parent": "hydra",
       "name": "Windows 11",
-      "guestKind": "VM",
-      "vmid": 102,
+      "type": "VM",
+      "ref": "102",
       "icons": [
         "microsoft-windows"
       ],
@@ -660,12 +660,12 @@
       "column": 0
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-200",
       "parent": "grp-edge",
       "name": "Edge",
-      "guestKind": "CT",
-      "vmid": 200,
+      "type": "CT",
+      "ref": "200",
       "icons": [
         "caddy",
         "authelia"
@@ -673,7 +673,7 @@
       "note": "reverse proxy · SSO",
       "ip": ".200",
       "docker": true,
-      "apps": [
+      "rows": [
         {
           "icon": "caddy",
           "name": "Caddy",
@@ -699,12 +699,12 @@
       "column": 0
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-201",
       "parent": "grp-mon",
       "name": "Uptime Kuma",
-      "guestKind": "CT",
-      "vmid": 201,
+      "type": "CT",
+      "ref": "201",
       "icons": [
         "uptime-kuma"
       ],
@@ -713,18 +713,18 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-202",
       "parent": "grp-mon",
       "name": "Grafana + InfluxDB",
-      "guestKind": "CT",
-      "vmid": 202,
+      "type": "CT",
+      "ref": "202",
       "icons": [
         "grafana",
         "influxdb"
       ],
       "note": "metrics",
-      "apps": [
+      "rows": [
         {
           "icon": "grafana",
           "name": "Grafana",
@@ -746,12 +746,12 @@
       "column": 1
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-210",
       "parent": "grp-media",
       "name": "Plex",
-      "guestKind": "CT",
-      "vmid": 210,
+      "type": "CT",
+      "ref": "210",
       "icons": [
         "plex"
       ],
@@ -760,12 +760,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-211",
       "parent": "grp-media",
       "name": "*arr stack",
-      "guestKind": "CT",
-      "vmid": 211,
+      "type": "CT",
+      "ref": "211",
       "icons": [
         "sonarr",
         "radarr",
@@ -775,7 +775,7 @@
       "note": "one Docker container per app",
       "ip": ".211",
       "docker": true,
-      "apps": [
+      "rows": [
         {
           "icon": "sonarr",
           "name": "Sonarr",
@@ -799,12 +799,12 @@
       ]
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-212",
       "parent": "grp-media",
       "name": "Audiobookshelf",
-      "guestKind": "CT",
-      "vmid": 212,
+      "type": "CT",
+      "ref": "212",
       "icons": [
         "audiobookshelf"
       ],
@@ -813,12 +813,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-213",
       "parent": "grp-media",
       "name": "Immich",
-      "guestKind": "CT",
-      "vmid": 213,
+      "type": "CT",
+      "ref": "213",
       "icons": [
         "immich"
       ],
@@ -834,12 +834,12 @@
       "column": 2
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-220",
       "parent": "grp-cloud",
       "name": "Nextcloud",
-      "guestKind": "CT",
-      "vmid": 220,
+      "type": "CT",
+      "ref": "220",
       "icons": [
         "nextcloud"
       ],
@@ -848,12 +848,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-221",
       "parent": "grp-cloud",
       "name": "Vaultwarden",
-      "guestKind": "CT",
-      "vmid": 221,
+      "type": "CT",
+      "ref": "221",
       "icons": [
         "vaultwarden"
       ],
@@ -862,12 +862,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-222",
       "parent": "grp-cloud",
       "name": "Paperless-ngx",
-      "guestKind": "CT",
-      "vmid": 222,
+      "type": "CT",
+      "ref": "222",
       "icons": [
         "paperless-ngx"
       ],
@@ -876,12 +876,12 @@
       "exposure": "local"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-223",
       "parent": "grp-cloud",
       "name": "Mealie",
-      "guestKind": "CT",
-      "vmid": 223,
+      "type": "CT",
+      "ref": "223",
       "icons": [
         "mealie"
       ],
@@ -897,12 +897,12 @@
       "column": 2
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-230",
       "parent": "grp-dev",
       "name": "Gitea",
-      "guestKind": "CT",
-      "vmid": 230,
+      "type": "CT",
+      "ref": "230",
       "icons": [
         "gitea"
       ],
@@ -911,12 +911,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-231",
       "parent": "grp-dev",
       "name": "Gitea runner",
-      "guestKind": "CT",
-      "vmid": 231,
+      "type": "CT",
+      "ref": "231",
       "icons": [
         "gitea"
       ],

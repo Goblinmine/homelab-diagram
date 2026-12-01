@@ -183,6 +183,25 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
+    /// <summary>The open node dialog: "move" (Move to…) or "type" (Change type…) for a node, or null.</summary>
+    public (string Kind, string NodeId)? NodeDialog { get; private set; }
+
+    /// <summary>Open Move to… ("move") or Change type… ("type") for a node; it is selected too.</summary>
+    public void OpenNodeDialog(string kind, string nodeId)
+    {
+        if (Project.Find(nodeId) is null) return;
+        Selection = new Selection(new HashSet<string> { nodeId }, null);
+        NodeDialog = (kind, nodeId);
+        Changed?.Invoke();
+    }
+
+    public void CloseNodeDialog()
+    {
+        if (NodeDialog is null) return;
+        NodeDialog = null;
+        Changed?.Invoke();
+    }
+
     /// <summary>True once when a "Connect to…" for this node is waiting (the form then opens).</summary>
     public bool TakeConnect(string node)
     {

@@ -5,14 +5,16 @@ namespace HomelabDiagram.Core.Rendering;
 
 /// <summary>
 /// Physical device card (folder tab "name · type"; body: icon, model, IP · hostname, OS), with optional
-/// port row, SSID list, hardware tiles, services grid, guest cards and zones (DMZ) inside.
+/// port row, SSID list, hardware tiles, services grid, item cards and zones (DMZ, Docker, Storage) inside.
 /// </summary>
 internal sealed class DeviceRenderer(Draw d)
 {
     public const double Tab = 34;
     private const double HwW = 230, HwH = 58, HwGap = 6;
     private const double SvcW = 190, SvcH = 50;
-    private const double GuestW = 480;
+    private const double ItemW = 480;
+    /// <summary>Room for the glyph a role draws in the tab (a cloud host's cloud).</summary>
+    private const double TabGlyph = 24;
     private const double ColGap = 20;
     private const double PortPitch = 54;
     /// <summary>Longest field line on a card; longer values end in "…".</summary>
@@ -25,8 +27,11 @@ internal sealed class DeviceRenderer(Draw d)
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
 
-    public double TabWidth(string name, string type) =>
-        16 + d.Width(name, 20, 700) + 7 + d.Width("·", 20, 700) + 7 + d.Width(type, 14, 600) + 18;
+    public double TabWidth(string name, string type, string? glyph = null) =>
+        16 + (glyph is null ? 0 : TabGlyph) + d.Width(name, 20, 700) + 7 + d.Width("·", 20, 700) + 7 + d.Width(type, 14, 600) + 18;
+
+    /// <summary>Glyph drawn in the tab before the name: a cloud on cloud hosts (VPS, off-site services).</summary>
+    public static string? TabGlyphOf(DeviceNode n) => n.Role == "cloud" ? "glyph-cloud" : null;
 
     /// <summary>Card body with a folder tab on its top-left edge.</summary>
     public SvgEl Folder(double x, double y, double w, double h, double tabW, string fill, string stroke, double sw)
@@ -41,9 +46,9 @@ internal sealed class DeviceRenderer(Draw d)
         return d.Path(path, fill, stroke, sw);
     }
 
-    public SvgEl TabTitle(double x, double y, string name, string type)
+    public SvgEl TabTitle(double x, double y, string name, string type, string? glyph = null)
     {
-        var e = new SvgEl("text").A("x", x + 16).A("y", y - 10).A("font-family", Draw.Sans).A("fill", T.Text);
+        var e = new SvgEl("text").A("x", x + 16 + (glyph is null ? 0 : TabGlyph)).A("y", y - 10).A("font-family", Draw.Sans).A("fill", T.Text);
         e.Add(Set(new SvgEl("tspan").A("font-size", 20).A("font-weight", "700"), Ctx.Sub(name)));
         e.Add(Set(new SvgEl("tspan").A("dx", 7).A("font-size", 20).A("font-weight", "700").A("fill-opacity", 0.6), "·"));
         e.Add(Set(new SvgEl("tspan").A("dx", 7).A("font-size", 14).A("font-weight", "600"), Ctx.Sub(type)));
@@ -63,7 +68,8 @@ internal sealed class DeviceRenderer(Draw d)
         var regions = new List<HitRegion>();
         var ports = new Dictionary<string, PortAnchor>();
         const double B = Tab;   // body top
-        var tabW = TabWidth(n.Name, n.Type);
+        var glyph = TabGlyphOf(n);
+        var tabW = TabWidth(n.Name, n.Type, glyph);
 
         var color = Ctx.VlanColor(n.Vlan, T.TrunkBorder);
         var stroke = n.Trunk || n.Vlan is null ? T.TrunkBorder : color + "aa";
@@ -179,10 +185,10 @@ internal sealed class DeviceRenderer(Draw d)
             y += 20 + n.Ssids.Count * 17 + 8;
         }
 
-        // ---- content row: hardware | services | guests | zones
-        var guests = p.Children(n.Id).OfType<GuestNode>().ToList();
+        // ---- content row: hardware | services | items | zones
+        var items = p.Children(n.Id).OfType<ItemNode>().ToList();
         var zones = p.Children(n.Id).OfType<ZoneNode>().ToList();
-        var hasContent = n.Hardware.Count > 0 || n.Services.Count > 0 || guests.Count > 0 || zones.Count > 0
+        var hasContent = n.Hardware.Count > 0 || n.Services.Count > 0 || items.Count > 0 || zones.Count > 0
                          || (Ctx.Options.Editor && n.Role == "server");
         var contentBottom = y;
         if (hasContent)
@@ -210,27 +216,28 @@ internal sealed class DeviceRenderer(Draw d)
                 contentBottom = Math.Max(contentBottom, y0 + 22 + (n.Services.Count + cols - 1) / cols * (SvcH + 8) - 8);
                 x += cols * (SvcW + 9) - 9 + ColGap;
             }
-            if (guests.Count > 0 || (Ctx.Options.Editor && n.Role == "server" && zones.Count == 0))
+            // a server without anything inside shows where VMs go (in the editor); other devices show it while an item is dragged
+            if (items.Count > 0 || (Ctx.Options.Editor && n.Role == "server" && zones.Count == 0))
             {
                 var gy = y0;
                 var slots = new List<Slot>();
                 var siblings = p.Children(n.Id).ToList();
-                foreach (var guest in guests)
+                foreach (var item in items)
                 {
-                    slots.Add(new Slot(gy - 7, siblings.IndexOf(guest)));
-                    var (el, h) = GuestCard(guest, x, gy, GuestW);
+                    slots.Add(new Slot(gy - 7, siblings.IndexOf(item)));
+                    var (el, h) = ItemCard(item, x, gy, ItemW);
                     body.Add(el);
-                    regions.Add(new HitRegion(guest.Id, "guest", new Rect(x, gy, GuestW, h)));
+                    regions.Add(new HitRegion(item.Id, "item", new Rect(x, gy, ItemW, h)));
                     gy += h + 14;
                 }
-                var listBottom = guests.Count > 0 ? gy - 14 : gy + 60;
-                if (guests.Count == 0)
-                    body.Add(EmptyHint(x, gy, GuestW, 60, Ctx.L("drop VMs / containers here")));
-                slots.Add(new Slot(guests.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
-                regions.Add(new HitRegion(n.Id + ":guests", "guestList", new Rect(x, y0, GuestW, listBottom - y0 + 7))
-                { Slots = slots, Container = n.Id, Accepts = "guest" });
+                var listBottom = items.Count > 0 ? gy - 14 : gy + 60;
+                if (items.Count == 0)
+                    body.Add(EmptyHint(x, gy, ItemW, 60, Ctx.L("drop VMs, containers or apps here")));
+                slots.Add(new Slot(items.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
+                regions.Add(new HitRegion(n.Id + ":items", "itemList", new Rect(x, y0, ItemW, listBottom - y0 + 7))
+                { Slots = slots, Container = n.Id, Accepts = "item" });
                 contentBottom = Math.Max(contentBottom, listBottom);
-                x += GuestW + ColGap;
+                x += ItemW + ColGap;
             }
             var zoneTop = y0;
             var zoneLayouts = zones.Select(z => new ZoneRenderer(d, this).Layout(z)).ToList();
@@ -285,7 +292,8 @@ internal sealed class DeviceRenderer(Draw d)
         }
 
         g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
-        g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type)));
+        if (glyph is not null) g.Add(d.Icon(glyph, 14, B - Tab + 8, 20));
+        g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
         g.AddRange(body.OfType<SvgEl>());
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B };
     }
@@ -359,12 +367,12 @@ internal sealed class DeviceRenderer(Draw d)
             .Add(d.Rect(x, y, w, h, rx: 9, fill: "none", stroke: T.Faint, sw: 1, dash: "4 4"))
             .Add(d.Text(x + w / 2, y + h / 2 + 4, text, 11.5, T.Faint, 400, "middle"));
 
-    /// <summary>VM/container card directly inside a device (a guest outside any zone).</summary>
-    public (SvgEl El, double H) GuestCard(GuestNode gst, double x, double y, double w)
+    /// <summary>Item card directly inside a device (an item outside any zone): a VM, a container, an app, a pool…</summary>
+    public (SvgEl El, double H) ItemCard(ItemNode gst, double x, double y, double w)
     {
-        var g = d.Group("guest-card");
+        var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
-        var h = 84 + (gst.Apps.Count > 0 ? 8 + gst.Apps.Count * 21 : 0);
+        var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
         g.Add(d.Rect(x, y, w, h, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
         if (gst.Icons.Count > 0) g.Add(d.Icon(gst.Icons[0], x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
@@ -377,14 +385,15 @@ internal sealed class DeviceRenderer(Draw d)
         }
         g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW));
         g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
-        var note = gst.Note ?? (gst.Vmid is { } id ? $"{gst.GuestKind} {id}" : null);
+        var note = gst.Note ?? gst.TypeAndRef;
         g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74));
-        for (var k = 0; k < gst.Apps.Count; k++)
-            g.Add(AppRow(gst.Apps[k], x + 18, y + 84 + k * 21, 160, w - 36));
+        for (var k = 0; k < gst.Rows.Count; k++)
+            g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
         return (g, h);
     }
 
-    public SvgEl AppRow(GuestApp a, double x, double y, double hostDx, double w)
+    /// <summary>One row of an item: an app, a dataset or a share (icon, name, then its public host or a note).</summary>
+    public SvgEl Row(ItemRow a, double x, double y, double hostDx, double w)
     {
         var g = d.Group();
         if (a.Icon is not null) g.Add(d.Icon(a.Icon, x, y, 17));
@@ -396,7 +405,7 @@ internal sealed class DeviceRenderer(Draw d)
         return g;
     }
 
-    /// <summary>Small Docker whale on a corner = this guest runs its apps as Docker containers.</summary>
+    /// <summary>Small Docker whale on a corner = this item runs its apps as Docker containers.</summary>
     public SvgEl DockerBadge(double x, double y)
     {
         var g = d.Group();

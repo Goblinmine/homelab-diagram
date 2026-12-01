@@ -79,21 +79,21 @@ public class LegacyImportTests
         var groups = p.Children(zone.Id).OfType<GroupNode>().ToList();
         Assert.Equal(7, groups.Count);
         Assert.All(groups, g => Assert.InRange(g.Column, 0, 3));
-        var chips = groups.SelectMany(g => p.Children(g.Id)).OfType<GuestNode>().ToList();
+        var chips = groups.SelectMany(g => p.Children(g.Id)).OfType<ItemNode>().ToList();
         Assert.Equal(23, chips.Count);
-        var arr = chips.Single(g => g.Vmid == 154);
+        var arr = chips.Single(g => g.Ref == "154");
         Assert.True(arr.Docker);
-        Assert.Equal(5, arr.Apps.Count);
-        Assert.Equal("public", chips.Single(g => g.Vmid == 153).Exposure);
+        Assert.Equal(5, arr.Rows.Count);
+        Assert.Equal("public", chips.Single(g => g.Ref == "153").Exposure);
 
-        var wide = p.Children(Dev(p, "terra").Id).OfType<GuestNode>().ToList();
+        var wide = p.Children(Dev(p, "terra").Id).OfType<ItemNode>().ToList();
         Assert.Equal(4, wide.Count);
-        Assert.Equal("VM", wide.Single(g => g.Vmid == 133).GuestKind);
-        Assert.Equal("vm-133", wide.Single(g => g.Vmid == 133).Id);
+        Assert.Equal("VM", wide.Single(g => g.Ref == "133").Type);
+        Assert.Equal("vm-133", wide.Single(g => g.Ref == "133").Id);
         // Home Assistant add-ons: a row each, named from addons_text, icons mapped to dashboard-icons names
-        var ha = wide.Single(g => g.Vmid == 106);
-        Assert.Equal(["Z2M", "MQTT", "OTBR", "Matter", "ESPHome"], ha.Apps.Select(a => a.Name));
-        Assert.Equal(["zigbee2mqtt", "mosquitto", "thread", "matter-light", "esphome"], ha.Apps.Select(a => a.Icon));
+        var ha = wide.Single(g => g.Ref == "106");
+        Assert.Equal(["Z2M", "MQTT", "OTBR", "Matter", "ESPHome"], ha.Rows.Select(a => a.Name));
+        Assert.Equal(["zigbee2mqtt", "mosquitto", "thread", "matter-light", "esphome"], ha.Rows.Select(a => a.Icon));
         Assert.Equal(["home-assistant"], ha.Icons);
     }
 

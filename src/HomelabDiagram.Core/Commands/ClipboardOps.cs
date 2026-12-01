@@ -114,7 +114,12 @@ public static class ClipboardOps
         if (string.IsNullOrWhiteSpace(text) || !text.Contains(ClipData.Format)) return null;
         try
         {
-            var clip = JsonSerializer.Deserialize(text, ProjectJsonContext.Default.ClipData);
+            if (JsonNode.Parse(text) is not JsonObject raw) return null;
+            // a clip from a tab that still runs an older version: its nodes are upgraded like a project file's
+            if (raw["nodes"] is JsonArray nodes)
+                for (var i = 0; i < nodes.Count; i++)
+                    if (nodes[i] is JsonObject n && ProjectMigrations.GuestToItem(n) is var item && !ReferenceEquals(item, n)) nodes[i] = item;
+            var clip = raw.Deserialize(ProjectJsonContext.Default.ClipData);
             return clip?.Kind == ClipData.Format ? clip : null;
         }
         catch (JsonException) { return null; }

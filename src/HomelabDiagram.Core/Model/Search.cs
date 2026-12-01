@@ -5,7 +5,7 @@ public sealed record SearchHit(string Id, string? Matched);
 
 /// <summary>
 /// Finds nodes by what you remember about them: name, id, IP address, hostname, type, model, tag, field value,
-/// app row, service or hardware part. Used by the editor's outline (and later the inventory and MCP tools).
+/// item row, service or hardware part. Used by the editor's outline (and later the inventory and MCP tools).
 /// </summary>
 public static class Search
 {
@@ -55,19 +55,19 @@ public static class Search
                 foreach (var h in d.Hardware) yield return h.Value;
                 foreach (var s in d.Ssids) yield return s.Name;
                 break;
-            case GuestNode g:
-                yield return g.Vmid is { } id ? $"{g.GuestKind} {id}" : g.GuestKind;
-                yield return ShownIp(p, g);
-                yield return FullIp(p, g);
-                yield return g.Host;
-                yield return g.Internal;
-                yield return g.Note;
-                yield return g.ClusterNode;
-                foreach (var a in g.Apps)
+            case ItemNode i:
+                yield return i.TypeAndRef ?? i.Type;
+                yield return ShownIp(p, i);
+                yield return FullIp(p, i);
+                yield return i.Host;
+                yield return i.Internal;
+                yield return i.Note;
+                yield return i.ClusterNode;
+                foreach (var r in i.Rows)
                 {
-                    yield return a.Name;
-                    yield return a.Host;
-                    yield return a.Note;
+                    yield return r.Name;
+                    yield return r.Host;
+                    yield return r.Note;
                 }
                 break;
             case InternetNode i:
@@ -88,12 +88,12 @@ public static class Search
         yield return n.Notes;
     }
 
-    /// <summary>The IP a chip shows: its own, or ".vmid" for a chip in a zone without one.</summary>
-    public static string? ShownIp(Project p, GuestNode g) =>
-        g.Ip ?? (g.Vmid is { } v && InZone(p, g) ? $".{v}" : null);
+    /// <summary>The IP a chip shows: its own, or ".ref" for a chip in a zone without one whose ref is a number (".149" for CT 149).</summary>
+    public static string? ShownIp(Project p, ItemNode i) =>
+        i.Ip ?? (i.NumericRef is { } r && InZone(p, i) ? $".{r}" : null);
 
-    /// <summary>A short IP such as ".49" completed with the subnet of the guest's network (its own, else its zone's).</summary>
-    public static string? FullIp(Project p, GuestNode g)
+    /// <summary>A short IP such as ".49" completed with the subnet of the item's network (its own, else its zone's).</summary>
+    public static string? FullIp(Project p, ItemNode g)
     {
         var ip = ShownIp(p, g);
         if (ip is null || !ip.StartsWith('.')) return null;

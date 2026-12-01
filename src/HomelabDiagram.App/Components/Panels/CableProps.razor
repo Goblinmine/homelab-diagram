@@ -49,7 +49,7 @@
     /// <summary>No networks yet: add the LAN and put both ends of this cable in it (one undo step).</summary>
     private void AddNetwork()
     {
-        var lan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        var lan = HomelabDiagram.Core.Templates.Template.NewNetwork(State.Project, i => L["Network {0}", i]);
         State.Dispatch(new Batch
         {
             Commands = [new AddVlan { Vlan = lan }, .. new[] { Cable.A, Cable.B }.Select(e => (Command)new SetPort { Node = e.Node, Port = e.Port, Props = new() { ["untagged"] = lan.Id } })],

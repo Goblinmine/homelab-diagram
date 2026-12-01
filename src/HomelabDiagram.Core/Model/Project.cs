@@ -5,7 +5,7 @@ namespace HomelabDiagram.Core.Model;
 /// <summary>The whole diagram. Immutable: every edit goes through a <see cref="Commands.Command"/>.</summary>
 public sealed record Project
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public Meta Meta { get; init; } = new();

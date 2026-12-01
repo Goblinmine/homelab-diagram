@@ -14,7 +14,7 @@
             <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
             <TextField Label="@L["Type"]" Value="@d.Type" Hint="@L["Shown in the tab, e.g. switch, server"]" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
             <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
-            <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(Roles)" AllowCustom CustomPlaceholder="@L["e.g. UPS, printer, PDU"]" Hint="@L["Used to arrange new files and pick defaults"]"
+            <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(NodeKinds.Roles)" AllowCustom CustomPlaceholder="@L["e.g. printer, camera"]" Hint="@L["Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text."]"
                          ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
             <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
         </section>
@@ -117,13 +117,15 @@
         </section>
         break;
 
-    case GuestNode g:
+    case ItemNode g:
         <section class="panel-section">
             <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
-            <SelectField Label="@L["Kind"]" Value="@g.GuestKind" Options="@(Loc([("CT", N("Container (CT)")), ("VM", N("Virtual machine (VM)"))]))" AllowCustom CustomPlaceholder="@L["e.g. LXC, Jail, Pod"]"
-                         ValueChanged='v => Set(g, g with { GuestKind = v ?? "CT" })' />
-            <NumberField Label="@L["ID"]" Value="g.Vmid" Min="0" Hint="@L["Proxmox VMID, shown as CT 149"]" ValueChanged="v => Set(g, g with { Vmid = v is null ? null : (int)v })" />
-            <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", L["reverse proxy · SSO"]]" ValueChanged="v => Set(g, g with { Note = v })" />
+            <SelectField Label="@L["Type"]" Value="@(g.Type.Length == 0 ? null : g.Type)" Options="Loc(NodeKinds.ItemTypes)" AllowEmpty AllowCustom
+                         CustomPlaceholder="@L["e.g. LXC, Jail, VOLUME"]" Hint="@L["Shown before the ID, e.g. CT 149. Change type… also sets the icon."]"
+                         ValueChanged='v => Set(g, g with { Type = v ?? "" })' />
+            <TextField Label="@L["ID"]" Mono Value="@g.Ref" Placeholder="@L["e.g. {0}", "149"]" Hint="@L["Proxmox VMID, pod or container name; shown after the type"]"
+                       ValueChanged="v => Set(g, g with { Ref = v })" />
+            <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", NotePlaceholder(g)]" ValueChanged="v => Set(g, g with { Note = v })" />
             <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
             <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
             @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
@@ -144,29 +146,29 @@
         </section>
         <section class="panel-section">
             <div class="section-head">
-                <h3>@L["Apps"] <span class="count">@g.Apps.Count</span></h3>
-                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Apps = g.Apps.Add(new GuestApp { Name = "App" }) })'>@L["Add app"]</button>
+                <h3>@L["Rows"] <span class="count">@g.Rows.Count</span></h3>
+                <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Rows = g.Rows.Add(new ItemRow { Name = RowStem(g) }) })'>@L["Add row"]</button>
             </div>
-            @if (g.Apps.Count == 0)
+            @if (g.Rows.Count == 0)
             {
-                <p class="empty-inline">@L["Several apps in one container (e.g. Docker) get one row each."]</p>
+                <p class="empty-inline">@L["One row per app in a container (e.g. Docker), or per dataset or share in a storage pool."]</p>
             }
-            @for (var i = 0; i < g.Apps.Count; i++)
+            @for (var i = 0; i < g.Rows.Count; i++)
             {
                 var idx = i;
-                var a = g.Apps[i];
+                var a = g.Rows[i];
                 <details class="item">
                     <summary><span class="item-title">@a.Name</span><span class="item-sub">@(a.Host ?? a.Note)</span></summary>
                     <div class="item-body">
-                        <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Name = v ?? "" }) })' />
-                        <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Host = v }) })" />
-                        <TextField Label="@L["Note"]" Value="@a.Note" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Note = v }) })" />
+                        <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Name = v ?? "" }) })' />
+                        <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
+                        <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"] : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
                         <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
-                                  IconsChanged="v => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
-                                  Pick="() => PickIcon(n => Set(g, g with { Apps = g.Apps.SetItem(idx, a with { Icon = n }) }))" />
+                                  IconsChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
+                                  Pick="() => PickIcon(n => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = n }) }))" />
                         <div class="item-actions">
-                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Apps = Move(g.Apps, idx, -1) })">@L["Move up"]</button>
-                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Apps = g.Apps.RemoveAt(idx) })">@L["Delete app"]</button>
+                            <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Rows = Move(g.Rows, idx, -1) })">@L["Move up"]</button>
+                            <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Rows = g.Rows.RemoveAt(idx) })">@L["Delete row"]</button>
                         </div>
                     </div>
                 </details>
@@ -183,10 +185,10 @@
         </section>
         <section class="panel-section">
             <div class="button-row">
-                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GuestNode { Id = "", Name = "Container", Parent = z.Id })'>@L["Add VM / container"]</button>
+                <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = z.Id })'>@L["Add VM / container"]</button>
                 <button type="button" class="btn ghost" @onclick='() => AddChild(z.Id, new GroupNode { Id = "", Name = "Group", Parent = z.Id })'>@L["Add group"]</button>
             </div>
-            <p class="field-hint">@L["Groups are optional headings. VMs and containers can sit in the zone directly."]</p>
+            <p class="field-hint">@L["Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly."]</p>
         </section>
         break;
 
@@ -197,7 +199,7 @@
                          ValueChanged="v => Set(gr, gr with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
         </section>
         <section class="panel-section">
-            <button type="button" class="btn ghost" @onclick='() => AddChild(gr.Id, new GuestNode { Id = "", Name = "Container", Parent = gr.Id })'>@L["Add VM / container"]</button>
+            <button type="button" class="btn ghost" @onclick='() => AddChild(gr.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = gr.Id })'>@L["Add VM / container"]</button>
         </section>
         break;
 
@@ -277,11 +279,6 @@
 @code {
     [Parameter, EditorRequired] public Node Node { get; set; } = null!;
 
-    private static readonly (string, string)[] Roles =
-    [
-        ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
-        ("server", N("Server / hypervisor")), ("nas", N("NAS")), ("workstation", N("Workstation")), ("kvm", N("KVM")), ("iot", N("IoT")), ("other", N("Other")),
-    ];
     private static readonly (string, string)[] HardwareKinds =
         [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
 
@@ -314,13 +311,14 @@
     private static string ModelExample(string role) => role switch
     {
         "isp" => "FRITZ!Box 5590 Fiber", "firewall" => "Protectli VP2420", "switch" => "MikroTik CRS310-8G+2S+IN", "ap" => "UniFi U7 Pro",
-        "server" => "Minisforum MS-01", "nas" => "Synology DS923+", "workstation" => "ThinkPad T14", "kvm" => "PiKVM V4 Plus", _ => "Raspberry Pi 5",
+        "server" => "Minisforum MS-01", "nas" => "Synology DS923+", "workstation" => "ThinkPad T14", "kvm" => "PiKVM V4 Plus", "cloud" => "Hetzner CX22",
+        "ups" => "APC Back-UPS 700", "pdu" => "APC AP7920B", _ => "Raspberry Pi 5",
     };
 
     private static string OsExample(string role) => role switch
     {
         "isp" => "FRITZ!OS 8.0", "firewall" => "pfSense 2.8", "switch" => "RouterOS 7.16", "ap" => "UniFi 8.6", "server" => "Proxmox VE 9.2",
-        "nas" => "DSM 7.2", "workstation" => "Fedora 43", "kvm" => "PiKVM OS", _ => "Debian 13",
+        "nas" => "DSM 7.2", "workstation" => "Fedora 43", "kvm" => "PiKVM OS", "ups" or "pdu" => "NMC firmware 7.1", _ => "Debian 13",
     };
 
     private static string? GlyphFor(string? kind) => kind switch
@@ -339,13 +337,13 @@
     private string SsidSummary(DeviceNode d) =>
         d.Ssids.Count == 0 ? L["none yet"] : d.Ssids.Count == 1 ? L["1 SSID"] : L["{0} SSIDs", d.Ssids.Count];
 
-    /// <summary>A chip in a zone without an IP shows ".vmid": say so where the IP is typed, so the address can be found and changed.</summary>
-    private string? DerivedIp(GuestNode g) => g.Ip is null ? Search.ShownIp(State.Project, g) : null;
+    /// <summary>A chip in a zone without an IP shows ".ref": say so where the IP is typed, so the address can be found and changed.</summary>
+    private string? DerivedIp(ItemNode g) => g.Ip is null ? Search.ShownIp(State.Project, g) : null;
 
-    private string IpPlaceholder(GuestNode g) =>
+    private string IpPlaceholder(ItemNode g) =>
         DerivedIp(g) is { } ip ? L["from the ID: {0}", ip] : InZone(g) ? L["e.g. {0}", ".49"] : L["e.g. {0}", "10.0.20.49"];
 
-    private string? IpHint(GuestNode g)
+    private string? IpHint(ItemNode g)
     {
         if (DerivedIp(g) is { } ip)
             return Search.FullIp(State.Project, g) is { } full
@@ -354,7 +352,17 @@
         return InZone(g) ? L["Inside a zone, the last part is enough: .49"] : null;
     }
 
-    private bool InZone(GuestNode g) => Search.InZone(State.Project, g);
+    private bool InZone(ItemNode g) => Search.InZone(State.Project, g);
+
+    /// <summary>What a new row is called: an app in a container, a share in a storage pool.</summary>
+    private static string RowStem(ItemNode g) => g.Type is "POOL" or "SHARE" ? "share" : "App";
+
+    private string NotePlaceholder(ItemNode g) => g.Type switch
+    {
+        "POOL" => "RAIDZ1 · 4 × 8 TB",
+        "APP" or "DOCKER" => L["DNS ad blocker"],
+        _ => L["reverse proxy · SSO"],
+    };
 
     private void Set(Node before, Node after)
     {

@@ -88,7 +88,7 @@ public partial class Canvas
     private string? NameOf(Node n) => n switch
     {
         DeviceNode d => d.Name,
-        GuestNode g => g.Name,
+        ItemNode i => i.Name,
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
         AreaNode a => a.Name,
@@ -164,8 +164,12 @@ public partial class Canvas
                 items.Add(new(L["Connect to…"], null, () => { State.StartConnect(n.Id); return Task.CompletedTask; }));
             if (!many && n is DeviceNode d)
                 items.Add(new(L["Add port"], null, () => Run(new AddPort { Node = d.Id, Port = new Port { Id = Ids.NewPortId(d.Ports, $"port{d.Ports.Count + 1}"), Label = (d.Ports.Count + 1).ToString() } })));
-            if (!many && n is DeviceNode or ZoneNode or GroupNode && Command.Accepts(n.Kind, "guest") && n is not DeviceNode { Role: not "server" and not "nas" })
-                items.Add(new(L["Add VM / container"], null, () => AddChildAsync(n.Id, new GuestNode { Id = "", Name = "Container", Parent = n.Id })));
+            if (!many && n is DeviceNode or ZoneNode or GroupNode)
+                items.Add(new(L["Add VM / container"], null, () => AddChildAsync(n.Id, new ItemNode { Id = "", Name = "Container", Type = "CT", Parent = n.Id })));
+            if (!many && HomelabDiagram.Core.Templates.Template.For(n).Count > 0)
+                items.Add(new(L["Change type…"], null, () => { State.OpenNodeDialog("type", n.Id); return Task.CompletedTask; }));
+            if (!many && n.Parent is not null)
+                items.Add(new(L["Move to…"], null, () => { State.OpenNodeDialog("move", n.Id); return Task.CompletedTask; }));
             if (n.Parent is null)
             {
                 items.Add(null);

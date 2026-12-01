@@ -87,7 +87,7 @@
 
     private void Add()
     {
-        var vlan = Presets.NewNetwork(State.Project, i => L["Network {0}", i]);
+        var vlan = HomelabDiagram.Core.Templates.Template.NewNetwork(State.Project, i => L["Network {0}", i]);
         var r = State.Dispatch(new AddVlan { Vlan = vlan });
         if (r.Ok) _justAdded = vlan.Id;
     }
@@ -110,7 +110,7 @@
     private int Uses(string id) => State.Project.Nodes.Sum(n => n switch
     {
         DeviceNode d => (d.Vlan == id ? 1 : 0) + d.Ports.Count(p => p.Untagged == id || p.Tagged.Contains(id)),
-        GuestNode g => g.Vlan == id ? 1 : 0,
+        ItemNode i => i.Vlan == id ? 1 : 0,
         ZoneNode z => z.Vlan == id ? 1 : 0,
         _ => 0,
     });

@@ -146,6 +146,8 @@
 <ConfirmDialog @ref="_confirm" />
 <ShortcutsDialog @bind-Open="_keys" />
 <ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
+<ChangeTypeDialog />
+<MoveToDialog OnMoved="ShowNode" />
 
 @code {
     private Canvas? _canvas;
@@ -167,8 +169,8 @@
         get
         {
             var p = State.Project;
-            return L["{0} devices · {1} VMs/containers · {2} cables · {3} networks",
-                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is GuestNode), p.Cables.Count, p.Vlans.Count];
+            return L["{0} devices · {1} items · {2} cables · {3} networks",
+                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Cables.Count, p.Vlans.Count];
         }
     }
 

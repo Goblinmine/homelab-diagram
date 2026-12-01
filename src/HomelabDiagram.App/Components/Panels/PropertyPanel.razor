@@ -24,6 +24,17 @@
             {
                 <div class="panel-head">
                     <span class="kind-pill">@L[KindName(node)]</span>
+                    @* what a thing is and where it lives can change: a NAS becomes a server, a container moves to the Pi *@
+                    <span class="head-actions">
+                        @if (HomelabDiagram.Core.Templates.Template.For(node).Count > 0)
+                        {
+                            <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("type", node.Id)'>@L["Change type…"]</button>
+                        }
+                        @if (node.Parent is not null)
+                        {
+                            <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("move", node.Id)'>@L["Move to…"]</button>
+                        }
+                    </span>
                 </div>
                 <NodeInfo @key="@("info:" + id)" Node="node" />
                 <NodeProps @key="id" Node="node" />
@@ -85,15 +96,5 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private static string KindName(Node n) => n switch
-    {
-        DeviceNode d => d.Role switch
-        {
-            "isp" => N("ISP router"), "firewall" => N("Firewall"), "switch" => N("Switch"), "ap" => N("Access point"), "server" => N("Server"),
-            "nas" => N("NAS"), "workstation" => N("Workstation"), "kvm" => N("KVM"), "iot" => N("IoT device"), _ => N("Device"),
-        },
-        GuestNode g => g.GuestKind switch { "VM" => N("VM"), "CT" => N("Container"), var k => k },
-        ZoneNode => N("Zone"), GroupNode => N("Group"), InternetNode => N("Internet"), VlanTableNode => N("Network table"), LegendNode => N("Legend"),
-        TitleNode => N("Title"), NoteNode => N("Note"), AreaNode => N("Area"), _ => n.Kind,
-    };
+    private static string KindName(Node n) => NodeKinds.Of(n);
 }

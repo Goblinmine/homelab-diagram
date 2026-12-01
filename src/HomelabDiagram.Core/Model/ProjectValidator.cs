@@ -32,7 +32,7 @@ public static class ProjectValidator
                     foreach (var s in d.Ssids) Vlan(s.Vlan, $"{d.Id} SSID {s.Name}");
                     break;
                 case ZoneNode z: Vlan(z.Vlan, z.Id); break;
-                case GuestNode g: Vlan(g.Vlan, g.Id); break;
+                case ItemNode i: Vlan(i.Vlan, i.Id); break;
                 case AreaNode a: Vlan(a.Vlan, a.Id); break;
             }
         }

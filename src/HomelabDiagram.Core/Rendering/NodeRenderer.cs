@@ -32,5 +32,5 @@ public static class NodeRenderer
     };
 
     /// <summary>Folder-tab width for "name · type" (used by the UI for hit testing the tab).</summary>
-    public static double TabWidth(RenderContext ctx, DeviceNode n) => new DeviceRenderer(new Draw(ctx)).TabWidth(n.Name, n.Type);
+    public static double TabWidth(RenderContext ctx, DeviceNode n) => new DeviceRenderer(new Draw(ctx)).TabWidth(n.Name, n.Type, DeviceRenderer.TabGlyphOf(n));
 }

@@ -180,23 +180,22 @@ public class EditorFlowTests
     }
 
     [Fact]
-    public void A_clicked_zone_goes_into_the_only_server()
+    public void A_clicked_zone_goes_into_the_only_server_or_nas()
     {
-        var p = new Project().Run(
-            new AddNode { Node = new DeviceNode { Id = "sw", Role = "switch", Name = "Switch", X = 0, Y = 0 } },
-            new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "NAS", X = 0, Y = 200 } });
-        Assert.Empty(AutoPlace.ContainersFor(p, "zone"));                 // no server yet: the editor says to add one
-        Assert.Equal(["nas"], AutoPlace.ContainersFor(p, "guest"));       // a NAS can hold containers
+        var p = new Project().Run(new AddNode { Node = new DeviceNode { Id = "sw", Role = "switch", Name = "Switch", X = 0, Y = 0 } });
+        Assert.Empty(AutoPlace.ContainersFor(p, "zone"));                 // only a switch: the editor asks (any device takes a dropped zone)
+        p = p.Run(new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "NAS", X = 0, Y = 200 } });
+        Assert.Equal(["nas"], AutoPlace.ContainersFor(p, "item"));        // a NAS holds containers, apps and pools
+        var only = Assert.Single(AutoPlace.ContainersFor(p, "zone"));
+        Assert.Equal("nas", only);
+        var r = new AddNode { Node = new ZoneNode { Id = "", Name = "Docker", Parent = only } }.Apply(p);
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal("nas", r.Project!.Find(r.Created[0])!.Parent);
 
         p = p.Run(new AddNode { Node = new DeviceNode { Id = "hydra", Role = "server", Name = "hydra", X = 400, Y = 200 } });
-        var only = Assert.Single(AutoPlace.ContainersFor(p, "zone"));
-        Assert.Equal("hydra", only);
-        var r = new AddNode { Node = new ZoneNode { Id = "", Name = "DMZ", Parent = only } }.Apply(p);
-        Assert.True(r.Ok, r.Error);
-        Assert.Equal("hydra", r.Project!.Find(r.Created[0])!.Parent);
-
-        Assert.Equal(["nas", "hydra"], AutoPlace.ContainersFor(p, "guest"));   // two hosts: ask which one
-        Assert.Equal(["dmz"], AutoPlace.ContainersFor(r.Project!, "group"));
+        Assert.Equal(["nas", "hydra"], AutoPlace.ContainersFor(p, "item"));    // two hosts: ask which one
+        Assert.Equal(["nas", "hydra"], AutoPlace.ContainersFor(p, "zone"));
+        Assert.Equal(["docker"], AutoPlace.ContainersFor(r.Project!, "group"));
         Assert.Empty(AutoPlace.ContainersFor(p, "group"));
         Assert.Empty(AutoPlace.ContainersFor(p, "device"));
     }

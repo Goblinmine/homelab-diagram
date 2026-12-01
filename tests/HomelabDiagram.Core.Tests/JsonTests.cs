@@ -15,7 +15,9 @@ public class JsonTests
         Assert.Contains("\"style\": \"physical\"", json);
         var back = ProjectJson.Deserialize(json);
         Assert.Equal(json, ProjectJson.Serialize(back));
-        Assert.IsType<GuestNode>(back.Find("ct1"));
+        Assert.IsType<ItemNode>(back.Find("ct1"));
+        Assert.Contains("\"kind\": \"item\"", json);
+        Assert.Contains("\"ref\": \"149\"", json);
     }
 
     [Fact]

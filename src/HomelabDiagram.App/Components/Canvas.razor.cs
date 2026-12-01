@@ -5,6 +5,7 @@ using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
 using HomelabDiagram.Core.Routing;
+using HomelabDiagram.Core.Templates;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -130,11 +131,11 @@ public partial class Canvas
 
     private static double Dist(Pt a, Pt b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    /// <summary>Deepest nested node (guest, group, zone) under the point inside a top-level node.</summary>
+    /// <summary>Deepest nested node (item, group, zone) under the point inside a top-level node.</summary>
     private HitRegion? RegionAt(NodeLayout n, Pt p)
     {
         var local = new Pt(p.X - n.X, p.Y - n.Y);
-        int Depth(string kind) => kind switch { "guest" => 3, "group" => 2, "zone" => 1, _ => 0 };
+        int Depth(string kind) => kind switch { "item" => 3, "group" => 2, "zone" => 1, _ => 0 };
         return n.Regions.Where(r => Depth(r.Kind) > 0 && r.Rect.Contains(local))
             .OrderByDescending(r => Depth(r.Kind)).FirstOrDefault();
     }
@@ -194,14 +195,10 @@ public partial class Canvas
         if (add) _toggleOnClick = true;
         else if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
 
-        if (region is not null && region.Kind is "guest" or "group")
-        {
-            _gesture = Gesture.Reorder;
-            return;
-        }
+        // items, groups and zones are dragged within their card or onto another one (any device takes items and zones)
         if (region is not null)
         {
-            _gesture = Gesture.None;   // zones are selected, not dragged; drag the server instead
+            _gesture = Gesture.Reorder;
             return;
         }
 
@@ -505,10 +502,15 @@ public partial class Canvas
             var local = new Pt(p.X - n.X, p.Y - n.Y);
             var region = n.Regions.Where(r => r.Takes(moving.Kind) && r.Rect.Inflate(8).Contains(local))
                 .OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
-            if (region is null || region.Slots.Count == 0) continue;
-            if (region.Container == moving.Id || State.Ancestors(region.Container!).Contains(moving.Id)) continue;
-            var slot = region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First();
-            _drop = (region, n, slot);
+            if (region is not null && region.Slots.Count > 0 && region.Container != moving.Id && !State.Ancestors(region.Container!).Contains(moving.Id))
+            {
+                var slot = region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First();
+                _drop = (region, n, slot);
+                break;
+            }
+            if (!n.Bounds.Contains(p) || n.Node is AreaNode) continue;
+            // anywhere else on a card that takes it: last into that card
+            _drop = CardDrop(n, moving);
             break;
         }
         var r0 = State.RectOf(moving.Id);
@@ -516,11 +518,21 @@ public partial class Canvas
         Rerender();
     }
 
+    /// <summary>A drop on the card itself (not on a list inside it): the node goes last into the card. Null when the card can't
+    /// hold it or already does.</summary>
+    private (HitRegion Region, NodeLayout Owner, Slot Slot)? CardDrop(NodeLayout n, Node moving)
+    {
+        if (!Command.Accepts(n.Node.Kind, moving.Kind) || moving.Parent == n.Node.Id) return null;
+        var slot = new Slot(n.Height, State.Project.Children(n.Node.Id).Count());
+        return (new HitRegion(n.Node.Id + ":card", "card", new Rect(0, 0, n.Width, n.Height)) { Container = n.Node.Id, Slots = [slot] }, n, slot);
+    }
+
     private void CommitDrop()
     {
         if (_drop is not { } d || _pressedId is null) return;
         var moving = State.Project.Find(_pressedId);
         if (moving is null) return;
+        var fromCard = TopOf(moving.Id);
         var container = d.Region.Container!;
         var index = d.Slot.Index;
         var cmds = new List<Command>();
@@ -535,10 +547,34 @@ public partial class Canvas
         {
             cmds.Add(new ReparentNode { Id = moving.Id, Parent = container, Index = index });
         }
-        var column = moving switch { GroupNode g => g.Column, GuestNode g => g.Column, _ => -1 };
+        var column = moving switch { GroupNode g => g.Column, ItemNode i => i.Column, _ => -1 };
         if (d.Region.Column >= 0 && column != d.Region.Column)
             cmds.Add(new SetNodeProps { Id = moving.Id, Props = new System.Text.Json.Nodes.JsonObject { ["column"] = d.Region.Column } });
-        State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move into" });
+        if (!State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move into" }).Ok) return;
+        // onto another card: say where it went, with Undo next to it
+        if (d.Owner.Node.Id != fromCard && State.Project.Find(container) is { } into)
+            State.Notify(L["Moved “{0}” to {1}.", moving.DisplayName, string.Join(" › ", State.Ancestors(container).Reverse()
+                .Select(a => State.Project.Find(a)!.DisplayName).Append(into.DisplayName))], undoable: true);
+    }
+
+    /// <summary>
+    /// While an item, zone or group is dragged (from the canvas or the palette): a dashed outline on every card that can take it
+    /// (any device for an item or a zone, every zone for a group), so it is clear where it can go.
+    /// </summary>
+    private void AppendDropCandidates(StringBuilder sb, string kind, string color)
+    {
+        string F(double v) => SvgEl.F(v);
+        foreach (var n in State.Layout.Nodes.Values)
+        {
+            // a card a little outside its edge (like the hover outline), a zone just around its frame
+            IEnumerable<Rect> rects = Command.Accepts(n.Node.Kind, kind) ? [n.Bounds.Inflate(6)]
+                : kind == "group" ? n.Regions.Where(r => r.Kind == "zone").Select(r => n.Abs(r.Rect).Inflate(3))
+                : [];
+            foreach (var r in rects)
+            {
+                sb.Append($"<rect class=\"drop-candidate\" x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"14\" fill=\"none\" stroke=\"{color}\" stroke-opacity=\"0.55\" stroke-width=\"1.5\" stroke-dasharray=\"6 5\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+            }
+        }
     }
 
     private void Connect(PortRef a, PortRef b)
@@ -769,9 +805,17 @@ public partial class Canvas
         }
         if (_gesture == Gesture.Reorder)
         {
+            if (_ghost is not null && _pressedId is not null && State.Project.Find(_pressedId) is { } dragged)
+                AppendDropCandidates(sb, dragged.Kind, sel);
             if (_ghost is { } g)
                 sb.Append($"<rect x=\"{F(g.X)}\" y=\"{F(g.Y)}\" width=\"{F(g.W)}\" height=\"{F(g.H)}\" rx=\"9\" fill=\"{sel}\" fill-opacity=\"0.12\" stroke=\"{sel}\" stroke-dasharray=\"5 4\" pointer-events=\"none\"/>");
-            if (_drop is { } d)
+            if (_drop is { Region.Kind: "card" } cd)
+            {
+                // onto another card: the whole card lights up, as for a palette drop
+                var r = cd.Owner.Bounds.Inflate(6);
+                sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"16\" fill=\"#3fb950\" fill-opacity=\"0.08\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+            }
+            else if (_drop is { } d)
             {
                 var r = d.Owner.Abs(d.Region.Rect);
                 var y = d.Owner.Y + d.Slot.Y;
@@ -879,7 +923,7 @@ public partial class Canvas
     /// <summary>Drop preview: a ghost of a card where it will land, or the container a VM / zone / group goes into.</summary>
     private void AppendPalettePreview(StringBuilder sb, string sel)
     {
-        if (_paletteDrag is not { } pd || Presets.Find(pd.Key) is not { } preset) return;
+        if (_paletteDrag is not { } pd || Template.Find(pd.Key) is not { } preset) return;
         string F(double v) => SvgEl.F(v);
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
@@ -893,6 +937,7 @@ public partial class Canvas
             sb.Append($"<rect x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(size.W)}\" height=\"{F(size.H)}\" rx=\"12\" fill=\"{sel}\" fill-opacity=\"0.08\" stroke=\"{sel}\" stroke-width=\"2\" stroke-dasharray=\"6 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
             return;
         }
+        AppendDropCandidates(sb, node.Kind, sel);
         if (DropTargetAt(node.Kind, pd.At) is { } t)
         {
             var r = t.Highlight.Inflate(4);
@@ -909,7 +954,7 @@ public partial class Canvas
     /// <returns>Null when it was added, else why not (the caller shows it next to the palette item or the drop point).</returns>
     public string? AddPreset(string key, Pt at, bool dropped)
     {
-        var preset = Presets.Find(key);
+        var preset = Template.Find(key);
         if (preset is null) return null;
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
@@ -939,20 +984,21 @@ public partial class Canvas
                 if (Command.Accepts(s.Kind, node.Kind)) parent = s.Id;
                 else if (s.Parent is { } sp && Command.Accepts(State.Project.Find(sp)?.Kind, node.Kind)) parent = sp;
             }
-            // nothing that takes it is selected: the only server (zone, VM) or the only zone (group), else ask
+            // nothing that takes it is selected: the only server or NAS (zone, item) or the only zone (group), else ask
             if (parent is null)
             {
                 var hosts = AutoPlace.ContainersFor(State.Project, node.Kind);
+                var devices = State.Project.Nodes.Any(n => n is DeviceNode);
                 if (hosts.Count == 1) parent = hosts[0];
                 else
-                    return (node.Kind, hosts.Count) switch
+                    return (node.Kind, hosts.Count, devices) switch
                     {
-                        ("zone", 0) => L["Add a server first: a zone goes inside a server."],
-                        ("zone", _) => L["Select a server first, or drag the zone onto one."],
-                        ("group", 0) => L["Add a zone to a server first: a group goes inside a zone."],
-                        ("group", _) => L["Select a zone first, or drag the group onto one."],
-                        ("guest", 0) => L["Add a server first: VMs and containers go inside a server."],
-                        ("guest", _) => L["Select a server, zone or group first, or drag the VM / container onto one."],
+                        ("zone", 0, false) => L["Add a device first: a zone goes inside a device."],
+                        ("zone", _, _) => L["Select a device first, or drag the zone onto one."],
+                        ("group", 0, _) => L["Add a zone to a device first: a group goes inside a zone."],
+                        ("group", _, _) => L["Select a zone first, or drag the group onto one."],
+                        ("item", 0, false) => L["Add a device first: VMs, containers, apps and pools go inside a device."],
+                        ("item", _, _) => L["Select a device, zone or group first, or drag it onto one."],
                         _ => L["This item needs a container."],
                     };
             }
@@ -960,14 +1006,14 @@ public partial class Canvas
         if (parent is null)
             return node.Kind switch
             {
-                "guest" => L["Drop a VM / container onto a server, a zone or a group."],
+                "item" => L["Drop it onto a device, a zone or a group."],
                 "group" => L["Drop a group onto a zone."],
-                "zone" => L["Drop a zone onto a server."],
+                "zone" => L["Drop a zone onto a device."],
                 _ => L["This item needs a container."],
             };
         node = node with { Parent = parent };
         if (column is { } c)
-            node = node switch { GroupNode g => g with { Column = c }, GuestNode g => g with { Column = c }, _ => node };
+            node = node switch { GroupNode g => g with { Column = c }, ItemNode i => i with { Column = c }, _ => node };
         var res = State.Dispatch(new AddNode { Node = node, Index = index });
         if (res.Ok) Added(res.Created[0], node, reveal: !dropped);
         return null;
@@ -980,7 +1026,7 @@ public partial class Canvas
     private void Added(string id, Node node, bool reveal)
     {
         State.SelectNode(id);
-        var rename = node is DeviceNode or GuestNode or ZoneNode or GroupNode or NoteNode or AreaNode or TitleNode;
+        var rename = node is DeviceNode or ItemNode or ZoneNode or GroupNode or NoteNode or AreaNode or TitleNode;
         _ = InvokeAsync(async () =>
         {
             if (reveal) await RevealAsync(id);

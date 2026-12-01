@@ -124,7 +124,7 @@
         InternetNode => N("Edge"),
         DeviceNode d => d.Role switch
         {
-            "isp" or "firewall" => N("Edge"),
+            "isp" or "firewall" or "cloud" => N("Edge"),
             "switch" or "ap" => N("Network"),
             "server" or "nas" => N("Servers and storage"),
             _ => N("Devices"),
@@ -312,7 +312,7 @@
         return row.Node switch
         {
             DeviceNode d => d.Ip,
-            GuestNode g => Search.ShownIp(p, g) ?? (g.Vmid is { } id ? $"{g.GuestKind} {id}" : null),
+            ItemNode i => Search.ShownIp(p, i) ?? i.TypeAndRef,
             ZoneNode z when p.FindVlan(z.Vlan ?? "") is { } v && !v.Name.Equals(z.Name, StringComparison.OrdinalIgnoreCase) => v.Name,
             TitleNode => L["Title"],
             _ => null,
@@ -324,36 +324,13 @@
         var name = n switch
         {
             DeviceNode d => d.Icons.FirstOrDefault(),
-            GuestNode g => g.Icons.FirstOrDefault(),
+            ItemNode i => i.Icons.FirstOrDefault(),
             _ => null,
         };
-        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, Glyph(n)) ?? "";
+        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, NodeKinds.Glyph(n)) ?? "";
     }
 
-    private static string Glyph(Node n) => n switch
-    {
-        InternetNode => "glyph-cloud",
-        DeviceNode d => d.Role switch
-        {
-            "isp" => "glyph-router", "firewall" => "glyph-shield", "switch" => "glyph-switch", "ap" => "glyph-antenna",
-            "server" => "glyph-server", "nas" => "glyph-hdd", "workstation" => "glyph-desktop", _ => "glyph-nic",
-        },
-        ZoneNode => "glyph-zone",
-        GroupNode => "glyph-folder",
-        GuestNode => "glyph-container",
-        NoteNode => "glyph-note",
-        AreaNode => "glyph-area",
-        VlanTableNode => "glyph-table",
-        LegendNode => "glyph-legend",
-        _ => "glyph-title",
-    };
-
-    private static string KindName(Node n) => n switch
-    {
-        DeviceNode => N("Device"), GuestNode g => g.GuestKind switch { "VM" => N("VM"), _ => N("Container") },
-        ZoneNode => N("Zone"), GroupNode => N("Group"), InternetNode => N("Internet"), VlanTableNode => N("Network table"),
-        LegendNode => N("Legend"), TitleNode => N("Title"), NoteNode => N("Note"), AreaNode => N("Area"), _ => n.Kind,
-    };
+    private static string KindName(Node n) => NodeKinds.Of(n);
 
     /// <summary>The text with the searched words marked.</summary>
     private RenderFragment Marked(string text) => builder =>

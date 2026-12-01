@@ -51,10 +51,10 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                     if (d.Internal is not null) used.Add("internal");
                     if (d.ShowPortRow && d.Ports.Any(x => x.Untagged is not null || x.Tagged.Count > 0)) used.Add("ticks");
                     break;
-                case GuestNode g:
-                    if (g.Host is not null || g.Apps.Any(a => a.Host is not null)) used.Add("public");
-                    if (g.Internal is not null) used.Add("internal");
-                    if (g.Exposure == "local") used.Add("lan");
+                case ItemNode i:
+                    if (i.Host is not null || i.Rows.Any(r => r.Host is not null)) used.Add("public");
+                    if (i.Internal is not null) used.Add("internal");
+                    if (i.Exposure == "local") used.Add("lan");
                     break;
             }
         }

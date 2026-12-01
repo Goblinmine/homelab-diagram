@@ -41,9 +41,36 @@ public static class TreeMove
         return new Batch { Commands = [.. cmds], Name = "Move into" };
     }
 
+    /// <summary>
+    /// Where a nested node can go with <b>Move to…</b>: every container whose kind takes it (any device for an item or a zone,
+    /// a zone for a group, a zone or group for an item), except the node and what is inside it. Its own container is in the
+    /// list too, so a picker can show it as the current place. Top-level devices first, each followed by what is inside it.
+    /// </summary>
+    public static IReadOnlyList<string> Targets(Project p, string id)
+    {
+        if (p.Find(id) is not { Parent: not null } n) return [];
+        var inside = p.Descendants(id).Select(d => d.Id).Append(id).ToHashSet();
+        var result = new List<string>();
+        void Walk(Node c)
+        {
+            if (inside.Contains(c.Id)) return;
+            if (Command.Accepts(c.Kind, n.Kind)) result.Add(c.Id);
+            foreach (var k in p.Children(c.Id)) Walk(k);
+        }
+        foreach (var top in p.TopLevel) Walk(top);
+        return result;
+    }
+
+    /// <summary><b>Move to…</b>: the node goes last into <paramref name="target"/> (one undo step). Null when it can't go there or is there already.</summary>
+    public static Command? MoveTo(Project p, string id, string target)
+    {
+        if (p.Find(id) is not { } n || n.Parent == target || !Targets(p, id).Contains(target)) return null;
+        return new Batch { Commands = [new ReparentNode { Id = id, Parent = target }], Name = "Move into" };
+    }
+
     /// <summary>Child kinds a node of this kind can hold (for drop targets in a tree).</summary>
     public static IEnumerable<string> ChildKinds(string? parentKind) =>
-        new[] { "zone", "group", "guest" }.Where(k => Command.Accepts(parentKind, k));
+        new[] { "zone", "group", "item" }.Where(k => Command.Accepts(parentKind, k));
 
-    private static int? ColumnOf(Node n) => n switch { GroupNode g => g.Column, GuestNode g => g.Column, _ => null };
+    private static int? ColumnOf(Node n) => n switch { GroupNode g => g.Column, ItemNode i => i.Column, _ => null };
 }

@@ -1,11 +1,12 @@
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.Core.Templates
 @inject EditorState State
 
 @* The Add tab of the left sidebar: everything that can be put on the canvas. *@
 <div class="panel-scroll palette" role="tabpanel" aria-label="@L["Add"]">
     <p class="muted side-hint">@L["Drag onto the canvas, or click to add."]</p>
-    @foreach (var group in Presets.All.GroupBy(p => p.Group))
+    @foreach (var group in Template.All.Where(t => t.InPalette).GroupBy(t => t.Group))
     {
         <section class="palette-group">
             <h3>@L[group.Key]</h3>

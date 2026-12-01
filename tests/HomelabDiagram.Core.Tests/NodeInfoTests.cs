@@ -69,7 +69,7 @@ public class NodeInfoTests
     {
         var p = TestData.Small().Run(
             Info("pc", """{ "ip": "10.0.10.15", "tags": ["critical"], "fields": [ { "name": "Serial", "value": "2130QWR123" } ] }"""),
-            new SetNodeProps { Id = "ct2", Props = new JsonObject { ["apps"] = JsonNode.Parse("""[{ "name": "Prometheus" }]""") } });
+            new SetNodeProps { Id = "ct2", Props = new JsonObject { ["rows"] = JsonNode.Parse("""[{ "name": "Prometheus" }]""") } });
         Assert.Equal(["pc"], Search.Find(p, "10.0.10.15"));
         Assert.Equal(["pc"], Search.Find(p, "critical"));
         Assert.Equal(["pc"], Search.Find(p, "qwr123"));
@@ -94,7 +94,7 @@ public class NodeInfoTests
         // Uptime Kuma has no IP: the chip shows ".201" (its CT id) in the SERVERS zone, 10.20.30.0/24
         Assert.Equal(["ct-201"], Search.Find(p, "10.20.30.201"));
         Assert.Equal(["ct-200"], Search.Find(p, "10.20.30.200"));
-        Assert.Equal("10.20.30.201", Search.FullIp(p, p.Find<GuestNode>("ct-201")!));
+        Assert.Equal("10.20.30.201", Search.FullIp(p, p.Find<ItemNode>("ct-201")!));
         Assert.Contains("nas", Search.Find(p, "10.20.30.5"));
         Assert.Contains("vm-100", Search.Find(p, "10.20.40.2"));
         Assert.Equal(["ct-213"], Search.Find(p, "immich"));

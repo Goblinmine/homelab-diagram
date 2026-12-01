@@ -12,7 +12,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonDerivedType(typeof(DeviceNode), "device")]
 [JsonDerivedType(typeof(ZoneNode), "zone")]
 [JsonDerivedType(typeof(GroupNode), "group")]
-[JsonDerivedType(typeof(GuestNode), "guest")]
+[JsonDerivedType(typeof(ItemNode), "item")]
 [JsonDerivedType(typeof(TitleNode), "title")]
 [JsonDerivedType(typeof(VlanTableNode), "vlanTable")]
 [JsonDerivedType(typeof(LegendNode), "legend")]
@@ -48,7 +48,7 @@ public abstract record Node
         DeviceNode => "device",
         ZoneNode => "zone",
         GroupNode => "group",
-        GuestNode => "guest",
+        ItemNode => "item",
         TitleNode => "title",
         VlanTableNode => "vlanTable",
         LegendNode => "legend",
@@ -65,7 +65,7 @@ public abstract record Node
         DeviceNode d => d.Name,
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
-        GuestNode g => g.Name,
+        ItemNode i => i.Name,
         AreaNode a => a.Name,
         NoteNode t => t.Text.Split('\n')[0],
         _ => Id,
@@ -87,7 +87,7 @@ public sealed record InternetNode : Node
 /// </summary>
 public sealed record DeviceNode : Node
 {
-    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, other. Used by auto-place.</summary>
+    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, ups, pdu, other. Used by auto-place.</summary>
     public string Role { get; init; } = "other";
     public string Name { get; init; } = "Device";
     public string Type { get; init; } = "device";
@@ -114,7 +114,7 @@ public sealed record DeviceNode : Node
     public ImmutableList<Ssid> Ssids { get; init; } = [];
 }
 
-/// <summary>Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.</summary>
+/// <summary>Bordered area inside a device, e.g. the DMZ or "Docker". Holds groups and items laid out in columns.</summary>
 public sealed record ZoneNode : Node
 {
     public string Name { get; init; } = "Zone";
@@ -123,7 +123,7 @@ public sealed record ZoneNode : Node
     public int Columns { get; init; } = 4;
 }
 
-/// <summary>Heading with guest chips below it, inside a zone.</summary>
+/// <summary>Heading with item chips below it, inside a zone.</summary>
 public sealed record GroupNode : Node
 {
     public string Name { get; init; } = "Group";
@@ -131,13 +131,17 @@ public sealed record GroupNode : Node
     public int Column { get; init; }
 }
 
-/// <summary>VM or container. A chip inside a zone or group, a wider card directly inside a device.</summary>
-public sealed record GuestNode : Node
+/// <summary>
+/// Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage
+/// pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.
+/// </summary>
+public sealed record ItemNode : Node
 {
-    public string Name { get; init; } = "Guest";
-    /// <summary>"CT", "VM" or any short kind ("LXC", "Jail", "Pod"…), shown before the ID.</summary>
-    public string GuestKind { get; init; } = "CT";
-    public int? Vmid { get; init; }
+    public string Name { get; init; } = "Item";
+    /// <summary>Short kind text shown before the ref: "CT", "VM", "DOCKER", "APP", "POD", "POOL", "SHARE", "ZB"… (up to 16 characters; may be empty).</summary>
+    public string Type { get; init; } = "";
+    /// <summary>The item's ID where it runs: a Proxmox VMID ("200"), a pod or container name. Shown after the type, e.g. "CT 200".</summary>
+    public string? Ref { get; init; }
     /// <summary>Full IP, or ".49" style host part inside a zone.</summary>
     public string? Ip { get; init; }
     public string? Vlan { get; init; }
@@ -147,12 +151,24 @@ public sealed record GuestNode : Node
     public string? Internal { get; init; }
     /// <summary>"public" (reverse proxy, open), "local" (reverse proxy, LAN/VPN only) or null.</summary>
     public string? Exposure { get; init; }
+    /// <summary>Runs its apps as Docker containers (draws the Docker badge).</summary>
     public bool Docker { get; init; }
-    /// <summary>Cluster member the guest runs on.</summary>
+    /// <summary>Cluster member the item runs on.</summary>
     public string? ClusterNode { get; init; }
-    public ImmutableList<GuestApp> Apps { get; init; } = [];
-    /// <summary>Zone column (0-based) when the guest sits directly in a zone, without a group.</summary>
+    /// <summary>One row per app, dataset or share inside the item.</summary>
+    public ImmutableList<ItemRow> Rows { get; init; } = [];
+    /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
+
+    /// <summary>"CT 200", "POD web-0"; null without a ref (the type alone is not drawn).</summary>
+    [JsonIgnore]
+    public string? TypeAndRef => string.IsNullOrWhiteSpace(Ref) ? null : string.IsNullOrWhiteSpace(Type) ? Ref : $"{Type} {Ref}";
+
+    /// <summary>The ref when it is a number ("149"): a chip in a zone without an IP shows it as the last part of its address.</summary>
+    [JsonIgnore]
+    public string? NumericRef => Ref is { Length: > 0 and <= 9 } r && r.All(char.IsAsciiDigit)
+        ? int.Parse(r, System.Globalization.CultureInfo.InvariantCulture).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : null;
 }
 
 public sealed record TitleNode : Node
@@ -253,7 +269,8 @@ public sealed record NodeField
     public bool Show { get; init; }
 }
 
-public sealed record GuestApp
+/// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>
+public sealed record ItemRow
 {
     public string? Icon { get; init; }
     public string Name { get; init; } = "";

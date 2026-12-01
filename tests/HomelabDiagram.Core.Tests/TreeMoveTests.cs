@@ -52,7 +52,33 @@ public class TreeMoveTests
         Assert.Null(TreeMove.For(p, "ct-201", "ct-201", DropPosition.After));
         Assert.Null(TreeMove.For(p, "ct-201", "ct-202", DropPosition.Before));     // already there
         Assert.Null(TreeMove.For(p, "ct-201", "missing", DropPosition.Before));
-        Assert.Equal(["zone", "guest"], TreeMove.ChildKinds("device"));
-        Assert.Empty(TreeMove.ChildKinds("guest"));
+        Assert.Equal(["zone", "item"], TreeMove.ChildKinds("device"));
+        Assert.Empty(TreeMove.ChildKinds("item"));
+    }
+
+    [Fact]
+    public void Move_to_lists_every_container_that_takes_the_node_and_moves_it_there()
+    {
+        var p = Example();
+        var targets = TreeMove.Targets(p, "ct-201");
+        Assert.Contains("nas", targets);                // any device takes items, not only servers
+        Assert.Contains("switch", targets);
+        Assert.Contains("apps", targets);               // the zone it is in
+        Assert.Contains("grp-edge", targets);           // and its groups
+        Assert.DoesNotContain("internet", targets);
+        Assert.True(targets.ToList().IndexOf("hydra") < targets.ToList().IndexOf("apps"));   // a device, then what is inside it
+
+        var zoneTargets = TreeMove.Targets(p, "apps");
+        Assert.Contains("nas", zoneTargets);
+        Assert.DoesNotContain("apps", zoneTargets);      // not into itself
+        Assert.DoesNotContain("grp-edge", zoneTargets);  // groups take no zones
+        Assert.Empty(TreeMove.Targets(p, "nas"));        // top-level cards are dragged, not moved into something
+
+        var parent = p.Find("ct-201")!.Parent!;
+        Assert.Null(TreeMove.MoveTo(p, "ct-201", parent));   // already there
+        Assert.Null(TreeMove.MoveTo(p, "ct-201", "internet"));
+        var moved = p.Run(TreeMove.MoveTo(p, "ct-201", "nas")!);
+        Assert.Equal("nas", moved.Find("ct-201")!.Parent);
+        Assert.Equal(p.Find<ItemNode>("ct-201")! with { Parent = "nas" }, moved.Find<ItemNode>("ct-201"));
     }
 }

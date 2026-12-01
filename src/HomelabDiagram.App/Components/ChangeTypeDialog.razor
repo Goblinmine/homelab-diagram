@@ -1,0 +1,67 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.Core.Templates
+@inject EditorState State
+@implements IDisposable
+
+@* Change type…: turns a device or item into another kind of the same (Other device → Single-board computer, CT → VM). *@
+@if (State.NodeDialog is ("type", var id) && State.Project.Find(id) is { } node && Template.For(node) is { Count: > 0 } options)
+{
+    var current = Template.Current(node);
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="type-title" aria-describedby="type-hint" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="type-title">@L["Change type of “{0}”", node.DisplayName]</h2>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
+            </header>
+            <div class="modal-body choice-body">
+                <p id="type-hint" class="muted">
+                    @(node is ItemNode
+                        ? L["Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay."]
+                        : L["Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay."])
+                </p>
+                @foreach (var group in options.GroupBy(t => t.Group))
+                {
+                    <section class="choice-group" aria-label="@L[group.Key]">
+                        <h3 class="subhead">@L[group.Key]</h3>
+                        @foreach (var t in group)
+                        {
+                            var now = ReferenceEquals(t, current);
+                            <button type="button" class="choice @(now ? "current" : null)" aria-current="@(now ? "true" : null)" @onclick="() => Apply(node, t)">
+                                <img src="@IconStore.DataUri(State.Project, t.Icon)" alt="" />
+                                <span class="choice-text">
+                                    <span class="choice-title">@L[t.Label]</span>
+                                    <span class="choice-sub">@L[t.Description]</span>
+                                </span>
+                                @if (now)
+                                {
+                                    <span class="choice-tag">@L["now"]</span>
+                                }
+                            </button>
+                        }
+                    </section>
+                }
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn ghost" @onclick="Close">@L["Cancel"]</button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => State.Changed += Refresh;
+    public void Dispose() => State.Changed -= Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void Close() => State.CloseNodeDialog();
+
+    private void Apply(Node node, Template t)
+    {
+        State.CloseNodeDialog();
+        if (ReferenceEquals(t, Template.Current(node))) return;
+        if (State.Dispatch(new ApplyTemplate { Id = node.Id, Template = t.Key }).Ok)
+            State.Notify(L["Changed “{0}” to {1}.", node.DisplayName, L[t.Label]], undoable: true);
+    }
+}

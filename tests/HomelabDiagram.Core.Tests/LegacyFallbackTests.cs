@@ -33,10 +33,10 @@ public class LegacyImportBugTests
                 misc: {id: 135, name: "Misc", icons: [glyph-cpu, paperless, none]}
             """).Project;
         Assert.Equal(["microsoft-windows", "cachyos-linux"], Dev(p, "Desk").Icons);
-        var guests = p.Nodes.OfType<GuestNode>().ToDictionary(g => g.Name);
+        var guests = p.Nodes.OfType<ItemNode>().ToDictionary(g => g.Name);
         Assert.Equal(["home-assistant"], guests["HA"].Icons);
         Assert.Equal(["open-webui-light", "ollama"], guests["Chat"].Icons);
-        Assert.Equal(["adguard-home", "someapp-light"], guests["Chat"].Apps.Select(a => a.Icon));
+        Assert.Equal(["adguard-home", "someapp-light"], guests["Chat"].Rows.Select(a => a.Icon));
         Assert.Equal(["glyph-cpu", "paperless-ngx"], guests["Misc"].Icons);
     }
 
@@ -205,7 +205,7 @@ public class LegacyImportBugTests
         var inet = p.Nodes.OfType<InternetNode>().Single();
         Assert.Equal("cable line, dynamic address", inet.Note);
         Assert.Equal("the line", Assert.Single(inet.Fields!).Value);
-        Assert.Equal(["zigbee2mqtt", "mosquitto"], p.Nodes.OfType<GuestNode>().Single().Apps.Select(a => a.Name));
+        Assert.Equal(["zigbee2mqtt", "mosquitto"], p.Nodes.OfType<ItemNode>().Single().Rows.Select(a => a.Name));
         var pipeline = p.Nodes.OfType<NoteNode>().Single(n => n.Text.StartsWith("Media pipeline"));
         Assert.Contains("edge-gw · 10.9.41.10 · *.lab.example", pipeline.Text);
         Assert.Contains("home zone · split horizon · manual", pipeline.Text);
@@ -250,7 +250,8 @@ public class LegacyImportBugTests
                 a: {id: 133, kind: VM, name: "Files"}
                 b: {id: 134, name: "Web"}
             """).Project;
-        Assert.Equal(["vm-133", "ct-134"], p.Nodes.OfType<GuestNode>().Select(g => g.Id));
+        Assert.Equal(["vm-133", "ct-134"], p.Nodes.OfType<ItemNode>().Select(g => g.Id));
+        Assert.Equal(["133", "134"], p.Nodes.OfType<ItemNode>().Select(g => g.Ref));
         Assert.Empty(p.Nodes.OfType<InternetNode>());
     }
 }
@@ -363,10 +364,10 @@ public class LegacyFallbackTests
     {
         var p = Import(Lab).Project;
         var pi = Dev(p, "pi-one");
-        var card = Assert.Single(p.Children(pi.Id).OfType<GuestNode>());
-        Assert.Equal(["nginx", "Grafana"], card.Apps.Select(a => a.Name));
-        Assert.Equal("proxy", card.Apps[0].Host);              // "proxy.{site}" → the host part
-        Assert.Single(p.Children(Dev(p, "store").Id).OfType<GuestNode>().Single().Apps);
+        var card = Assert.Single(p.Children(pi.Id).OfType<ItemNode>());
+        Assert.Equal(["nginx", "Grafana"], card.Rows.Select(a => a.Name));
+        Assert.Equal("proxy", card.Rows[0].Host);              // "proxy.{site}" → the host part
+        Assert.Single(p.Children(Dev(p, "store").Id).OfType<ItemNode>().Single().Rows);
         Assert.Equal("DHCP", Assert.Single(Dev(p, "edge").Services).Name);
         Assert.Equal(["MEMORY", "SSD"], pi.Hardware.Select(h => h.Label));
         Assert.Equal(["CPU", "MEMORY"], Dev(p, "n1").Hardware.Select(h => h.Label));
@@ -379,19 +380,19 @@ public class LegacyFallbackTests
         var p = Import(Lab).Project;
         var n1 = Dev(p, "n1");
         var zone = Assert.Single(p.Children(n1.Id).OfType<ZoneNode>());   // more than two: chips in a zone
-        Assert.Equal(["dns", "docker", "wiki"], p.Children(zone.Id).OfType<GuestNode>().Select(g => g.Name));
-        Assert.Equal(["git"], p.Children(Dev(p, "n2").Id).OfType<GuestNode>().Select(g => g.Name)); // one: a wide card
-        var wiki = p.Nodes.OfType<GuestNode>().Single(g => g.Name == "wiki");
+        Assert.Equal(["dns", "docker", "wiki"], p.Children(zone.Id).OfType<ItemNode>().Select(g => g.Name));
+        Assert.Equal(["git"], p.Children(Dev(p, "n2").Id).OfType<ItemNode>().Select(g => g.Name)); // one: a wide card
+        var wiki = p.Nodes.OfType<ItemNode>().Single(g => g.Name == "wiki");
         Assert.Equal("local", wiki.Exposure);   // "private" = LAN / VPN only
-        Assert.Equal(["adguard-home"], p.Nodes.OfType<GuestNode>().Single(g => g.Name == "dns").Icons);
+        Assert.Equal(["adguard-home"], p.Nodes.OfType<ItemNode>().Single(g => g.Name == "dns").Icons);
     }
 
     [Fact]
     public void A_section_typed_vm_123_adds_its_apps_to_that_guest()
     {
         var r = Import(Lab);
-        var docker = r.Project.Nodes.OfType<GuestNode>().Single(g => g.Vmid == 202);
-        Assert.Equal(["n8n", "ntfy"], docker.Apps.Select(a => a.Name));
+        var docker = r.Project.Nodes.OfType<ItemNode>().Single(g => g.Ref == "202");
+        Assert.Equal(["n8n", "ntfy"], docker.Rows.Select(a => a.Name));
         Assert.True(docker.Docker);
         Assert.DoesNotContain(r.Project.Nodes.OfType<DeviceNode>(), d => d.Name == "Container VM");
         Assert.True(Says(r, "Added \"docker_vm\" to the guest VM 202"));
@@ -478,11 +479,11 @@ public class LegacyFallbackTests
         var zone = Assert.Single(p.Children(box.Id).OfType<ZoneNode>());
         Assert.Equal("Stacks", zone.Name);
         Assert.Equal(["Web", "Internal"], p.Children(zone.Id).OfType<GroupNode>().Select(g => g.Name));
-        var site = p.Nodes.OfType<GuestNode>().Single(g => g.Name == "Site");
+        var site = p.Nodes.OfType<ItemNode>().Single(g => g.Name == "Site");
         Assert.Null(site.Host);
         Assert.Contains(site.Fields!, f => f is { Name: "host", Value: "{domain} and www" });
         Assert.Contains(site.Fields!, f => f is { Name: "meta", Value: "2 containers" });
-        Assert.Equal("photos", p.Nodes.OfType<GuestNode>().Single(g => g.Name == "Photos").Host);
+        Assert.Equal("photos", p.Nodes.OfType<ItemNode>().Single(g => g.Name == "Photos").Host);
         Assert.True(Says(r, "Read \"stacks\" as 3 guests in box"));
     }
 

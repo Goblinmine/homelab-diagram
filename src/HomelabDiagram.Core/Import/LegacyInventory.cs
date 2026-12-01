@@ -347,7 +347,7 @@ public static partial class LegacyInventory
             foreach (var (key, node) in Entries(Map(m, "other_guests")))
             {
                 if (node is not YamlMappingNode g) continue;
-                _nodes.Add(Guest(g, d.Id, null));
+                _nodes.Add(Item(g, d.Id, null));
                 Pools(g, key);
             }
 
@@ -370,7 +370,7 @@ public static partial class LegacyInventory
                 _nodes.Add(new GroupNode { Id = gid, Parent = zone.Id, Name = gname, Column = columns[i] });
                 foreach (var g in Seq(groups[i], "guests").OfType<YamlMappingNode>())
                 {
-                    _nodes.Add(Guest(g, gid, vlan));
+                    _nodes.Add(Item(g, gid, vlan));
                     count++;
                 }
             }

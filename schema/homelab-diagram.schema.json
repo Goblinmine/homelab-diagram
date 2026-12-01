@@ -290,7 +290,7 @@
                 "const": "device"
               },
               "role": {
-                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, other. Used by auto-place.",
+                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, ups, pdu, other. Used by auto-place.",
                 "type": "string"
               },
               "name": {
@@ -516,7 +516,7 @@
             ]
           },
           {
-            "description": "Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.",
+            "description": "Bordered area inside a device, e.g. the DMZ or \"Docker\". Holds groups and items laid out in columns.",
             "properties": {
               "kind": {
                 "const": "zone"
@@ -609,7 +609,7 @@
             ]
           },
           {
-            "description": "Heading with guest chips below it, inside a zone.",
+            "description": "Heading with item chips below it, inside a zone.",
             "properties": {
               "kind": {
                 "const": "group"
@@ -691,21 +691,22 @@
             ]
           },
           {
-            "description": "VM or container. A chip inside a zone or group, a wider card directly inside a device.",
+            "description": "Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.",
             "properties": {
               "kind": {
-                "const": "guest"
+                "const": "item"
               },
               "name": {
                 "type": "string"
               },
-              "guestKind": {
-                "description": "\"CT\", \"VM\" or any short kind (\"LXC\", \"Jail\", \"Pod\"…), shown before the ID.",
+              "type": {
+                "description": "Short kind text shown before the ref: \"CT\", \"VM\", \"DOCKER\", \"APP\", \"POD\", \"POOL\", \"SHARE\", \"ZB\"… (up to 16 characters; may be empty).",
                 "type": "string"
               },
-              "vmid": {
+              "ref": {
+                "description": "The item's ID where it runs: a Proxmox VMID (\"200\"), a pod or container name. Shown after the type, e.g. \"CT 200\".",
                 "type": [
-                  "integer",
+                  "string",
                   "null"
                 ]
               },
@@ -754,18 +755,21 @@
                 ]
               },
               "docker": {
+                "description": "Runs its apps as Docker containers (draws the Docker badge).",
                 "type": "boolean"
               },
               "clusterNode": {
-                "description": "Cluster member the guest runs on.",
+                "description": "Cluster member the item runs on.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "apps": {
+              "rows": {
+                "description": "One row per app, dataset or share inside the item.",
                 "type": "array",
                 "items": {
+                  "description": "A row inside an item: an app in a container, a dataset or share in a pool.",
                   "type": "object",
                   "properties": {
                     "icon": {
@@ -793,7 +797,7 @@
                 }
               },
               "column": {
-                "description": "Zone column (0-based) when the guest sits directly in a zone, without a group.",
+                "description": "Zone column (0-based) when the item sits directly in a zone, without a group.",
                 "type": "integer"
               },
               "id": {

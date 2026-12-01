@@ -109,8 +109,9 @@ public static partial class LegacyInventory
             // 4. "type: VM 113": details of a guest listed elsewhere
             foreach (var (key, m, kind, vmid) in guestRefs)
             {
-                var g = _nodes.OfType<GuestNode>().Where(x => x.Vmid == vmid)
-                    .OrderBy(x => x.GuestKind.Equals(kind, StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault();
+                var vmRef = vmid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var g = _nodes.OfType<ItemNode>().Where(x => x.Ref == vmRef)
+                    .OrderBy(x => x.Type.Equals(kind, StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault();
                 if (g is null)
                 {
                     AddDevice(m, key, null, key);
@@ -119,14 +120,14 @@ public static partial class LegacyInventory
                 var apps = Apps(Seq(m, "apps"));
                 var merged = g with
                 {
-                    Apps = g.Apps.Count > 0 ? g.Apps : [.. apps],
+                    Rows = g.Rows.Count > 0 ? g.Rows : [.. apps],
                     Note = g.Note ?? Sub(Str(m, "note")),
                     Internal = g.Internal ?? Str(m, "internal"),
                     Docker = g.Docker || Bool(m, "docker") == true || $"{key} {Name(m)}".Contains("docker", StringComparison.OrdinalIgnoreCase),
                 };
                 _nodes[_nodes.IndexOf(g)] = merged;
                 Pools(m, key);
-                Warn("Added \"{0}\" to the guest {1} {2} it describes.", key, g.GuestKind, vmid.ToString());
+                Warn("Added \"{0}\" to the guest {1} {2} it describes.", key, g.Type, vmRef);
             }
 
             // 5. groups of guests at the top: they run on the server
@@ -241,7 +242,7 @@ public static partial class LegacyInventory
             var d = (DeviceNode)_nodes.First(n => n.Id == deviceId);
             var items = GuestListKeys.SelectMany(k => GuestItems(Get(m, k))).ToList();
             if (items.Count is > 0 and <= 2)
-                foreach (var (g, fallback) in items) _nodes.Add(Guest(g, deviceId, null, fallback));
+                foreach (var (g, fallback) in items) _nodes.Add(Item(g, deviceId, null, fallback));
             else if (items.Count > 2)
             {
                 var cols = Math.Clamp((items.Count + 7) / 8, 1, 4);
@@ -249,7 +250,7 @@ public static partial class LegacyInventory
                 var zone = new ZoneNode { Id = Unique($"{deviceId}-guests"), Parent = deviceId, Name = "Guests", Vlan = d.Vlan, Columns = cols };
                 _nodes.Add(zone);
                 for (var i = 0; i < items.Count; i++)
-                    _nodes.Add(Guest(items[i].M, zone.Id, zone.Vlan, items[i].Fallback) with { Column = i / perCol });
+                    _nodes.Add(Item(items[i].M, zone.Id, zone.Vlan, items[i].Fallback) with { Column = i / perCol });
             }
 
             var apps = Apps(Seq(m, "apps"));
@@ -262,15 +263,15 @@ public static partial class LegacyInventory
                     _nodes[i] = d with { Services = d.Services.AddRange(apps.Select(a => new Service { Icon = a.Icon, Name = a.Name, Note = a.Note ?? a.Host })) };
                 }
                 else
-                    _nodes.Add(new GuestNode
+                    _nodes.Add(new ItemNode
                     {
                         Id = Unique($"{deviceId}-apps"),
                         Parent = deviceId,
                         Name = "Apps",
-                        GuestKind = "",
+                        Type = "",
                         Icons = ["glyph-container"],
                         Docker = Bool(m, "docker") ?? false,
-                        Apps = [.. apps],
+                        Rows = [.. apps],
                     });
             }
 
@@ -289,7 +290,8 @@ public static partial class LegacyInventory
             _ => [],
         };
 
-        private GuestNode Guest(YamlMappingNode g, string parent, string? zoneVlan, string? fallbackName = null)
+        /// <summary>A guest of the old file (VM, CT…) as an item: kind → type, VMID → ref, apps and add-ons → rows.</summary>
+        private ItemNode Item(YamlMappingNode g, string parent, string? zoneVlan, string? fallbackName = null)
         {
             var name = Name(g) ?? fallbackName ?? "Guest";
             var vmid = Number(Str(g, "vmid") ?? Str(g, "id") ?? Str(g, "ct") ?? Str(g, "vm"));
@@ -303,7 +305,7 @@ public static partial class LegacyInventory
             if (addons.Count > 0)
             {
                 var names = addonText?.Split('·', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
-                apps.AddRange(addons.Select((a, i) => new GuestApp { Icon = Icon(a), Name = names.Length == addons.Count ? names[i] : a }));
+                apps.AddRange(addons.Select((a, i) => new ItemRow { Icon = Icon(a), Name = names.Length == addons.Count ? names[i] : a }));
                 if (names.Length != addons.Count && addonText is not null) note = note is null ? addonText : $"{note} · {addonText}";
             }
             else if (addonText is not null) note = note is null ? addonText : $"{note} · {addonText}";
@@ -314,13 +316,13 @@ public static partial class LegacyInventory
             var rawHost = Str(g, "host") ?? Str(g, "endpoint");
             var host = HostPart(rawHost);
             if (rawHost is not null && host is null) more.Add(new NodeField { Name = "host", Value = rawHost });
-            var guest = new GuestNode
+            var guest = new ItemNode
             {
                 Id = Unique(vmid is { } v ? $"{Ident(kind)}-{v}" : Ident(name)),
                 Parent = parent,
                 Name = name,
-                GuestKind = kind,
-                Vmid = vmid,
+                Type = kind,
+                Ref = vmid?.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Ip = Str(g, "ip"),
                 Vlan = vlan == zoneVlan ? null : vlan,
                 Icons = icons,
@@ -330,7 +332,7 @@ public static partial class LegacyInventory
                 Exposure = Exposure(name, Str(g, "exposure") ?? Str(g, "exposed")),
                 Docker = Bool(g, "docker") ?? false,
                 ClusterNode = Str(g, "node"),
-                Apps = [.. apps],
+                Rows = [.. apps],
             };
             return Extras(guest, g, GuestKeys, more);
         }
@@ -352,20 +354,21 @@ public static partial class LegacyInventory
             }
         }
 
-        private List<GuestApp> Apps(IEnumerable<YamlNode> list) =>
+        /// <summary>App rows (icon, name, host or note) from a list of apps.</summary>
+        private List<ItemRow> Apps(IEnumerable<YamlNode> list) =>
         [
             .. list.Select(a => a switch
             {
-                YamlMappingNode am => new GuestApp
+                YamlMappingNode am => new ItemRow
                 {
                     Icon = Icon(Str(am, "icon") ?? Strs(am, "icons").FirstOrDefault()),
                     Name = Name(am) ?? Str(am, "service") ?? "",
                     Host = HostPart(Str(am, "host") ?? Str(am, "endpoint")),
                     Note = Sub(Str(am, "note") ?? Str(am, "role") ?? Str(am, "sub") ?? Str(am, "description")),
                 },
-                YamlScalarNode { Value: { Length: > 0 } s } => new GuestApp { Name = s },
+                YamlScalarNode { Value: { Length: > 0 } s } => new ItemRow { Name = s },
                 _ => null,
-            }).OfType<GuestApp>().Where(a => a.Name.Length > 0),
+            }).OfType<ItemRow>().Where(a => a.Name.Length > 0),
         ];
 
         private IEnumerable<Service> Services(IEnumerable<YamlNode> list) =>

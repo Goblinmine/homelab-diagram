@@ -7,8 +7,9 @@ namespace HomelabDiagram.Core.Layout;
 
 /// <summary>
 /// Places top-level nodes that have no position yet (e.g. in a file an AI wrote): panels in a left column,
-/// the network in tiers (internet → ISP box → firewall → switch → devices → servers), each tier centred.
-/// Nodes that already have a position are left alone; new ones go below them.
+/// the network in tiers (internet → ISP box → firewall → switch → devices → servers → UPS / PDU), each tier centred.
+/// Cloud hosts (VPS, off-site services) sit right of the internet node. Nodes that already have a position are left
+/// alone; new ones go below them.
 /// </summary>
 public static class AutoPlace
 {
@@ -19,14 +20,18 @@ public static class AutoPlace
         InternetNode => 0,
         DeviceNode d => d.Role switch
         {
+            "cloud" => 0,   // in the internet's row, right of it
             "isp" => 1,
             "firewall" => 2,
             "switch" => 3,
             "server" or "nas" => 5,
+            "ups" or "pdu" => 6,
             _ => 4,
         },
         _ => -1,   // panels: left column
     };
+
+    private static bool IsCloud(Node n) => n is DeviceNode { Role: "cloud" };
 
     /// <summary>Move commands for every unplaced top-level node (empty when all have positions).</summary>
     public static ImmutableList<Command> Commands(Project p)
@@ -61,17 +66,38 @@ public static class AutoPlace
             leftW = Math.Max(leftW, size[n.Id].Width);
         }
 
+        // cloud hosts go right of an internet node that is already placed; otherwise into the internet's row
+        var clouds = unplaced.Where(IsCloud).ToList();
+        var placedInternet = clouds.Count > 0 && !unplaced.Any(n => n is InternetNode)
+            ? placed.FirstOrDefault(n => n is InternetNode) : null;
+        if (placedInternet is not null)
+        {
+            var obstacles = placed.Select(n => NodeRenderer.Render(ctx, n).Bounds.Inflate(FreeGap)).ToList();
+            var at = new Pt(placedInternet.X!.Value + NodeRenderer.Render(ctx, placedInternet).Width + NodeGap, placedInternet.Y!.Value);
+            foreach (var c in clouds)
+            {
+                var (w, h) = size[c.Id];
+                var spot = FreeSpot(new Pt(Snap(at.X), Snap(at.Y)), w, h, obstacles, rowFirst: true);
+                cmds.Add(new MoveNode { Id = c.Id, X = spot.X, Y = spot.Y });
+                obstacles.Add(new Rect(spot.X, spot.Y, w, h).Inflate(FreeGap));
+                at = new Pt(spot.X + w + NodeGap, spot.Y);
+            }
+            unplaced = [.. unplaced.Where(n => !IsCloud(n))];
+        }
+
         var rows = unplaced.Where(n => Tier(n) >= 0).GroupBy(Tier).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
         if (rows.Count == 0) return cmds.ToImmutable();
         var mainX = panels.Count > 0 ? Margin + leftW + 80 : Margin;
+        // in the internet's row only the internet nodes are centred; cloud hosts hang off to their right
+        List<Node> Centred(List<Node> r) => r.Any(n => !IsCloud(n)) ? [.. r.Where(n => !IsCloud(n))] : r;
         double RowWidth(List<Node> r) => r.Sum(n => size[n.Id].Width) + NodeGap * (r.Count - 1);
-        var maxW = rows.Max(RowWidth);
-        var y = startY + (panels.Any(n => n is TitleNode) ? 0 : 0);
+        var maxW = rows.Max(r => RowWidth(Centred(r)));
+        var y = startY;
         foreach (var row in rows)
         {
-            var x = mainX + (maxW - RowWidth(row)) / 2;
+            var x = mainX + (maxW - RowWidth(Centred(row))) / 2;
             var rowH = 0.0;
-            foreach (var n in row)
+            foreach (var n in Centred(row).Concat(row.Except(Centred(row))))
             {
                 cmds.Add(new MoveNode { Id = n.Id, X = Math.Round(x), Y = Math.Round(y) });
                 x += size[n.Id].Width + NodeGap;
@@ -147,16 +173,15 @@ public static class AutoPlace
     private static double Snap(double v) => Math.Round(v / Grid) * Grid;
 
     /// <summary>
-    /// The containers a nested item added by clicking the palette could go into when nothing that takes it is selected:
-    /// servers for a zone, servers and NAS boxes for a VM / container, zones for a group (in diagram order).
-    /// With exactly one, the item goes there; with none or several, the editor asks the user.
+    /// The containers a nested node added by clicking the palette could go into when nothing that takes it is selected:
+    /// servers and NAS boxes for a zone or an item, zones for a group (in diagram order). Any device takes items and zones,
+    /// but these are the obvious hosts. With exactly one, the node goes there; with none or several, the editor asks the user.
     /// </summary>
     public static IReadOnlyList<string> ContainersFor(Project p, string kind) =>
     [
         .. p.Nodes.Where(n => kind switch
         {
-            "zone" => n is DeviceNode { Role: "server" },
-            "guest" => n is DeviceNode { Role: "server" or "nas" },
+            "zone" or "item" => n is DeviceNode { Role: "server" or "nas" },
             "group" => n is ZoneNode,
             _ => false,
         }).Select(n => n.Id),

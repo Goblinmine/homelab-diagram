@@ -5,7 +5,8 @@ namespace HomelabDiagram.Core.Tests;
 
 /// <summary>
 /// Keeps src/HomelabDiagram.App/Resources/Strings.resx complete: every UI text used in the code (L["..."], N("..."),
-/// Ctx.L("..."), import warnings (Warn("...")), command labels, legend texts) must be a key there, so translators get the full list.
+/// Ctx.L("..."), import warnings (Warn("...")), template texts (N("...") in Core), command labels, legend texts) must be a key there,
+/// so translators get the full list.
 /// Regenerate with: UPDATE_STRINGS=1 dotnet test
 /// </summary>
 public partial class StringsTests
@@ -37,6 +38,7 @@ public partial class StringsTests
             Add(CtxLCall().Matches(s));
             Add(BatchName().Matches(s));
             Add(WarnCall().Matches(s));
+            Add(MarkCall().Matches(s));   // template labels, groups and descriptions
             foreach (Match d in DescribeExpr().Matches(s)) Add(StringLiteral().Matches(d.Groups[1].Value));
             if (f.EndsWith("LegendInfo.cs")) Add(SwitchText().Matches(s));
         }

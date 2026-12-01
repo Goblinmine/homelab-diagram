@@ -20,16 +20,16 @@ public class CommandTests
     {
         var p = TestData.Small();
         Assert.Contains("already used", p.Fails(new AddNode { Node = new DeviceNode { Id = "sw" } }));
-        Assert.Contains("can't be top-level", p.Fails(new AddNode { Node = new GuestNode { Id = "x" } }));
+        Assert.Contains("can't be top-level", p.Fails(new AddNode { Node = new ItemNode { Id = "x" } }));
         Assert.Contains("can't hold", p.Fails(new AddNode { Node = new DeviceNode { Id = "x", Parent = "g1" } }));
         Assert.Contains("no VLAN", p.Fails(new AddNode { Node = new DeviceNode { Id = "x", Vlan = "77" } }));
-        Assert.Contains("no node", p.Fails(new AddNode { Node = new GuestNode { Id = "x", Parent = "nope" } }));
+        Assert.Contains("no node", p.Fails(new AddNode { Node = new ItemNode { Id = "x", Parent = "nope" } }));
     }
 
     [Fact]
     public void AddNode_inserts_at_index_among_siblings()
     {
-        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "ct0", Parent = "g1", Name = "First" }, Index = 0 });
+        var p = TestData.Small().Run(new AddNode { Node = new ItemNode { Id = "ct0", Parent = "g1", Name = "First" }, Index = 0 });
         Assert.Equal(["ct0", "ct1", "ct2"], p.Children("g1").Select(n => n.Id));
     }
 
@@ -160,15 +160,15 @@ public class CommandTests
 public class ZoneTests
 {
     [Fact]
-    public void Guests_can_sit_directly_in_a_zone_column()
+    public void Items_can_sit_directly_in_a_zone_column()
     {
-        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "loose", Parent = "dmz", Name = "Loose", Column = 1 } });
+        var p = TestData.Small().Run(new AddNode { Node = new ItemNode { Id = "loose", Parent = "dmz", Name = "Loose", Column = 1 } });
         Assert.Equal("dmz", p.Find("loose")!.Parent);
         var layout = HomelabDiagram.Core.Rendering.NodeRenderer.Render(new HomelabDiagram.Core.Rendering.RenderContext(p), p.Find("srv")!);
         var chip = layout.Regions.Single(r => r.Id == "loose");
         var col1 = layout.Regions.Single(r => r.Id == "dmz:col1");
         Assert.True(col1.Rect.Contains(new Pt(chip.Rect.Cx, chip.Rect.Cy)));
-        Assert.True(col1.Takes("guest") && col1.Takes("group"));
+        Assert.True(col1.Takes("item") && col1.Takes("group"));
     }
 }
 
@@ -206,11 +206,14 @@ public class GenericTests
     }
 
     [Fact]
-    public void Guests_take_any_short_kind()
+    public void Items_take_any_short_type()
     {
-        var p = TestData.Small().Run(new AddNode { Node = new GuestNode { Id = "j", Parent = "g1", Name = "Jail", GuestKind = "Jail", Vmid = 3 } });
+        var p = TestData.Small().Run(new AddNode { Node = new ItemNode { Id = "j", Parent = "g1", Name = "Jail", Type = "Jail", Ref = "3" } });
         Assert.Contains("Jail 3", HomelabDiagram.Core.Export.SvgExporter.Export(p));
-        Assert.Contains("1–16", p.Fails(new SetNodeProps { Id = "j", Props = new System.Text.Json.Nodes.JsonObject { ["guestKind"] = "" } }));
+        Assert.Contains("at most 16", p.Fails(new SetNodeProps { Id = "j", Props = new System.Text.Json.Nodes.JsonObject { ["type"] = "A very long type text" } }));
+        // no type at all is fine (an imported "Apps" card had none), and a ref needn't be a number
+        p = p.Run(new SetNodeProps { Id = "j", Props = new System.Text.Json.Nodes.JsonObject { ["type"] = "", ["ref"] = "web-0" } });
+        Assert.Contains(">web-0<", HomelabDiagram.Core.Export.SvgExporter.Export(p));
     }
 
     [Fact]
