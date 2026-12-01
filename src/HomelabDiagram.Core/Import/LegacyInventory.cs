@@ -19,9 +19,10 @@ public sealed record ImportResult(Project Project, ImmutableList<ImportWarning> 
 /// The old file has a fixed shape (fritzbox, opnsense, switch, devices, terra) and no cables: build.py drew
 /// them by hand, so the cables are worked out from the port lists and the internet → ISP box → firewall chain.
 /// Most people who used the old tool rewrote that shape, so anything else that looks like a device (a
-/// <c>name</c> plus an IP, model, OS or type), alone or in a list, becomes a device too, with its guests and
-/// apps; those guesses are listed in the warnings. Sections the editor has no panel for yet become notes,
-/// details it has no place for become fields. Positions are left out; the editor arranges the nodes on open.
+/// <c>name</c> plus an IP, model, OS or type), alone or in a list, becomes a device too, with its guests, apps and
+/// storage pools as items; those guesses are listed in the warnings. Cloud services become cloud hosts next to the
+/// internet. Sections the editor has no panel for yet become notes, details it has no place for become fields.
+/// Positions are left out; the editor arranges the nodes on open.
 /// </summary>
 public static partial class LegacyInventory
 {
@@ -105,7 +106,6 @@ public static partial class LegacyInventory
         private readonly List<Declared> _declared = [];
         /// <summary>ISP box ports from the old fritzbox section: the coax uplink and the LAN port the firewall uses.</summary>
         private (string Id, string Uplink, string? Lan, string? Speed)? _isp;
-        private readonly List<string> _cloud = [];
         private readonly SortedSet<string> _unknownNets = new(StringComparer.Ordinal);
 
         private sealed record Declared(string Node, string Port, string To, string? Speed, bool FromSwitch);
@@ -154,11 +154,6 @@ public static partial class LegacyInventory
             Cabling(internet);
             Remote(Map(root, "remote"), internet);
             PortForwards(Seq(root, "port_forwards"));
-            if (_cloud.Count > 0)
-            {
-                AddNote("cloud-services", "Cloud services", _cloud);
-                Warn("Imported the cloud services as a note; a dedicated panel is planned.");
-            }
             Report();
 
             var p = new Project
@@ -257,14 +252,30 @@ public static partial class LegacyInventory
 
         private static readonly HashSet<string> InternetKeys = ["speed", "note", "isp", "provider", "down", "up", "cloud_services"];
 
+        /// <summary>Cloud services (DNS provider, off-site backup, VPN coordination…): a cloud host each, placed next to the internet.</summary>
         private void Cloud(IEnumerable<YamlNode> list)
         {
             foreach (var c in list)
             {
-                if (c is YamlMappingNode cm) _cloud.Add(Line(Str(cm, "name"), Sub(Str(cm, "note"))));
-                else if (Scalar(c) is { Length: > 0 } s) _cloud.Add(s);
+                var m = c as YamlMappingNode;
+                var name = m is null ? Scalar(c) : Name(m) ?? Str(m, "service");
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                var d = new DeviceNode
+                {
+                    Id = Unique(Ident(name)),
+                    Role = "cloud",
+                    Name = name,
+                    Type = Str(m, "type") ?? "cloud",
+                    Ip = m is null ? null : Ip(m),
+                    Host = HostPart(Str(m, "host")),
+                    Config = Sub(Str(m, "note") ?? Str(m, "role") ?? Str(m, "description")),
+                    Icons = m is null ? [] : Icons(m),
+                };
+                _nodes.Add(m is null ? d : Extras(d, m, CloudKeys));
             }
         }
+
+        private static readonly HashSet<string> CloudKeys = ["name", "service", "type", "ip", "address", "host", "note", "role", "description", "icon", "icons"];
 
         private void Firewall(YamlMappingNode? m)
         {
@@ -347,15 +358,16 @@ public static partial class LegacyInventory
             foreach (var (key, node) in Entries(Map(m, "other_guests")))
             {
                 if (node is not YamlMappingNode g) continue;
-                _nodes.Add(Item(g, d.Id, null));
-                Pools(g, key);
+                var item = Item(g, d.Id, null);
+                _nodes.Add(item);
+                Pools(g, d.Id, item.Name);
             }
 
             if (Get(m, "media_pipeline") is { } mp) Pipeline(mp);
             Content(d.Id, m, skipGroups: true);
         }
 
-        /// <summary>A zone in a device with one group per entry (heading + guest chips), spread over the columns by size.</summary>
+        /// <summary>A zone in a device with one group per entry (heading + item chips), spread over the columns by size.</summary>
         private (int Guests, int Columns) GuestZone(string deviceId, string id, string name, string? vlan, List<YamlMappingNode> groups, int maxColumns)
         {
             var cols = Math.Clamp(groups.Count, 1, maxColumns);
@@ -370,29 +382,80 @@ public static partial class LegacyInventory
                 _nodes.Add(new GroupNode { Id = gid, Parent = zone.Id, Name = gname, Column = columns[i] });
                 foreach (var g in Seq(groups[i], "guests").OfType<YamlMappingNode>())
                 {
-                    _nodes.Add(Item(g, gid, vlan));
+                    var item = Item(g, gid, vlan);
+                    _nodes.Add(item);
+                    Pools(g, deviceId, item.Name);
                     count++;
                 }
             }
             return (count, cols);
         }
 
-        private void Pools(YamlMappingNode g, string key)
+        /// <summary>
+        /// Storage pools or volumes (old: <c>pools</c> with disk groups; forks: <c>volumes</c> with shares) as POOL items in a
+        /// "Storage" zone of the device they are on: pools of a guest (a TrueNAS VM) go to its host. <paramref name="hostId"/>
+        /// null = the NAS (else the server). Without any, they become a note as before.
+        /// </summary>
+        private void Pools(YamlMappingNode g, string? hostId, string? from)
         {
-            var pools = Seq(g, "pools").OfType<YamlMappingNode>().ToList();
+            var pools = Seq(g, "pools").Concat(Seq(g, "volumes")).OfType<YamlMappingNode>().ToList();
             if (pools.Count == 0) return;
-            var name = Name(g) ?? key;
-            var lines = new List<string>();
-            foreach (var pool in pools)
+            var footer = Sub(Str(g, "footer"));
+            var devices = _nodes.OfType<DeviceNode>().ToList();
+            var guessed = hostId is null;
+            hostId ??= (devices.FirstOrDefault(d => d.Role == "nas") ?? devices.FirstOrDefault(d => d.Role == "server"))?.Id;
+            if (hostId is null)
             {
-                lines.Add(Line(Str(pool, "name"), Str(pool, "layout"), Str(pool, "used")));
-                foreach (var grp in Seq(pool, "groups").OfType<YamlMappingNode>())
-                    lines.Add("  " + Line(Str(grp, "label"), Str(grp, "sub"), Str(grp, "sub2")));
+                var lines = pools.Select(pool => Line(Name(pool), Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"))).ToList();
+                if (footer is not null) lines.Add(footer);
+                AddNote("pools", $"Storage pools · {from ?? "storage"}", lines);
+                Warn("Imported the storage pools as a note: there is no NAS or server to put them in.");
+                return;
             }
-            if (Str(g, "footer") is { } f) lines.Add(Sub(f)!);
-            AddNote("pools-" + Ident(key), $"Storage pools · {name}", lines);
-            Warn("Imported the storage pools of {0} as a note; a dedicated panel is planned.", name);
+            var host = devices.First(d => d.Id == hostId);
+            var name = guessed || from is null || from == host.Name ? "Storage" : $"Storage · {from}";
+            var cols = Math.Min(2, pools.Count);
+            var zone = new ZoneNode { Id = Unique($"{hostId}-storage"), Parent = hostId, Name = name, Columns = cols, Note = footer is null ? null : $"{name} · {footer}" };
+            _nodes.Add(zone);
+            for (var i = 0; i < pools.Count; i++)
+                _nodes.Add(Pool(pools[i], zone.Id) with { Column = i % cols });
+            if (guessed)
+                Warn("The storage pools under \"{0}\" are items in a Storage zone on {1}: move them if they belong elsewhere.", from ?? "storage", host.Name);
+            else if (from is not null && from != host.Name)
+                Warn("The storage pools of {0} are items in a Storage zone on {1}: move them if you like.", from, host.Name);
         }
+
+        /// <summary>A pool or volume: its layout and use as the note, its disk groups, datasets or shares as rows.</summary>
+        private ItemNode Pool(YamlMappingNode pool, string parent)
+        {
+            var name = Name(pool) ?? "Pool";
+            var rows = new List<ItemRow>();
+            foreach (var grp in Seq(pool, "groups").OfType<YamlMappingNode>())
+                rows.Add(new ItemRow
+                {
+                    Icon = Icon(Str(grp, "icon")) ?? (Str(grp, "kind")?.ToLowerInvariant() is "ssd" or "nvme" ? "glyph-ssd" : "glyph-hdd"),
+                    Name = Str(grp, "label") ?? Name(grp) ?? "",
+                    Note = Line(Str(grp, "sub"), Str(grp, "sub2")) is { Length: > 0 } sub ? sub : null,
+                });
+            foreach (var s in Seq(pool, "datasets").Concat(Seq(pool, "shares")))
+                rows.Add(s is YamlMappingNode sm
+                    ? new ItemRow { Name = Name(sm) ?? Str(sm, "path") ?? "", Note = Sub(Str(sm, "note") ?? Str(sm, "protocol") ?? Str(sm, "export")) }
+                    : new ItemRow { Name = Scalar(s) });
+            var note = Line(Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"));
+            var item = new ItemNode
+            {
+                Id = Unique("pool-" + Ident(name)),
+                Parent = parent,
+                Name = name,
+                Type = "POOL",
+                Icons = Icons(pool) is { Count: > 0 } icons ? icons : ["glyph-pool"],
+                Note = note.Length > 0 ? note : null,
+                Rows = [.. rows.Where(r => r.Name.Length > 0)],
+            };
+            return Extras(item, pool, PoolKeys);
+        }
+
+        private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "groups", "datasets", "shares", "icon", "icons"];
 
         /// <summary>The media pipeline (old: nodes, arrs, shares, gateways, zones; forks: a list of steps) as a note.</summary>
         private void Pipeline(YamlNode mp)
@@ -457,7 +520,7 @@ public static partial class LegacyInventory
         {
             var ssids = list.OfType<YamlMappingNode>().ToList();
             if (ssids.Count == 0) return;
-            var devices = _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote").ToList();
+            var devices = RealDevices.ToList();
             var wifi = devices.Where(d => WifiWords().IsMatch($"{d.Type} {d.Model} {d.Name}"))
                 .OrderBy(d => d.Role switch { "firewall" => 0, "isp" => 1, _ => 2 }).ToList();
             var fallback = devices.FirstOrDefault(d => d.Role == "ap") ?? wifi.FirstOrDefault()

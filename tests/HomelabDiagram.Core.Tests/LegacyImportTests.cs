@@ -74,7 +74,7 @@ public class LegacyImportTests
     public void Guests_land_in_the_dmz_and_the_server()
     {
         var p = Legacy().Project;
-        var zone = p.Nodes.OfType<ZoneNode>().Single();
+        var zone = p.Nodes.OfType<ZoneNode>().Single(z => z.Id == "dmz");
         Assert.Equal("20", zone.Vlan);
         var groups = p.Children(zone.Id).OfType<GroupNode>().ToList();
         Assert.Equal(7, groups.Count);
@@ -98,11 +98,51 @@ public class LegacyImportTests
     }
 
     [Fact]
+    public void Storage_pools_of_the_truenas_vm_become_pool_items_on_its_host()
+    {
+        var r = Legacy();
+        var p = r.Project;
+        var terra = Dev(p, "terra");
+        var storage = p.Children(terra.Id).OfType<ZoneNode>().Single(z => z.Name.StartsWith("Storage"));
+        Assert.Equal("Storage · TrueNAS SCALE", storage.Name);
+        Assert.Contains("hourly snapshots", storage.Note);                 // the old footer
+        var pools = p.Children(storage.Id).OfType<ItemNode>().ToList();
+        Assert.Equal(["Vault", "FasterBoy"], pools.Select(x => x.Name));
+        Assert.All(pools, x => Assert.Equal("POOL", x.Type));
+        Assert.Equal([0, 1], pools.Select(x => x.Column));
+        var vault = pools[0];
+        Assert.StartsWith("7 HDD + 2 SSD · 48 % used", vault.Note);
+        Assert.Equal(["data · RAIDZ1", "special vdev · mirror"], vault.Rows.Select(x => x.Name));
+        Assert.Equal("7× Seagate Exos 16 TB · 1 disk may fail", vault.Rows[0].Note);
+        Assert.Equal(["glyph-hdd", "glyph-ssd"], vault.Rows.Select(x => x.Icon));
+        Assert.Contains(r.Warnings, w => w.ToString().Contains("The storage pools of TrueNAS SCALE are items in a Storage zone on terra"));
+    }
+
+    [Fact]
+    public void Cloud_services_become_cloud_hosts()
+    {
+        var p = Legacy().Project;
+        var clouds = p.Nodes.OfType<DeviceNode>().Where(d => d.Role == "cloud").ToList();
+        Assert.Equal(["Cloudflare", "Backblaze B2"], clouds.Select(c => c.Name));
+        Assert.Equal(["cloudflare"], clouds[0].Icons);
+        Assert.Equal("DNS · *.example.com · DNS-01 wildcard cert", clouds[0].Config);
+        Assert.All(clouds, c => Assert.Equal("cloud", c.Type));
+        // placed right of the internet node, in its row
+        var placed = HomelabDiagram.Core.Layout.AutoPlace.Apply(p);
+        var inet = placed.Nodes.OfType<InternetNode>().Single();
+        Assert.All(placed.Nodes.OfType<DeviceNode>().Where(d => d.Role == "cloud"), c =>
+        {
+            Assert.Equal(inet.Y, c.Y);
+            Assert.True(c.X > inet.X);
+        });
+    }
+
+    [Fact]
     public void Sections_without_a_panel_become_notes_with_warnings()
     {
         var r = Legacy();
         var notes = r.Project.Nodes.OfType<NoteNode>().ToList();
-        Assert.Equal(4, notes.Count); // cloud services, port forwards, pools, media pipeline
+        Assert.Equal(2, notes.Count); // port forwards, media pipeline (cloud services and pools have a place now)
         Assert.Contains(notes, n => n.Text.StartsWith("Open to the internet") && n.Text.Contains("*.example.com"));
         Assert.Contains(r.Warnings, w => w.ToString().Contains("no link speed"));
         Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("unknown section"));

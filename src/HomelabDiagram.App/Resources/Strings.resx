@@ -708,17 +708,14 @@
   <data name="Imported from {0}" xml:space="preserve">
     <value>Imported from {0}</value>
   </data>
-  <data name="Imported the cloud services as a note; a dedicated panel is planned." xml:space="preserve">
-    <value>Imported the cloud services as a note; a dedicated panel is planned.</value>
-  </data>
   <data name="Imported the media pipeline as a note; a dedicated panel is planned." xml:space="preserve">
     <value>Imported the media pipeline as a note; a dedicated panel is planned.</value>
   </data>
   <data name="Imported the port forwards as a note; a dedicated panel is planned." xml:space="preserve">
     <value>Imported the port forwards as a note; a dedicated panel is planned.</value>
   </data>
-  <data name="Imported the storage pools of {0} as a note; a dedicated panel is planned." xml:space="preserve">
-    <value>Imported the storage pools of {0} as a note; a dedicated panel is planned.</value>
+  <data name="Imported the storage pools as a note: there is no NAS or server to put them in." xml:space="preserve">
+    <value>Imported the storage pools as a note: there is no NAS or server to put them in.</value>
   </data>
   <data name="Inside a device" xml:space="preserve">
     <value>Inside a device</value>
@@ -1538,6 +1535,12 @@
   </data>
   <data name="The old file was converted. Check these points, then save it as a project file:" xml:space="preserve">
     <value>The old file was converted. Check these points, then save it as a project file:</value>
+  </data>
+  <data name="The storage pools of {0} are items in a Storage zone on {1}: move them if you like." xml:space="preserve">
+    <value>The storage pools of {0} are items in a Storage zone on {1}: move them if you like.</value>
+  </data>
+  <data name="The storage pools under &quot;{0}&quot; are items in a Storage zone on {1}: move them if they belong elsewhere." xml:space="preserve">
+    <value>The storage pools under "{0}" are items in a Storage zone on {1}: move them if they belong elsewhere.</value>
   </data>
   <data name="Theme colours" xml:space="preserve">
     <value>Theme colours</value>

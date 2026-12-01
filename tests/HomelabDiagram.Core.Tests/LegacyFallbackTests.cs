@@ -360,14 +360,18 @@ public class LegacyFallbackTests
     }
 
     [Fact]
-    public void Apps_on_a_pi_or_nas_become_rows_and_services_stay_tiles()
+    public void Apps_on_a_pi_or_nas_become_items_and_services_stay_tiles()
     {
         var p = Import(Lab).Project;
         var pi = Dev(p, "pi-one");
-        var card = Assert.Single(p.Children(pi.Id).OfType<ItemNode>());
-        Assert.Equal(["nginx", "Grafana"], card.Rows.Select(a => a.Name));
-        Assert.Equal("proxy", card.Rows[0].Host);              // "proxy.{site}" → the host part
-        Assert.Single(p.Children(Dev(p, "store").Id).OfType<ItemNode>().Single().Rows);
+        // an item each, so they can be moved to another host and edited like any container
+        var apps = p.Children(pi.Id).OfType<ItemNode>().ToList();
+        Assert.Equal(["nginx", "Grafana"], apps.Select(a => a.Name));
+        Assert.All(apps, a => Assert.Equal("APP", a.Type));
+        Assert.Equal("proxy", apps[0].Host);                   // "proxy.{site}" → the host part
+        Assert.Equal(["nginx"], apps[0].Icons);
+        Assert.Equal("dashboards", apps[1].Note);
+        Assert.Equal("SMB", Assert.Single(p.Children(Dev(p, "store").Id).OfType<ItemNode>()).Name);
         Assert.Equal("DHCP", Assert.Single(Dev(p, "edge").Services).Name);
         Assert.Equal(["MEMORY", "SSD"], pi.Hardware.Select(h => h.Label));
         Assert.Equal(["CPU", "MEMORY"], Dev(p, "n1").Hardware.Select(h => h.Label));
@@ -418,7 +422,12 @@ public class LegacyFallbackTests
         Assert.Contains(pi.Fields!, f => f is { Name: "uplink", Value: "medium: copper · rate: 1G" });
         Assert.DoesNotContain(pi.Fields!, f => f.Show);
         Assert.True(Says(r, "mounts ×1"));
-        Assert.True(Says(r, "Left out details the editor can't hold yet: volumes ×1"));
+        // volumes are storage pools now: items in a Storage zone of their device
+        var storage = Assert.Single(r.Project.Children(pi.Id).OfType<ZoneNode>());
+        Assert.Equal("Storage", storage.Name);
+        var v1 = Assert.Single(r.Project.Children(storage.Id).OfType<ItemNode>());
+        Assert.Equal(("v1", "POOL", "1 TB"), (v1.Name, v1.Type, v1.Note));
+        Assert.False(Says(r, "Left out details"));
     }
 
     [Fact]

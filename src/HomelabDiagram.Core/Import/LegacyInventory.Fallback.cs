@@ -9,7 +9,7 @@ namespace HomelabDiagram.Core.Import;
 
 public static partial class LegacyInventory
 {
-    /// <summary>Lists inside a device that hold its VMs/containers (wide cards, or chips in a zone when there are many).</summary>
+    /// <summary>Lists inside a device that hold its VMs/containers (wide item cards, or chips in a zone when there are many).</summary>
     private static readonly string[] GuestListKeys = ["guests", "vms", "containers", "lxcs", "lxc", "cts"];
     /// <summary>Lists of groups (a name plus a guests list), drawn as a zone with one group per entry.</summary>
     private static readonly string[] GroupListKeys = ["groups", "stacks", "dmz_groups"];
@@ -18,7 +18,7 @@ public static partial class LegacyInventory
     /// <summary>Lists inside a device that name other devices (Wi-Fi clients of a router): read last, repeats left out.</summary>
     private static readonly string[] ClientKeys = ["clients", "stations"];
     /// <summary>Lists that never hold devices, even when their entries have a name and an IP.</summary>
-    private static readonly HashSet<string> NotDevices = ["guests", "vms", "containers", "lxcs", "lxc", "cts", "apps", "services", "pools", "shares", "groups", "stacks", "dmz_groups", "ssids", "port_forwards", "ports"];
+    private static readonly HashSet<string> NotDevices = ["guests", "vms", "containers", "lxcs", "lxc", "cts", "apps", "services", "pools", "volumes", "shares", "groups", "stacks", "dmz_groups", "ssids", "port_forwards", "ports"];
 
     private sealed partial class Importer
     {
@@ -30,7 +30,7 @@ public static partial class LegacyInventory
 
         /// <summary>
         /// Everything outside the old sections: device-like mappings (a name plus an IP, model, OS or type) become devices,
-        /// lists of them too (also one level down, e.g. <c>cluster.nodes</c>), with their guests and apps inside.
+        /// lists of them too (also one level down, e.g. <c>cluster.nodes</c>), with their guests, apps and pools inside as items.
         /// Mappings typed "VM 113" add their details to that guest; lists of guest groups go to the server.
         /// </summary>
         private void Fallback(YamlMappingNode root)
@@ -87,7 +87,7 @@ public static partial class LegacyInventory
                             Warn("\"{0}\" describes a group of devices (a cluster?): its members became devices, the group itself has no card yet.", key);
                         if (Seq(m, "pools").Any())
                         {
-                            Pools(m, key);
+                            Pools(m, null, key);
                             found = true;
                         }
                         if (found) handled.Add(key);
@@ -126,14 +126,14 @@ public static partial class LegacyInventory
                     Docker = g.Docker || Bool(m, "docker") == true || $"{key} {Name(m)}".Contains("docker", StringComparison.OrdinalIgnoreCase),
                 };
                 _nodes[_nodes.IndexOf(g)] = merged;
-                Pools(m, key);
+                Pools(m, DeviceOf(g.Id), g.Name);
                 Warn("Added \"{0}\" to the guest {1} {2} it describes.", key, g.Type, vmRef);
             }
 
             // 5. groups of guests at the top: they run on the server
             foreach (var (key, groups) in groupLists)
             {
-                var devices = _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote").ToList();
+                var devices = RealDevices.ToList();
                 var others = devices.Where(d => d.Role is not ("isp" or "firewall" or "switch" or "ap")).ToList();
                 var host = devices.FirstOrDefault(d => d.Role == "server") ?? devices.FirstOrDefault(d => d.Role == "nas")
                            ?? (others.Count == 1 ? others[0] : null);
@@ -177,7 +177,7 @@ public static partial class LegacyInventory
         {
             var ip = IpKey(Ip(m));
             var name = Norm(Name(m));
-            foreach (var d in _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote"))
+            foreach (var d in RealDevices)
             {
                 if (ip is not null && IpKey(d.Ip) == ip) return d.Name;
                 if (name.Length > 0 && !GenericName(name) && (Norm(d.Name) == name || Norm(d.Internal) == name || Norm(_keys.GetValueOrDefault(d.Id)) == name))
@@ -188,7 +188,7 @@ public static partial class LegacyInventory
 
         private static bool GenericName(string norm) => norm is "unknown" or "device" or "client" or "host" or "na" or "none";
 
-        /// <summary>A device with everything inside it: ports, hardware, services, guests, apps, groups. <paramref name="source"/> = guessed by the fallback.</summary>
+        /// <summary>A device with everything inside it: ports, hardware, services, guests, apps, pools, groups. <paramref name="source"/> = guessed by the fallback.</summary>
         private string AddDevice(YamlMappingNode m, string key, string? listKey, string? source, string? defaultOs = null)
         {
             var role = GuessRole(Str(m, "type"), Str(m, "kind"), Str(m, "role"), key, listKey);
@@ -236,52 +236,95 @@ public static partial class LegacyInventory
             };
         }
 
-        /// <summary>Guests (wide cards, or chips in a zone when there are many), apps (one card with a row each, or service tiles on network gear), groups.</summary>
-        private (int Guests, int Apps) Content(string deviceId, YamlMappingNode m, bool skipGroups)
+        /// <summary>
+        /// Guests (wide cards, or chips in a zone when there are many), apps (an item each, in an "Apps" zone when there are
+        /// many; service tiles on network gear), storage pools (items in a "Storage" zone), groups.
+        /// </summary>
+        private void Content(string deviceId, YamlMappingNode m, bool skipGroups)
         {
             var d = (DeviceNode)_nodes.First(n => n.Id == deviceId);
-            var items = GuestListKeys.SelectMany(k => GuestItems(Get(m, k))).ToList();
-            if (items.Count is > 0 and <= 2)
-                foreach (var (g, fallback) in items) _nodes.Add(Item(g, deviceId, null, fallback));
-            else if (items.Count > 2)
+            var guests = GuestListKeys.SelectMany(k => GuestItems(Get(m, k))).ToList();
+            InZoneIfMany(deviceId, "guests", "Guests", d.Vlan, guests.Count,
+                (i, parent, vlan) => Item(guests[i].M, parent, vlan, guests[i].Fallback));
+            foreach (var (g, fallback) in guests) Pools(g, deviceId, Name(g) ?? fallback);
+
+            var apps = Seq(m, "apps").Where(a => a is YamlMappingNode or YamlScalarNode { Value.Length: > 0 }).ToList();
+            if (apps.Count > 0 && d.Role is "firewall" or "isp" or "switch" or "ap")
             {
-                var cols = Math.Clamp((items.Count + 7) / 8, 1, 4);
-                var perCol = (int)Math.Ceiling(items.Count / (double)cols);
-                var zone = new ZoneNode { Id = Unique($"{deviceId}-guests"), Parent = deviceId, Name = "Guests", Vlan = d.Vlan, Columns = cols };
-                _nodes.Add(zone);
-                for (var i = 0; i < items.Count; i++)
-                    _nodes.Add(Item(items[i].M, zone.Id, zone.Vlan, items[i].Fallback) with { Column = i / perCol });
+                var i = _nodes.FindIndex(n => n.Id == deviceId);
+                d = (DeviceNode)_nodes[i];
+                _nodes[i] = d with { Services = d.Services.AddRange(Apps(apps).Select(a => new Service { Icon = a.Icon, Name = a.Name, Note = a.Note ?? a.Host })) };
+            }
+            else if (apps.Count > 0)
+            {
+                var docker = Bool(m, "docker") == true;
+                var items = apps.Select(a => AppItem(a, deviceId, docker)).OfType<ItemNode>().ToList();
+                InZoneIfMany(deviceId, "apps", docker ? "Docker" : "Apps", null, items.Count, (i, parent, _) => items[i] with { Parent = parent });
             }
 
-            var apps = Apps(Seq(m, "apps"));
-            if (apps.Count > 0)
-            {
-                if (d.Role is "firewall" or "isp" or "switch" or "ap")
-                {
-                    var i = _nodes.FindIndex(n => n.Id == deviceId);
-                    d = (DeviceNode)_nodes[i];
-                    _nodes[i] = d with { Services = d.Services.AddRange(apps.Select(a => new Service { Icon = a.Icon, Name = a.Name, Note = a.Note ?? a.Host })) };
-                }
-                else
-                    _nodes.Add(new ItemNode
-                    {
-                        Id = Unique($"{deviceId}-apps"),
-                        Parent = deviceId,
-                        Name = "Apps",
-                        Type = "",
-                        Icons = ["glyph-container"],
-                        Docker = Bool(m, "docker") ?? false,
-                        Rows = [.. apps],
-                    });
-            }
+            Pools(m, deviceId, null);
 
-            var grouped = 0;
             if (!skipGroups)
                 foreach (var k in GroupListKeys)
                     if (Get(m, k) is YamlSequenceNode s && GroupItems(s) is { Count: > 0 } groups)
-                        grouped += GuestZone(deviceId, $"{deviceId}-{Ident(k)}", Title(k), d.Vlan, groups, 4).Guests;
-            return (items.Count + grouped, apps.Count);
+                        GuestZone(deviceId, $"{deviceId}-{Ident(k)}", Title(k), d.Vlan, groups, 4);
         }
+
+        /// <summary>Up to two items as wide cards in the device; more as chips in a zone, eight per column, up to four columns.</summary>
+        private void InZoneIfMany(string deviceId, string idPart, string zoneName, string? vlan, int count, Func<int, string, string?, ItemNode> make)
+        {
+            if (count is > 0 and <= 2)
+            {
+                for (var i = 0; i < count; i++) _nodes.Add(make(i, deviceId, null));
+                return;
+            }
+            if (count == 0) return;
+            var cols = Math.Clamp((count + 7) / 8, 1, 4);
+            var perCol = (int)Math.Ceiling(count / (double)cols);
+            var zone = new ZoneNode { Id = Unique($"{deviceId}-{idPart}"), Parent = deviceId, Name = zoneName, Vlan = vlan, Columns = cols };
+            _nodes.Add(zone);
+            for (var i = 0; i < count; i++)
+                _nodes.Add(make(i, zone.Id, zone.Vlan) with { Column = i / perCol });
+        }
+
+        /// <summary>
+        /// An app listed on a device (a Pi, a NAS, a laptop): an item of its own, so it can be moved and linked. DOCKER when the
+        /// app or the device says <c>docker: true</c> (and the app isn't <c>native</c>), else APP.
+        /// </summary>
+        private ItemNode? AppItem(YamlNode a, string deviceId, bool deviceDocker)
+        {
+            var row = Apps([a]).FirstOrDefault();
+            if (row is null) return null;
+            var am = a as YamlMappingNode;
+            var docker = Bool(am, "docker") ?? (deviceDocker && Bool(am, "native") != true);
+            var item = new ItemNode
+            {
+                Id = Unique($"{deviceId}-{Ident(row.Name)}"),
+                Parent = deviceId,
+                Name = row.Name,
+                Type = docker ? "DOCKER" : "APP",
+                Icons = row.Icon is null ? [] : [row.Icon],
+                Host = row.Host,
+                Note = row.Note,
+                Exposure = am is null ? null : Exposure(row.Name, Str(am, "exposure") ?? Str(am, "exposed")),
+                Internal = Str(am, "internal"),
+            };
+            return am is null ? item : Extras(item, am, AppKeys);
+        }
+
+        private static readonly HashSet<string> AppKeys =
+            ["name", "service", "icon", "icons", "host", "endpoint", "note", "role", "sub", "description", "docker", "native", "exposure", "exposed", "internal", "key"];
+
+        /// <summary>The device an item is in (its nearest device ancestor).</summary>
+        private string? DeviceOf(string id)
+        {
+            for (var n = _nodes.FirstOrDefault(x => x.Id == id); n is not null; n = n.Parent is null ? null : _nodes.FirstOrDefault(x => x.Id == n.Parent))
+                if (n is DeviceNode) return n.Id;
+            return null;
+        }
+
+        /// <summary>Devices that cabling, SSIDs and repeats can refer to: not the remote-access stand-in, not cloud hosts.</summary>
+        private IEnumerable<DeviceNode> RealDevices => _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote" && d.Role != "cloud");
 
         private static IEnumerable<(YamlMappingNode M, string? Fallback)> GuestItems(YamlNode? node) => node switch
         {
@@ -295,7 +338,7 @@ public static partial class LegacyInventory
         {
             var name = Name(g) ?? fallbackName ?? "Guest";
             var vmid = Number(Str(g, "vmid") ?? Str(g, "id") ?? Str(g, "ct") ?? Str(g, "vm"));
-            var kind = GuestKind(Str(g, "kind")) ?? GuestRef(Str(g, "type"))?.Kind ?? (Str(g, "vm") is not null ? "VM" : "CT");
+            var kind = ItemType(Str(g, "kind")) ?? GuestRef(Str(g, "type"))?.Kind ?? (Str(g, "vm") is not null ? "VM" : "CT");
             var vlan = Net(Str(g, "vlan") ?? Str(g, "network"));
             var note = Sub(Str(g, "note") ?? Str(g, "role") ?? Str(g, "sub") ?? Str(g, "description"));
             var apps = Apps(Seq(g, "apps"));
@@ -472,7 +515,7 @@ public static partial class LegacyInventory
         /// <summary>The device a port's "to" text names: same name, key or local name ignoring case and spaces; then by model; then by prefix.</summary>
         private string? FindDevice(string text, string? except)
         {
-            var devices = _nodes.OfType<DeviceNode>().Where(d => d.Id != except && d.Type != "remote").ToList();
+            var devices = RealDevices.Where(d => d.Id != except).ToList();
             var names = devices.ToDictionary(d => d.Id, d => new[] { d.Name, d.Id, _keys.GetValueOrDefault(d.Id), d.Internal }
                 .Select(Norm).Where(n => n.Length > 0).Distinct().ToList());
             string? One(Func<DeviceNode, bool> match)
@@ -508,21 +551,21 @@ public static partial class LegacyInventory
             "config", "note", "icons", "icon", "vlan", "network", "trunk", "hw", "hardware", "specs", "cpu", "mem", "ram", "memory", "gpu",
             "threads", "cores", "ports", "services", "apps", "ssids", "key", "id", "docker", "guests", "vms", "containers", "lxcs", "lxc", "cts",
             "clients", "stations", "nodes", "members", "hosts", "servers", "devices", "machines", "groups", "stacks", "dmz_groups",
-            "other_guests", "media_pipeline", "pools", "footer", "lan_ports", "opnsense_port", "nic_note", "wan_ip", "stub",
+            "other_guests", "media_pipeline", "pools", "volumes", "footer", "lan_ports", "opnsense_port", "nic_note", "wan_ip", "stub",
         ];
 
         private static readonly HashSet<string> GuestKeys =
         [
             "name", "hostname", "id", "vmid", "ct", "vm", "kind", "type", "ip", "vlan", "network", "icons", "icon", "note", "role", "sub",
             "description", "host", "endpoint", "internal", "exposure", "exposed", "docker", "node", "apps", "addons", "addons_text", "pools",
-            "footer", "badge", "key",
+            "volumes", "footer", "badge", "key",
         ];
 
         /// <summary>Known keys that only count when they hold a list (a <c>hw:</c> mapping is a detail, not tiles).</summary>
         private static readonly HashSet<string> ListKeys =
         [
             "hw", "hardware", "specs", "services", "apps", "ssids", "guests", "vms", "containers", "lxcs", "lxc", "cts", "clients", "stations",
-            "nodes", "members", "hosts", "servers", "devices", "machines", "groups", "stacks", "dmz_groups", "pools", "lan_ports", "addons",
+            "nodes", "members", "hosts", "servers", "devices", "machines", "groups", "stacks", "dmz_groups", "pools", "volumes", "lan_ports", "addons",
         ];
 
         /// <summary>
@@ -688,7 +731,8 @@ public static partial class LegacyInventory
     [GeneratedRegex(@"^\s*(VM|CT|LXC)\s*#?\s*(\d+)\b", RegexOptions.IgnoreCase)]
     private static partial Regex GuestRefText();
 
-    private static string? GuestKind(string? kind) => kind?.Trim() switch
+    /// <summary>An item type from a guest's kind: short ones upper case ("ct" → "CT"), longer ones as written.</summary>
+    private static string? ItemType(string? kind) => kind?.Trim() switch
     {
         null or "" => null,
         { Length: <= 3 } k => k.ToUpperInvariant(),
