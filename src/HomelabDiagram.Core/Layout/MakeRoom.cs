@@ -100,8 +100,13 @@ public static class MakeRoom
             var top = DiagramLayout.TopLevelOf(after, n.Id);
             if (before.Find(top) is not null) changed.Add(top);
         }
+        // panels drawn from the whole project: the network table grows with a network, the legend with a new kind of link
+        if (!ReferenceEquals(before.Vlans, after.Vlans) || !ReferenceEquals(before.Nodes, after.Nodes))
+            changed.UnionWith(after.TopLevel.OfType<VlanTableNode>().Select(n => n.Id));
+        if (!ReferenceEquals(before.Links, after.Links) || !ReferenceEquals(before.Nodes, after.Nodes) || !Equals(before.HiddenLayers, after.HiddenLayers))
+            changed.UnionWith(after.TopLevel.OfType<LegendNode>().Where(n => n.Rows is null).Select(n => n.Id));
         // a node that left a card (moved elsewhere or deleted) only makes that card smaller: nothing to push
-        changed.RemoveWhere(id => after.Find(id) is AreaNode or null);
+        changed.RemoveWhere(id => after.Find(id) is AreaNode or null || before.Find(id) is null);
         return changed;
     }
 }

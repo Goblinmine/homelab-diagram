@@ -61,9 +61,10 @@ public static class LinkRouter
             list.Add(new Pending { Link = link, A = a, B = b });
         }
 
-        foreach (var x in list) Plan(x);
-        SpreadEnds(list);
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds)).ToList();
+        foreach (var x in list) Plan(x);
+        GoRound(list, obstacles);
+        SpreadEnds(list);
         ChoosePaths(list, obstacles);
 
         var result = new List<RoutedLink>();
@@ -142,8 +143,8 @@ public static class LinkRouter
         if (gapY < Gap && gapX < Gap)
         {
             // overlapping or touching (an item and its own card, two chips one under the other): round the right-hand side
-            Set(a, PortSide.Right, ra.Cy, false);
-            Set(b, PortSide.Right, rb.Cy, false);
+            Set(a, PortSide.Right, ra.Cy, true);
+            Set(b, PortSide.Right, rb.Cy, true);
             x.Shape = "bracket";
             x.Lane = Math.Max(ra.Right, rb.Right) + Gap;
             return;
@@ -262,30 +263,96 @@ public static class LinkRouter
     /// (other than the two the ends sit on), then by length and bends. Lines that leave one edge nest: the one going farthest
     /// turns closest to the edge.
     /// </summary>
+    /// <summary>A straight line with a card or chip in its way goes round it (before the ends are spread, as they may move).</summary>
+    private static void GoRound(List<Pending> list, List<(string Id, Rect Rect)> obstacles)
+    {
+        foreach (var x in list.Where(x => !x.Link.Manual && x.Shape == "straight"))
+        {
+            if (Crossings([x.A.Point, x.B.Point], Blockers(x, obstacles)) == 0) continue;
+            var vertical = x.A.Side is PortSide.Top or PortSide.Bottom;
+            if (x.A.Nested && x.B.Nested && x.A.Card == x.B.Card && vertical)
+            {
+                // two chips in one column with others between: round the right-hand side, like chips next to each other
+                Set(x.A, PortSide.Right, x.A.Box.Cy, true);
+                Set(x.B, PortSide.Right, x.B.Box.Cy, true);
+                x.Shape = "bracket";
+                x.Lane = Math.Max(x.A.Box.Right, x.B.Box.Right) + Gap;
+                continue;
+            }
+            Set(x.A, x.A.Side, vertical ? x.A.Box.Cx : x.A.Box.Cy, true);
+            Set(x.B, x.B.Side, vertical ? x.B.Box.Cx : x.B.Box.Cy, true);
+            x.Shape = "z";
+            x.Vertical = vertical;
+        }
+    }
+
     private static void ChoosePaths(List<Pending> list, List<(string Id, Rect Rect)> obstacles)
     {
         var auto = list.Where(x => !x.Link.Manual).ToList();
-        foreach (var x in auto.Where(x => x.Shape == "straight"))
-            if (Crossings([x.A.Point, x.B.Point], Blockers(x, obstacles)) > 0)
-            {
-                // something is in the way: go round it
-                x.Shape = "z";
-                x.Vertical = x.A.Side is PortSide.Top or PortSide.Bottom;
-            }
+        // brackets round the right-hand side of one card don't share a run: each one whose span meets an earlier one goes further out
+        var runs = new List<(string Card, double Lane, double Y0, double Y1)>();
+        foreach (var x in auto.Where(x => x.Shape == "bracket"))
+        {
+            var (y0, y1) = (Math.Min(x.A.Point.Y, x.B.Point.Y), Math.Max(x.A.Point.Y, x.B.Point.Y));
+            while (runs.Any(r => r.Card == x.A.Card && Math.Abs(r.Lane - x.Lane) < 1 && r.Y0 <= y1 + Spread && y0 <= r.Y1 + Spread))
+                x.Lane += Spread;
+            runs.Add((x.A.Card, x.Lane, y0, y1));
+        }
+        // stretches already taken (fixed routes first): a new path pays for running along one, a little for crossing one
+        var occupied = new List<(Pt A, Pt B)>();
+        void Take(IReadOnlyList<Pt> pts)
+        {
+            for (var i = 0; i < pts.Count - 1; i++) occupied.Add((pts[i], pts[i + 1]));
+        }
+        foreach (var x in auto.Where(x => x.Shape is "straight" or "bracket")) Take(Points(x));
         foreach (var g in auto.Where(x => x.Shape is "z" or "l").GroupBy(x => (x.A.Ref.Node, x.A.Side)))
         {
             var rank = g.GroupBy(x => x.Vertical ? Math.Sign(x.B.Point.X - x.A.Point.X) : Math.Sign(x.B.Point.Y - x.A.Point.Y))
                 .SelectMany(d => d.OrderByDescending(x => x.Vertical ? Math.Abs(x.B.Point.X - x.A.Point.X) : Math.Abs(x.B.Point.Y - x.A.Point.Y))
                     .Select((x, i) => (x, i)))
                 .ToDictionary(t => t.x, t => t.i);
-            foreach (var x in g) x.Path = BestPath(x, rank[x], Blockers(x, obstacles));
+            foreach (var x in g)
+            {
+                x.Path = BestPath(x, rank[x], Blockers(x, obstacles), occupied);
+                Take(x.Path);
+            }
         }
     }
 
-    private static List<Rect> Blockers(Pending x, List<(string Id, Rect Rect)> obstacles) =>
-        [.. obstacles.Where(o => o.Id != x.A.Card && o.Id != x.B.Card).Select(o => o.Rect)];
+    /// <summary>What running along and across the stretches already taken costs (length side by side × 4, 25 per crossing).</summary>
+    private static double Shared(List<Pt> pts, List<(Pt A, Pt B)> occupied)
+    {
+        double cost = 0;
+        for (var i = 0; i < pts.Count - 1; i++)
+            foreach (var (u, v) in occupied)
+            {
+                var (p, q) = (pts[i], pts[i + 1]);
+                var h1 = Math.Abs(p.Y - q.Y) < 0.01;
+                var h2 = Math.Abs(u.Y - v.Y) < 0.01;
+                if (h1 == h2)
+                {
+                    if (h1 ? Math.Abs(p.Y - u.Y) > 3 : Math.Abs(p.X - u.X) > 3) continue;
+                    var (a0, a1, b0, b1) = h1 ? (p.X, q.X, u.X, v.X) : (p.Y, q.Y, u.Y, v.Y);
+                    cost += 4 * Math.Max(0, Math.Min(Math.Max(a0, a1), Math.Max(b0, b1)) - Math.Max(Math.Min(a0, a1), Math.Min(b0, b1)));
+                    continue;
+                }
+                var (h, hb, vt, vb) = h1 ? (p, q, u, v) : (u, v, p, q);
+                if (vt.X > Math.Min(h.X, hb.X) && vt.X < Math.Max(h.X, hb.X) && h.Y > Math.Min(vt.Y, vb.Y) && h.Y < Math.Max(vt.Y, vb.Y)) cost += 25;
+            }
+        return cost;
+    }
 
-    private static List<Pt> BestPath(Pending x, int rank, List<Rect> blockers)
+    /// <summary>What a link should not run through: the other cards, and inside the cards its ends sit in, the other chips.</summary>
+    private static List<Rect> Blockers(Pending x, List<(string Id, Rect Rect)> obstacles)
+    {
+        var list = obstacles.Where(o => o.Id != x.A.Card && o.Id != x.B.Card).Select(o => o.Rect).ToList();
+        foreach (var e in new[] { x.A, x.B }.Where(e => e.Nested && e.Layout is not null).DistinctBy(e => e.Card))
+            list.AddRange(e.Layout!.Regions.Where(r => r.Kind == "item" && r.Id != x.A.Ref.Node && r.Id != x.B.Ref.Node)
+                .Select(r => e.Layout.Abs(r.Rect)));
+        return list;
+    }
+
+    private static List<Pt> BestPath(Pending x, int rank, List<Rect> blockers, List<(Pt A, Pt B)> occupied)
     {
         var (a, b) = (x.A.Point, x.B.Point);
         var candidates = new List<(List<Pt> Pts, End? Inner, PortSide Side, Pt Point)>();
@@ -345,7 +412,7 @@ public static class LinkRouter
             if (candidates.Count == 0) Add(Z(x, Math.Round((a.X + b.X) / 2)));
         }
 
-        var best = candidates.MinBy(c => Crossings(c.Pts, blockers) * 100_000 + Length(c.Pts) + (c.Pts.Count - 2) * 40);
+        var best = candidates.MinBy(c => Crossings(c.Pts, blockers) * 100_000 + Length(c.Pts) + (c.Pts.Count - 2) * 40 + Shared(c.Pts, occupied));
         if (best.Inner is { } moved)
         {
             moved.Side = best.Side;
@@ -356,7 +423,7 @@ public static class LinkRouter
 
     /// <summary>Free vertical lanes beside the cards (and beside <paramref name="also"/>), between <paramref name="min"/> and <paramref name="max"/>.</summary>
     private static IEnumerable<double> Columns(List<Rect> blockers, Rect? also, double min, double max) =>
-        blockers.Concat(also is { } r ? [r] : []).SelectMany(r => new[] { r.X - Gap, r.Right + Gap })
+        blockers.Concat(also is { } r ? [r] : []).SelectMany(r => new[] { r.X - Gap, r.X - Gap - Spread, r.Right + Gap, r.Right + Gap + Spread })
             .Where(v => v > min && v < max).Distinct();
 
     /// <summary>The y of the top (or bottom) edge of the card an end sits in, so a run can pass outside it.</summary>

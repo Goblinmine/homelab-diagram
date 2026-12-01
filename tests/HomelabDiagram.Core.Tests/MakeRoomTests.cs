@@ -91,4 +91,15 @@ public class MakeRoomTests
         Assert.Same(fail, MakeRoom.With(p, fail));                              // a failing command stays as it is
         Assert.Empty(MakeRoom.Moves(p, p.Run(new MoveNode { Id = "d", X = 5000, Y = 0 })));
     }
+
+    [Fact]
+    public void A_network_table_that_gets_a_row_pushes_the_legend_below_it()
+    {
+        var p = new Project().Run(new AddNode { Node = new VlanTableNode { Id = "nets", X = 0, Y = 0 } });
+        p = p.Run(new AddNode { Node = new LegendNode { Id = "lg", X = 0, Y = Box(p, "nets").Bottom + 16 } });
+        p = Apply(p, new AddVlan { Vlan = new Vlan { Id = "lan", Name = "LAN" } });
+        p = Apply(p, new AddVlan { Vlan = new Vlan { Id = "ts", Name = "Tailscale", Overlay = true } });
+        NoOverlaps(p, "nets", "lg");
+        Assert.InRange(Box(p, "lg").Y, Box(p, "nets").Bottom + MakeRoom.Gap, Box(p, "nets").Bottom + MakeRoom.Gap + 8);   // the gap, on the grid
+    }
 }

@@ -121,18 +121,21 @@ public sealed record Template(string Key, string Label, string Group, string Ico
 
     /// <summary>
     /// The kind a new link from <paramref name="from"/> to <paramref name="to"/> starts as (the link handle's menu offers it first):
-    /// what the template of either end says, the start first (power from or to a UPS or PDU, Wi-Fi from or to an access point,
-    /// a tunnel from or to a cloud host); else a flow, the general "a uses b".
+    /// what the template of either end says, the start first (power from or to a UPS or PDU, Wi-Fi from or to an access point or
+    /// a router with SSIDs, a tunnel from or to a cloud host); else a flow, the general "a uses b".
     /// </summary>
     public static LinkKind DefaultLink(Node from, Node? to = null)
     {
         static LinkKind? Of(Node? n) => n switch
         {
             DeviceNode { Role: "ups" or "pdu" } => LinkKind.Power,
-            DeviceNode { Role: "ap" } => LinkKind.Wireless,
+            // an access point, or a router with Wi-Fi built in (it has SSIDs)
+            DeviceNode { Role: "ap" } or DeviceNode { Ssids.Count: > 0 } => LinkKind.Wireless,
             DeviceNode d => Current(d)?.Link,
             _ => null,
         };
+        // from an item or a zone (a container, a pool): a flow, whatever it goes to
+        if (from is ItemNode or ZoneNode) return LinkKind.Flow;
         return Of(from) ?? Of(to) ?? LinkKind.Flow;
     }
 

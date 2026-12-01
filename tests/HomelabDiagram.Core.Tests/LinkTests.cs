@@ -211,6 +211,8 @@ public class LinkTests
         Assert.Equal(LinkKind.Wireless, Template.DefaultLink(p.Find("ap")!, p.Find("pc")));
         Assert.Equal(LinkKind.Tunnel, Template.DefaultLink(p.Find("vps")!, p.Find("pc")));
         Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("ct1")!, p.Find("ct2")));
+        Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("ct1")!, p.Find("vps")));     // from an item: a flow, also to a cloud host
+        Assert.Equal(LinkKind.Tunnel, Template.DefaultLink(p.Find("pc")!, p.Find("vps")));
         Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("pc")!, p.Find("srv")));
     }
 

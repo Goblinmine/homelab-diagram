@@ -191,8 +191,10 @@ public static class LinkRenderer
             var vertical = Math.Abs(p0.X - p1.X) < 0.5;
             var mx = (p0.X + p1.X) / 2;
             var my = (p0.Y + p1.Y) / 2;
+            // a short line (two chips side by side) would vanish under its label: the label goes above it
+            var above = !vertical && c.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, c.Label, 11.5) + 2 * ArrowLen;
             g.Add(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, c.Label!, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
-                           : d.Label(mx, my + 4, c.Label!, ctx.Theme.Muted, 11.5));
+                           : d.Label(mx, above ? my - 9 : my + 4, c.Label!, ctx.Theme.Muted, 11.5));
             any = true;
         }
         return any ? g : null;
