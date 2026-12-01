@@ -70,6 +70,9 @@ public sealed class EditorState
 
     public CommandResult Dispatch(Command c)
     {
+        // a card the command makes bigger pushes the cards it now covers out of the way, in the same undo step
+        if (!History.InPreview)
+            c = MakeRoom.With(Project, c, Options, Layout.Nodes.ToDictionary(kv => kv.Key, kv => kv.Value.Bounds));
         var r = History.Dispatch(c);
         LastError = r.Error;
         if (!r.Ok) Changed?.Invoke();
