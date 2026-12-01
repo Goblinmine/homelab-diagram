@@ -324,6 +324,9 @@
   <data name="Bring to front" xml:space="preserve">
     <value>Bring to front</value>
   </data>
+  <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
+    <value>Broken references, duplicate IPs and IPs outside their subnet</value>
+  </data>
   <data name="Built in" xml:space="preserve">
     <value>Built in</value>
   </data>
@@ -414,8 +417,8 @@
   <data name="Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell." xml:space="preserve">
     <value>Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell.</value>
   </data>
-  <data name="Click one to see it in the diagram." xml:space="preserve">
-    <value>Click one to see it in the diagram.</value>
+  <data name="Click one to see it in the diagram" xml:space="preserve">
+    <value>Click one to see it in the diagram</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>

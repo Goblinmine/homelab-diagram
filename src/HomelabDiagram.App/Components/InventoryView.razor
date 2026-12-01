@@ -72,50 +72,47 @@
         <button type="button" class="btn" @onclick="() => OnImport.InvokeAsync()" title="@L["Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)"]">@L["Import device list…"]</button>
     </div>
 
-    @if (State.Problems.Count > 0)
-    {
-        <div class="inv-problems" role="region" aria-label="@L["Problems"]">
-            <button type="button" class="inv-problems-head" aria-expanded="@(_problemsOpen ? "true" : "false")" aria-controls="inv-problem-list"
-                    @onclick="() => _problemsOpen = !_problemsOpen">
-                <svg class="disclosure-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <svg class="inv-warn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>@(State.Problems.Count == 1 ? L["1 problem"] : L["{0} problems", State.Problems.Count])</span>
-                <span class="muted inv-problems-sub">@L["Click one to see it in the diagram."]</span>
-            </button>
-            @if (_problemsOpen)
+    @* always there, so nothing the user didn't ask for moves the table under the pointer: neither a new selection nor a new
+       problem (the second click of a double-click lands where it was aimed) *@
+    <div class="inv-selbar @(Selected.Count > 0 ? "active" : null)">
+        <div class="inv-selbar-main" role="status">
+            @if (Selected.Count > 0)
             {
-                <ul class="inv-problem-list" id="inv-problem-list">
-                    @foreach (var p in State.Problems)
-                    {
-                        var problem = p;
-                        <li>
-                            @if (problem.Node is { } nodeId && State.Project.Find(nodeId) is not null)
-                            {
-                                <button type="button" class="inv-problem" @onclick="() => ShowProblem(problem)">@State.Describe(problem)</button>
-                            }
-                            else
-                            {
-                                <span class="inv-problem plain">@State.Describe(problem)</span>
-                            }
-                        </li>
-                    }
-                </ul>
+                <span class="inv-selcount">@(Selected.Count == 1 ? L["1 selected"] : L["{0} selected", Selected.Count])</span>
+                <button type="button" class="btn ghost small" @onclick="() => OnEditSelected.InvokeAsync()">@L["Edit selected…"]</button>
+                <button type="button" class="btn ghost small" @onclick="ShowSelected">@L["Show in diagram"]</button>
+                <button type="button" class="link-btn" @onclick="State.ClearSelection">@L["Clear the selection"]</button>
+            }
+            else if (_all.Count > 0)
+            {
+                <span class="muted">@L["Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell."]</span>
             }
         </div>
-    }
-
-    @* always there, so selecting a row never moves the table under the pointer (the second click of a double-click) *@
-    <div class="inv-selbar @(Selected.Count > 0 ? "active" : null)" role="status">
-        @if (Selected.Count > 0)
+        @if (State.Problems.Count > 0)
         {
-            <span class="inv-selcount">@(Selected.Count == 1 ? L["1 selected"] : L["{0} selected", Selected.Count])</span>
-            <button type="button" class="btn ghost small" @onclick="() => OnEditSelected.InvokeAsync()">@L["Edit selected…"]</button>
-            <button type="button" class="btn ghost small" @onclick="ShowSelected">@L["Show in diagram"]</button>
-            <button type="button" class="link-btn" @onclick="State.ClearSelection">@L["Clear the selection"]</button>
-        }
-        else if (_all.Count > 0)
-        {
-            <span class="muted">@L["Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell."]</span>
+            @* the list opens only on request, over the table *@
+            <div class="menu-anchor inv-problems-anchor">
+                <button type="button" class="btn ghost small inv-problems-btn" aria-haspopup="menu" aria-expanded="@(_problemsOpen ? "true" : "false")"
+                        title="@L["Broken references, duplicate IPs and IPs outside their subnet"]" @onclick="ToggleProblems">
+                    <svg class="inv-warn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    @(State.Problems.Count == 1 ? L["1 problem"] : L["{0} problems", State.Problems.Count])
+                </button>
+                @if (_problemsOpen)
+                {
+                    <div class="menu-backdrop fixed" @onclick="() => _problemsOpen = false"></div>
+                    <div class="context-menu dropdown inv-problem-menu" role="menu" aria-label="@L["Problems"]" tabindex="-1" @ref="_problemsMenu" @onkeydown="ProblemsKey">
+                        <div class="menu-head">@L["Click one to see it in the diagram"]</div>
+                        @foreach (var p in State.Problems)
+                        {
+                            var problem = p;
+                            var shown = problem.Node is { } nodeId && State.Project.Find(nodeId) is not null;
+                            <button type="button" role="menuitem" class="menu-item inv-problem" disabled="@(!shown)" @onclick="() => ShowProblem(problem)">
+                                <span>@State.Describe(problem)</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
         }
     </div>
 
@@ -210,9 +207,9 @@
     /// <summary>The view is on screen (else the diagram is).</summary>
     [Parameter] public bool Active { get; set; }
 
-    private ElementReference _filter, _table, _scroll, _columnsMenu;
+    private ElementReference _filter, _table, _scroll, _columnsMenu, _problemsMenu;
     private DotNetObjectReference<InventoryView>? _ref;
-    private bool _shownOnce, _focusFilter, _focusEditor, _focusColumns, _columnsOpen, _problemsOpen = true, _exportOpen;
+    private bool _shownOnce, _focusFilter, _focusEditor, _focusColumns, _columnsOpen, _problemsOpen, _focusProblems, _exportOpen;
 
     /// <summary>The toolbar's Export list: CSV or Markdown of the shown columns.</summary>
     public void OpenExport()
@@ -331,6 +328,22 @@
             _focusColumns = false;
             await Js.InvokeVoid("focusMenu", _columnsMenu);
         }
+        if (_focusProblems)
+        {
+            _focusProblems = false;
+            await Js.InvokeVoid("focusMenu", _problemsMenu);
+        }
+    }
+
+    private void ToggleProblems()
+    {
+        _problemsOpen = !_problemsOpen;
+        _focusProblems = _problemsOpen;
+    }
+
+    private void ProblemsKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _problemsOpen = false;
     }
 
     /// <summary>Hidden behind the diagram it keeps its filter, sort and columns but draws nothing.</summary>
@@ -489,6 +502,7 @@
 
     private Task ShowProblem(Problem p)
     {
+        _problemsOpen = false;
         if (p.Node is not { } id) return Task.CompletedTask;
         State.SelectNode(id);
         return OnShow.InvokeAsync(id);

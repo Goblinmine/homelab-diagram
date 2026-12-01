@@ -8,7 +8,7 @@ If the user has an `inventory.yaml` from the old Python tool, they can open it i
 
 If the user has a **device list** (a script's output, DHCP leases, a spreadsheet), they can import it in the editor (**Inventory → Import device list…**): a CSV with a header row, or a JSON list of objects, with the columns `name`, `ip`, `mac`, `parent` (the device it runs on: makes a new row an item there), `medium` (`ethernet` / `wifi` / `vpn`), `network` (name, key or VLAN number) and `kind` (`server`, `nas`, `ap`, `pi`, `phone`, `vps`… or `vm`, `ct`, `docker`, `app` for items); `model`, `os`, `url`, `notes`, `tags` are read too and any other column becomes a field. Rows update the card they match (by name, then IP, then MAC) and add the rest. Writing such a list can be quicker than writing the project file for a lab with many clients.
 
-The editor's **Inventory** view lists every device and item with IP, network, host and tags, and a **Problems** strip (broken references, duplicate IPs, IPs outside their network's subnet). After the user opens your file, ask them to check it there.
+The editor's **Inventory** view lists every device and item with IP, network, host and tags, and its **Problems** (broken references, duplicate IPs, IPs outside their network's subnet). After the user opens your file, ask them to check it there.
 
 Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
 
