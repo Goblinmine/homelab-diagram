@@ -369,7 +369,7 @@ public static partial class LegacyInventory
         }
 
         /// <summary>A zone in a device with one group per entry (heading + item chips), spread over the columns by size.</summary>
-        private (int Guests, int Columns) GuestZone(string deviceId, string id, string name, string? vlan, List<YamlMappingNode> groups, int maxColumns)
+        private (int Guests, int Columns) GuestZone(string deviceId, string id, string name, string? vlan, List<YamlMappingNode> groups, int maxColumns, string? defaultKind = null)
         {
             var cols = Math.Clamp(groups.Count, 1, maxColumns);
             var zone = new ZoneNode { Id = Unique(id), Parent = deviceId, Vlan = vlan, Columns = cols, Name = name };
@@ -383,7 +383,7 @@ public static partial class LegacyInventory
                 _nodes.Add(new GroupNode { Id = gid, Parent = zone.Id, Name = gname, Column = columns[i] });
                 foreach (var g in Seq(groups[i], "guests").OfType<YamlMappingNode>())
                 {
-                    var item = Item(g, gid, vlan);
+                    var item = Item(g, gid, vlan, defaultKind: defaultKind);
                     _nodes.Add(item);
                     Pools(g, deviceId, item.Name);
                     count++;
@@ -480,7 +480,7 @@ public static partial class LegacyInventory
             Add(mp);
             if (lines.Count == 0) return;
             AddNote("media-pipeline", "Media pipeline", lines);
-            Warn("Imported the media pipeline as a note; a dedicated panel is planned.");
+            Warn("Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items.");
         }
 
         private void Remote(YamlMappingNode? m, InternetNode? internet)
@@ -510,7 +510,7 @@ public static partial class LegacyInventory
                 .ToList();
             if (rows.Count == 0) return;
             AddNote("port-forwards", "Open to the internet", rows);
-            Warn("Imported the port forwards as a note; a dedicated panel is planned.");
+            Warn("Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items.");
         }
 
         /// <summary>

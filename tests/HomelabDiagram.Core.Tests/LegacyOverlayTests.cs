@@ -62,6 +62,53 @@ public class LegacyOverlayTests
     }
 
     [Fact]
+    public void Devices_listed_under_a_tailnet_are_its_members()
+    {
+        var r = Import("""
+            networks:
+              - {key: lan, name: Home LAN, subnet: 192.168.1.0/24}
+              - {key: ts, tag: tailnet, name: Tailscale, subnet: 100.64.0.0/10}
+            host: {name: "box", type: "Docker host", ip: 192.168.1.10, os: Ubuntu, tailscale: true}
+            tailnet:
+              name: Your devices
+              note: on the mesh
+              devices:
+                - {name: "desk", type: "desktop", os: Arch}
+                - {name: "lap", type: "laptop", os: Arch}
+                - {name: "phone", type: "phone", os: iOS}
+                - {name: "box", ip: 192.168.1.10, os: Ubuntu}
+            """);
+        var p = r.Project;
+        Assert.Equal(["lan", "ts"], p.Vlans.Select(v => v.Id));
+        foreach (var name in new[] { "box", "desk", "lap", "phone" })
+            Assert.Equal(["ts"], Named(p, name).OverlayIds);
+        // the repeated box is not added twice
+        Assert.Single(p.Nodes, n => n.DisplayName == "box");
+        Assert.Contains(r.Warnings, w => w.ToString() == "Made 4 hosts members of the overlay network \"Tailscale\": box, desk, lap, phone.");
+    }
+
+    [Fact]
+    public void A_network_tagged_tailscale_is_reused_as_the_overlay_without_members()
+    {
+        var p = Import("""
+            vlans:
+              - {name: LAN, tag: LAN, subnet: 192.168.1.0/24}
+              - {name: TS, tag: Tailscale, subnet: 100.64.0.0/10, color: "#39c5cf"}
+            internet:
+              isp: Fibre
+              cloud_services:
+                - {name: Tailscale, note: coordination}
+            hosts:
+              - {name: "pi-one", ip: 192.168.1.20, os: Raspbian}
+            """).Project;
+        var ts = Assert.Single(p.Vlans, v => v.Name == "TS");
+        Assert.True(ts.Overlay);
+        Assert.Equal(2, p.Vlans.Count);
+        // the coordination service stays a cloud card
+        Assert.Contains(p.Nodes.OfType<DeviceNode>(), d => d.Name == "Tailscale" && d.Role == "cloud");
+    }
+
+    [Fact]
     public void A_file_without_overlays_gets_none()
     {
         var p = Import("""

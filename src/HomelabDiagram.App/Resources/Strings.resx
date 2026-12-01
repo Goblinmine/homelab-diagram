@@ -189,8 +189,8 @@
   <data name="Add {0} ports" xml:space="preserve">
     <value>Add {0} ports</value>
   </data>
-  <data name="Added &quot;{0}&quot; to the guest {1} {2} it describes." xml:space="preserve">
-    <value>Added "{0}" to the guest {1} {2} it describes.</value>
+  <data name="Added &quot;{0}&quot; to the item {1} {2} it describes." xml:space="preserve">
+    <value>Added "{0}" to the item {1} {2} it describes.</value>
   </data>
   <data name="Address" xml:space="preserve">
     <value>Address</value>
@@ -789,12 +789,6 @@
   <data name="Imported from {0}" xml:space="preserve">
     <value>Imported from {0}</value>
   </data>
-  <data name="Imported the media pipeline as a note; a dedicated panel is planned." xml:space="preserve">
-    <value>Imported the media pipeline as a note; a dedicated panel is planned.</value>
-  </data>
-  <data name="Imported the port forwards as a note; a dedicated panel is planned." xml:space="preserve">
-    <value>Imported the port forwards as a note; a dedicated panel is planned.</value>
-  </data>
   <data name="Imported the storage pools as a note: there is no NAS or server to put them in." xml:space="preserve">
     <value>Imported the storage pools as a note: there is no NAS or server to put them in.</value>
   </data>
@@ -836,6 +830,12 @@
   </data>
   <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
     <value>Kept details the card has no place for as fields (Notes and details): {0}.</value>
+  </data>
+  <data name="Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items." xml:space="preserve">
+    <value>Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items.</value>
+  </data>
+  <data name="Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items." xml:space="preserve">
+    <value>Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items.</value>
   </data>
   <data name="Key" xml:space="preserve">
     <value>Key</value>
@@ -1359,8 +1359,8 @@
   <data name="Read &quot;{0}&quot; as devices; check their role and type: {1}." xml:space="preserve">
     <value>Read "{0}" as devices; check their role and type: {1}.</value>
   </data>
-  <data name="Read &quot;{0}&quot; as {1} guests in {2}: check that they run there." xml:space="preserve">
-    <value>Read "{0}" as {1} guests in {2}: check that they run there.</value>
+  <data name="Read &quot;{0}&quot; as {1} items in {2}: check that they run there." xml:space="preserve">
+    <value>Read "{0}" as {1} items in {2}: check that they run there.</value>
   </data>
   <data name="Redact private details" xml:space="preserve">
     <value>Redact private details</value>
@@ -1617,8 +1617,8 @@
   <data name="Single-board PC" xml:space="preserve">
     <value>Single-board PC</value>
   </data>
-  <data name="Skipped &quot;{0}&quot;: groups of guests, but no server to put them in." xml:space="preserve">
-    <value>Skipped "{0}": groups of guests, but no server to put them in.</value>
+  <data name="Skipped &quot;{0}&quot;: groups of items, but no server to put them in." xml:space="preserve">
+    <value>Skipped "{0}": groups of items, but no server to put them in.</value>
   </data>
   <data name="Skipped the unknown section &quot;{0}&quot;." xml:space="preserve">
     <value>Skipped the unknown section "{0}".</value>

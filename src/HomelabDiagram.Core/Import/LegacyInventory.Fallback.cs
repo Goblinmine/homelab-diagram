@@ -49,14 +49,14 @@ public static partial class LegacyInventory
                 else AddDevice(m, key, null, key);
             }
 
-            // 2. lists of devices, at the top or one level down; groups of guests; sections that become notes
+            // 2. lists of devices, at the top or one level down; groups of items; sections that become notes
             foreach (var (key, node) in rest)
             {
                 if (handled.Contains(key)) continue;
                 switch (node)
                 {
                     case YamlSequenceNode s when !NotDeviceList(key) && DeviceItems(s):
-                        AddDevices(s, key, key, null);
+                        Join(OverlayKey(key), AddDevices(s, key, key, null));
                         handled.Add(key);
                         break;
                     case YamlSequenceNode s when GroupItems(s) is { Count: > 0 } groups:
@@ -80,7 +80,8 @@ public static partial class LegacyInventory
                         foreach (var (ck, cv) in Entries(m))
                         {
                             if (cv is not YamlSequenceNode cs || NotDeviceList(ck) || (device && !MemberKeys.Contains(ck)) || !DeviceItems(cs)) continue;
-                            AddDevices(cs, ck, $"{key}.{ck}", Str(m, "os"));
+                            // a tailnet's devices are on it: tailnet.devices, tailscale.hosts…
+                            Join(OverlayKey(key) ?? OverlayKey(ck), AddDevices(cs, ck, $"{key}.{ck}", Str(m, "os")));
                             found = true;
                         }
                         if (found && device)
@@ -127,10 +128,10 @@ public static partial class LegacyInventory
                 };
                 _nodes[_nodes.IndexOf(g)] = merged;
                 Pools(m, DeviceOf(g.Id), g.Name);
-                Warn("Added \"{0}\" to the guest {1} {2} it describes.", key, g.Type, vmRef);
+                Warn("Added \"{0}\" to the item {1} {2} it describes.", key, g.Type, vmRef);
             }
 
-            // 5. groups of guests at the top: they run on the server
+            // 5. groups of items at the top: they run on the server
             foreach (var (key, groups) in groupLists)
             {
                 var devices = RealDevices.ToList();
@@ -139,21 +140,25 @@ public static partial class LegacyInventory
                            ?? (others.Count == 1 ? others[0] : null);
                 if (host is null)
                 {
-                    Warn("Skipped \"{0}\": groups of guests, but no server to put them in.", key);
+                    Warn("Skipped \"{0}\": groups of items, but no server to put them in.", key);
                     continue;
                 }
-                var (count, _) = GuestZone(host.Id, $"{host.Id}-{Ident(key)}", Title(key), host.Vlan, groups, 4);
-                Warn("Read \"{0}\" as {1} guests in {2}: check that they run there.", key, count.ToString(), host.Name);
+                var (count, _) = GuestZone(host.Id, $"{host.Id}-{Ident(key)}", Title(key), host.Vlan, groups, 4, StackKind(key));
+                Warn("Read \"{0}\" as {1} items in {2}: check that they run there.", key, count.ToString(), host.Name);
             }
 
             foreach (var (key, _) in rest)
                 if (!handled.Contains(key)) Warn("Skipped the unknown section \"{0}\".", key);
         }
 
-        /// <summary>Devices from a list; entries that repeat a device (same IP or name) are left out.</summary>
-        private void AddDevices(YamlSequenceNode list, string listKey, string source, string? defaultOs)
+        /// <summary>
+        /// Devices from a list; entries that repeat a device (same IP or name) are left out. Returns the devices the list
+        /// names, new or repeated.
+        /// </summary>
+        private List<string> AddDevices(YamlSequenceNode list, string listKey, string source, string? defaultOs)
         {
             var skipped = 0;
+            var ids = new List<string>();
             foreach (var item in list.Children)
             {
                 if (item is not YamlMappingNode m || !DeviceLike(m))
@@ -163,25 +168,34 @@ public static partial class LegacyInventory
                 }
                 if (Repeats(m) is { } of)
                 {
-                    _repeats.Add(Name(m) == of ? $"{of} ({source})" : $"{Name(m)} = {of} ({source})");
+                    _repeats.Add(Name(m) == of.Name ? $"{of.Name} ({source})" : $"{Name(m)} = {of.Name} ({source})");
+                    ids.Add(of.Id);
                     continue;
                 }
-                AddDevice(m, ItemKey(m)!, listKey, source, defaultOs);
+                ids.Add(AddDevice(m, ItemKey(m)!, listKey, source, defaultOs));
             }
             if (skipped > 0)
                 Warn("Skipped {0} entries in \"{1}\" that are not devices (a device needs a name and an IP, model, OS or type).", skipped.ToString(), source);
+            return ids;
         }
 
-        /// <summary>Name of the device this entry repeats: same IP address, or the same (not generic) name, key or local name.</summary>
-        private string? Repeats(YamlMappingNode m)
+        /// <summary>The devices of a list under an overlay's key (<c>tailnet.devices</c>) are its members.</summary>
+        private void Join(Overlay? overlay, List<string> ids)
+        {
+            if (overlay is null) return;
+            foreach (var id in ids) _members.Add((id, overlay));
+        }
+
+        /// <summary>The device this entry repeats: same IP address, or the same (not generic) name, key or local name.</summary>
+        private DeviceNode? Repeats(YamlMappingNode m)
         {
             var ip = IpKey(Ip(m));
             var name = Norm(Name(m));
             foreach (var d in RealDevices)
             {
-                if (ip is not null && IpKey(d.Ip) == ip) return d.Name;
+                if (ip is not null && IpKey(d.Ip) == ip) return d;
                 if (name.Length > 0 && !GenericName(name) && (Norm(d.Name) == name || Norm(d.Internal) == name || Norm(_keys.GetValueOrDefault(d.Id)) == name))
-                    return d.Name;
+                    return d;
             }
             return null;
         }
@@ -257,7 +271,7 @@ public static partial class LegacyInventory
             }
             else if (apps.Count > 0)
             {
-                var docker = Bool(m, "docker") == true;
+                var docker = Bool(m, "docker") == true || DockerHost(deviceId);
                 var items = apps.Select(a => AppItem(a, deviceId, docker)).OfType<ItemNode>().ToList();
                 InZoneIfMany(deviceId, "apps", docker ? "Docker" : "Apps", null, items.Count, (i, parent, _) => items[i] with { Parent = parent });
             }
@@ -267,7 +281,7 @@ public static partial class LegacyInventory
             if (!skipGroups)
                 foreach (var k in GroupListKeys)
                     if (Get(m, k) is YamlSequenceNode s && GroupItems(s) is { Count: > 0 } groups)
-                        GuestZone(deviceId, $"{deviceId}-{Ident(k)}", Title(k), d.Vlan, groups, 4);
+                        GuestZone(deviceId, $"{deviceId}-{Ident(k)}", Title(k), d.Vlan, groups, 4, StackKind(k));
         }
 
         /// <summary>Up to two items as wide cards in the device; more as chips in a zone, eight per column, up to four columns.</summary>
@@ -315,6 +329,14 @@ public static partial class LegacyInventory
         private static readonly HashSet<string> AppKeys =
             ["name", "service", "icon", "icons", "host", "endpoint", "note", "role", "sub", "description", "docker", "native", "exposure", "exposed", "internal", "key"];
 
+        /// <summary>Items listed under <c>stacks:</c> are Docker containers (compose stacks); other group lists say nothing.</summary>
+        private static string? StackKind(string key) => key.Equals("stacks", StringComparison.OrdinalIgnoreCase) ? "DOCKER" : null;
+
+        /// <summary>The device <paramref name="id"/> is in (or is) names Docker in its type or OS ("Docker host", "… Docker 29.1").</summary>
+        private bool DockerHost(string id) =>
+            DeviceOf(id) is { } did && _nodes.First(n => n.Id == did) is DeviceNode d
+            && $"{d.Type} {d.Os}".Contains("docker", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>The device an item is in (its nearest device ancestor).</summary>
         private string? DeviceOf(string id)
         {
@@ -334,11 +356,16 @@ public static partial class LegacyInventory
         };
 
         /// <summary>A guest of the old file (VM, CT…) as an item: kind → type, VMID → ref, apps and add-ons → rows.</summary>
-        private ItemNode Item(YamlMappingNode g, string parent, string? zoneVlan, string? fallbackName = null)
+        /// <summary>
+        /// An item (VM, container…) in <paramref name="parent"/>. Its type comes from its own <c>kind</c> or <c>type</c>; without
+        /// one it is <paramref name="defaultKind"/> (DOCKER for <c>stacks:</c>), DOCKER on a Docker host, else CT.
+        /// </summary>
+        private ItemNode Item(YamlMappingNode g, string parent, string? zoneVlan, string? fallbackName = null, string? defaultKind = null)
         {
             var name = Name(g) ?? fallbackName ?? "Guest";
             var vmid = Number(Str(g, "vmid") ?? Str(g, "id") ?? Str(g, "ct") ?? Str(g, "vm"));
-            var kind = ItemType(Str(g, "kind")) ?? GuestRef(Str(g, "type"))?.Kind ?? (Str(g, "vm") is not null ? "VM" : "CT");
+            var kind = ItemType(Str(g, "kind")) ?? GuestRef(Str(g, "type"))?.Kind ?? (Str(g, "vm") is not null ? "VM" : null)
+                       ?? defaultKind ?? (DockerHost(parent) ? "DOCKER" : "CT");
             var vlan = Net(Str(g, "vlan") ?? Str(g, "network"));
             var note = Sub(Str(g, "note") ?? Str(g, "role") ?? Str(g, "sub") ?? Str(g, "description"));
             var apps = Apps(Seq(g, "apps"));
@@ -373,7 +400,7 @@ public static partial class LegacyInventory
                 Host = host,
                 Internal = Str(g, "internal"),
                 Exposure = Exposure(name, Str(g, "exposure") ?? Str(g, "exposed")),
-                Docker = Bool(g, "docker") ?? false,
+                Docker = kind != "DOCKER" && (Bool(g, "docker") ?? false),
                 ClusterNode = Str(g, "node"),
                 Rows = [.. apps],
             };

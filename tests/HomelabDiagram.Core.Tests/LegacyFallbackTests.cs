@@ -399,7 +399,7 @@ public class LegacyFallbackTests
         Assert.Equal(["n8n", "ntfy"], docker.Rows.Select(a => a.Name));
         Assert.True(docker.Docker);
         Assert.DoesNotContain(r.Project.Nodes.OfType<DeviceNode>(), d => d.Name == "Container VM");
-        Assert.True(Says(r, "Added \"docker_vm\" to the guest VM 202"));
+        Assert.True(Says(r, "Added \"docker_vm\" to the item VM 202"));
     }
 
     [Fact]
@@ -493,7 +493,38 @@ public class LegacyFallbackTests
         Assert.Contains(site.Fields!, f => f is { Name: "host", Value: "{domain} and www" });
         Assert.Contains(site.Fields!, f => f is { Name: "meta", Value: "2 containers" });
         Assert.Equal("photos", p.Nodes.OfType<ItemNode>().Single(g => g.Name == "Photos").Host);
-        Assert.True(Says(r, "Read \"stacks\" as 3 guests in box"));
+        Assert.True(Says(r, "Read \"stacks\" as 3 items in box"));
+        // compose stacks are Docker containers
+        Assert.All(p.Nodes.OfType<ItemNode>(), i => Assert.Equal("DOCKER", i.Type));
+    }
+
+    [Fact]
+    public void Items_on_a_docker_host_are_docker_containers_unless_they_say_otherwise()
+    {
+        var p = Import("""
+            servers:
+              - name: "dock"
+                type: "Docker host"
+                ip: 10.8.0.5
+                guests:
+                  - {name: "web", docker: true}
+                  - {name: "db"}
+                  - {name: "old", kind: vm}
+              - name: "pve"
+                os: "Debian 13 · Docker 29.1"
+                ip: 10.8.0.6
+                guests: [{name: "proxy"}]
+              - name: "hv"
+                os: "Proxmox VE 9"
+                ip: 10.8.0.7
+                guests: [{name: "ct", vmid: 101}]
+            """).Project;
+        ItemNode Item(string name) => p.Nodes.OfType<ItemNode>().Single(i => i.Name == name);
+        Assert.Equal(("DOCKER", false), (Item("web").Type, Item("web").Docker));
+        Assert.Equal("DOCKER", Item("db").Type);
+        Assert.Equal("VM", Item("old").Type);
+        Assert.Equal("DOCKER", Item("proxy").Type);
+        Assert.Equal("CT", Item("ct").Type);
     }
 
     [Fact]
