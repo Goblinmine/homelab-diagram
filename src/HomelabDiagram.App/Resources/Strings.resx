@@ -57,8 +57,8 @@
   <data name="A VLAN ID is a number from 1 to 4094." xml:space="preserve">
     <value>A VLAN ID is a number from 1 to 4094.</value>
   </data>
-  <data name="A cable needs a port at both ends; links of the other kinds can end on any card or chip." xml:space="preserve">
-    <value>A cable needs a port at both ends; links of the other kinds can end on any card or chip.</value>
+  <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
+    <value>A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip.</value>
   </data>
   <data name="A field needs a name." xml:space="preserve">
     <value>A field needs a name.</value>
@@ -1269,8 +1269,8 @@
   <data name="Plug it into another port, card or chip" xml:space="preserve">
     <value>Plug it into another port, card or chip</value>
   </data>
-  <data name="Plugged into {0} · {1}." xml:space="preserve">
-    <value>Plugged into {0} · {1}.</value>
+  <data name="Plugged into {0} {1}." xml:space="preserve">
+    <value>Plugged into {0} {1}.</value>
   </data>
   <data name="Plugged into {0}." xml:space="preserve">
     <value>Plugged into {0}.</value>

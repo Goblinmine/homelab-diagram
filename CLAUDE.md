@@ -86,7 +86,7 @@ Older files still open: the editor converts them and saves format 3 (format 1 ha
 | `console` | any card, port optional | dashed grey | KVM (HDMI + USB), serial |
 | `tunnel` | any card or item, port optional | dotted, `vlan` gives the colour | WireGuard to a VPS, site-to-site VPN, the ISP line over the internet |
 | `wireless` | any card or item | round dots, `vlan` gives the colour | Wi-Fi clients and wireless uplinks, from the access point (or router with Wi-Fi); `label` = the SSID |
-| `power` | any card | thin line, plug at `b` | UPS or PDU (`a`) feeding a device (`b`); `label` = the outlet |
+| `power` | any device (not the internet, not a zone or item) | thin line, plug at `b` | UPS or PDU (`a`) feeding a device (`b`); `label` = the outlet |
 | `flow` | any card, zone or item | thin line, arrow at `b` | port forwards from the internet (`label`: `"443/tcp"`), a Cloudflare tunnel (internet → `cloudflared` → reverse proxy → app), backups, an app using a database |
 
 ```jsonc
@@ -100,7 +100,7 @@ Older files still open: the editor converts them and saves format 3 (format 1 ha
 ]
 ```
 
-Links into a zone or an item are drawn over the cards. Leave the route out (`waypoints`, `side`, `at`): the editor routes every link, and the user can drag it into shape. `hiddenLayers` lists kinds that are not drawn (on the canvas and in exports).
+Links into a zone or an item are drawn over the cards. Links of one kind from one node with the same `label` and `vlan` (Wi-Fi to three clients on one SSID) are drawn as one line that fans out, with the label once: give each its own label only when they differ (power outlets). Leave the route out (`waypoints`, `side`, `at`): the editor routes every link, and the user can drag it into shape. `hiddenLayers` lists kinds that are not drawn (on the canvas and in exports).
 
 **Legend:** by default it shows a row for every line style, speed and label the diagram uses. `rows` (e.g. `["trunk","access","speed"]`; `logical` is the tunnel row, also `wireless`, `power`, `flow`, `overlay`) picks rows by hand, `labels` replaces their text.
 
@@ -108,7 +108,7 @@ Links into a zone or an item are drawn over the cards. Leave the route out (`way
 
 **Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`coax`, `untagged`, `tagged`, `short`) belong to devices and the internet node, for cables. Don't invent ports for a VPN, power or Wi-Fi: those links end on the card.
 
-**Positions:** leave `x`/`y` out. The editor arranges unplaced nodes on open (panels left, then internet with the cloud hosts to its right → ISP box → firewall → switch → devices → servers → UPS / PDU), and the user drags from there. Only top-level nodes ever have positions.
+**Positions:** leave `x`/`y` out. The editor arranges unplaced nodes on open (panels left, then internet with the cloud hosts to its right → ISP box → firewall → switch → devices → servers → UPS / PDU; a device whose links are all Wi-Fi goes right of its access point), and the user drags from there. Only top-level nodes ever have positions.
 
 **Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, … use the `-light` variant for dark logos). The editor downloads them on open. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-pool`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-sbc`, `glyph-phone`, `glyph-cloud`, `glyph-ups`, `glyph-pdu`, `glyph-container`, `glyph-docker`, `glyph-app`.
 

@@ -92,7 +92,7 @@
     private List<Link> Links => [.. State.Project.Links.Where(c => c.Touches(NodeId))];
 
     private IEnumerable<(string, string)> KindOptions =>
-        LinkKinds.All.Where(k => k.Kind != LinkKind.Cable || HasPorts).Select(k => (LinkKinds.Key(k.Kind), L[k.Name].Value));
+        LinkKinds.All.Where(k => Node is not { } n || Command.CanEnd(k.Kind, n)).Select(k => (LinkKinds.Key(k.Kind), L[k.Name].Value));
 
     private string LabelExample => _kind switch
     {
@@ -126,7 +126,7 @@
         _kind == LinkKind.Cable
             ? State.Project.Nodes.Where(n => n.Id != NodeId && n is DeviceNode or InternetNode)
                 .OrderBy(n => n.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(n => (n.Id, n.DisplayName))
-            : State.Project.Nodes.Where(n => n.Id != NodeId && Command.IsLinkEnd(n))
+            : State.Project.Nodes.Where(n => n.Id != NodeId && Command.CanEnd(_kind, n))
                 .Select(n => (n.Id, string.Join(" › ", State.Ancestors(n.Id).Reverse().Select(a => State.Project.Find(a)!.DisplayName).Append(n.DisplayName))));
 
     protected override void OnInitialized() => State.Changed += OnState;

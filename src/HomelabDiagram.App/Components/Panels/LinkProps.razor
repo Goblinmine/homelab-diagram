@@ -9,7 +9,7 @@
     <h3>@L[LinkKinds.Name(Link.Kind)]</h3>
     <p class="muted">@End(Link.A) @(Directed ? "→" : "↔") @End(Link.B)</p>
     <SelectField Label="@L["Kind"]" Value="@LinkKinds.Key(Link.Kind)" Options="KindOptions"
-                 Hint="@(CanBeCable ? null : L["A cable needs a port at both ends; links of the other kinds can end on any card or chip."])"
+                 Hint="@(Fits(LinkKind.Cable) && Fits(LinkKind.Power) ? null : L["A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip."])"
                  ValueChanged="v => SetKind(v)" />
     @if (Link.Kind == LinkKind.Cable)
     {
@@ -76,10 +76,12 @@
     private bool Directed => Link.Kind is LinkKind.Flow or LinkKind.Power;
 
     /// <summary>Both ends sit on something with ports.</summary>
-    private bool CanBeCable => new[] { Link.A, Link.B }.All(e => State.Project.Find(e.Node) is DeviceNode or InternetNode);
 
     private IEnumerable<(string, string)> KindOptions =>
-        LinkKinds.All.Where(k => k.Kind != LinkKind.Cable || CanBeCable).Select(k => (LinkKinds.Key(k.Kind), L[k.Name].Value));
+        LinkKinds.All.Where(k => k.Kind == Link.Kind || Fits(k.Kind)).Select(k => (LinkKinds.Key(k.Kind), L[k.Name].Value));
+
+    /// <summary>Both ends can take this kind (a cable needs ports, power runs between devices).</summary>
+    private bool Fits(LinkKind k) => new[] { Link.A, Link.B }.All(e => State.Project.Find(e.Node) is { } n && Command.CanEnd(k, n));
 
     private IEnumerable<(string, string)> VlanOptions =>
         State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
@@ -123,7 +125,7 @@
     /// <summary>Where an end can go: cards with ports for a cable; any card, zone or chip for the other kinds (in file order).</summary>
     private IEnumerable<(string, string)> NodeOptions(string current) =>
         State.Project.Nodes
-            .Where(n => n.Id == current || (Link.Kind == LinkKind.Cable ? n is DeviceNode or InternetNode : Command.IsLinkEnd(n)))
+            .Where(n => n.Id == current || Command.CanEnd(Link.Kind, n))
             .Select(n => (n.Id, PathOf(n.Id)));
 
     /// <summary>The port it is in and the free ports of the card.</summary>
@@ -136,7 +138,7 @@
         var current = end == "a" ? Link.A : Link.B;
         if (current.Node == node && current.Port == port) return;
         // another card for a cable: its first free port (or a new one); the same card: the port picked
-        State.Dispatch(Connections.Replug(State.Project, Link, end, node, current.Node == node ? port : null));
+        if (State.Dispatch(Connections.Replug(State.Project, Link, end, node, current.Node == node ? port : null)).Ok) State.NotifyPlugged(Link.Id, end);
     }
 
     private void SetKind(string? key)

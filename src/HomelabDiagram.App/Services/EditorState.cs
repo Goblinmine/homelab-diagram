@@ -143,6 +143,19 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
+    /// <summary>After a re-plug: "Plugged into switch p5." (the card, and the port the end went into: a cable dropped on a card
+    /// takes its first free port), with Undo.</summary>
+    public void NotifyPlugged(string linkId, string end)
+    {
+        if (Project.FindLink(linkId) is not { } link) return;
+        var to = end == "a" ? link.A : link.B;
+        var node = Project.Find(to.Node);
+        var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
+        var port = to.Port is { } pid ? ports.FirstOrDefault(x => x.Id == pid) : null;
+        var name = node is null ? to.Node : string.Join(" › ", Ancestors(to.Node).Reverse().Append(to.Node).Select(id => Project.Find(id)?.DisplayName ?? id));
+        Notify(port is null ? L["Plugged into {0}.", name] : L["Plugged into {0} {1}.", name, port.Label ?? port.Id], undoable: true);
+    }
+
     public void ClearError()
     {
         LastError = null;

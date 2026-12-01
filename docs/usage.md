@@ -18,12 +18,12 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 | Kind | Drawn as | For |
 |---|---|---|
-| **Power** | thin yellow line, a plug at the powered end | a UPS or PDU feeding a device (the line always runs from the UPS) |
+| **Power** | thin yellow line, a plug at the powered end | a UPS or PDU feeding a device (the line always runs from the UPS); between devices only, so the menu leaves it out for a chip or the internet |
 | **Wi-Fi** | round dots in the network's colour | Wi-Fi clients and wireless uplinks; put the SSID in the label |
 | **Tunnel / VPN** | dotted line in the network's colour | WireGuard to a VPS, a site-to-site VPN |
 | **Flow / depends on** | thin line with an arrow | port forwards from the internet ("443/tcp"), a Cloudflare tunnel (internet → cloudflared → reverse proxy → app), backups, an app using a database |
 
-The menu starts on what fits the card: Power from a UPS or PDU, Wi-Fi from an access point or a router with SSIDs, Tunnel from a cloud host, Flow from a chip. <kbd>Enter</kbd> takes it, the arrow keys pick another. These links need no ports: they end on the card or chip itself, and a card can have any number of them. Links into a chip are drawn over the cards. **Connect to…** in the panel of a card, zone or chip does the same with lists. In the link's panel you set its label, its network (the colour of a tunnel or Wi-Fi link), **Reverse direction** for flows and power, and its kind.
+The menu starts on what fits the card: Power from a UPS or PDU, Wi-Fi from an access point or a router with SSIDs, Tunnel from a cloud host, Flow from a chip. <kbd>Enter</kbd> takes it, the arrow keys pick another. These links need no ports: they end on the card or chip itself, and a card can have any number of them. Links into a chip are drawn over the cards and reach it from the side, through the gap beside its column. Links of one kind from one card with the same label and network (Wi-Fi to several clients on one SSID) share one line that fans out near the clients, with the label once. **Connect to…** in the panel of a card, zone or chip does the same with lists. In the link's panel you set its label, its network (the colour of a tunnel or Wi-Fi link), **Reverse direction** for flows and power, and its kind.
 
 **Re-plug a link.** Select a cable or link and drag one of its ends (the round handles) onto another port, card or chip: it is plugged in there, with its speed, networks, label and kind. A cable dropped on a card takes its first free port, or a new one. Over its own card, a cable's end slides along the edge instead. The link's panel has both ends as lists too, with the port.
 

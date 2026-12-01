@@ -52,6 +52,7 @@ public static class ProjectValidator
                 var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => null };
                 if (node is null) problems.Add($"{what} {c.Id}: unknown node '{end.Node}'");
                 else if (!Commands.Command.IsLinkEnd(node)) problems.Add($"{what} {c.Id}: a link can't end on a {node.Kind} ('{end.Node}')");
+                else if (c.Kind == LinkKind.Power && node is not DeviceNode) problems.Add($"link {c.Id}: power runs between devices, not to '{end.Node}'");
                 else if (end.Port is null)
                 {
                     if (c.Kind == LinkKind.Cable) problems.Add($"cable {c.Id}: no port on '{end.Node}'");

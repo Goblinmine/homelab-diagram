@@ -136,7 +136,9 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         };
         // from an item or a zone (a container, a pool): a flow, whatever it goes to
         if (from is ItemNode or ZoneNode) return LinkKind.Flow;
-        return Of(from) ?? Of(to) ?? LinkKind.Flow;
+        // power only between devices: from a UPS to a container or the internet, the next kind that fits
+        var power = from is DeviceNode && to is null or DeviceNode;
+        return new[] { Of(from), Of(to) }.FirstOrDefault(k => k is not null && (k != LinkKind.Power || power)) ?? LinkKind.Flow;
     }
 
     /// <summary>

@@ -76,7 +76,7 @@ public partial class Canvas
         _ = InvokeAsync(async () =>
         {
             var pos = await Js.Invoke<LocalPoint>("toLocal", p.X, p.Y);
-            var items = LinkKinds.ForHandle.Select(k => (MenuItem?)new MenuItem(L[k.Name], null,
+            var items = LinkKinds.ForHandle.Where(k => Command.CanEnd(k.Kind, a) && Command.CanEnd(k.Kind, b)).Select(k => (MenuItem?)new MenuItem(L[k.Name], null,
                 () => AddLink(k.Kind, from, to), Default: k.Kind == preferred)).ToList();
             // at the drop point, kept inside the visible canvas (the menu is about 240 × 200 px)
             var x = Math.Max(8, Math.Min(pos.X, pos.W - 248));
@@ -115,6 +115,8 @@ public partial class Canvas
             return NodeAt(p) is { Node: DeviceNode or InternetNode } card && card.Node.Id != mine.Node
                 ? new Replug(card.Node.Id, null, card.Bounds.Inflate(6)) : null;
         var box = BoxAt(p);
+        // power only plugs into a device: over a chip, the card it is on
+        if (box is not null && State.Project.Find(box) is { } bn && !Command.CanEnd(link.Kind, bn)) box = NodeAt(p) is { Node: { } top } && Command.CanEnd(link.Kind, top) ? top.Id : null;
         if (box is null || box == mine.Node || State.RectOf(box) is not { } rect) return null;
         return new Replug(box, null, rect.Inflate(State.Project.Find(box)?.Parent is null ? 6 : 3));
     }
@@ -125,13 +127,7 @@ public partial class Canvas
         var r = State.Dispatch(Connections.Replug(State.Project, link, end, t.Node, t.Port));
         if (!r.Ok) return;
         State.SelectCable(linkId);
-        // "switch · 5": the card, and the port the end went into (a cable dropped on a card takes its first free port)
-        var plugged = end == "a" ? State.Project.FindLink(linkId)?.A : State.Project.FindLink(linkId)?.B;
-        var node = State.Project.Find(t.Node);
-        var port = plugged?.Port is { } pid && node is DeviceNode or InternetNode
-            ? (node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] }).FirstOrDefault(x => x.Id == pid) : null;
-        var to = node?.DisplayName ?? t.Node;
-        State.Notify(port is null ? L["Plugged into {0}.", to] : L["Plugged into {0} · {1}.", to, port.Label ?? port.Id], undoable: true);
+        State.NotifyPlugged(linkId, end);
     }
 
     // ---- overlay
