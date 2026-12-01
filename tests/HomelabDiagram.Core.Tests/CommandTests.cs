@@ -93,7 +93,7 @@ public class CommandTests
     public void Connect_validates_ports()
     {
         var p = TestData.Small().Run(new AddPort { Node = "pc", Port = new Port { Id = "", Label = "wifi" } });
-        Assert.Contains("already used", p.Fails(new Connect { Link = new Link { Id = "", A = new("sw", "p2"), B = new("pc", "wifi") } }));
+        Assert.Contains("is taken by the cable to", p.Fails(new Connect { Link = new Link { Id = "", A = new("sw", "p2"), B = new("pc", "wifi") } }));
         Assert.Contains("no port", p.Fails(new Connect { Link = new Link { Id = "", A = new("sw", "nope"), B = new("pc", "wifi") } }));
         Assert.Contains("different", p.Fails(new Connect { Link = new Link { Id = "", A = new("pc", "wifi"), B = new("pc", "wifi") } }));
         Assert.Contains("has no ports", p.Fails(new Connect { Link = new Link { Id = "", A = new("g1", "x"), B = new("pc", "wifi") } }));

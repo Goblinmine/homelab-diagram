@@ -103,7 +103,7 @@ public class LinkTests
         var p = Lab().Run(new AddPort { Node = "sw", Port = new Port { Id = "p3" } });
         Assert.Contains("has no ports", p.Fails(Link(LinkKind.Cable, new("sw", "p3"), new("ct1"))));
         Assert.Contains("a port at both ends", p.Fails(Link(LinkKind.Cable, new("ups"), new("pc", "eth0"))) + p.Fails(Link(LinkKind.Cable, new("sw"), new("pc"))));
-        Assert.Contains("already used by cable 'c1'", p.Fails(Link(LinkKind.Cable, new("sw", "p2"), new("srv", "eth0"))));
+        Assert.Contains("is taken by the cable to", p.Fails(Link(LinkKind.Cable, new("sw", "p2"), new("srv", "eth0"))));
     }
 
     [Fact]
@@ -119,9 +119,9 @@ public class LinkTests
         Assert.Equal(6, p.Links.Count(l => l.Kind != LinkKind.Cable));
         Assert.Empty(ProjectValidator.Check(p));
         Assert.Contains("can't end on a group", p.Fails(Link(LinkKind.Flow, new("ct1"), new("g1"))));
-        Assert.Contains("no port 'nope'", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "nope"))));
+        Assert.Contains("has no port nope", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "nope"))));
         Assert.Contains("has no ports", p.Fails(Link(LinkKind.Flow, new("pc"), new("ct1", "x"))));
-        Assert.Contains("already used", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "eth0"))));   // the cable's port
+        Assert.Contains("is taken by the cable", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "eth0"))));   // the cable's port
         Assert.Contains("two different ends", p.Fails(Link(LinkKind.Flow, new("ct1"), new("ct1"))));
         Assert.Contains("no VLAN", p.Fails(new Connect { Link = new Link { Id = "", Kind = LinkKind.Wireless, A = new("srv"), B = new("vps"), Vlan = "nope" } }));
         // a node can have any number of links without ports
@@ -154,7 +154,8 @@ public class LinkTests
     {
         var p = Lab();
         var e = p.Fails(new MoveLinkEnd { Id = "c1", End = "a", To = new("sw", "p1") });
-        Assert.Equal("port sw:p1 is already used by cable 'c2'", e);
+        Assert.StartsWith("port 1 on Switch is taken by the cable to ", e);   // names the cards, not their keys
+        Assert.DoesNotContain("'", e);
         Assert.Contains("end must be a or b", p.Fails(new MoveLinkEnd { Id = "c1", End = "c", To = new("sw", "p3") }));
     }
 
@@ -203,17 +204,89 @@ public class LinkTests
     }
 
     [Fact]
-    public void The_default_kind_comes_from_the_template()
+    public void The_default_kind_between_two_boxes_is_power_tunnel_wi_fi_or_a_cable()
     {
-        var p = Lab().Run(new AddNode { Node = Template.Find("ap")!.Create() with { Id = "ap", X = 0, Y = 0 } });
-        Assert.Equal(LinkKind.Power, Template.DefaultLink(p.Find("ups")!, p.Find("srv")));
-        Assert.Equal(LinkKind.Power, Template.DefaultLink(p.Find("srv")!, p.Find("ups")));
-        Assert.Equal(LinkKind.Wireless, Template.DefaultLink(p.Find("ap")!, p.Find("pc")));
-        Assert.Equal(LinkKind.Tunnel, Template.DefaultLink(p.Find("vps")!, p.Find("pc")));
-        Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("ct1")!, p.Find("ct2")));
-        Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("ct1")!, p.Find("vps")));     // from an item: a flow, also to a cloud host
-        Assert.Equal(LinkKind.Tunnel, Template.DefaultLink(p.Find("pc")!, p.Find("vps")));
-        Assert.Equal(LinkKind.Flow, Template.DefaultLink(p.Find("pc")!, p.Find("srv")));
+        var p = Lab().Run(
+            new AddNode { Node = Template.Find("ap")!.Create() with { Id = "ap", X = 0, Y = 0 } },
+            new AddNode { Node = new DeviceNode { Id = "isp", Role = "isp", Name = "ISP router", Type = "router", Os = "ISP-managed · DHCP + Wi-Fi", X = 0, Y = 0 } },
+            new AddNode { Node = new DeviceNode { Id = "laptop", Role = "workstation", Name = "laptop", Type = "laptop", X = 0, Y = 0 } },
+            new AddPort { Node = "srv", Port = new Port { Id = "eth1" } });
+        LinkKind Of(string a, string b) => Template.DefaultLink(p, p.Find(a)!, p.Find(b));
+        Assert.Equal(LinkKind.Power, Of("ups", "srv"));
+        Assert.Equal(LinkKind.Power, Of("srv", "ups"));
+        Assert.Equal(LinkKind.Tunnel, Of("vps", "pc"));
+        Assert.Equal(LinkKind.Tunnel, Of("pc", "vps"));
+        Assert.Equal(LinkKind.Wireless, Of("ap", "pc"));
+        // a router: Wi-Fi to a device without a free port (a laptop without ports), a cable to one with a free port
+        Assert.Equal(LinkKind.Wireless, Of("isp", "laptop"));
+        Assert.Equal(LinkKind.Wireless, Of("laptop", "isp"));
+        Assert.Equal(LinkKind.Cable, Of("isp", "srv"));       // the server's eth1 is free
+        Assert.Equal(LinkKind.Wireless, Of("isp", "pc"));     // the PC's one port is taken
+        Assert.Equal(LinkKind.Cable, Of("pc", "srv"));        // was a flow: between two boxes people mean a cable
+        Assert.Equal(LinkKind.Cable, Of("laptop", "pc"));     // the laptop gets a port with the cable
+        // a zone or an item: a flow, whatever the other end is
+        Assert.Equal(LinkKind.Flow, Of("ct1", "ct2"));
+        Assert.Equal(LinkKind.Flow, Of("ct1", "vps"));
+        Assert.Equal(LinkKind.Flow, Of("vps", "ct1"));
+        Assert.Equal(LinkKind.Flow, Of("ups", "dmz"));
+    }
+
+    [Fact]
+    public void A_cable_between_two_cards_takes_free_ports_or_adds_them_in_one_step()
+    {
+        var p = Lab().Run(new AddNode { Node = new DeviceNode { Id = "laptop", Role = "workstation", Name = "laptop", Type = "laptop", X = 0, Y = 0 } });
+        var h = new History(p);
+        // the UPS and the laptop have no ports: each gets eth0
+        Assert.True(h.Dispatch(Connections.NewCable(h.Current, "ups", "laptop")).Ok);
+        var cable = Assert.Single(h.Current.Links, l => l.A.Node == "ups");
+        Assert.Equal((LinkKind.Cable, "eth0", "eth0", "1G"), (cable.Kind, cable.A.Port, cable.B.Port, cable.Speed));
+        Assert.Equal(["eth0"], h.Current.Find<DeviceNode>("ups")!.Ports.Select(x => x.Id));
+        h.Undo();
+        Assert.Equal(p, h.Current);                                       // one undo step
+        // a free port is used; a card whose ports are all taken gets the next one
+        var q = p.Run(new AddPort { Node = "sw", Port = new Port { Id = "p3" } }, Connections.NewCable(p.Run(new AddPort { Node = "sw", Port = new Port { Id = "p3" } }), "sw", "laptop"));
+        Assert.Single(q.Links, l => l.A.Matches("sw", "p3") && l.B.Matches("laptop", "eth0"));
+        q = q.Run(Connections.NewCable(q, "laptop", "srv"));
+        Assert.Equal(["eth0", "port2"], q.Find<DeviceNode>("laptop")!.Ports.Select(x => x.Id));
+        // the internet gets its wan port
+        q = q.Run(new AddNode { Node = new InternetNode { Id = "internet", X = 0, Y = 0 } });
+        q = q.Run(Connections.NewCable(q, "internet", "ups"));
+        Assert.Single(q.Links, l => l.A.Matches("internet", "wan"));
+    }
+
+    [Fact]
+    public void Switching_a_link_to_a_cable_plugs_its_ends_into_ports()
+    {
+        var p = Lab().Run(
+            new AddNode { Node = new DeviceNode { Id = "laptop", Role = "workstation", Name = "laptop", Type = "laptop", X = 0, Y = 0 } },
+            Link(LinkKind.Wireless, new("srv"), new("laptop"), "w"),
+            Link(LinkKind.Flow, new("ct1"), new("laptop"), "f"));
+        var h = new History(p);
+        Assert.True(h.Dispatch(Connections.ToCable(h.Current, h.Current.FindLink("w")!)).Ok);
+        var w = h.Current.FindLink("w")!;
+        Assert.Equal((LinkKind.Cable, "laptop", "eth0"), (w.Kind, w.B.Node, w.B.Port));
+        Assert.NotNull(w.A.Port);                                          // a free port of the server
+        h.Undo();
+        Assert.Equal(p, h.Current);
+        // an item has no ports: refused, with the item's name
+        var e = p.Fails(Connections.ToCable(p, p.FindLink("f")!));
+        Assert.Contains("has no ports", e);
+        Assert.Contains(p.Find("ct1")!.DisplayName, e);
+    }
+
+    [Fact]
+    public void A_new_wi_fi_link_takes_the_network_of_the_router_or_access_point()
+    {
+        var p = Lab().Run(
+            new AddVlan { Vlan = new Vlan { Id = "iot", Name = "IoT", Color = "#f0883e" } },
+            new AddNode { Node = new DeviceNode { Id = "ap", Role = "ap", Name = "AP", Type = "ap", Vlan = "iot", Ssids = [new Ssid { Name = "Home", Vlan = "10" }], X = 0, Y = 0 } },
+            new AddNode { Node = new DeviceNode { Id = "isp", Role = "isp", Name = "ISP router", Type = "router", Vlan = "10", X = 0, Y = 0 } },
+            new AddNode { Node = new DeviceNode { Id = "mesh", Role = "ap", Name = "mesh", Type = "ap", Vlan = "iot", Ssids = [new Ssid { Name = "Home", Vlan = "10" }, new Ssid { Name = "Things", Vlan = "iot" }], X = 0, Y = 0 } });
+        Assert.Equal("10", Connections.NewLink(p, LinkKind.Wireless, "pc", "ap").Link.Vlan);      // its one SSID's network
+        Assert.Equal("10", Connections.NewLink(p, LinkKind.Wireless, "isp", "pc").Link.Vlan);     // no SSIDs: the router's own
+        Assert.Equal("iot", Connections.NewLink(p, LinkKind.Wireless, "mesh", "pc").Link.Vlan);   // SSIDs on two: the device's own
+        Assert.Null(Connections.NewLink(p, LinkKind.Wireless, "pc", "srv").Link.Vlan);
+        Assert.Null(Connections.NewLink(p, LinkKind.Flow, "isp", "pc").Link.Vlan);
     }
 
     [Fact]

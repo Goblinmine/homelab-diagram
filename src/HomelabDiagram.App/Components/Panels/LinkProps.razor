@@ -144,8 +144,15 @@
     private void SetKind(string? key)
     {
         if (LinkKinds.Parse(key) is not { } kind || kind == Link.Kind) return;
-        // a speed only means something on a cable
-        Set(Link with { Kind = kind, SpeedSet = kind == LinkKind.Cable ? Link.SpeedSet : null });
+        // a cable plugs each end without a port into a free or a new one first (one undo step)
+        if (kind == LinkKind.Cable) State.Dispatch(Connections.ToCable(State.Project, Link));
+        // a speed only means something on a cable; Wi-Fi takes the network of the router or access point sending it
+        else Set(Link with
+        {
+            Kind = kind,
+            SpeedSet = null,
+            Vlan = kind == LinkKind.Wireless ? Link.Vlan ?? Connections.WifiNetwork(State.Project, Link.A.Node, Link.B.Node) : Link.Vlan,
+        });
     }
 
     /// <summary>No networks yet: add the LAN and put both ends of this link in it (one undo step).</summary>

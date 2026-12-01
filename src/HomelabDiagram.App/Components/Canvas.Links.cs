@@ -72,7 +72,7 @@ public partial class Canvas
     {
         if (_linkFrom is not { } from || _linkTarget is not { } to) return;
         if (State.Project.Find(from) is not { } a || State.Project.Find(to) is not { } b) return;
-        var preferred = Template.DefaultLink(a, b);
+        var preferred = Template.DefaultLink(State.Project, a, b);
         _ = InvokeAsync(async () =>
         {
             var pos = await Js.Invoke<LocalPoint>("toLocal", p.X, p.Y);
@@ -89,8 +89,10 @@ public partial class Canvas
 
     private Task AddLink(LinkKind kind, string from, string to)
     {
-        var r = State.Dispatch(Connections.NewLink(State.Project, kind, from, to));
-        if (r.Ok && r.Created.FirstOrDefault() is { } id) State.SelectCable(id);
+        // a cable takes a free port at each end, or a new one, in the same undo step
+        Command c = kind == LinkKind.Cable ? Connections.NewCable(State.Project, from, to) : Connections.NewLink(State.Project, kind, from, to);
+        var r = State.Dispatch(c);
+        if (r.Ok && r.Created.LastOrDefault() is { } id) State.SelectCable(id);
         return Task.CompletedTask;
     }
 

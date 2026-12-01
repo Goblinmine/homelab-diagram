@@ -150,7 +150,7 @@
     {
         _open = true;
         // a cable from a device; from a UPS power, from an access point Wi-Fi, from a chip a flow (the template says)
-        _kind = Node is { } n && (!HasPorts || n is DeviceNode { Role: "ups" or "pdu" }) ? Template.DefaultLink(n) : LinkKind.Cable;
+        _kind = Node is { } n && (!HasPorts || n is DeviceNode { Role: "ups" or "pdu" }) ? Template.DefaultLink(State.Project, n) : LinkKind.Cable;
         if (_kind == LinkKind.Cable && !HasPorts) _kind = LinkKind.Flow;
         _from = FirstChoice(Node);
         _target = null;

@@ -20,8 +20,9 @@ public static class LinkKinds
         new(LinkKind.Console, N("Console (HDMI + USB)"), N("Console")),
     ];
 
-    /// <summary>The kinds the link handle's menu offers (a cable starts at a port instead).</summary>
-    public static IEnumerable<Entry> ForHandle => All.Where(e => e.Kind is LinkKind.Power or LinkKind.Wireless or LinkKind.Tunnel or LinkKind.Flow);
+    /// <summary>The kinds the link handle's menu offers: all but the console (a network cable between two cards takes a free
+    /// or a new port at each end).</summary>
+    public static IEnumerable<Entry> ForHandle => All.Where(e => e.Kind != LinkKind.Console);
 
     public static string Name(LinkKind k) => All.First(e => e.Kind == k).Name;
     public static string Short(LinkKind k) => All.First(e => e.Kind == k).Short;

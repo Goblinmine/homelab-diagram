@@ -24,6 +24,60 @@ public static class Connections
         };
     }
 
+    /// <summary>
+    /// The port a new cable takes on a card whose ports are all in use: "eth0" when it has none at all ("wan" on the
+    /// internet), else one numbered after the existing ones. The user can rename it later.
+    /// </summary>
+    public static Port PortFor(Node n, IReadOnlyList<Port> ports, string? speed = null) =>
+        ports.Count == 0
+            ? new Port { Id = n is InternetNode ? "wan" : "eth0", Type = speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 }
+            : NewPort(ports, speed);
+
+    /// <summary>
+    /// Plugs <paramref name="end"/> into a port for a cable: the one it names, else the card's first free port (not
+    /// <paramref name="except"/>), else a new one (<see cref="PortFor"/>), added by a command put into <paramref name="cmds"/>.
+    /// Null when the node can't have ports (a zone, an item).
+    /// </summary>
+    private static PortRef? CableEnd(Project p, PortRef end, PortRef? except, string? speed, ImmutableList<Command>.Builder cmds)
+    {
+        if (end.Port is not null) return end;
+        if (p.Find(end.Node) is not { } n || Command.PortsOf(n) is not { } ports) return null;
+        if (FirstFreePort(p, end.Node, except) is { } free) return end with { Port = free.Id };
+        var added = PortFor(n, ports, speed);
+        cmds.Add(new AddPort { Node = end.Node, Port = added });
+        return end with { Port = added.Id };
+    }
+
+    /// <summary>
+    /// A network cable from one card to another (devices or the internet): into a free port at each end, or a new one
+    /// ("eth0" on a card without ports), all in one undo step. The ends' networks are shared as when plugging in by hand.
+    /// </summary>
+    public static Batch NewCable(Project p, string from, string to)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var a = CableEnd(p, new PortRef(from), null, null, cmds) ?? new PortRef(from);
+        // (a port just added to the first end isn't in the project yet; the second end is another card)
+        var b = CableEnd(p, new PortRef(to), a, null, cmds) ?? new PortRef(to);
+        var speed = DefaultSpeed(Command.PortOf(p, a), Command.PortOf(p, b));
+        cmds.Add(new Connect { Link = new Link { Id = "", Kind = LinkKind.Cable, A = a, B = b, Speed = speed }, ShareNetworks = true });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Connect" };
+    }
+
+    /// <summary>
+    /// A link turned into a network cable: each end that sits on a card without a port is plugged into a free or a new port
+    /// first, then the kind changes. One undo step; it fails like <see cref="SetLink"/> when an end can't take a port.
+    /// </summary>
+    public static Batch ToCable(Project p, Link link)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var a = CableEnd(p, link.A, null, link.Speed, cmds);
+        var b = CableEnd(p, link.B, a, link.Speed, cmds);
+        if (a is not null && a != link.A) cmds.Add(new MoveLinkEnd { Id = link.Id, End = "a", To = a });
+        if (b is not null && b != link.B) cmds.Add(new MoveLinkEnd { Id = link.Id, End = "b", To = b });
+        cmds.Add(new SetLink { Id = link.Id, Props = new System.Text.Json.Nodes.JsonObject { ["kind"] = "cable" } });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Edit link" };
+    }
+
     /// <summary>Link speed for a new cable: 10G when either end is an SFP port, else 1G.</summary>
     public static string DefaultSpeed(Port? a, Port? b) => a?.Type == PortType.Sfp || b?.Type == PortType.Sfp ? "10G" : "1G";
 
@@ -34,12 +88,13 @@ public static class Connections
     public static Batch ConnectToNode(Project p, PortRef from, string node, string? speed = null)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();
-        var ports = p.Find(node) is { } n ? Command.PortsOf(n) : null;
+        var card = p.Find(node);
+        var ports = card is not null ? Command.PortsOf(card) : null;
         var port = FirstFreePort(p, node, from);
         speed ??= DefaultSpeed(Command.PortOf(p, from), port);
         if (ports is not null && port is null)
         {
-            port = NewPort(ports, speed);
+            port = PortFor(card!, ports, speed);
             cmds.Add(new AddPort { Node = node, Port = port });
         }
         // without ports the Connect step fails with a readable error
@@ -62,7 +117,7 @@ public static class Connections
                 ?? ports.FirstOrDefault(x => p.LinkAt(node, x.Id) is not { } used || used.Id == link.Id)?.Id;
             if (port is null)
             {
-                var added = NewPort(ports, link.Speed);
+                var added = PortFor(n, ports, link.Speed);
                 cmds.Add(new AddPort { Node = node, Port = added });
                 port = added.Id;
             }
@@ -79,6 +134,22 @@ public static class Connections
     {
         static bool Feeds(Node? n) => n is DeviceNode { Role: "ups" or "pdu" };
         if (kind == LinkKind.Power && Feeds(p.Find(to)) && !Feeds(p.Find(from))) (from, to) = (to, from);
-        return new Connect { Link = new Link { Id = "", Kind = kind, A = new PortRef(from), B = new PortRef(to), Label = label } };
+        var vlan = kind == LinkKind.Wireless ? WifiNetwork(p, from, to) : null;
+        return new Connect { Link = new Link { Id = "", Kind = kind, A = new PortRef(from), B = new PortRef(to), Label = label, Vlan = vlan } };
+    }
+
+    /// <summary>
+    /// The network a new Wi-Fi link is coloured with: that of the end that sends it (one with SSIDs, else an access point, else a
+    /// router): its SSID's network when all its SSIDs are on one, else the device's own network. Null when there is none.
+    /// </summary>
+    public static string? WifiNetwork(Project p, string from, string to)
+    {
+        var ends = new[] { from, to }.Select(p.Find).OfType<DeviceNode>().ToList();
+        var sender = ends.FirstOrDefault(d => d.Ssids.Count > 0) ?? ends.FirstOrDefault(d => d.Role == "ap")
+                     ?? ends.FirstOrDefault(d => d.Role is "isp" or "firewall");
+        if (sender is null) return null;
+        var ssidNets = sender.Ssids.Select(s => s.Vlan).OfType<string>().Distinct().ToList();
+        var vlan = ssidNets.Count == 1 ? ssidNets[0] : sender.Vlan;
+        return vlan is not null && p.FindVlan(vlan) is not null ? vlan : null;
     }
 }

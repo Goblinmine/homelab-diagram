@@ -186,25 +186,39 @@ public abstract record Command
     {
         if (c.A.Node == c.B.Node && c.A.Port == c.B.Port)
             throw Err(c.Kind == LinkKind.Cable ? "a cable needs two different ports" : "a link needs two different ends");
+        // the messages name the cards as the canvas shows them, not by their keys
         foreach (var end in new[] { c.A, c.B })
         {
             var n = Need(p, end.Node);
+            var name = n.DisplayName;
             if (c.Kind == LinkKind.Cable)
             {
-                if (PortsOf(n) is null) throw Err($"'{end.Node}' ({n.Kind}) has no ports; a cable goes from port to port");
-                if (end.Port is null) throw Err($"a cable needs a port at both ends ('{end.Node}' has none named)");
+                if (PortsOf(n) is null) throw Err($"{name} is {A(n)} and has no ports; a cable goes from port to port");
+                if (end.Port is null) throw Err($"a cable needs a port at both ends; pick one on {name}");
             }
-            else if (!IsLinkEnd(n)) throw Err($"a link can't end on a {n.Kind} ('{end.Node}')");
+            else if (!IsLinkEnd(n)) throw Err($"a link can't end on {A(n)} ({name})");
             if (c.Kind == LinkKind.Power && n is not DeviceNode)
-                throw Err($"power runs between devices (a UPS or PDU and what it feeds), not to {(n is InternetNode ? "the internet" : $"{(n is ItemNode ? "an" : "a")} {n.Kind}")} ('{end.Node}')");
+                throw Err($"power runs between devices (a UPS or PDU and what it feeds), not to {(n is InternetNode ? "the internet" : $"{A(n)} ({name})")}");
             if (end.Port is not { } port) continue;
-            var ports = PortsOf(n) ?? throw Err($"'{end.Node}' ({n.Kind}) has no ports");
-            if (!ports.Any(x => x.Id == port)) throw Err($"'{end.Node}' has no port '{port}'");
+            var ports = PortsOf(n) ?? throw Err($"{name} is {A(n)} and has no ports");
+            if (ports.Find(x => x.Id == port) is not { } jack) throw Err($"{name} has no port {port}");
             if (p.LinkAt(end.Node, port) is { } used && used.Id != c.Id)
-                throw Err($"port {end} is already used by {(used.Kind == LinkKind.Cable ? "cable" : "link")} '{used.Id}'");
+            {
+                var other = used.Other(end.Node, port) is { } o ? p.Find(o.Node)?.DisplayName ?? o.Node : null;
+                throw Err($"port {jack.Label ?? jack.Id} on {name} is taken by the {(used.Kind == LinkKind.Cable ? "cable" : "link")}{(other is null ? "" : $" to {other}")}");
+            }
         }
         CheckVlanRefs(p, [c.Vlan]);
     }
+
+    /// <summary>"an item", "a zone", "a device"… for messages.</summary>
+    private static string A(Node n) => n switch
+    {
+        ItemNode => "an item",
+        InternetNode => "the internet",
+        VlanTableNode => "a network table",
+        _ => $"a {n.Kind}",
+    };
 
     /// <summary>A port goes away: its cable goes with it; other links stay, on the card.</summary>
     internal static Project Unplug(Project p, string node, string port) => p with

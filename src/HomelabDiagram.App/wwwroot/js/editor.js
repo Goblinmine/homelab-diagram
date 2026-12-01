@@ -357,6 +357,9 @@ export function focusMenu(menu) {
   (menu?.querySelector('.menu-item.default:not([disabled])') ?? menu)?.focus({ preventScroll: true });
 }
 
+/** A list whose change was refused shows its actual value again. */
+export function setSelect(el, value) { if (el && el.value !== value) el.value = value; }
+
 // preventScroll: the page has overflow hidden, but focus() would still scroll it sideways to an input near the edge
 export function focusSelect(el) { try { el.focus({ preventScroll: true }); el.select?.(); } catch { } }
 
