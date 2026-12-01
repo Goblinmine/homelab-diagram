@@ -87,4 +87,27 @@ public class LayoutSpeedTests
         var fresh = new LayoutCache().Build(p, Editor);
         Assert.Equal(fresh.Links.Select(l => l.Points), moved.Links.Select(l => l.Points));
     }
+
+    /// <summary>Phase 4: tags and notes from the inventory (or Edit selected… on many rows) are never drawn, so they keep the cards'
+    /// drawings and the routes; a name is drawn, so it doesn't.</summary>
+    [Fact]
+    public void Tags_and_notes_keep_the_drawing()
+    {
+        var p = Busy();
+        var cache = new LayoutCache();
+        var before = cache.Build(p, Editor);
+        var tagged = p.Run(BulkEdit.AddTags(p, [.. p.Nodes.Select(n => n.Id)], ["media"])!,
+            new SetNodeProps { Id = "adguard", Props = new() { ["notes"] = "admin in the vault" } });
+        var after = cache.Build(tagged, Editor);
+        // (the legend and the network table look at every node, so they are drawn again; they are quick)
+        Assert.All(before.Nodes.Where(kv => kv.Value.Node is DeviceNode or InternetNode), kv => Assert.Same(kv.Value.Element, after.Nodes[kv.Key].Element));
+        Assert.Same(before.Links, after.Links);
+        var renamedProject = tagged.Run(new SetNodeProps { Id = "adguard", Props = new() { ["name"] = "AdGuard Home" } });
+        var renamed = cache.Build(renamedProject, Editor);
+        Assert.NotSame(after.Nodes["pi"].Element, renamed.Nodes["pi"].Element);
+        // the cards alone (what the editor measures behind the inventory) are those of the full layout
+        var cards = new LayoutCache().Nodes(renamedProject, Editor);
+        Assert.Equal(renamed.Nodes.Keys.Order(), cards.Keys.Order());
+        Assert.All(cards, kv => Assert.Equal(renamed.Nodes[kv.Key].Bounds, kv.Value.Bounds));
+    }
 }

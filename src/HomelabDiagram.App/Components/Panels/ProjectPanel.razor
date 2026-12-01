@@ -31,6 +31,8 @@
     <TextField Label="@L["Replacement domain"]" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
     <CheckField Label="@L["Hide SSID names when redacted"]" Value="R.SsidNames" Hint="@L["Uses each SSID's redacted name"]" ValueChanged="v => SetRed(R with { SsidNames = v })" />
     <CheckField Label="@L["Hide card fields when redacted"]" Value="R.Fields" Hint="@L["Fields shown on cards, such as serial numbers or warranty dates"]" ValueChanged="v => SetRed(R with { Fields = v })" />
+    <CheckField Label="@L["Hide public IP addresses when redacted"]" Value="R.PublicIps"
+                Hint="@L["A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay."]" ValueChanged="v => SetRed(R with { PublicIps = v })" />
 </section>
 <ThemeColors />
 <section class="panel-section">

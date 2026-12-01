@@ -50,7 +50,7 @@
                     var idx = i;
                     var s = d.Ssids[i];
                     <details class="item">
-                        <summary><span class="item-title">@s.Name</span><span class="item-sub">@(State.Layout.Ctx.Vlan(s.Vlan)?.Name)</span></summary>
+                        <summary><span class="item-title">@s.Name</span><span class="item-sub">@(State.Project.FindVlan(s.Vlan ?? "")?.Name)</span></summary>
                         <div class="item-body">
                             <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
                             <TextField Label="@L["Name when redacted"]" Value="@s.RedactedName" Hint="@L["Shown in redacted exports instead of the real name"]"

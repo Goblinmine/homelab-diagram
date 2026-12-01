@@ -25,7 +25,10 @@ public sealed class EditorState
 
     public History History { get; private set; } = new(new Project());
     public Project Project => History.Current;
-    public DiagramLayout Layout { get; private set; } = null!;
+    private DiagramLayout? _layout;
+    /// <summary>The diagram laid out and routed. Behind the inventory it is worked out only when something asks for it (the
+    /// canvas coming back), so editing the list doesn't route every link after each change.</summary>
+    public DiagramLayout Layout => _layout ??= _cache.Build(Project, Options);
     public Selection Selection { get; private set; } = Selection.Empty;
     public bool RedactedPreview { get; private set; }
     public string? FileName { get; set; }
@@ -104,13 +107,21 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
-    private void Relayout() => Layout = _cache.Build(Project, Options);
+    private void Relayout() => _layout = InInventory ? null : _cache.Build(Project, Options);
+
+    /// <summary>The cards' rectangles as drawn now: from the layout, or (behind the inventory) the cards alone, unrouted.</summary>
+    private Dictionary<string, Rect> CardBounds() =>
+        (_layout?.Nodes ?? _cache.Nodes(Project, Options)).ToDictionary(kv => kv.Key, kv => kv.Value.Bounds);
+
+    /// <summary>The theme as drawn (with the project's colour overrides), without laying out the diagram.</summary>
+    public HomelabDiagram.Core.Themes.Theme Theme =>
+        _layout?.Ctx.Theme ?? HomelabDiagram.Core.Themes.Theme.Load(Project.Theme).With(Project.ThemeColors);
 
     public CommandResult Dispatch(Command c)
     {
         // a card the command makes bigger pushes the cards it now covers out of the way, in the same undo step
         if (!History.InPreview)
-            c = MakeRoom.With(Project, c, Options, Layout.Nodes.ToDictionary(kv => kv.Key, kv => kv.Value.Bounds));
+            c = MakeRoom.With(Project, c, Options, CardBounds());
         var r = History.Dispatch(c);
         LastError = r.Error;
         if (!r.Ok) Changed?.Invoke();

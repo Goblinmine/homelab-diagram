@@ -46,6 +46,25 @@ public sealed class LayoutCache
     public DiagramLayout Build(Project p, RenderOptions options)
     {
         var ctx = new RenderContext(p, options);
+        var nodes = Nodes(p, options, ctx);
+        var links = Moved(p, nodes);
+        if (links is null)
+        {
+            var cables = CableRouter.Route(p, nodes);
+            links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
+            var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
+            links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+        }
+        _last = (p, nodes, links);
+        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };
+    }
+
+    /// <summary>The top-level cards laid out, without routing the links (the slow part): their sizes for <see cref="MakeRoom"/>
+    /// while the diagram isn't on screen. Shares the cache with <see cref="Build"/>.</summary>
+    public Dictionary<string, NodeLayout> Nodes(Project p, RenderOptions options) => Nodes(p, options, new RenderContext(p, options));
+
+    private Dictionary<string, NodeLayout> Nodes(Project p, RenderOptions options, RenderContext ctx)
+    {
         var nodes = new Dictionary<string, NodeLayout>();
         foreach (var n in p.TopLevel.OrderBy(x => x is AreaNode ? 0 : 1))   // areas are drawn behind the cards
         {
@@ -60,16 +79,7 @@ public sealed class LayoutCache
             nodes[n.Id] = layout;
         }
         foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
-        var links = Moved(p, nodes);
-        if (links is null)
-        {
-            var cables = CableRouter.Route(p, nodes);
-            links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
-            var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
-            links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
-        }
-        _last = (p, nodes, links);
-        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };
+        return nodes;
     }
 
     public void Clear()
@@ -109,10 +119,15 @@ public sealed class LayoutCache
         && (ReferenceEquals(a.Ports, b.Ports) || (a.Ports.Count == 0 && b.Ports.Count == 0))
         && (ReferenceEquals(a.Regions, b.Regions) || (a.Regions.Count == 0 && b.Regions.Count == 0));
 
+    /// <summary>The node as far as the drawing goes: notes and tags are never drawn, the link only in an unredacted export, so
+    /// editing them (the inventory's tags, bulk edits) doesn't draw the card again.</summary>
+    private static Node Drawn(Node n, RenderOptions o) =>
+        n with { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url };
+
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {
-        var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
-        key.AddRange(p.Descendants(n.Id));
+        var key = new List<object?> { Drawn(n, o), p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
+        key.AddRange(p.Descendants(n.Id).Select(d => Drawn(d, o)));
         if (n is LegendNode)
         {
             // the automatic legend depends on every link and node, and on what is hidden

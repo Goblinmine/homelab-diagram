@@ -29,7 +29,7 @@
         @* the same project as a drawing or as a list; the list shows the problem count, so a file with problems says so on open *@
         <div class="segmented view-switch" role="group" aria-label="@L["View"]">
             <button type="button" class="@(State.InInventory ? null : "on")" aria-pressed="@(State.InInventory ? "false" : "true")"
-                    title="@L["The diagram"]" @onclick='() => State.SetView("diagram")'>@L["Diagram"]</button>
+                    title="@L["The diagram"]" @onclick="ShowDiagramView">@L["Diagram"]</button>
             <button type="button" class="@(State.InInventory ? "on" : null)" aria-pressed="@(State.InInventory ? "true" : "false")"
                     title="@(State.Problems.Count > 0 ? L["Every device and item as a list, with {0} problems to check", State.Problems.Count] : L["Every device and item as a list"])"
                     @onclick='() => State.SetView("inventory")'>
@@ -334,7 +334,7 @@
         State.Load(p, null);
         await Icons.FetchMissingAsync();
         await Task.Delay(30);
-        if (_canvas is not null) await _canvas.FitAsync();
+        await FitCanvas();
     }
 
     private Task ArrangeAll()
@@ -372,7 +372,7 @@
         if (!await ConfirmDiscardAsync(N("Starting a new diagram"))) return;
         Files.New();
         await Task.Delay(30);
-        if (_canvas is not null) await _canvas.FitAsync();
+        await FitCanvas();
     }
 
     private async Task Open()
@@ -384,7 +384,7 @@
             if (_canvas is not null)
             {
                 await Task.Delay(30);
-                await _canvas.FitAsync();
+                await FitCanvas();
             }
         }
     }
@@ -403,7 +403,7 @@
             State.Fail(L["Could not load the example: {0}", e.Message]);
         }
         await Task.Delay(30);
-        if (_canvas is not null) await _canvas.FitAsync();
+        await FitCanvas();
     }
 
     private async Task Fit()
@@ -489,11 +489,35 @@
         if (_canvas is not null) await _canvas.FocusNodeAsync(id);
     }
 
+    /// <summary>A diagram opened while the inventory is on screen is fitted when the canvas comes back (hidden, it has no size).</summary>
+    private bool _fitPending;
+
+    private async Task FitCanvas()
+    {
+        if (State.InInventory)
+        {
+            _fitPending = true;
+            return;
+        }
+        if (_canvas is not null) await _canvas.FitAsync();
+    }
+
+    private async Task ShowDiagramView()
+    {
+        State.SetView("diagram");
+        if (!_fitPending) return;
+        _fitPending = false;
+        StateHasChanged();
+        await Task.Delay(30);
+        await FitCanvas();
+    }
+
     /// <summary>Show in diagram (a row, a problem): back to the canvas, the node selected and centred.</summary>
     private async Task ShowInDiagram(string id)
     {
         if (State.Project.Find(id) is null) return;
         if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
+        _fitPending = false;
         State.SetView("diagram");
         StateHasChanged();
         // the canvas has to be on screen (and drawn) before it can centre anything

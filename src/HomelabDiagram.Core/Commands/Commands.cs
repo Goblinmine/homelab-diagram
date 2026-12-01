@@ -317,10 +317,26 @@ public sealed record SetNodeProps : Command
     public required JsonObject Props { get; init; }
     protected override string Describe() => "Edit properties";
 
+    /// <summary>Properties that are never drawn: a patch of only these keeps the rest of the node as it is (same lists), so the
+    /// layout cache keeps the card's drawing and the routes (tags for many rows at once from the inventory).</summary>
+    private static readonly HashSet<string> InfoOnly = ["notes", "url", "tags"];
+
+    private static Node WithInfo(Node n, JsonObject props)
+    {
+        foreach (var (k, v) in props)
+            n = k switch
+            {
+                "notes" => n with { Notes = v?.GetValue<string>() },
+                "url" => n with { Url = v?.GetValue<string>() },
+                _ => n with { Tags = v is null ? null : [.. v.AsArray().Select(t => t?.GetValue<string>() ?? throw Err("a tag can't be empty"))] },
+            };
+        return n;
+    }
+
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Id);
-        var updated = Patched(n, Props);
+        var updated = Props.Count > 0 && Props.All(kv => InfoOnly.Contains(kv.Key)) ? WithInfo(n, Props) : Patched(n, Props);
         if (n.Parent is not null && (updated.X is not null || updated.Y is not null))
             updated = updated with { X = null, Y = null };
         CheckNode(p, updated);

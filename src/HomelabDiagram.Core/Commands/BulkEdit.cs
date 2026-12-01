@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Nodes;
 using HomelabDiagram.Core.Model;
 
 namespace HomelabDiagram.Core.Commands;
@@ -51,16 +52,23 @@ public static class BulkEdit
         {
             var own = n.Tags ?? [];
             var missing = add.Where(t => !own.Contains(t, StringComparer.OrdinalIgnoreCase)).ToList();
-            return missing.Count == 0 ? null : Edits.Node(n, n with { Tags = own.AddRange(missing) });
+            return missing.Count == 0 ? null : SetTags(n, own.AddRange(missing));
         }));
     }
+
+    /// <summary>A patch of the tags alone (no diff of the whole node: quick for many rows at once).</summary>
+    private static SetNodeProps SetTags(Node n, IEnumerable<string>? tags) => new()
+    {
+        Id = n.Id,
+        Props = new JsonObject { ["tags"] = tags is null ? null : new JsonArray([.. tags.Select(t => (JsonNode)JsonValue.Create(t))]) },
+    };
 
     /// <summary>Removes a tag (any case) from every node that has it.</summary>
     public static Batch? RemoveTag(Project p, IEnumerable<string> ids, string tag) =>
         OneStep(Nodes(p, ids).Where(n => n.Tags?.Contains(tag, StringComparer.OrdinalIgnoreCase) == true).Select(n =>
         {
             var rest = n.Tags!.RemoveAll(t => t.Equals(tag, StringComparison.OrdinalIgnoreCase));
-            return Edits.Node(n, n with { Tags = rest.IsEmpty ? null : rest });
+            return SetTags(n, rest.IsEmpty ? null : rest);
         }));
 
     /// <summary>

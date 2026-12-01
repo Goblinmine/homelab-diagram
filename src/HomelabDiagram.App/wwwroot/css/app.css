@@ -606,15 +606,15 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 .keys kbd { padding: 2px var(--s2); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); }
 
 /* ---------------------------------------------------------------- narrow windows: the toolbar gives up text, never overlaps */
-@media (max-width: 1580px) {
+@media (max-width: 1770px) {
     .brand-name { display: none; }
 }
-@media (max-width: 1440px) {
+@media (max-width: 1630px) {
     .toggle .toggle-text { display: none; }
     .toggle .toggle-icon { display: block; }
     .file-name { width: 144px; }
 }
-@media (max-width: 1320px) {
+@media (max-width: 1510px) {
     .toolbar { gap: var(--s2); }
     .tool-group { padding-left: var(--s2); }
     .btn.collapsible { width: 36px; padding: 0; }
@@ -623,15 +623,16 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
     .btn.collapsible { position: relative; }
     .btn.collapsible .count { position: absolute; top: -2px; right: -6px; }
 }
-@media (max-width: 1180px) {
+@media (max-width: 1370px) {
     .file-name { width: 112px; }
 }
 /* tablets: the name gives way (it stays in the tooltip), the unsaved dot stays */
-@media (max-width: 920px) {
+@media (max-width: 1110px) {
     .file-name { width: auto; }
     .file-name .file-text { display: none; }
 }
-@media (max-width: 800px) {
+@media (max-width: 990px) {
+    .toolbar .view-switch button { padding: 0 var(--s2); }
     .zoom-label { min-width: 48px; padding: 0 var(--s2); }
     .toolbar .btn.primary { padding: 0 var(--s3); }
 }
@@ -691,6 +692,7 @@ a.btn { text-decoration: none; }
 }
 
 /* ---------------------------------------------------------------- Diagram / Inventory */
+.view-switch { flex: none; }
 .view-switch button { height: 36px; display: inline-flex; align-items: center; gap: var(--s2); }
 .problem-badge {
     min-width: 20px; height: 20px; padding: 0 var(--s1); border-radius: 999px; display: inline-grid; place-items: center;
@@ -726,7 +728,8 @@ a.btn { text-decoration: none; }
 .inv-problem:focus-visible { outline: none; box-shadow: var(--focus); }
 .inv-problem.plain { cursor: default; color: var(--text-muted); }
 
-.inv-selbar { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s4); background: #1d4ed822; border-bottom: 1px solid var(--border-subtle); }
+.inv-selbar { display: flex; align-items: center; gap: var(--s2); height: 44px; flex: none; padding: 0 var(--s4); border-bottom: 1px solid var(--border-subtle); font-size: var(--fs-small); white-space: nowrap; overflow: hidden; }
+.inv-selbar.active { background: #1d4ed822; }
 .inv-selcount { font-weight: 600; margin-right: var(--s2); }
 
 .inv-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }

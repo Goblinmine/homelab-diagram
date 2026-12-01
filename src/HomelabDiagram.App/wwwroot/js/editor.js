@@ -532,7 +532,9 @@ function gridKey(table, e) {
 
 /** Clicks on rows (select), checkboxes (add to the selection), the Show button, and double-clicks (edit a cell). */
 export function initInventory(table, dotnetRef) {
-  inv = { table, dotnet: dotnetRef, active: null };
+  // called after every drawing: only an element it hasn't seen yet gets the listeners
+  if (inv?.table === table) return;
+  inv = { table, dotnet: dotnetRef, active: inv?.active ?? null };
   table.addEventListener('click', e => {
     const tr = e.target.closest('tbody tr[data-id]');
     if (!tr) return;

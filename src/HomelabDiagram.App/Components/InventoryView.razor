@@ -9,12 +9,15 @@
 
 @* The Inventory view: every device, the internet and every item as a table. Shares the selection with the canvas and the
    outline; cells are edited in place through the same commands as the panel. *@
-@if (!Active)
+@if (!Active && !_shownOnce)
 {
-    @* nothing until it is first shown; while the diagram is on screen it keeps its last drawing, hidden *@
+    @* nothing until it is first shown; after that it stays on the page, hidden behind the diagram *@
     return;
 }
-@{ Compute(); }
+@{
+    _shownOnce = true;
+    Compute();
+}
 <section class="inventory" aria-label="@L["Inventory"]">
     <div class="inv-bar">
         <div class="inv-filter">
@@ -101,15 +104,20 @@
         </div>
     }
 
-    @if (Selected.Count > 0)
-    {
-        <div class="inv-selbar" role="status">
+    @* always there, so selecting a row never moves the table under the pointer (the second click of a double-click) *@
+    <div class="inv-selbar @(Selected.Count > 0 ? "active" : null)" role="status">
+        @if (Selected.Count > 0)
+        {
             <span class="inv-selcount">@(Selected.Count == 1 ? L["1 selected"] : L["{0} selected", Selected.Count])</span>
             <button type="button" class="btn ghost small" @onclick="() => OnEditSelected.InvokeAsync()">@L["Edit selected…"]</button>
             <button type="button" class="btn ghost small" @onclick="ShowSelected">@L["Show in diagram"]</button>
             <button type="button" class="link-btn" @onclick="State.ClearSelection">@L["Clear the selection"]</button>
-        </div>
-    }
+        }
+        else if (_all.Count > 0)
+        {
+            <span class="muted">@L["Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell."]</span>
+        }
+    </div>
 
     <div class="inv-scroll" @ref="_scroll">
         @if (_all.Count == 0)
@@ -204,7 +212,7 @@
 
     private ElementReference _filter, _table, _scroll, _columnsMenu;
     private DotNetObjectReference<InventoryView>? _ref;
-    private bool _jsReady, _focusFilter, _focusEditor, _focusColumns, _columnsOpen, _problemsOpen = true, _exportOpen;
+    private bool _shownOnce, _focusFilter, _focusEditor, _focusColumns, _columnsOpen, _problemsOpen = true, _exportOpen;
 
     /// <summary>The toolbar's Export list: CSV or Markdown of the shown columns.</summary>
     public void OpenExport()
@@ -264,7 +272,7 @@
             if (_sort is { } key)
             {
                 // stable: rows that compare equal keep the diagram's order; empty cells stay last in both directions
-                var order = list.Select((r, i) => (r, i, empty: Inventory.Text(r, key).Length == 0)).ToList();
+                var order = list.Select((r, i) => (r, i, empty: Inventory.Text(r, key) is var t && (t.Length == 0 || (key == "ip" && Redactor.ParseIp(t) is null)))).ToList();
                 order.Sort((a, b) =>
                 {
                     if (a.empty != b.empty) return a.empty ? 1 : -1;
@@ -299,13 +307,10 @@
             StateHasChanged();
             return;
         }
-        if (!_jsReady && _ref is not null)
-        {
-            // on the scroll area, which stays while the table comes and goes (empty states)
-            await Js.InvokeVoid("initInventory", _scroll, _ref);
-            _jsReady = true;
-        }
-        if (_jsReady) await Js.InvokeVoid("inventoryRendered");
+        if (_ref is null || !_shownOnce) return;
+        // on the scroll area, which stays while the table comes and goes (empty states); a no-op for the same element
+        await Js.InvokeVoid("initInventory", _scroll, _ref);
+        await Js.InvokeVoid("inventoryRendered");
         if (_focusFilter)
         {
             _focusFilter = false;
@@ -513,7 +518,8 @@
         switch (c.Key)
         {
             case "name":
-                <span class="inv-name @(r.Depth > 0 ? "nested" : null)">
+                @* indented under its host only in the diagram's order; sorted, the host may be anywhere *@
+                <span class="inv-name @(r.Depth > 0 && _sort is null ? "nested" : null)">
                     <img class="ol-icon" src="@IconFor(r.Node)" alt="" />
                     <span class="inv-text">@r.Name</span>
                 </span>
@@ -527,7 +533,7 @@
             case "network":
                 @if (r.Network is not null)
                 {
-                    var color = State.Project.FindVlan(r.Network)?.Color ?? State.Layout.Ctx.Theme.Unknown;
+                    var color = State.Project.FindVlan(r.Network)?.Color ?? State.Theme.Unknown;
                     <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"] : null)">
                         <span class="swatch dot" style="background:@color" aria-hidden="true"></span>@r.NetworkName
                     </span>

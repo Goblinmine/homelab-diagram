@@ -90,6 +90,9 @@
   <data name="A VLAN ID is a number from 1 to 4094." xml:space="preserve">
     <value>A VLAN ID is a number from 1 to 4094.</value>
   </data>
+  <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
+    <value>A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay.</value>
+  </data>
   <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
     <value>A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip.</value>
   </data>
@@ -404,6 +407,9 @@
   </data>
   <data name="Click a row to edit it here, or select several rows to change them together." xml:space="preserve">
     <value>Click a row to edit it here, or select several rows to change them together.</value>
+  </data>
+  <data name="Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell." xml:space="preserve">
+    <value>Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell.</value>
   </data>
   <data name="Click one to see it in the diagram." xml:space="preserve">
     <value>Click one to see it in the diagram.</value>
@@ -902,6 +908,9 @@
   </data>
   <data name="Hide card fields when redacted" xml:space="preserve">
     <value>Hide card fields when redacted</value>
+  </data>
+  <data name="Hide public IP addresses when redacted" xml:space="preserve">
+    <value>Hide public IP addresses when redacted</value>
   </data>
   <data name="Hide the domain when redacted" xml:space="preserve">
     <value>Hide the domain when redacted</value>
@@ -1644,11 +1653,11 @@
   <data name="Replacement domain" xml:space="preserve">
     <value>Replacement domain</value>
   </data>
-  <data name="Replaces your domain and SSID names and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts." xml:space="preserve">
-    <value>Replaces your domain and SSID names and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts.</value>
-  </data>
   <data name="Replaces your domain and public IP addresses and leaves out notes, links and fields, as set in the Project tab. Keep this on for anything you share." xml:space="preserve">
     <value>Replaces your domain and public IP addresses and leaves out notes, links and fields, as set in the Project tab. Keep this on for anything you share.</value>
+  </data>
+  <data name="Replaces your domain, SSID names and public IP addresses and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts." xml:space="preserve">
+    <value>Replaces your domain, SSID names and public IP addresses and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts.</value>
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>
@@ -2444,9 +2453,6 @@
   </data>
   <data name="{0} items" xml:space="preserve">
     <value>{0} items</value>
-  </data>
-  <data name="{0} items selected" xml:space="preserve">
-    <value>{0} items selected</value>
   </data>
   <data name="{0} matches" xml:space="preserve">
     <value>{0} matches</value>
