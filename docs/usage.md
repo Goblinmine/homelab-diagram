@@ -14,7 +14,24 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 **Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's edge (shown when you point at or select the card). You can also drop the cable anywhere on a card: it goes into the card's first free port, or a new port when all are taken. **Connect to…** in the panel does the same with lists, starting at the first free port. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
 
-**Edit.** Click a card, chip or cable and change it in the panel on the right. Double-click (or <kbd>F2</kbd>) renames it on the canvas. Right-click opens a menu with the actions for that item.
+**Link anything else.** Not every connection is a network cable. Select a card, zone or chip: a small dot appears on its right edge. Drag it onto another card or chip, and pick what it is in the short menu:
+
+| Kind | Drawn as | For |
+|---|---|---|
+| **Power** | thin yellow line, a plug at the powered end | a UPS or PDU feeding a device (the line always runs from the UPS) |
+| **Wi-Fi** | round dots in the network's colour | Wi-Fi clients and wireless uplinks; put the SSID in the label |
+| **Tunnel / VPN** | dotted line in the network's colour | WireGuard to a VPS, a site-to-site VPN |
+| **Flow / depends on** | thin line with an arrow | port forwards from the internet ("443/tcp"), a Cloudflare tunnel (internet → cloudflared → reverse proxy → app), backups, an app using a database |
+
+The menu starts on what fits the card: Power from a UPS or PDU, Wi-Fi from an access point or a router with SSIDs, Tunnel from a cloud host, Flow from a chip. <kbd>Enter</kbd> takes it, the arrow keys pick another. These links need no ports: they end on the card or chip itself, and a card can have any number of them. Links into a chip are drawn over the cards. **Connect to…** in the panel of a card, zone or chip does the same with lists. In the link's panel you set its label, its network (the colour of a tunnel or Wi-Fi link), **Reverse direction** for flows and power, and its kind.
+
+**Re-plug a link.** Select a cable or link and drag one of its ends (the round handles) onto another port, card or chip: it is plugged in there, with its speed, networks, label and kind. A cable dropped on a card takes its first free port, or a new one. Over its own card, a cable's end slides along the edge instead. The link's panel has both ends as lists too, with the port.
+
+**Layers.** **Layers** in the toolbar has a switch for every kind of link in the diagram: hide the flows to see the cabling, or the power links for a clean network picture. Hidden kinds are left out of exports too and get no legend row; the export dialog has the same switches. The number on the button says how many kinds are hidden. The setting is saved with the project.
+
+**Overlay networks.** Tailscale, ZeroTier and other mesh VPNs connect hosts without a cable of their own. Add the network in the **Networks** tab and tick **Overlay network**; then tick it under **Member of** in each device's or item's panel. Members get a small dot in the network's colour (at the end of a card's tab, after a chip's name), the network table counts them, and the outline finds them by the network's name.
+
+**Edit.** Click a card, chip or link and change it in the panel on the right. Double-click (or <kbd>F2</kbd>) renames it on the canvas. Right-click opens a menu with the actions for that item.
 
 **Change type.** **Change type…** (at the top of the panel, or in the right-click menu) turns a device or an item into another kind of the same: an "Other device" into a single-board PC or a NAS, a container into a VM or a storage pool. Type to find a type; <kbd>Enter</kbd> takes the best match. It sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays); the name, addresses, ports and their cables, everything inside and your notes stay.
 
@@ -44,14 +61,14 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 - **Move:** drag cards. They snap to an 8 px grid and align with other cards. Hold <kbd>Alt</kbd> to drag without snapping. Arrow keys nudge the selection (<kbd>Shift</kbd> for bigger steps).
 - **Inside a device:** items flow into the zone's columns. Drag a chip to reorder it or move it to another column or group, or onto another device to move it there.
 - **Resize:** drag the handles of a selected card, area or zone. A zone's handle changes its number of columns.
-- **Cables** route themselves around cards. Drag a cable's horizontal part to give it your own route. **More → Reset all cable routes** undoes that.
+- **Cables and links** route themselves around cards. Drag a stretch or a corner of a selected one to give it your own route; right-click it to add a bend. **More → Reset all link routes** undoes that.
 - **More → Arrange everything automatically** lays out the whole diagram from scratch.
 
 ## Find things: the outline
 
 The **Outline** tab lists every node as it is nested in your diagram: cards grouped into Edge, Network, Devices, Servers and storage, Notes and areas, and Panels, with zones, groups and items under their device.
 
-- <kbd>Ctrl</kbd>+<kbd>F</kbd> opens it (also from the collapsed sidebar) and puts the cursor in **Find**. The search looks at names, ids, IP addresses (a chip's `.49` counts as its full address in the zone's network), hostnames, type, model, tags, field values, item rows, services and hardware. Every word must match. Rows around a match are shown for context; the count says how many matched.
+- <kbd>Ctrl</kbd>+<kbd>F</kbd> opens it (also from the collapsed sidebar) and puts the cursor in **Find**. The search looks at names, ids, IP addresses (a chip's `.49` counts as its full address in the zone's network), hostnames, type, model, tags, field values, item rows, services, hardware and overlay networks. Every word must match. Rows around a match are shown for context; the count says how many matched.
 - <kbd>Enter</kbd> selects the first match and shows it; a click on any row does the same (<kbd>Shift</kbd>+click adds to the selection). The canvas glides to it and zooms in when it was too far out to read.
 - <kbd>↓</kbd> moves from the search into the list; <kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Home</kbd>/<kbd>End</kbd> move, <kbd>←</kbd>/<kbd>→</kbd> fold and unfold, <kbd>Enter</kbd> selects. <kbd>Esc</kbd> in the search clears it.
 - **Drag a row** onto another to move a zone, group or item before or after it, or onto a device, zone or group to put it inside (the row lights up where it will go). Dropped next to a chip in another column, it takes that column. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> puts it back.
@@ -100,7 +117,7 @@ The **legend** shows a row for everything your diagram uses, including only the 
 
 ### Coming from the old Python tool
 
-**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. Guests become items; apps listed on a Pi, a NAS or a laptop become an item each (in an "Apps" zone when there are many); storage pools and volumes become pool items in a "Storage" zone of the device they are on (a TrueNAS VM's pools go to its host); cloud services become cloud hosts next to the internet. A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards and media pipeline, which come in as notes until they get their own panels. Save the result as a `.homelab.json`.
+**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. Guests become items; apps listed on a Pi, a NAS or a laptop become an item each (in an "Apps" zone when there are many); storage pools and volumes become pool items in a "Storage" zone of the device they are on (a TrueNAS VM's pools go to its host); cloud services become cloud hosts next to the internet. Hosts marked `tailscale: true` (or with a tailnet address) become members of a Tailscale overlay network (the file's own Tailscale network when it has one). A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards and media pipeline, which come in as notes until they become flows. Save the result as a `.homelab.json`.
 
 **Older project files.** A `.homelab.json` saved by an earlier version (file format 1, with "guests") opens without a message and looks the same; saving writes format 2.
 
