@@ -124,7 +124,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
     /// differs from the zone's.</summary>
     private void ChipIds(SvgEl el, ItemNode g, double x, double y, double w, double h, string? zoneVlan)
     {
-        if (g.TypeAndRef is { } id)
+        if (g.TypeLabel is { } id)
         {
             var node = g.ClusterNode is null ? "" : $" · {g.ClusterNode}";
             el.Add(d.Text(x + w - 12, y + 21, $"{id}{node}", 12, T.Faint, 500, "end", mono: true));
@@ -136,10 +136,13 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
 
     private double IdsWidth(ItemNode g)
     {
-        var a = g.TypeAndRef is { } id ? d.Width($"{id}{(g.ClusterNode is null ? "" : $" · {g.ClusterNode}")}", 12, 500, true) : 0;
+        var a = g.TypeLabel is { } id ? d.Width($"{id}{(g.ClusterNode is null ? "" : $" · {g.ClusterNode}")}", 12, 500, true) : 0;
         var b = d.Width(Search.ShownIp(Ctx.Project, g), 11, 500, true);
         return Math.Max(a, b) + 20;
     }
+
+    /// <summary>The item's first icon, or the glyph of its type when it has none.</summary>
+    public static string IconOf(ItemNode g) => g.Icons.Count > 0 ? g.Icons[0] : Templates.Template.ItemGlyph(g.Type);
 
     public SvgEl Chip(ItemNode g, double x, double y, double w, string? zoneVlan)
     {
@@ -149,8 +152,15 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             var h = ChipHeight(g);
             el.Add(d.Rect(x, y, w, h, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
             var idsW = IdsWidth(g);
-            el.Add(d.Text(x + 14, y + 22, g.Name, 14.5, T.Text, 600, maxWidth: w - 20 - idsW));
-            el.Add(d.Text(x + 14, y + 38, g.Note, 11.5, T.Muted, maxWidth: w - 20 - idsW));
+            // rows without icons of their own (a pool's shares): the item's icon goes in the header instead
+            var tx = x + 14;
+            if (g.Rows.All(r => r.Icon is null))
+            {
+                el.Add(d.Icon(IconOf(g), x + 12, y + 12, 26));
+                tx = x + 46;
+            }
+            el.Add(d.Text(tx, y + 22, g.Name, 14.5, T.Text, 600, maxWidth: x + w - tx - 6 - idsW));
+            el.Add(d.Text(tx, y + 38, g.Note, 11.5, T.Muted, maxWidth: x + w - tx - 6 - idsW));
             ChipIds(el, g, x, y, w, h, zoneVlan);
             for (var k = 0; k < g.Rows.Count; k++)
                 el.Add(dev.Row(g.Rows[k], x + 14, y + 50 + k * 21, 126, w - 26));
@@ -159,7 +169,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         }
         el.Add(d.Rect(x, y, w, ChipH, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
         double nx;
-        var icons = g.Icons.Take(4).ToList();
+        var icons = g.Icons.Count > 0 ? g.Icons.Take(4).ToList() : [IconOf(g)];
         if (icons.Count == 4)
         {
             for (var k = 0; k < 4; k++) el.Add(d.Icon(icons[k], x + 12 + k % 2 * 23, y + 13 + k / 2 * 21, 19));

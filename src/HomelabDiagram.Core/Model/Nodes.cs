@@ -160,9 +160,13 @@ public sealed record ItemNode : Node
     /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
 
-    /// <summary>"CT 200", "POD web-0"; null without a ref (the type alone is not drawn).</summary>
+    /// <summary>"CT 200", "POD web-0"; null without a ref.</summary>
     [JsonIgnore]
     public string? TypeAndRef => string.IsNullOrWhiteSpace(Ref) ? null : string.IsNullOrWhiteSpace(Type) ? Ref : $"{Type} {Ref}";
+
+    /// <summary>What a card shows for the item's kind: "CT 200", or the type alone without a ref ("DOCKER"); null with neither.</summary>
+    [JsonIgnore]
+    public string? TypeLabel => TypeAndRef ?? (string.IsNullOrWhiteSpace(Type) ? null : Type);
 
     /// <summary>The ref when it is a number ("149"): a chip in a zone without an IP shows it as the last part of its address.</summary>
     [JsonIgnore]

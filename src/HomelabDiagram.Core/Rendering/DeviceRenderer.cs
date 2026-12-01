@@ -374,7 +374,7 @@ internal sealed class DeviceRenderer(Draw d)
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
         var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
         g.Add(d.Rect(x, y, w, h, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
-        if (gst.Icons.Count > 0) g.Add(d.Icon(gst.Icons[0], x + 16, y + 14, 34));
+        g.Add(d.Icon(ZoneRenderer.IconOf(gst), x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
         var pillW = 0.0;
         if (gst.Vlan is not null)
@@ -385,8 +385,15 @@ internal sealed class DeviceRenderer(Draw d)
         }
         g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW));
         g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
-        var note = gst.Note ?? gst.TypeAndRef;
-        g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74));
+        // the note, else the type ("CT 101", "DOCKER"); with a note, the type goes to the right unless the note starts with it
+        var note = gst.Note ?? gst.TypeLabel;
+        var typeW = 0.0;
+        if (gst.Note is not null && gst.TypeLabel is { } type && !gst.Note.StartsWith(type, StringComparison.OrdinalIgnoreCase))
+        {
+            g.Add(d.Text(x + w - 14, y + 69, type, 12, T.Faint, 500, "end", mono: true));
+            typeW = d.Width(type, 12, 500, true) + 12;
+        }
+        g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74 - typeW));
         for (var k = 0; k < gst.Rows.Count; k++)
             g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
         return (g, h);

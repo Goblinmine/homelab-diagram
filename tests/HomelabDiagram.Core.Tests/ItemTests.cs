@@ -228,6 +228,46 @@ public class ItemTests
     }
 
     [Fact]
+    public void An_item_without_id_or_icon_shows_its_type_and_the_type_glyph()
+    {
+        var p = TestData.Small().Run(
+            new AddNode { Node = new ItemNode { Id = "zb", Parent = "g1", Name = "Zigbee", Type = "ZB" } },
+            new AddNode { Node = new ItemNode { Id = "ha", Parent = "pc", Name = "Home Assistant", Type = "DOCKER" } });
+        var srv = NodeRenderer.Render(new RenderContext(p), p.Find("srv")!).Element.ToMarkup();
+        Assert.Contains(">ZB<", srv);                                                   // the type alone, without a ref
+        Assert.Contains(IconStore.DataUri(p, Template.ItemGlyph("ZB"))!, srv);          // and its glyph instead of no icon
+        var pc = NodeRenderer.Render(new RenderContext(p), p.Find("pc")!).Element.ToMarkup();
+        Assert.Contains(">DOCKER<", pc);                                                // a wide card without a note
+        Assert.Contains(IconStore.DataUri(p, "glyph-docker")!, pc);
+        // a wide card with a note still says its type, unless the note starts with it (as the example's "CT 101 · …" do)
+        var noted = p.Run(new SetNodeProps { Id = "ha", Props = new JsonObject { ["note"] = "home automation" } });
+        Assert.Contains(">DOCKER<", NodeRenderer.Render(new RenderContext(noted), noted.Find("pc")!).Element.ToMarkup());
+        var repeated = p.Run(new SetNodeProps { Id = "ha", Props = new JsonObject { ["note"] = "DOCKER · home automation" } });
+        Assert.DoesNotContain(">DOCKER<", NodeRenderer.Render(new RenderContext(repeated), repeated.Find("pc")!).Element.ToMarkup());
+        Assert.Equal(["glyph-antenna", "glyph-pool", "glyph-container"], new[] { "zb", "SHARE", "Jail" }.Select(Template.ItemGlyph));
+    }
+
+    [Fact]
+    public void A_chip_with_rows_draws_its_icon_when_the_rows_have_none()
+    {
+        var pool = new ItemNode
+        {
+            Id = "vol1",
+            Parent = "g1",
+            Name = "volume1",
+            Type = "POOL",
+            Icons = ["glyph-pool"],
+            Rows = [new ItemRow { Name = "photo", Note = "SMB" }, new ItemRow { Name = "backup", Note = "NFS" }],
+        };
+        var p = TestData.Small().Run(new AddNode { Node = pool });
+        string Markup(Project q) => NodeRenderer.Render(new RenderContext(q), q.Find("srv")!).Element.ToMarkup();
+        Assert.Contains(IconStore.DataUri(p, "glyph-pool")!, Markup(p));
+        // rows with icons of their own (apps in a Docker VM): the header stays without one, as before
+        var apps = p.Run(new SetNodeProps { Id = "vol1", Props = new JsonObject { ["rows"] = JsonNode.Parse("""[{ "name": "n8n", "icon": "glyph-app" }]""") } });
+        Assert.DoesNotContain(IconStore.DataUri(p, "glyph-pool")!, Markup(apps));
+    }
+
+    [Fact]
     public void Items_are_found_by_type_ref_and_rows()
     {
         var p = TestData.Small().Run(new AddNode

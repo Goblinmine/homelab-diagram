@@ -117,6 +117,20 @@ public sealed record Template(string Key, string Label, string Group, string Ico
     /// <summary>True when a device has the role and the tab text this template gives (it was made from it, or changed to it).</summary>
     public bool Matches(DeviceNode d) => Prototype is DeviceNode f && f.Role == d.Role && f.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Built-in glyph for an item without an icon of its own, by type: CT container, VM desktop, DOCKER docker, APP app,
+    /// POOL and SHARE pool, ZB antenna, anything else container. The canvas and the editor's lists use the same one.
+    /// </summary>
+    public static string ItemGlyph(string? type) => type?.Trim().ToUpperInvariant() switch
+    {
+        "VM" => "glyph-desktop",
+        "DOCKER" => "glyph-docker",
+        "APP" => "glyph-app",
+        "POOL" or "SHARE" => "glyph-pool",
+        "ZB" => "glyph-antenna",
+        _ => "glyph-container",
+    };
+
     /// <summary>The template a node matches now: same role and type (device) or type (item); else same role. Null when none fits.</summary>
     public static Template? Current(Node n)
     {

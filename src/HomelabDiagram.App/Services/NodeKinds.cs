@@ -87,14 +87,7 @@ public static class NodeKinds
         },
         ZoneNode => "glyph-zone",
         GroupNode => "glyph-folder",
-        ItemNode i => i.Type.ToUpperInvariant() switch
-        {
-            "DOCKER" => "glyph-docker",
-            "APP" => "glyph-app",
-            "POOL" or "SHARE" => "glyph-pool",
-            "VM" => "glyph-desktop",
-            _ => "glyph-container",
-        },
+        ItemNode i => Template.ItemGlyph(i.Type),   // the same glyph the canvas draws for an item without an icon
         NoteNode => "glyph-note",
         AreaNode => "glyph-area",
         VlanTableNode => "glyph-table",
