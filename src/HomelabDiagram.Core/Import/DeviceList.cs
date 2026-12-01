@@ -34,8 +34,34 @@ public sealed record DeviceListRow(int Line)
 }
 
 /// <summary>What importing a device list would do: one command (one undo step) and a report.</summary>
-public sealed record DeviceListResult(Batch? Command, int Updated, int Added, int Unchanged, ImmutableList<ImportWarning> Warnings)
+public enum DeviceListOutcome { Updated, Added, Unchanged, Skipped }
+
+/// <summary>
+/// What one row of a device list does, for the summary before the import: the card it found and how, what changes; or the
+/// new card, what it is and where it goes; or why the row was skipped. Texts are English templates with values
+/// (<see cref="ImportWarning"/>), translated where they are shown.
+/// </summary>
+public sealed record DeviceListLine(int Row, string Name, DeviceListOutcome Outcome)
 {
+    /// <summary>How an updated or unchanged row found its card: "by name", "by IP {0}", "by MAC {0}".</summary>
+    public ImportWarning? Match { get; init; }
+    /// <summary>A new card: what it is, as the editor calls it ("Docker container"; English, translated where shown).</summary>
+    public string? NewKind { get; init; }
+    /// <summary>A new device whose kind has no template: the tab text it gets ("printer").</summary>
+    public string? NewType { get; init; }
+    /// <summary>A new item: where it goes ("nas › Docker").</summary>
+    public string? Place { get; init; }
+    /// <summary>What changes, what a new card gets, or why the row was skipped.</summary>
+    public ImmutableList<ImportWarning> Details { get; init; } = [];
+}
+
+/// <summary>What importing a device list would do: one command (one undo step), a line per row, and notes for the whole list.</summary>
+public sealed record DeviceListResult(Batch? Command, ImmutableList<DeviceListLine> Lines, ImmutableList<ImportWarning> Warnings)
+{
+    public int Updated => Lines.Count(l => l.Outcome == DeviceListOutcome.Updated);
+    public int Added => Lines.Count(l => l.Outcome == DeviceListOutcome.Added);
+    public int Unchanged => Lines.Count(l => l.Outcome == DeviceListOutcome.Unchanged);
+    public int Skipped => Lines.Count(l => l.Outcome == DeviceListOutcome.Skipped);
     /// <summary>Rows that found a card or made one.</summary>
     public int Rows => Updated + Added + Unchanged;
 }
@@ -228,20 +254,27 @@ public static class DeviceList
         private Project _p = start;
         private readonly List<Command> _cmds = [];
         private readonly List<ImportWarning> _warn = [];
+        private readonly List<DeviceListLine> _lines = [];
         private readonly Dictionary<string, int> _matched = [];
-        private int _updated, _added, _unchanged;
+        /// <summary>Notes about the row being planned (what changes, what went wrong), collected into its line.</summary>
+        private List<ImportWarning> _details = [];
 
         private void Warn(string text, params string[] args) => _warn.Add(new ImportWarning(text, args));
+
+        /// <summary>A note for the row being planned.</summary>
+        private void Note(string text, params string[] args) => _details.Add(new ImportWarning(text, args));
+
+        private static string N(string english) => english;
 
         private static string L(int line) => line.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>Apply now (so later rows see it) and keep it for the batch. False when the command was refused.</summary>
-        private bool Do(Command c, DeviceListRow row, out CommandResult result)
+        private bool Do(Command c, out CommandResult result)
         {
             result = c.Apply(_p);
             if (!result.Ok)
             {
-                Warn("Row {0}: {1}", L(row.Line), result.Error!);
+                Note(N("refused: {0}"), result.Error!);
                 return false;
             }
             _p = result.Project!;
@@ -249,21 +282,29 @@ public static class DeviceList
             return true;
         }
 
-        private bool Do(Command? c, DeviceListRow row) => c is null || Do(c, row, out _);
+        private bool Do(Command? c) => c is null || Do(c, out _);
 
         public DeviceListResult Run(IReadOnlyList<DeviceListRow> rows)
         {
             foreach (var row in rows)
             {
-                if (row.Name is null && row.Ip is null && row.Mac is null)
+                _details = [];
+                var label = row.Name ?? row.Ip ?? row.Mac;
+                if (label is null)
                 {
-                    Warn("Row {0} has no name, ip or mac, so it was skipped.", L(row.Line));
+                    Skip(row, L(row.Line), N("no name, IP or MAC"));
                     continue;
                 }
-                var match = Match(row);
+                var (match, how, why) = Match(row);
+                if (match is null && why is not null)
+                {
+                    _details.Add(why);
+                    Skip(row, label);
+                    continue;
+                }
                 if (match is not null && _matched.TryGetValue(match.Id, out var earlier))
                 {
-                    Warn("Row {0} names the same card as row {1} ({2}); skipped it.", L(row.Line), L(earlier), Named(match));
+                    Skip(row, label, N("the same card as row {0} ({1})"), L(earlier), Named(match));
                     continue;
                 }
                 if (match is not null)
@@ -271,17 +312,23 @@ public static class DeviceList
                     _matched[match.Id] = row.Line;
                     var before = _cmds.Count;
                     Update(match, row);
-                    if (_cmds.Count > before) _updated++;
-                    else _unchanged++;
+                    var changed = _cmds.Count > before;
+                    if (!changed && _details.Count == 0) Note(N("nothing new"));
+                    _lines.Add(new DeviceListLine(row.Line, row.Name ?? Named(match), changed ? DeviceListOutcome.Updated : DeviceListOutcome.Unchanged)
+                    {
+                        Match = how,
+                        Details = [.. _details],
+                    });
                 }
-                else if (Add(row) is { } id)
+                else if (Add(row, label) is { } line)
                 {
-                    _matched[id] = row.Line;
-                    _added++;
+                    _matched[line.Id] = row.Line;
+                    _lines.Add(line.Line);
                 }
+                else Skip(row, label);
             }
-            // new devices go below what is placed already
-            foreach (var move in AutoPlace.Commands(_p))
+            // new devices go where they belong in the diagram, never into the panels' column
+            foreach (var move in AutoPlace.PlaceNew(_p))
             {
                 var r = move.Apply(_p);
                 if (!r.Ok) continue;
@@ -289,7 +336,13 @@ public static class DeviceList
                 _cmds.Add(move);
             }
             var batch = _cmds.Count == 0 ? null : new Batch { Commands = [.. _cmds], Name = "Import device list" };
-            return new DeviceListResult(batch, _updated, _added, _unchanged, [.. _warn]);
+            return new DeviceListResult(batch, [.. _lines], [.. _warn]);
+        }
+
+        private void Skip(DeviceListRow row, string name, string? text = null, params string[] args)
+        {
+            if (text is not null) Note(text, args);
+            _lines.Add(new DeviceListLine(row.Line, name, DeviceListOutcome.Skipped) { Details = [.. _details] });
         }
 
         private static string Named(Node n) => string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName;
@@ -298,26 +351,35 @@ public static class DeviceList
 
         // ---- matching
 
-        private Node? Match(DeviceListRow row)
+        /// <summary>
+        /// The card a row stands for: by name (narrowed by the parent when several share it), else by IP, else by MAC; with how
+        /// it was found. No card and a reason when the row could mean several cards: then it is skipped, not added again.
+        /// </summary>
+        private (Node? Card, ImportWarning? How, ImportWarning? Ambiguous) Match(DeviceListRow row)
         {
+            ImportWarning? ambiguous = null;
             if (row.Name is { } name)
             {
                 var named = Cards.Where(n => Named(n).Equals(name, StringComparison.OrdinalIgnoreCase) || n.Id == name).ToList();
                 if (named.Count > 1 && row.Parent is not null && Container(row.Parent) is { } parent)
                     named = [.. named.Where(n => n.Parent == parent.Id || HostOf(n)?.Id == parent.Id)];
-                if (named.Count == 1) return named[0];
+                if (named.Count == 1) return (named[0], new ImportWarning(N("by name")), null);
+                if (named.Count > 1)
+                    ambiguous = new ImportWarning(N("{0} cards are called “{1}”: give the row a parent, an IP or a MAC that tells them apart"), named.Count.ToString(CultureInfo.InvariantCulture), name);
             }
             if (Redactor.ParseIp(row.Ip) is { } ip)
             {
                 var byIp = Cards.Where(n => Redactor.ParseIp(IpOf(n))?.Equals(ip) == true).ToList();
-                if (byIp.Count == 1) return byIp[0];
+                if (byIp.Count == 1) return (byIp[0], new ImportWarning(N("by IP {0}"), ip.ToString()), null);
+                if (byIp.Count > 1) ambiguous ??= new ImportWarning(N("{0} cards have the IP {1}"), byIp.Count.ToString(CultureInfo.InvariantCulture), ip.ToString());
             }
             if (MacKey(row.Mac) is { Length: > 0 } mac)
             {
                 var byMac = Cards.Where(n => n.Fields?.Any(f => IsMacField(f.Name) && MacKey(f.Value) == mac) == true).ToList();
-                if (byMac.Count == 1) return byMac[0];
+                if (byMac.Count == 1) return (byMac[0], new ImportWarning(N("by MAC {0}"), row.Mac!.Trim()), null);
+                if (byMac.Count > 1) ambiguous ??= new ImportWarning(N("{0} cards have the MAC {1}"), byMac.Count.ToString(CultureInfo.InvariantCulture), row.Mac!.Trim());
             }
-            return null;
+            return (null, null, ambiguous);
         }
 
         private string? IpOf(Node n) => n switch
@@ -375,7 +437,7 @@ public static class DeviceList
                 Name = t,
                 Overlay = overlay,
             };
-            if (!Do(new AddVlan { Vlan = fresh }, row, out _)) return null;
+            if (!Do(new AddVlan { Vlan = fresh }, out _)) return null;
             Warn("Added the network {0} for row {1}: set its subnet and colour in the Networks tab.", t, L(row.Line));
             return fresh;
         }
@@ -447,37 +509,141 @@ public static class DeviceList
                 };
             after = WithNetwork(after, row);
             after = WithDetails(after, row, fresh: false);
-            Do(Edits.Node(_p.Find(n.Id)!, after), row);
+            var before = _p.Find(n.Id)!;
+            var was = _p;
+            if (Do(Edits.Node(before, after))) Changes(was, before);
 
             if (row.Parent is { } parentText)
             {
-                if (n is not ItemNode) Warn("Row {0}: {1} is a device, so its parent “{2}” was left out.", L(row.Line), Named(n), parentText);
-                else if (Container(parentText) is not { } parent) Warn("Row {0}: there is no device called “{1}”; {2} stays where it is.", L(row.Line), parentText, Named(n));
-                else if (n.Parent != parent.Id && !(parent is DeviceNode && HostOf(n)?.Id == parent.Id))
-                    Do(new ReparentNode { Id = n.Id, Parent = parent.Id }, row);
+                if (n is not ItemNode) Note(N("a device keeps its place: the parent “{0}” is left out"), parentText);
+                else if (Container(parentText) is not { } parent) Note(N("there is no device called “{0}”, so it stays where it is"), parentText);
+                else if (!(parent is DeviceNode && HostOf(n)?.Id == parent.Id) && n.Parent != parent.Id)
+                {
+                    var into = Into(parent, ((ItemNode)n).Type);
+                    if (Do(new ReparentNode { Id = n.Id, Parent = into.Id, Index = null }) && _p.Find(n.Id) is ItemNode moved)
+                    {
+                        if (into is ZoneNode) Do(Edits.Node(moved, moved with { Column = LastColumn(into.Id, n.Id) }));
+                        Note(N("moves to {0}"), PathOf(into));
+                    }
+                }
             }
             if (OnWifi(row)) WifiLink(n.Id, row);
         }
 
+        /// <summary>Notes for what an update changed on a card (before → the card now).</summary>
+        private void Changes(Project was, Node before)
+        {
+            var now = _p.Find(before.Id)!;
+            string? Ip(Node n) => n switch { DeviceNode d => d.Ip, ItemNode i => Search.FullIp(_p, i) ?? i.Ip, _ => null };
+            var (ipBefore, ipNow) = (before is ItemNode ib ? Search.FullIp(was, ib) ?? ib.Ip : Ip(before), Ip(now));
+            if (ipNow != ipBefore && ipNow is not null)
+            {
+                if (ipBefore is null) Note(N("IP {0}"), ipNow);
+                else Note(N("IP {0} → {1}"), ipBefore, ipNow);
+            }
+            var (netBefore, netNow) = (Search.NetworkOf(was, before), Search.NetworkOf(_p, now));
+            if (netNow != netBefore && netNow is not null) Note(N("network {0}"), _p.FindVlan(netNow)?.Name ?? netNow);
+            foreach (var o in now.OverlayIds.Except(before.OverlayIds)) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
+            var oldFields = before.Fields ?? [];
+            foreach (var f in now.Fields ?? [])
+            {
+                var old = oldFields.FirstOrDefault(x => x.Name == f.Name);
+                if (old?.Value == f.Value) continue;
+                if (IsMacField(f.Name)) Note(old is null ? N("MAC {0} added") : N("MAC {0} → {1}"), old is null ? [f.Value] : [old.Value, f.Value]);
+                else Note(N("{0}: {1}"), f.Name, f.Value);
+            }
+            if (now is DeviceNode dn && before is DeviceNode db)
+            {
+                if (dn.Model != db.Model && dn.Model is not null) Note(N("model {0}"), dn.Model);
+                if (dn.Os != db.Os && dn.Os is not null) Note(N("OS {0}"), dn.Os);
+            }
+            var newTags = (now.Tags ?? []).Except(before.Tags ?? []).ToList();
+            if (newTags.Count > 0) Note(N("tags {0}"), string.Join(", ", newTags));
+            if (now.Url != before.Url && now.Url is not null) Note(N("link {0}"), now.Url);
+            if (now.Notes != before.Notes) Note(N("notes"));
+        }
+
         // ---- adding
 
-        private string? Add(DeviceListRow row)
+        private (string Id, DeviceListLine Line)? Add(DeviceListRow row, string name)
         {
-            var name = row.Name ?? row.Ip ?? row.Mac!;
             Node? parent = null;
             if (row.Parent is { } parentText)
             {
                 parent = Container(parentText);
-                if (parent is null) Warn("Row {0}: there is no device called “{1}”, so {2} was added as a device.", L(row.Line), parentText, name);
+                if (parent is null) Note(N("there is no device called “{0}”, so it is added as a device"), parentText);
             }
             Node n = parent is not null ? NewItem(row, name, parent) : NewDevice(row, name);
             n = WithNetwork(n, row);
             n = WithDetails(n, row, fresh: true);
-            if (!Do(new AddNode { Node = n }, row, out var r)) return null;
+            if (!Do(new AddNode { Node = n }, out var r)) return null;
             var id = r.Created.FirstOrDefault() ?? n.Id;
+            var added = _p.Find(id)!;
+            // what the new card gets, in the order the summary reads it
+            if (row.Ip is not null) Note(N("IP {0}"), row.Ip.Trim());
+            // its own network (an item on its zone's network has none of its own; the place says the zone)
+            if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("network {0}"), _p.FindVlan(net)?.Name ?? net);
+            foreach (var o in added.OverlayIds) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
+            if (row.Mac is { } mac) Note(N("MAC {0}"), mac.Trim());
             if (OnWifi(row)) WifiLink(id, row);
-            return id;
+            var type = added is DeviceNode d && Template.KindName(d) == "Device" && d.Type is { Length: > 0 } t && t != "device" ? t : null;
+            return (id, new DeviceListLine(row.Line, name, DeviceListOutcome.Added)
+            {
+                NewKind = Template.KindName(added),
+                NewType = type,
+                Place = added.Parent is { } ? PathOf(_p.Find(added.Parent)!) : null,
+                Details = [.. _details],
+            });
         }
+
+        /// <summary>"nas › Docker": the containers around a node and the node, by name.</summary>
+        private string PathOf(Node n)
+        {
+            var names = new List<string> { Named(n) };
+            for (var cur = _p.Find(n.Parent ?? ""); cur is not null; cur = _p.Find(cur.Parent ?? "")) names.Insert(0, Named(cur));
+            return string.Join(" › ", names);
+        }
+
+        /// <summary>Words a zone's name may start with for an item type ("Docker", "Storage" for pools, "VMs", "Containers").</summary>
+        private static string[] ZoneWords(string type) => type.Trim().ToUpperInvariant() switch
+        {
+            "DOCKER" => ["docker"],
+            "CT" => ["ct", "lxc", "container"],
+            "VM" => ["vm", "virtual"],
+            "APP" => ["app"],
+            "POD" => ["pod", "k8s", "kubernetes"],
+            "POOL" or "SHARE" => ["storage", "pool", "share"],
+            var other => [other.ToLowerInvariant()],
+        };
+
+        /// <summary>
+        /// Where an item for a device goes: the device's zone that holds items of the same type already (the one with most),
+        /// else a zone named like the type ("Docker", "Storage" for a pool), else the device itself (a wide card). A zone or
+        /// group the row names is taken as it is.
+        /// </summary>
+        private Node Into(Node parent, string type)
+        {
+            if (parent is not DeviceNode d) return parent;
+            var zones = _p.Children(d.Id).OfType<ZoneNode>().ToList();
+            if (zones.Count == 0) return parent;
+            var byItems = zones
+                .Select(z => (Zone: z, Count: _p.Descendants(z.Id).OfType<ItemNode>().Count(i => i.Type.Equals(type, StringComparison.OrdinalIgnoreCase))))
+                .Where(x => x.Count > 0).OrderByDescending(x => x.Count).FirstOrDefault().Zone;
+            if (byItems is not null) return byItems;
+            var words = ZoneWords(type);
+            static IEnumerable<string> WordsOf(string s) => s.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .SelectMany(w => w.Split(['-', '_', '/', '·'], StringSplitOptions.RemoveEmptyEntries));
+            return zones.FirstOrDefault(z => WordsOf(z.Name).Any(w => words.Any(w.StartsWith))) ?? parent;
+        }
+
+        /// <summary>The column of the last chip or group in a zone (so a new chip goes last), 0 in an empty zone.</summary>
+        private int LastColumn(string zoneId, string except) =>
+            _p.Children(zoneId).Where(c => c.Id != except).LastOrDefault() switch
+            {
+                ItemNode i => i.Column,
+                GroupNode g => g.Column,
+                _ => 0,
+            };
 
         private static readonly Dictionary<string, string> DeviceKinds = new()
         {
@@ -557,7 +723,9 @@ public static class DeviceList
             var i = (ItemNode)(t ?? Template.Find("app")!).Create();
             if (t is null && row.Kind is { } kind)
                 i = i with { Type = kind.Trim().ToUpperInvariant() is var ty && ty.Length <= Command.MaxTypeLength ? ty : ty[..Command.MaxTypeLength], Icons = [] };
-            return i with { Name = name, Parent = parent.Id, Ip = row.Ip };
+            // into the device's zone for this type ("Docker" for a Docker container), last
+            var into = Into(parent, i.Type);
+            return i with { Name = name, Parent = into.Id, Ip = row.Ip, Column = into is ZoneNode ? LastColumn(into.Id, "") : 0 };
         }
 
         // ---- Wi-Fi
@@ -574,13 +742,16 @@ public static class DeviceList
                      ?? (senders is [var onlySender] ? onlySender : null);
             if (ap is null)
             {
-                Warn("Row {0}: {1} is on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram.", L(row.Line), _p.Find(id)?.DisplayName ?? id);
+                Note(N("on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram"));
                 return;
             }
             var ssid = net is null ? null : ap.Ssids.Where(s => s.Vlan == net.Id).ToList() is [var s1] ? s1.Name : null;
             var connect = Connections.NewLink(_p, LinkKind.Wireless, ap.Id, id, ssid);
             if (net is { Overlay: false }) connect = connect with { Link = connect.Link with { Vlan = net.Id } };
-            Do(connect, row);
+            if (!Do(connect)) return;
+            var netName = net is { Overlay: false } ? net.Name : _p.FindVlan(connect.Link.Vlan ?? "")?.Name;
+            if (netName is null) Note(N("Wi-Fi from {0}"), Named(ap));
+            else Note(N("Wi-Fi from {0} ({1})"), Named(ap), netName);
         }
     }
 }

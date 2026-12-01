@@ -166,6 +166,49 @@ public static class AutoPlace
         return row;
     }
 
+    /// <summary>
+    /// Moves for cards added to a diagram that is laid out already (an imported device list), one by one and never into the
+    /// panels' column: a device on Wi-Fi only goes right of its access point; a device whose only tie is an overlay network
+    /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; anything else at the end of
+    /// its tier's row, as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is
+    /// arranged as on open (<see cref="Commands"/>).
+    /// </summary>
+    public static ImmutableList<Command> PlaceNew(Project p)
+    {
+        static bool IsPanel(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode;
+        var unplaced = p.TopLevel.Where(n => n.X is null || n.Y is null).ToList();
+        if (unplaced.Count == 0) return [];
+        if (!p.TopLevel.Any(n => !IsPanel(n) && n.X is not null && n.Y is not null) || unplaced.Any(IsPanel)) return Commands(p);
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        var bounds = p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToDictionary(n => n.Id, n => NodeRenderer.Render(ctx, n).Bounds);
+        // a card with no tier placed before it starts from the middle of the cards (not the panels' corner)
+        var cards = p.TopLevel.Where(n => !IsPanel(n) && bounds.ContainsKey(n.Id)).Select(n => bounds[n.Id]).ToList();
+        var middle = new Pt((cards.Min(r => r.X) + cards.Max(r => r.Right)) / 2, (cards.Min(r => r.Y) + cards.Max(r => r.Bottom)) / 2);
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var work = p;
+        foreach (var n in unplaced)
+        {
+            var size = NodeRenderer.Render(ctx, n with { X = 0, Y = 0 });
+            var (w, h) = (size.Width, size.Height);
+            var obstacles = bounds.Where(kv => work.Find(kv.Key) is not AreaNode).Select(kv => kv.Value.Inflate(FreeGap)).ToList();
+            Rect? beside = null;
+            var links = work.Links.Where(l => l.Touches(n.Id)).ToList();
+            if (links.Count > 0 && links.All(l => l.Kind == LinkKind.Wireless) && links[0].Other(n.Id) is { } ap && bounds.TryGetValue(ap.Node, out var apRect))
+                beside = apRect;
+            else if (links.Count == 0 && n.OverlayIds.Count > 0)
+                beside = work.TopLevel.Where(m => m.Id != n.Id && m.OverlayIds.Intersect(n.OverlayIds).Any() && bounds.ContainsKey(m.Id))
+                    .OrderBy(m => Math.Abs(Tier(m) - Tier(n))).ThenByDescending(m => bounds[m.Id].Right)
+                    .Select(m => (Rect?)bounds[m.Id]).FirstOrDefault();
+            var at = beside is { } b
+                ? FreeSpot(new Pt(Snap(b.Right + NodeGap), Snap(b.Y)), w, h, obstacles, rowFirst: true)
+                : SpotFor(work, n, middle, bounds);
+            cmds.Add(new MoveNode { Id = n.Id, X = at.X, Y = at.Y });
+            bounds[n.Id] = new Rect(at.X, at.Y, w, h);
+            work = work with { Nodes = work.Nodes.Replace(n, n with { X = at.X, Y = at.Y }) };
+        }
+        return cmds.ToImmutable();
+    }
+
     /// <summary>Moves for arranging every top-level node from scratch (as if the file had no positions).</summary>
     public static Batch ArrangeAll(Project p)
     {

@@ -782,4 +782,5 @@ a.btn { text-decoration: none; }
 .chip-toggle.some { color: var(--text); border-style: dashed; border-color: var(--vlan); }
 .chip-toggle.some .dot { opacity: .8; }
 .bulk-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
-.devlist-summary { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); }
+.devlist-group { display: grid; gap: var(--s2); }
+.devlist-lines { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); font-size: var(--fs-small); }

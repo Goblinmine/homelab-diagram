@@ -100,12 +100,12 @@ Select several cards, chips or rows (on the canvas, in the outline or in the inv
 | `name` | the card's name (also `hostname`) |
 | `ip` | its IP address |
 | `mac` | kept as the field MAC |
-| `parent` | the device (or zone) it runs on: a new row with a parent becomes an item there, and an item that moved follows it |
+| `parent` | the device (or zone) it runs on: a new row with a parent becomes an item there, in the device's zone for its type (the zone that holds that type already, or one named like it: "Docker", "Storage" for a pool), and an item that moved follows it |
 | `medium` | `ethernet` (default), `wifi` (a Wi-Fi link from the access point that sends its network) or `vpn` (a member of the overlay network) |
 | `network` | a network's name, key or VLAN number; networks the diagram doesn't have yet are added |
 | `kind` | what it is: `server`, `nas`, `ap`, `switch`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`) |
 
-`model`, `os`, `url`, `notes` and `tags` (comma-separated) are read too; any other column becomes a field (`Serial`, `Rack position`…). A row finds its card by name, then IP, then MAC, and updates it; rows that find none are added (new devices below the diagram). Before anything changes, a summary says how many cards get new details and how many are new, and what to check; the import is one undo step.
+`model`, `os`, `url`, `notes` and `tags` (comma-separated) are read too; any other column becomes a field (`Serial`, `Rack position`…). A row finds its card by name, then IP, then MAC, and updates it; rows that find none are added. A row that could mean several cards (two cards with its name, and no IP or MAC to tell them apart) is skipped. New devices go where they belong: on Wi-Fi only, right of the access point; on an overlay network only, next to its other members; anything else at the end of its row (never into the column of the title and legend). Before anything changes, the summary lists every row under Updated, New, Skipped and Already up to date: how it found its card (by name, IP or MAC), what changes, what a new card is and where it goes, and why a row was skipped. The import is one undo step.
 
 ## Select and navigate
 

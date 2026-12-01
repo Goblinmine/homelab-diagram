@@ -21,9 +21,6 @@
   <data name="1 card" xml:space="preserve">
     <value>1 card</value>
   </data>
-  <data name="1 card gets new details." xml:space="preserve">
-    <value>1 card gets new details.</value>
-  </data>
   <data name="1 device" xml:space="preserve">
     <value>1 device</value>
   </data>
@@ -42,9 +39,6 @@
   <data name="1 member" xml:space="preserve">
     <value>1 member</value>
   </data>
-  <data name="1 new device or item." xml:space="preserve">
-    <value>1 new device or item.</value>
-  </data>
   <data name="1 other" xml:space="preserve">
     <value>1 other</value>
   </data>
@@ -56,9 +50,6 @@
   </data>
   <data name="1 row" xml:space="preserve">
     <value>1 row</value>
-  </data>
-  <data name="1 row matches a card that stays as it is." xml:space="preserve">
-    <value>1 row matches a card that stays as it is.</value>
   </data>
   <data name="1 selected" xml:space="preserve">
     <value>1 selected</value>
@@ -270,6 +261,12 @@
   <data name="All {0}" xml:space="preserve">
     <value>All {0}</value>
   </data>
+  <data name="Already up to date" xml:space="preserve">
+    <value>Already up to date</value>
+  </data>
+  <data name="Also" xml:space="preserve">
+    <value>Also</value>
+  </data>
   <data name="An app or package running on the device itself" xml:space="preserve">
     <value>An app or package running on the device itself</value>
   </data>
@@ -377,9 +374,6 @@
   </data>
   <data name="Changes not saved to a file" xml:space="preserve">
     <value>Changes not saved to a file</value>
-  </data>
-  <data name="Check these" xml:space="preserve">
-    <value>Check these</value>
   </data>
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
@@ -957,6 +951,12 @@
   <data name="IP address" xml:space="preserve">
     <value>IP address</value>
   </data>
+  <data name="IP {0}" xml:space="preserve">
+    <value>IP {0}</value>
+  </data>
+  <data name="IP {0} → {1}" xml:space="preserve">
+    <value>IP {0} → {1}</value>
+  </data>
   <data name="ISP router" xml:space="preserve">
     <value>ISP router</value>
   </data>
@@ -1167,6 +1167,15 @@
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
   </data>
+  <data name="MAC {0}" xml:space="preserve">
+    <value>MAC {0}</value>
+  </data>
+  <data name="MAC {0} added" xml:space="preserve">
+    <value>MAC {0} added</value>
+  </data>
+  <data name="MAC {0} → {1}" xml:space="preserve">
+    <value>MAC {0} → {1}</value>
+  </data>
   <data name="Made 1 host a member of the overlay network &quot;{0}&quot;: {1}." xml:space="preserve">
     <value>Made 1 host a member of the overlay network "{0}": {1}.</value>
   </data>
@@ -1290,6 +1299,9 @@
   <data name="Neutral border: the device carries several networks (tagged VLANs)" xml:space="preserve">
     <value>Neutral border: the device carries several networks (tagged VLANs)</value>
   </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
   <data name="New diagram" xml:space="preserve">
     <value>New diagram</value>
   </data>
@@ -1362,8 +1374,8 @@
   <data name="Nothing selected" xml:space="preserve">
     <value>Nothing selected</value>
   </data>
-  <data name="Nothing to change: every row matches a card that already has these details." xml:space="preserve">
-    <value>Nothing to change: every row matches a card that already has these details.</value>
+  <data name="Nothing to change: every row matches a card that already has these details, or was skipped." xml:space="preserve">
+    <value>Nothing to change: every row matches a card that already has these details, or was skipped.</value>
   </data>
   <data name="Nothing to list yet" xml:space="preserve">
     <value>Nothing to list yet</value>
@@ -1376,6 +1388,9 @@
   </data>
   <data name="OS" xml:space="preserve">
     <value>OS</value>
+  </data>
+  <data name="OS {0}" xml:space="preserve">
+    <value>OS {0}</value>
   </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
@@ -1725,35 +1740,14 @@
   <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
     <value>Router / firewall with WAN and LAN ports</value>
   </data>
-  <data name="Row {0} has no name, ip or mac, so it was skipped." xml:space="preserve">
-    <value>Row {0} has no name, ip or mac, so it was skipped.</value>
-  </data>
-  <data name="Row {0} names the same card as row {1} ({2}); skipped it." xml:space="preserve">
-    <value>Row {0} names the same card as row {1} ({2}); skipped it.</value>
-  </data>
-  <data name="Row {0}: there is no device called “{1}”, so {2} was added as a device." xml:space="preserve">
-    <value>Row {0}: there is no device called “{1}”, so {2} was added as a device.</value>
-  </data>
-  <data name="Row {0}: there is no device called “{1}”; {2} stays where it is." xml:space="preserve">
-    <value>Row {0}: there is no device called “{1}”; {2} stays where it is.</value>
-  </data>
-  <data name="Row {0}: {1}" xml:space="preserve">
-    <value>Row {0}: {1}</value>
-  </data>
-  <data name="Row {0}: {1} is a device, so its parent “{2}” was left out." xml:space="preserve">
-    <value>Row {0}: {1} is a device, so its parent “{2}” was left out.</value>
-  </data>
-  <data name="Row {0}: {1} is on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram." xml:space="preserve">
-    <value>Row {0}: {1} is on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram.</value>
-  </data>
   <data name="Rows" xml:space="preserve">
     <value>Rows</value>
   </data>
   <data name="Rows come from the Networks tab." xml:space="preserve">
     <value>Rows come from the Networks tab.</value>
   </data>
-  <data name="Rows find their card by name, then IP, then MAC. New rows with a parent go into that device." xml:space="preserve">
-    <value>Rows find their card by name, then IP, then MAC. New rows with a parent go into that device.</value>
+  <data name="Rows find their card by name, then IP, then MAC. Nothing changes until you import; one undo takes it all back." xml:space="preserve">
+    <value>Rows find their card by name, then IP, then MAC. Nothing changes until you import; one undo takes it all back.</value>
   </data>
   <data name="Runs Docker" xml:space="preserve">
     <value>Runs Docker</value>
@@ -1964,6 +1958,9 @@
   </data>
   <data name="Single-board PC" xml:space="preserve">
     <value>Single-board PC</value>
+  </data>
+  <data name="Skipped" xml:space="preserve">
+    <value>Skipped</value>
   </data>
   <data name="Skipped &quot;{0}&quot;: groups of items, but no server to put them in." xml:space="preserve">
     <value>Skipped "{0}": groups of items, but no server to put them in.</value>
@@ -2196,6 +2193,9 @@
   <data name="Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)" xml:space="preserve">
     <value>Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)</value>
   </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
   <data name="Upload" xml:space="preserve">
     <value>Upload</value>
   </data>
@@ -2256,6 +2256,12 @@
   <data name="Wi-Fi access point with SSIDs" xml:space="preserve">
     <value>Wi-Fi access point with SSIDs</value>
   </data>
+  <data name="Wi-Fi from {0}" xml:space="preserve">
+    <value>Wi-Fi from {0}</value>
+  </data>
+  <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
+    <value>Wi-Fi from {0} ({1})</value>
+  </data>
   <data name="Width" xml:space="preserve">
     <value>Width</value>
   </data>
@@ -2286,6 +2292,9 @@
   <data name="Zoom out" xml:space="preserve">
     <value>Zoom out</value>
   </data>
+  <data name="a device keeps its place: the parent “{0}” is left out" xml:space="preserve">
+    <value>a device keeps its place: the parent “{0}” is left out</value>
+  </data>
   <data name="access link, coloured by network" xml:space="preserve">
     <value>access link, coloured by network</value>
   </data>
@@ -2294,6 +2303,15 @@
   </data>
   <data name="bridge mode" xml:space="preserve">
     <value>bridge mode</value>
+  </data>
+  <data name="by IP {0}" xml:space="preserve">
+    <value>by IP {0}</value>
+  </data>
+  <data name="by MAC {0}" xml:space="preserve">
+    <value>by MAC {0}</value>
+  </data>
+  <data name="by name" xml:space="preserve">
+    <value>by name</value>
   </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>configured as pure L2 switch</value>
@@ -2340,11 +2358,17 @@
   <data name="here now" xml:space="preserve">
     <value>here now</value>
   </data>
+  <data name="in {0}" xml:space="preserve">
+    <value>in {0}</value>
+  </data>
   <data name="jellyfin, proxmox, unifi…" xml:space="preserve">
     <value>jellyfin, proxmox, unifi…</value>
   </data>
   <data name="line width = speed" xml:space="preserve">
     <value>line width = speed</value>
+  </data>
+  <data name="link {0}" xml:space="preserve">
+    <value>link {0}</value>
   </data>
   <data name="local DNS only" xml:space="preserve">
     <value>local DNS only</value>
@@ -2352,8 +2376,23 @@
   <data name="member of an overlay network (Tailscale…)" xml:space="preserve">
     <value>member of an overlay network (Tailscale…)</value>
   </data>
+  <data name="member of {0}" xml:space="preserve">
+    <value>member of {0}</value>
+  </data>
+  <data name="model {0}" xml:space="preserve">
+    <value>model {0}</value>
+  </data>
+  <data name="moves to {0}" xml:space="preserve">
+    <value>moves to {0}</value>
+  </data>
+  <data name="network {0}" xml:space="preserve">
+    <value>network {0}</value>
+  </data>
   <data name="nightly backup" xml:space="preserve">
     <value>nightly backup</value>
+  </data>
+  <data name="no name, IP or MAC" xml:space="preserve">
+    <value>no name, IP or MAC</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
@@ -2364,8 +2403,17 @@
   <data name="not used in this diagram" xml:space="preserve">
     <value>not used in this diagram</value>
   </data>
+  <data name="notes" xml:space="preserve">
+    <value>notes</value>
+  </data>
+  <data name="nothing new" xml:space="preserve">
+    <value>nothing new</value>
+  </data>
   <data name="now" xml:space="preserve">
     <value>now</value>
+  </data>
+  <data name="on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram" xml:space="preserve">
+    <value>on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram</value>
   </data>
   <data name="only from LAN / VPN" xml:space="preserve">
     <value>only from LAN / VPN</value>
@@ -2394,14 +2442,29 @@
   <data name="public via reverse proxy" xml:space="preserve">
     <value>public via reverse proxy</value>
   </data>
+  <data name="refused: {0}" xml:space="preserve">
+    <value>refused: {0}</value>
+  </data>
   <data name="reverse proxy · SSO" xml:space="preserve">
     <value>reverse proxy · SSO</value>
   </data>
   <data name="semi-static public IPv4" xml:space="preserve">
     <value>semi-static public IPv4</value>
   </data>
+  <data name="tags {0}" xml:space="preserve">
+    <value>tags {0}</value>
+  </data>
   <data name="the internet" xml:space="preserve">
     <value>the internet</value>
+  </data>
+  <data name="the same card as row {0} ({1})" xml:space="preserve">
+    <value>the same card as row {0} ({1})</value>
+  </data>
+  <data name="there is no device called “{0}”, so it is added as a device" xml:space="preserve">
+    <value>there is no device called “{0}”, so it is added as a device</value>
+  </data>
+  <data name="there is no device called “{0}”, so it stays where it is" xml:space="preserve">
+    <value>there is no device called “{0}”, so it stays where it is</value>
   </data>
   <data name="trusted, full access" xml:space="preserve">
     <value>trusted, full access</value>
@@ -2427,8 +2490,14 @@
   <data name="{0} cards" xml:space="preserve">
     <value>{0} cards</value>
   </data>
-  <data name="{0} cards get new details." xml:space="preserve">
-    <value>{0} cards get new details.</value>
+  <data name="{0} cards are called “{1}”: give the row a parent, an IP or a MAC that tells them apart" xml:space="preserve">
+    <value>{0} cards are called “{1}”: give the row a parent, an IP or a MAC that tells them apart</value>
+  </data>
+  <data name="{0} cards have the IP {1}" xml:space="preserve">
+    <value>{0} cards have the IP {1}</value>
+  </data>
+  <data name="{0} cards have the MAC {1}" xml:space="preserve">
+    <value>{0} cards have the MAC {1}</value>
   </data>
   <data name="{0} changed" xml:space="preserve">
     <value>{0} changed</value>
@@ -2481,9 +2550,6 @@
   <data name="{0} members" xml:space="preserve">
     <value>{0} members</value>
   </data>
-  <data name="{0} new devices and items." xml:space="preserve">
-    <value>{0} new devices and items.</value>
-  </data>
   <data name="{0} of {1}" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
@@ -2502,9 +2568,6 @@
   <data name="{0} rows" xml:space="preserve">
     <value>{0} rows</value>
   </data>
-  <data name="{0} rows match cards that stay as they are." xml:space="preserve">
-    <value>{0} rows match cards that stay as they are.</value>
-  </data>
   <data name="{0} selected" xml:space="preserve">
     <value>{0} selected</value>
   </data>
@@ -2522,6 +2585,9 @@
   </data>
   <data name="{0}: unknown exposure &quot;{1}&quot;, left out." xml:space="preserve">
     <value>{0}: unknown exposure "{1}", left out.</value>
+  </data>
+  <data name="{0}: {1}" xml:space="preserve">
+    <value>{0}: {1}</value>
   </data>
   <data name="“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.</value>

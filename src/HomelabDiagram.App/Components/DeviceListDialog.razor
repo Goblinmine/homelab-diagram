@@ -1,10 +1,10 @@
 @using HomelabDiagram.Core.Import
 
-@* What a device list would change, before it is applied (as one undo step). *@
+@* What a device list would change, row by row, before it is applied (as one undo step). *@
 @if (Open && Result is { } r)
 {
     <div class="modal-backdrop" @onclick="Close">
-        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="devlist-title" @onclick:stopPropagation="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="devlist-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="devlist-title">@L["Import {0}", FileName]</h2>
                 <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
@@ -12,35 +12,27 @@
             <div class="modal-body">
                 @if (r.Command is null)
                 {
-                    <p>@L["Nothing to change: every row matches a card that already has these details."]</p>
+                    <p>@L["Nothing to change: every row matches a card that already has these details, or was skipped."]</p>
                 }
                 else
                 {
-                    <ul class="devlist-summary">
-                        @if (r.Updated > 0)
-                        {
-                            <li>@(r.Updated == 1 ? L["1 card gets new details."] : L["{0} cards get new details.", r.Updated])</li>
-                        }
-                        @if (r.Added > 0)
-                        {
-                            <li>@(r.Added == 1 ? L["1 new device or item."] : L["{0} new devices and items.", r.Added])</li>
-                        }
-                        @if (r.Unchanged > 0)
-                        {
-                            <li class="muted">@(r.Unchanged == 1 ? L["1 row matches a card that stays as it is."] : L["{0} rows match cards that stay as they are.", r.Unchanged])</li>
-                        }
-                    </ul>
-                    <p class="field-hint">@L["Rows find their card by name, then IP, then MAC. New rows with a parent go into that device."]</p>
+                    <p class="muted">@L["Rows find their card by name, then IP, then MAC. Nothing changes until you import; one undo takes it all back."]</p>
                 }
+                @Group(DeviceListOutcome.Updated, N("Updated"))
+                @Group(DeviceListOutcome.Added, N("New"))
+                @Group(DeviceListOutcome.Skipped, N("Skipped"))
+                @Group(DeviceListOutcome.Unchanged, N("Already up to date"))
                 @if (r.Warnings.Count > 0)
                 {
-                    <h3 class="subhead">@L["Check these"]</h3>
-                    <ul class="import-notes">
-                        @foreach (var w in r.Warnings)
-                        {
-                            <li>@L[w.Text, w.Args]</li>
-                        }
-                    </ul>
+                    <section class="devlist-group">
+                        <h3 class="subhead">@L["Also"]</h3>
+                        <ul class="import-notes">
+                            @foreach (var w in r.Warnings)
+                            {
+                                <li>@L[w.Text, w.Args]</li>
+                            }
+                        </ul>
+                    </section>
                 }
             </div>
             <footer class="modal-foot">
@@ -73,4 +65,34 @@
         await OpenChanged.InvokeAsync(false);
         await OnApply.InvokeAsync();
     }
+
+    /// <summary>One group of rows: "pi (by name): MAC dc:a6:… added", "paperless: Docker container in nas › Docker".</summary>
+    private RenderFragment Group(DeviceListOutcome outcome, string title) => __builder =>
+    {
+        var lines = Result!.Lines.Where(l => l.Outcome == outcome).ToList();
+        if (lines.Count == 0) return;
+        <section class="devlist-group">
+            <h3 class="subhead">@L[title] · @lines.Count</h3>
+            <ul class="devlist-lines">
+                @foreach (var l in lines)
+                {
+                    <li>
+                        <strong>@l.Name</strong>
+                        @if (l.Match is { } m)
+                        {
+                            <span class="muted"> (@L[m.Text, m.Args])</span>
+                        }
+                        @if (l.NewKind is { } kind)
+                        {
+                            <span class="muted"> · @L[kind]@(l.NewType is { } t ? $" ({t})" : "")@(l.Place is { } place ? " " + L["in {0}", place] : "")</span>
+                        }
+                        @if (l.Details.Count > 0)
+                        {
+                            <span>: @string.Join("; ", l.Details.Select(d => L[d.Text, d.Args].Value))</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    };
 }
