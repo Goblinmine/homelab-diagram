@@ -579,14 +579,23 @@
   <data name="Delete {0}" xml:space="preserve">
     <value>Delete {0}</value>
   </data>
+  <data name="Delete {0} devices" xml:space="preserve">
+    <value>Delete {0} devices</value>
+  </data>
   <data name="Delete {0} items" xml:space="preserve">
     <value>Delete {0} items</value>
   </data>
   <data name="Deleted 1 item." xml:space="preserve">
     <value>Deleted 1 item.</value>
   </data>
+  <data name="Deleted {0} devices." xml:space="preserve">
+    <value>Deleted {0} devices.</value>
+  </data>
   <data name="Deleted {0} items." xml:space="preserve">
     <value>Deleted {0} items.</value>
+  </data>
+  <data name="Deleted {0}." xml:space="preserve">
+    <value>Deleted {0}.</value>
   </data>
   <data name="Deleted “{0}”." xml:space="preserve">
     <value>Deleted “{0}”.</value>

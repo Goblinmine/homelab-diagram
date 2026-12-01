@@ -146,7 +146,7 @@
     {
         <p class="muted">@L["Drag one of them to move them together, or use the arrow keys."]</p>
     }
-    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0} items", Nodes.Count]</button>
+    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@DeleteLabel</button>
 </section>
 
 @code {
@@ -165,6 +165,14 @@
     private List<Vlan> Overlays => [.. State.Project.Vlans.Where(v => v.Overlay)];
 
     private static readonly string[] KindOrder = ["device", "item", "zone", "group", "internet", "other"];
+
+    /// <summary>"Delete 3 devices", "Delete 4 items" (VMs, containers…), and just "Delete 5" for a mix.</summary>
+    private string DeleteLabel => Nodes.Select(n => n.Kind).Distinct().ToList() switch
+    {
+        ["device"] => L["Delete {0} devices", Nodes.Count],
+        ["item"] => L["Delete {0} items", Nodes.Count],
+        _ => L["Delete {0}", Nodes.Count],
+    };
 
     /// <summary>"3 devices · 1 item · 1 zone · 3 others" (panels, notes and areas are "others").</summary>
     private string Summary => string.Join(" · ", Nodes.GroupBy(n => n.Kind is "device" or "item" or "zone" or "group" or "internet" ? n.Kind : "other")

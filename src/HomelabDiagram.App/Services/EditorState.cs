@@ -298,8 +298,13 @@ public sealed class EditorState
         if (ids.Count == 0) return;
         // panels have no name of their own (DisplayName falls back to the id)
         var named = ids.Count == 1 && Project.Find(ids[0]) is { } one && one.DisplayName != one.Id ? one.DisplayName : null;
+        var kinds = ids.Select(id => Project.Find(id)?.Kind).Distinct().ToList();
         if (!Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" }).Ok) return;
-        Notify(named is not null ? L["Deleted “{0}”.", named] : ids.Count == 1 ? L["Deleted 1 item."] : L["Deleted {0} items.", ids.Count], undoable: true);
+        // devices are called devices, items items; a mix is counted without a noun
+        Notify(named is not null ? L["Deleted “{0}”.", named]
+            : kinds is ["device"] ? L["Deleted {0} devices.", ids.Count]
+            : kinds is ["item"] ? ids.Count == 1 ? L["Deleted 1 item."] : L["Deleted {0} items.", ids.Count]
+            : L["Deleted {0}.", ids.Count], undoable: true);
     }
 
     public IEnumerable<string> Ancestors(string id)
