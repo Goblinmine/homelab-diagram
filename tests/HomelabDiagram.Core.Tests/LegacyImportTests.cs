@@ -10,7 +10,7 @@ public class LegacyImportTests
 
     private static DeviceNode Dev(Project p, string name) => p.Nodes.OfType<DeviceNode>().Single(d => d.Name == name);
 
-    private static IEnumerable<Cable> CablesOf(Project p, string id) => p.Cables.Where(c => c.A.Node == id || c.B.Node == id);
+    private static IEnumerable<Link> CablesOf(Project p, string id) => p.Links.Where(c => c.A.Node == id || c.B.Node == id);
 
     [Fact]
     public void Imports_the_old_example_without_broken_references()
@@ -56,7 +56,7 @@ public class LegacyImportTests
         Assert.Contains(madcat, c => Dev(p, "MADCAT").Ports.Single(x => x.Id == c.B.Port).Type == PortType.Sfp);
         // the old file has no speeds: none are made up, except the Fritzbox LAN port's own label
         var isp = Dev(p, "FRITZ!Box");
-        Assert.All(p.Cables.Where(c => c.A.Node != isp.Id), c => Assert.Equal("", c.Speed));
+        Assert.All(p.Links.Where(c => c.A.Node != isp.Id), c => Assert.Equal("", c.Speed));
         Assert.Equal("1G", Assert.Single(CablesOf(p, fw.Id), c => c.A.Node == isp.Id).Speed); // lan_ports[opnsense_port]
 
         var terra = Dev(p, "terra");
@@ -65,9 +65,9 @@ public class LegacyImportTests
         Assert.True(Dev(p, "U7 Lite").Ports.Single().IsTrunk);
 
         Assert.Single(CablesOf(p, Dev(p, "FRITZ!Box").Id), c => c.A.Node == "internet" || c.B.Node == "internet");
-        Assert.Single(CablesOf(p, "remote"), c => c.Style == CableStyle.Logical);
+        Assert.Single(CablesOf(p, "remote"), c => c.Kind == LinkKind.Tunnel);
         // ether4 "free" and ether8 "rescue" stay empty
-        Assert.Null(p.CableAt(Dev(p, "MikroTik").Id, "ether4"));
+        Assert.Null(p.LinkAt(Dev(p, "MikroTik").Id, "ether4"));
     }
 
     [Fact]

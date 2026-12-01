@@ -68,7 +68,7 @@
 
     private Node? Node => State.Project.Find(NodeId);
 
-    private List<Cable> Cables => [.. State.Project.Cables.Where(c => c.A.Node == NodeId || c.B.Node == NodeId)];
+    private List<Link> Cables => [.. State.Project.Links.Where(c => c.A.Node == NodeId || c.B.Node == NodeId)];
 
     private static IReadOnlyList<Port> PortsOf(Node? n) => n switch
     {
@@ -84,7 +84,7 @@
 
     /// <summary>Free ports first choice, then "New port".</summary>
     private IEnumerable<(string, string)> PortOptions(Node? n) =>
-        PortsOf(n).Where(p => State.Project.CableAt(n!.Id, p.Id) is null)
+        PortsOf(n).Where(p => State.Project.LinkAt(n!.Id, p.Id) is null)
             .Select(p => (p.Id, p.Label is { } l && l != p.Id ? $"{l} ({p.Id})" : p.Id))
             .Append((NewPort, L["New port"].Value));
 
@@ -131,7 +131,7 @@
         }
         var a = new PortRef(me.Id, End(me, _from));
         var b = new PortRef(target.Id, End(target, _to));
-        cmds.Add(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = _speed }, ShareNetworks = true });
+        cmds.Add(new Connect { Link = new Link { Id = "", A = a, B = b, Speed = _speed }, ShareNetworks = true });
         var r = State.Dispatch(new Batch { Commands = [.. cmds], Name = "Connect" });
         if (!r.Ok) return;
         _open = false;

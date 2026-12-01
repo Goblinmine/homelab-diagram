@@ -23,8 +23,11 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(RemovePort), "removePort")]
 [JsonDerivedType(typeof(Connect), "connect")]
 [JsonDerivedType(typeof(Disconnect), "disconnect")]
-[JsonDerivedType(typeof(SetCable), "setCable")]
-[JsonDerivedType(typeof(SetCableWaypoints), "setCableWaypoints")]
+[JsonDerivedType(typeof(SetLink), "setLink")]
+[JsonDerivedType(typeof(SetLinkRoute), "setLinkRoute")]
+[JsonDerivedType(typeof(MoveLinkEnd), "moveLinkEnd")]
+[JsonDerivedType(typeof(ReverseLink), "reverseLink")]
+[JsonDerivedType(typeof(SetLayers), "setLayers")]
 [JsonDerivedType(typeof(AddVlan), "addVlan")]
 [JsonDerivedType(typeof(SetVlan), "setVlan")]
 [JsonDerivedType(typeof(RemoveVlan), "removeVlan")]
@@ -159,6 +162,46 @@ public abstract record Command
         }
     }
 
+    /// <summary>Nodes a link may end on: anything drawn as a box (a device, the internet, a zone, an item).</summary>
+    public static bool IsLinkEnd(Node n) => n is DeviceNode or InternetNode or ZoneNode or ItemNode;
+
+    /// <summary>
+    /// The rules for a link's ends. A cable: a port at both ends, on a device or the internet node. Other kinds: any box, with a
+    /// port only where the node has ports. A named port must exist and carry no other link. The network must exist.
+    /// </summary>
+    protected static void CheckLink(Project p, Link c)
+    {
+        if (c.A.Node == c.B.Node && c.A.Port == c.B.Port)
+            throw Err(c.Kind == LinkKind.Cable ? "a cable needs two different ports" : "a link needs two different ends");
+        foreach (var end in new[] { c.A, c.B })
+        {
+            var n = Need(p, end.Node);
+            if (c.Kind == LinkKind.Cable)
+            {
+                if (PortsOf(n) is null) throw Err($"'{end.Node}' ({n.Kind}) has no ports; a cable goes from port to port");
+                if (end.Port is null) throw Err($"a cable needs a port at both ends ('{end.Node}' has none named)");
+            }
+            else if (!IsLinkEnd(n)) throw Err($"a link can't end on a {n.Kind} ('{end.Node}')");
+            if (end.Port is not { } port) continue;
+            var ports = PortsOf(n) ?? throw Err($"'{end.Node}' ({n.Kind}) has no ports");
+            if (!ports.Any(x => x.Id == port)) throw Err($"'{end.Node}' has no port '{port}'");
+            if (p.LinkAt(end.Node, port) is { } used && used.Id != c.Id)
+                throw Err($"port {end} is already used by {(used.Kind == LinkKind.Cable ? "cable" : "link")} '{used.Id}'");
+        }
+        CheckVlanRefs(p, [c.Vlan]);
+    }
+
+    /// <summary>A port goes away: its cable goes with it; other links stay, on the card.</summary>
+    internal static Project Unplug(Project p, string node, string port) => p with
+    {
+        Links = [.. p.Links.Where(c => c.Kind != LinkKind.Cable || !(c.A.Matches(node, port) || c.B.Matches(node, port)))
+            .Select(c => c with
+            {
+                A = c.A.Matches(node, port) ? c.A with { Port = null } : c.A,
+                B = c.B.Matches(node, port) ? c.B with { Port = null } : c.B,
+            })],
+    };
+
     protected static Node Patched(Node n, JsonObject props)
     {
         foreach (var k in props.Select(kv => kv.Key))
@@ -217,7 +260,7 @@ public sealed record RemoveNode : Command
         return CommandResult.Success(p with
         {
             Nodes = p.Nodes.RemoveAll(n => gone.Contains(n.Id)),
-            Cables = p.Cables.RemoveAll(c => gone.Contains(c.A.Node) || gone.Contains(c.B.Node)),
+            Links = p.Links.RemoveAll(c => gone.Contains(c.A.Node) || gone.Contains(c.B.Node)),
         });
     }
 }
@@ -252,16 +295,12 @@ public sealed record SetNodeProps : Command
         if (n.Parent is not null && (updated.X is not null || updated.Y is not null))
             updated = updated with { X = null, Y = null };
         CheckNode(p, updated);
-        // ports removed by the patch take their cables with them
+        // ports removed by the patch take their cables with them (other links stay, on the card)
         var p2 = Replace(p, n, updated);
         if (PortsOf(n) is { } before && PortsOf(updated) is { } after)
         {
-            var removed = before.Select(x => x.Id).Except(after.Select(x => x.Id)).ToHashSet();
-            p2 = p2 with
-            {
-                Cables = p2.Cables.RemoveAll(c =>
-                (c.A.Node == Id && removed.Contains(c.A.Port)) || (c.B.Node == Id && removed.Contains(c.B.Port)))
-            };
+            var removed = before.Select(x => x.Id).Except(after.Select(x => x.Id)).ToList();
+            foreach (var port in removed) p2 = Unplug(p2, Id, port);
         }
         return CommandResult.Success(p2);
     }
@@ -367,7 +406,7 @@ public sealed record SetPort : Command
         CheckPorts(p, list);
         p = Replace(p, n, WithPorts(n, list));
         if (SyncPeer && (Props.ContainsKey("untagged") || Props.ContainsKey("tagged")))
-            p = CopyNetworks(p, updated, p.CableAt(Node, Port)?.Other(Node, Port));
+            p = CopyNetworks(p, updated, p.LinkAt(Node, Port)?.Other(Node, Port));
         return CommandResult.Success(p);
     }
 
@@ -392,33 +431,29 @@ public sealed record RemovePort : Command
         var n = Need(p, Node);
         var ports = PortsOf(n) ?? throw Err($"'{Node}' has no ports");
         var old = ports.Find(x => x.Id == Port) ?? throw Err($"'{Node}' has no port '{Port}'");
-        var p2 = Replace(p, n, WithPorts(n, ports.Remove(old)));
-        return CommandResult.Success(p2 with { Cables = p2.Cables.RemoveAll(c => c.A.Matches(Node, Port) || c.B.Matches(Node, Port)) });
+        return CommandResult.Success(Unplug(Replace(p, n, WithPorts(n, ports.Remove(old))), Node, Port));
     }
 }
 
+/// <summary>
+/// Adds a link. A cable needs a free port at both ends (on a device or the internet node). Other kinds end on any box (device,
+/// internet, zone, item); a port is optional, but one that is named must exist and be free.
+/// </summary>
 public sealed record Connect : Command
 {
     /// <summary>Empty id = generated.</summary>
-    public required Cable Cable { get; init; }
+    public required Link Link { get; init; }
     /// <summary>When only one end has networks set, give the other end the same ones.</summary>
     public bool ShareNetworks { get; init; }
     protected override string Describe() => "Connect";
 
     protected override CommandResult Run(Project p)
     {
-        var c = string.IsNullOrEmpty(Cable.Id) ? Cable with { Id = Ids.NewNodeId(p, $"{Cable.A.Node}-{Cable.B.Node}") } : Cable;
-        if (!Ids.IsValid(c.Id)) throw Err($"invalid cable id '{c.Id}'");
+        var c = string.IsNullOrEmpty(Link.Id) ? Link with { Id = Ids.NewNodeId(p, $"{Link.A.Node}-{Link.B.Node}") } : Link;
+        if (!Ids.IsValid(c.Id)) throw Err($"invalid link id '{c.Id}'");
         if (p.HasId(c.Id)) throw Err($"id '{c.Id}' is already used");
-        if (c.A == c.B) throw Err("a cable needs two different ports");
-        foreach (var end in new[] { c.A, c.B })
-        {
-            var n = Need(p, end.Node);
-            var ports = PortsOf(n) ?? throw Err($"'{end.Node}' ({n.Kind}) has no ports");
-            if (!ports.Any(x => x.Id == end.Port)) throw Err($"'{end.Node}' has no port '{end.Port}'");
-            if (p.CableAt(end.Node, end.Port) is { } used) throw Err($"port {end} is already used by cable '{used.Id}'");
-        }
-        p = p with { Cables = p.Cables.Add(c) };
+        CheckLink(p, c);
+        p = p with { Links = p.Links.Add(c) };
         if (ShareNetworks && PortOf(p, c.A) is { } pa && PortOf(p, c.B) is { } pb)
         {
             static bool Set(Port x) => x.Untagged is not null || x.Tagged.Count > 0;
@@ -432,33 +467,36 @@ public sealed record Connect : Command
 public sealed record Disconnect : Command
 {
     public required string Id { get; init; }
-    protected override string Describe() => "Delete cable";
+    protected override string Describe() => "Delete link";
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindCable(Id) ?? throw Err($"no cable '{Id}'");
-        return CommandResult.Success(p with { Cables = p.Cables.Remove(c) });
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        return CommandResult.Success(p with { Links = p.Links.Remove(c) });
     }
 }
 
-public sealed record SetCable : Command
+/// <summary>Changes a link's kind, speed, label or network. Its ends change with <see cref="MoveLinkEnd"/>.</summary>
+public sealed record SetLink : Command
 {
     public required string Id { get; init; }
-    /// <summary>speed, style, label (ends can't be changed: disconnect and connect again).</summary>
+    /// <summary>kind, speed, label, vlan (JSON names; null removes one).</summary>
     public required JsonObject Props { get; init; }
-    protected override string Describe() => "Edit cable";
+    protected override string Describe() => "Edit link";
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindCable(Id) ?? throw Err($"no cable '{Id}'");
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
         foreach (var k in Props.Select(kv => kv.Key))
-            if (k is "id" or "a" or "b") throw Err($"'{k}' can't be changed; disconnect and connect again");
-        var updated = ProjectJson.CableFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(c), Props));
-        return CommandResult.Success(p with { Cables = p.Cables.Replace(c, updated) });
+            if (k is "id" or "a" or "b") throw Err($"'{k}' can't be changed here; use moveLinkEnd to plug an end in elsewhere");
+        var updated = ProjectJson.LinkFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(c), Props));
+        CheckLink(p, updated);
+        return CommandResult.Success(p with { Links = p.Links.Replace(c, updated) });
     }
 }
 
-public sealed record SetCableWaypoints : Command
+/// <summary>Stores a link's route: waypoints and where each end touches its card. All left out = routed automatically again.</summary>
+public sealed record SetLinkRoute : Command
 {
     public required string Id { get; init; }
     public ImmutableList<Pt> Waypoints { get; init; } = [];
@@ -467,18 +505,74 @@ public sealed record SetCableWaypoints : Command
     public double? AtA { get; init; }
     public PortSide? SideB { get; init; }
     public double? AtB { get; init; }
-    protected override string Describe() => Waypoints.IsEmpty && SideA is null && SideB is null && AtA is null && AtB is null ? "Reset route" : "Route cable";
+    protected override string Describe() => Waypoints.IsEmpty && SideA is null && SideB is null && AtA is null && AtB is null ? "Reset route" : "Route link";
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindCable(Id) ?? throw Err($"no cable '{Id}'");
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
         var updated = c with
         {
             Waypoints = Waypoints,
             A = c.A with { Side = SideA, At = AtA },
             B = c.B with { Side = SideB, At = AtB },
         };
-        return CommandResult.Success(p with { Cables = p.Cables.Replace(c, updated) });
+        return CommandResult.Success(p with { Links = p.Links.Replace(c, updated) });
+    }
+}
+
+/// <summary>
+/// Plugs one end of a link in elsewhere: another port, another card or chip. The same checks as <see cref="Connect"/>; kind,
+/// speed, label and network stay, the route goes back to automatic. A cable's new port without networks gets the old port's.
+/// </summary>
+public sealed record MoveLinkEnd : Command
+{
+    public required string Id { get; init; }
+    /// <summary>"a" or "b".</summary>
+    public required string End { get; init; }
+    public required PortRef To { get; init; }
+    protected override string Describe() => "Re-plug link";
+
+    protected override CommandResult Run(Project p)
+    {
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var isA = End switch { "a" or "A" => true, "b" or "B" => false, _ => throw Err("end must be a or b") };
+        var to = To with { Side = null, At = null };
+        var old = isA ? c.A : c.B;
+        if (old.Node == to.Node && old.Port == to.Port) return CommandResult.Success(p);
+        var updated = (isA ? c with { A = to } : c with { B = to }) with { Waypoints = [] };
+        updated = updated with { A = updated.A with { Side = null, At = null }, B = updated.B with { Side = null, At = null } };
+        CheckLink(p, updated);
+        var moved = p with { Links = p.Links.Replace(c, updated) };
+        // the cable keeps its networks: a new port without any takes the old port's
+        if (PortOf(p, old) is { } was && PortOf(moved, to) is { Untagged: null, Tagged.Count: 0 } && (was.Untagged is not null || was.Tagged.Count > 0))
+            moved = SetPort.CopyNetworks(moved, was, to);
+        return CommandResult.Success(moved);
+    }
+}
+
+/// <summary>Swaps a link's ends (a flow's arrow and a power link's direction turn round); the route stays.</summary>
+public sealed record ReverseLink : Command
+{
+    public required string Id { get; init; }
+    protected override string Describe() => "Reverse link";
+
+    protected override CommandResult Run(Project p)
+    {
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        return CommandResult.Success(p with { Links = p.Links.Replace(c, c with { A = c.B, B = c.A, Waypoints = c.Waypoints.Reverse() }) });
+    }
+}
+
+/// <summary>Which link kinds are not drawn (on the canvas and in exports).</summary>
+public sealed record SetLayers : Command
+{
+    public ImmutableList<LinkKind> Hidden { get; init; } = [];
+    protected override string Describe() => "Show or hide layers";
+
+    protected override CommandResult Run(Project p)
+    {
+        var hidden = Hidden.Distinct().OrderBy(k => k).ToImmutableList();
+        return CommandResult.Success(p with { HiddenLayers = hidden.IsEmpty ? null : hidden });
     }
 }
 
@@ -492,7 +586,7 @@ public sealed record AddVlan : Command
     {
         if (!Ids.IsValid(Vlan.Id)) throw Err($"invalid VLAN key '{Vlan.Id}'");
         if (p.FindVlan(Vlan.Id) is not null) throw Err($"VLAN '{Vlan.Id}' exists");
-        if (p.HasId(Vlan.Id)) throw Err($"id '{Vlan.Id}' is already used by a node or cable");
+        if (p.HasId(Vlan.Id)) throw Err($"id '{Vlan.Id}' is already used by a node or link");
         var list = Index is { } i && i >= 0 && i < p.Vlans.Count ? p.Vlans.Insert(i, Vlan) : p.Vlans.Add(Vlan);
         return CommandResult.Success(p with { Vlans = list }, Vlan.Id);
     }
@@ -513,7 +607,7 @@ public sealed record SetVlan : Command
     }
 }
 
-/// <summary>Removes a VLAN and every reference to it (ports, devices, items, zones, SSIDs).</summary>
+/// <summary>Removes a VLAN and every reference to it (ports, devices, items, zones, SSIDs, links).</summary>
 public sealed record RemoveVlan : Command
 {
     public required string Id { get; init; }
@@ -537,7 +631,12 @@ public sealed record RemoveVlan : Command
             ItemNode i => i with { Vlan = Drop(i.Vlan) },
             _ => n,
         };
-        return CommandResult.Success(p with { Vlans = p.Vlans.Remove(v), Nodes = [.. p.Nodes.Select(Strip)] });
+        return CommandResult.Success(p with
+        {
+            Vlans = p.Vlans.Remove(v),
+            Nodes = [.. p.Nodes.Select(Strip)],
+            Links = [.. p.Links.Select(l => l.Vlan == Id ? l with { Vlan = null } : l)],
+        });
     }
 }
 

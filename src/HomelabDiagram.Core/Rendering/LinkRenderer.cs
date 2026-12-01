@@ -1,0 +1,200 @@
+using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Routing;
+
+namespace HomelabDiagram.Core.Rendering;
+
+/// <summary>
+/// Links. Cables: width = link speed; trunks (tagged VLANs) are light with a dark core; access links use the VLAN colour.
+/// Console: dashed grey. Tunnel: dotted, in its network's colour. Wi-Fi: round dots in its network's colour. Power: a thin line
+/// in the theme's power colour with a plug at the powered end. Flow: a thin line in the theme's flow colour with an arrow.
+/// Links with an end inside a card are drawn over the cards with an outline in the background colour.
+/// </summary>
+public static class LinkRenderer
+{
+    public sealed record Look(bool Trunk, string Color, double Width);
+
+    public static Look LookOf(RenderContext ctx, Link c)
+    {
+        var t = ctx.Theme;
+        switch (c.Kind)
+        {
+            case LinkKind.Power: return new Look(false, t.Power, 1.8);
+            case LinkKind.Flow: return new Look(false, t.Flow, 1.6);
+            case LinkKind.Wireless: return new Look(false, c.Vlan is not null ? ctx.VlanColor(c.Vlan) : t.Muted, 3);
+            case LinkKind.Tunnel when c.Vlan is not null: return new Look(false, ctx.VlanColor(c.Vlan), t.SpeedWidth(c.Speed));
+        }
+        var pa = PortOf(ctx.Project, c.A);
+        var pb = PortOf(ctx.Project, c.B);
+        var trunk = (pa?.Tagged.Count ?? 0) > 0 || (pb?.Tagged.Count ?? 0) > 0;
+        var vlan = pa?.Untagged ?? pb?.Untagged;
+        var color = trunk ? t.Trunk : vlan is not null ? ctx.VlanColor(vlan) : t.Unknown;
+        return new Look(trunk, color, trunk ? t.TrunkWidth(c.Speed) : t.SpeedWidth(c.Speed));
+    }
+
+    /// <summary>The word for a kind in class names and the legend ("cable", "power"…).</summary>
+    public static string Key(LinkKind k) => k switch
+    {
+        LinkKind.Cable => "cable",
+        LinkKind.Console => "console",
+        LinkKind.Tunnel => "tunnel",
+        LinkKind.Wireless => "wireless",
+        LinkKind.Power => "power",
+        _ => "flow",
+    };
+
+    private const double ArrowLen = 10, ArrowW = 9, Corner = 8;
+
+    private static Port? PortOf(Project p, PortRef r) => p.Find(r.Node) switch
+    {
+        DeviceNode d => d.Ports.Find(x => x.Id == r.Port),
+        InternetNode i => i.Ports.Find(x => x.Id == r.Port),
+        _ => null,
+    };
+
+    /// <summary>The link itself: under the cards, or over them when an end is inside a card (<see cref="RoutedLink.Over"/>).</summary>
+    public static SvgEl Render(RenderContext ctx, RoutedLink rc)
+    {
+        var d = new Draw(ctx);
+        var t = ctx.Theme;
+        var c = rc.Link;
+        var look = LookOf(ctx, c);
+        var g = d.Group(c.Kind is LinkKind.Cable or LinkKind.Console or LinkKind.Tunnel ? "cable" : $"link link-{Key(c.Kind)}").A("data-cable", c.Id);
+        var pts = rc.Points;
+        var drawn = look.Width;
+        if (rc.Over && pts.Count >= 2)
+            g.Add(d.Line(pts, t.Background, look.Width + 5, r: Corner));   // readable on a card
+        switch (c.Kind)
+        {
+            case LinkKind.Console:
+                g.Add(d.Line(pts, t.Muted, 2, "5 5", cap: "butt"));
+                break;
+            case LinkKind.Tunnel:
+                g.Add(d.Line(pts, look.Trunk ? t.Faint : look.Color, 1.8, "2 5", r: 0));
+                break;
+            case LinkKind.Wireless:
+                if (!rc.Over) g.Add(d.Line(pts, t.Background, 7, r: Corner));   // knock-out where it crosses a cable
+                g.Add(d.Line(pts, look.Color, 3, "0.1 6.5", r: Corner));
+                break;
+            case LinkKind.Power:
+                if (!rc.Over) g.Add(d.Line(pts, t.Background, 6, r: Corner));
+                g.Add(d.Line(Shorten(pts, 6), look.Color, look.Width, r: Corner));
+                g.Add(Plug(d, pts, look.Color));
+                break;
+            case LinkKind.Flow:
+                if (!rc.Over) g.Add(d.Line(pts, t.Background, 6, r: Corner));
+                g.Add(d.Line(Shorten(pts, ArrowLen - 2), look.Color, look.Width, r: Corner));
+                g.Add(Arrow(d, pts, look.Color, t.Background));
+                break;
+            default:
+                g.Add(d.Line(pts, t.Background, look.Width + 6, cap: "butt"));   // knock-out where cables cross
+                g.Add(look.Trunk ? d.Trunk(pts, look.Width) : d.Line(pts, look.Color, look.Width));
+                break;
+        }
+        if (ctx.Options.Editor)
+            g.Add(d.Line(pts, "transparent", Math.Max(14, drawn + 8)).A("class", "cable-hit"));
+        return g;
+    }
+
+    /// <summary>A power or flow line with its plug or arrow, for the legend.</summary>
+    public static SvgEl Sample(Draw d, LinkKind kind, IReadOnlyList<Pt> pts)
+    {
+        var t = d.Ctx.Theme;
+        return kind == LinkKind.Power
+            ? d.Group().Add(d.Line(Shorten(pts, 6), t.Power, 1.8, r: 0)).Add(Plug(d, pts, t.Power))
+            : d.Group().Add(d.Line(Shorten(pts, ArrowLen - 2), t.Flow, 1.6, r: 0)).Add(Arrow(d, pts, t.Flow, t.Panel));
+    }
+
+    /// <summary>Direction of the last stretch (unit vector towards the end) and the end point.</summary>
+    private static (Pt End, double Ux, double Uy) Last(IReadOnlyList<Pt> pts)
+    {
+        var (p, q) = (pts[^2], pts[^1]);
+        var len = Math.Max(0.001, Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y)));
+        return (q, (q.X - p.X) / len, (q.Y - p.Y) / len);
+    }
+
+    /// <summary>The line without its last <paramref name="by"/> px (where an arrow or a plug sits), when the last stretch is long enough.</summary>
+    private static IReadOnlyList<Pt> Shorten(IReadOnlyList<Pt> pts, double by)
+    {
+        if (pts.Count < 2) return pts;
+        var (p, q) = (pts[^2], pts[^1]);
+        if (Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y) <= by * 2) return pts;
+        var (end, ux, uy) = Last(pts);
+        return [.. pts.Take(pts.Count - 1), new Pt(end.X - ux * by, end.Y - uy * by)];
+    }
+
+    private static string Poly(params Pt[] pts) =>
+        "M" + string.Join(" L", pts.Select(q => $"{Draw.F(q.X)},{Draw.F(q.Y)}")) + " Z";
+
+    /// <summary>Arrowhead at the end (flows point from a to b).</summary>
+    private static SvgEl Arrow(Draw d, IReadOnlyList<Pt> pts, string color, string outline)
+    {
+        if (pts.Count < 2) return d.Group();
+        var (tip, ux, uy) = Last(pts);
+        var (nx, ny) = (-uy, ux);
+        var bx = tip.X - ux * ArrowLen;
+        var by = tip.Y - uy * ArrowLen;
+        var path = Poly(tip, new Pt(bx + nx * ArrowW / 2, by + ny * ArrowW / 2), new Pt(bx - nx * ArrowW / 2, by - ny * ArrowW / 2));
+        return d.Group().Add(d.Path(path, outline, outline, 3)).Add(d.Path(path, color));
+    }
+
+    /// <summary>A small plug at the powered end (b): a body across the line and two prongs into the card.</summary>
+    private static SvgEl Plug(Draw d, IReadOnlyList<Pt> pts, string color)
+    {
+        if (pts.Count < 2) return d.Group();
+        var (tip, ux, uy) = Last(pts);
+        var (nx, ny) = (-uy, ux);
+        Pt At(double along, double across) => new(tip.X - ux * along + nx * across, tip.Y - uy * along + ny * across);
+        var g = d.Group();
+        g.Add(d.Path(Poly(At(9, -5), At(9, 5), At(4, 5), At(4, -5)), color));
+        foreach (var s in new[] { -2.4, 2.4 })
+            g.Add(d.Path($"M{Draw.F(At(4, s).X)},{Draw.F(At(4, s).Y)} L{Draw.F(At(0.5, s).X)},{Draw.F(At(0.5, s).Y)}", stroke: color, sw: 1.6));
+        return g;
+    }
+
+    private const double TagSize = 11, TagGap = 5;
+
+    /// <summary>
+    /// How far a physical cable's speed tag reaches right of the cable's centre line (0 for other kinds and for an
+    /// unknown speed, which have none). Uses the trunk width, the wider of the two, so the room doesn't depend on the other end's ports.
+    /// </summary>
+    public static double TagRoom(RenderContext ctx, Link c) =>
+        c.Kind != LinkKind.Cable || string.IsNullOrEmpty(c.Speed) ? 0 : ctx.Theme.TrunkWidth(c.Speed) / 2 + TagGap + Draw.LabelWidth(ctx, c.Speed, TagSize, true);
+
+    /// <summary>Speed tags where a cable enters a device card, and the cable's own label (drawn over the nodes).</summary>
+    public static SvgEl? Labels(RenderContext ctx, RoutedLink rc)
+    {
+        var d = new Draw(ctx);
+        var c = rc.Link;
+        var look = LookOf(ctx, c);
+        var g = d.Group("cable-labels");
+        var any = false;
+        if (c.Kind == LinkKind.Cable)
+            foreach (var end in new[] { rc.A, rc.B })
+            {
+                // right of the cable, just outside the card; the card keeps room for it (DeviceRenderer, edge ports).
+                // No tag for an unknown (empty) speed.
+                if (end.OnRow || string.IsNullOrEmpty(c.Speed) || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
+                var y = end.FromAbove ? end.Point.Y - 9 : end.Point.Y + 20;
+                g.Add(d.Label(end.Point.X + look.Width / 2 + TagGap, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, TagSize, "start", true));
+                any = true;
+            }
+        if (!string.IsNullOrWhiteSpace(c.Label) && rc.Points.Count >= 2)
+        {
+            var best = 0;
+            var bestLen = -1.0;
+            for (var i = 0; i < rc.Points.Count - 1; i++)
+            {
+                var len = Math.Abs(rc.Points[i + 1].X - rc.Points[i].X) + Math.Abs(rc.Points[i + 1].Y - rc.Points[i].Y);
+                if (len > bestLen) (best, bestLen) = (i, len);
+            }
+            var (p0, p1) = (rc.Points[best], rc.Points[best + 1]);
+            var vertical = Math.Abs(p0.X - p1.X) < 0.5;
+            var mx = (p0.X + p1.X) / 2;
+            var my = (p0.Y + p1.Y) / 2;
+            g.Add(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, c.Label!, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
+                           : d.Label(mx, my + 4, c.Label!, ctx.Theme.Muted, 11.5));
+            any = true;
+        }
+        return any ? g : null;
+    }
+}

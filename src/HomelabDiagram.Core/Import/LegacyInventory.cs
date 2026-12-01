@@ -95,7 +95,7 @@ public static partial class LegacyInventory
     {
         private readonly List<ImportWarning> _warn = [];
         private readonly List<Node> _nodes = [];
-        private readonly List<Cable> _cables = [];
+        private readonly List<Link> _cables = [];
         private ImmutableList<Vlan> _vlans = [];
         private string _domain = "";
         private string? _nicNote;
@@ -167,7 +167,7 @@ public static partial class LegacyInventory
                 Redaction = redaction,
                 Vlans = _vlans,
                 Nodes = [.. _nodes],
-                Cables = [.. _cables],
+                Links = [.. _cables],
             };
             return new ImportResult(p, [.. _warn]);
         }
@@ -499,7 +499,7 @@ public static partial class LegacyInventory
             if (internet is null) return;
             var i = _nodes.FindIndex(n => n.Id == internet.Id);
             _nodes[i] = (InternetNode)_nodes[i] with { Ports = ((InternetNode)_nodes[i]).Ports.Add(new Port { Id = "remote" }) };
-            _cables.Add(new Cable { Id = Unique("remote-internet"), A = new PortRef(d.Id, "vpn"), B = new PortRef(internet.Id, "remote"), Style = CableStyle.Logical, Speed = "" });
+            _cables.Add(new Link { Id = Unique("remote-internet"), Kind = LinkKind.Tunnel, A = new PortRef(d.Id, "vpn"), B = new PortRef(internet.Id, "remote"), Speed = "" });
         }
 
         private void PortForwards(IEnumerable<YamlNode> list)
@@ -603,7 +603,7 @@ public static partial class LegacyInventory
             if (isp is not null && fw is not null && !Linked(isp, fw))
                 Connect(isp, old?.Lan ?? FreePort(isp, "lan"), fw, FreePort(fw, "wan"), old?.Speed);
 
-            var noSpeed = _cables.Count(c => c.Style == CableStyle.Physical && c.Speed.Length == 0 && c.A.Node != "internet" && c.B.Node != "internet");
+            var noSpeed = _cables.Count(c => c.Kind == LinkKind.Cable && c.Speed.Length == 0 && c.A.Node != "internet" && c.B.Node != "internet");
             if (noSpeed > 0)
                 Warn("{0} cables have no link speed because the old file gives none: set it on each cable in the editor.", noSpeed.ToString());
         }
@@ -656,7 +656,7 @@ public static partial class LegacyInventory
         private void Connect(string a, string ap, string b, string bp, string? speed)
         {
             // no invented speeds: the old file has none, so the cable says "not set" until the user picks one
-            _cables.Add(new Cable { Id = Unique($"{a}-{b}"), A = new PortRef(a, ap), B = new PortRef(b, bp), Speed = speed ?? "" });
+            _cables.Add(new Link { Id = Unique($"{a}-{b}"), A = new PortRef(a, ap), B = new PortRef(b, bp), Speed = speed ?? "" });
         }
 
         /// <summary>"2.5G", "1 Gbit/s", "100M" → the editor's speed names; anything else → null (no invented speeds).</summary>

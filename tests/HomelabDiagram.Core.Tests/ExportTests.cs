@@ -14,7 +14,7 @@ public class ExportTests
     {
         var p = Example();
         Assert.All(p.TopLevel, n => { Assert.NotNull(n.X); Assert.NotNull(n.Y); });
-        Assert.True(p.Cables.Count >= 10);
+        Assert.True(p.Links.Count >= 10);
     }
 
     [Fact]

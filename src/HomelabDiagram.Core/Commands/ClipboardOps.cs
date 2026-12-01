@@ -5,13 +5,13 @@ using HomelabDiagram.Core.Model;
 
 namespace HomelabDiagram.Core.Commands;
 
-/// <summary>Copied nodes (with everything nested in them) and the cables between them.</summary>
+/// <summary>Copied nodes (with everything nested in them) and the links between them.</summary>
 public sealed record ClipData
 {
     public const string Format = "homelab-diagram/clip";
     public string Kind { get; init; } = Format;
     public ImmutableList<Node> Nodes { get; init; } = [];
-    public ImmutableList<Cable> Cables { get; init; } = [];
+    public ImmutableList<Link> Links { get; init; } = [];
     /// <summary>The copied nodes themselves (not their descendants), in order.</summary>
     public ImmutableList<string> Roots { get; init; } = [];
 }
@@ -36,13 +36,13 @@ public static class ClipboardOps
         return new ClipData
         {
             Nodes = [.. p.Nodes.Where(n => all.Contains(n.Id))],
-            Cables = [.. p.Cables.Where(c => all.Contains(c.A.Node) && all.Contains(c.B.Node))],
+            Links = [.. p.Links.Where(c => all.Contains(c.A.Node) && all.Contains(c.B.Node))],
             Roots = [.. roots.Select(r => r.Id)],
         };
     }
 
     /// <summary>
-    /// Commands that paste a clip: every node and cable gets a new id. Top-level roots move by
+    /// Commands that paste a clip: every node and link gets a new id. Top-level roots move by
     /// <paramref name="offset"/>; nested roots go into <paramref name="target"/> when it can hold them, else into
     /// their original parent (when it still exists). Roots that fit nowhere are skipped.
     /// </summary>
@@ -89,12 +89,12 @@ public static class ClipboardOps
             }
             cmds.Add(new AddNode { Node = copy });
         }
-        foreach (var c in clip.Cables)
+        foreach (var c in clip.Links)
         {
             if (skipped.Contains(c.A.Node) || skipped.Contains(c.B.Node)) continue;
             cmds.Add(new Connect
             {
-                Cable = c with
+                Link = c with
                 {
                     Id = NewId(c.Id),
                     A = c.A with { Node = map[c.A.Node] },
@@ -115,10 +115,15 @@ public static class ClipboardOps
         try
         {
             if (JsonNode.Parse(text) is not JsonObject raw) return null;
-            // a clip from a tab that still runs an older version: its nodes are upgraded like a project file's
+            // a clip from a tab that still runs an older version: its nodes and cables are upgraded like a project file's
             if (raw["nodes"] is JsonArray nodes)
                 for (var i = 0; i < nodes.Count; i++)
                     if (nodes[i] is JsonObject n && ProjectMigrations.GuestToItem(n) is var item && !ReferenceEquals(item, n)) nodes[i] = item;
+            if (raw["cables"] is JsonArray cables && !raw.ContainsKey("links"))
+            {
+                raw.Remove("cables");
+                raw["links"] = new JsonArray([.. cables.Select(c => c is JsonObject o ? ProjectMigrations.CableToLink((JsonObject)o.DeepClone()) : c?.DeepClone())]);
+            }
             var clip = raw.Deserialize(ProjectJsonContext.Default.ClipData);
             return clip?.Kind == ClipData.Format ? clip : null;
         }

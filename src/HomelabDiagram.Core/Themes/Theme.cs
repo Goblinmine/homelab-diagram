@@ -31,6 +31,10 @@ public sealed record Theme
     public required string CloudFill { get; init; }
     public required string CloudEdge { get; init; }
     public required string Selection { get; init; }
+    /// <summary>Power links (UPS, PDU).</summary>
+    public required string Power { get; init; }
+    /// <summary>Flow links (port forwards, backups, an app using a database).</summary>
+    public required string Flow { get; init; }
     public Dictionary<string, double> SpeedWidths { get; init; } = [];
     public double TrunkExtra { get; init; } = 3.4;
 
@@ -92,7 +96,7 @@ public sealed record Theme
     [
         "background", "grid", "panel", "panel2", "chip", "border", "text", "muted", "faint", "link", "accent",
         "trunk", "trunkBorder", "hardware", "hardwareTile", "hardwareTileBorder", "switchFill",
-        "jackFree", "jackTrunk", "jackHole", "unknown", "cloudFill", "cloudEdge", "selection",
+        "jackFree", "jackTrunk", "jackHole", "unknown", "cloudFill", "cloudEdge", "selection", "power", "flow",
     ];
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Theme, Dictionary<object, Theme>> Derived = new();

@@ -16,9 +16,9 @@
     <div class="panel-scroll" role="tabpanel" @key="ScrollKey">
         @if (Tab == "selection")
         {
-            @if (State.Selection.Cable is { } cid && State.Project.FindCable(cid) is { } cable)
+            @if (State.Selection.Cable is { } cid && State.Project.FindLink(cid) is { } cable)
             {
-                <CableProps @key="cid" Cable="cable" />
+                <LinkProps @key="cid" Link="cable" />
             }
             else if (State.Selection.Single is { } id && State.Project.Find(id) is { } node)
             {

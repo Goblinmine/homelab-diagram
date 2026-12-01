@@ -119,7 +119,7 @@ public partial class Canvas
             if (!n.Bounds.Inflate(14).Contains(p)) continue;
             foreach (var a in n.Ports.Values)
             {
-                if (onlyFree && State.Project.CableAt(n.Node.Id, a.PortId) is not null) continue;
+                if (onlyFree && State.Project.LinkAt(n.Node.Id, a.PortId) is not null) continue;
                 var hit = a.OnRow
                     ? n.Abs(new Rect(a.Top.X - 26, n.BodyTop + 22, 52, 52)).Contains(p)
                     : Dist(p, n.Abs(a.Top)) < 14 || Dist(p, n.Abs(a.Bottom)) < 14;
@@ -165,7 +165,7 @@ public partial class Canvas
             return;
         }
 
-        if (cableId is not null && State.Project.FindCable(cableId) is not null)
+        if (cableId is not null && State.Project.FindLink(cableId) is not null)
         {
             State.SelectCable(cableId);
             StartRoute(cableId, null, p);
@@ -274,7 +274,7 @@ public partial class Canvas
                 break;
             case Gesture.Segment when moved:
                 DragRoute(p);
-                if (_routeNow is not null && State.Project.FindCable(_segmentCable!) is { } routed)
+                if (_routeNow is not null && State.Project.FindLink(_segmentCable!) is { } routed)
                     State.Dispatch(_routeNow.ToCommand(routed, State.Layout.Nodes));
                 break;
             case Gesture.Resize when moved:
@@ -324,7 +324,7 @@ public partial class Canvas
         var p = new Pt(x, y);
         var h = PortAt(p);
         var hp = h is { } hit ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
-        var used = hp is not null && State.Project.CableAt(hp.Node, hp.Port) is not null;
+        var used = hp is not null && State.Project.LinkAt(hp.Node, hp.Port) is not null;
         var node = NodeAt(p)?.Node.Id ?? h?.Node.Node.Id;
         if (hp == _hoverPort && used == _hoverPortUsed && node == _hoverNode) return;
         (_hoverPort, _hoverPortUsed, _hoverNode) = (hp, used, node);
@@ -586,7 +586,7 @@ public partial class Canvas
             _ => null,
         };
         var speed = PortOf(a)?.Type == PortType.Sfp || PortOf(b)?.Type == PortType.Sfp ? "10G" : "1G";
-        var r = State.Dispatch(new Connect { Cable = new Cable { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
+        var r = State.Dispatch(new Connect { Link = new Link { Id = "", A = a, B = b, Speed = speed }, ShareNetworks = true });
         if (r.Ok && r.Created.Count > 0) State.SelectCable(r.Created[0]);
     }
 
@@ -594,13 +594,13 @@ public partial class Canvas
     private void ConnectToCard(PortRef from, string node)
     {
         var r = State.Dispatch(Connections.ConnectToNode(State.Project, from, node));
-        if (r.Ok && r.Created.FirstOrDefault(id => State.Project.FindCable(id) is not null) is { } cable) State.SelectCable(cable);
+        if (r.Ok && r.Created.FirstOrDefault(id => State.Project.FindLink(id) is not null) is { } cable) State.SelectCable(cable);
     }
 
     /// <summary>Starts dragging part of a cable: a stretch under the pointer, a corner or an end handle.</summary>
     private void StartRoute(string cableId, string? handle, Pt? at = null)
     {
-        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId);
+        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId);
         if (rc is null) return;
         var route = RouteEdit.From(rc);
         var part = handle;
@@ -617,7 +617,7 @@ public partial class Canvas
     private void DragRoute(Pt p)
     {
         if (_segmentCable is null || _route is null || _routePart is null) return;
-        if (State.Project.FindCable(_segmentCable) is not { } cable) return;
+        if (State.Project.FindLink(_segmentCable) is not { } cable) return;
         var q = new Pt(Snap(p.X), Snap(p.Y));
         RouteEdit? edited = null;
         var colon = _routePart.IndexOf(':');
@@ -633,7 +633,7 @@ public partial class Canvas
                 break;
             case "end":
                 var end = arg == "a" ? cable.A : cable.B;
-                if (State.Layout.Nodes.TryGetValue(end.Node, out var nl) && nl.Ports.TryGetValue(end.Port, out var anchor))
+                if (State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
                     edited = _route.MoveEnd(arg == "a", p, nl, anchor);
                 break;
         }
@@ -644,16 +644,16 @@ public partial class Canvas
 
     /// <summary>The cable being dragged, at its new route.</summary>
     /// <summary>Cables drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
-    private List<RoutedCable> LiveCables()
+    private List<RoutedLink> LiveCables()
     {
         if (DraggedCable() is { } d) return [d];
         if (_moveOffset is not { } o) return [];
-        var live = new List<RoutedCable>();
-        foreach (var rc in State.Layout.Cables)
+        var live = new List<RoutedLink>();
+        foreach (var rc in State.Layout.Links)
         {
             var (ma, mb) = (_moveStart.ContainsKey(rc.A.NodeId), _moveStart.ContainsKey(rc.B.NodeId));
             if (!ma && !mb) continue;
-            CableEnd Shift(CableEnd e, bool m) => m ? e with { Point = new Pt(e.Point.X + o.X, e.Point.Y + o.Y) } : e;
+            LinkEnd Shift(LinkEnd e, bool m) => m ? e with { Point = new Pt(e.Point.X + o.X, e.Point.Y + o.Y) } : e;
             var (a, b) = (Shift(rc.A, ma), Shift(rc.B, mb));
             List<Pt> pts;
             if (ma && mb) pts = [.. rc.Points.Select(q => new Pt(q.X + o.X, q.Y + o.Y))];
@@ -670,10 +670,10 @@ public partial class Canvas
         return live;
     }
 
-    private RoutedCable? DraggedCable()
+    private RoutedLink? DraggedCable()
     {
         if (_routeNow is not { } r || _segmentCable is null) return null;
-        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == _segmentCable);
+        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == _segmentCable);
         return rc is null ? null : rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
     }
 
@@ -687,11 +687,11 @@ public partial class Canvas
         if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
         var cables = new StringBuilder();
         var labels = new StringBuilder();
-        foreach (var c in State.Layout.Cables)
+        foreach (var c in State.Layout.Links)
         {
-            if (moved ? _moveStart.ContainsKey(c.A.NodeId) || _moveStart.ContainsKey(c.B.NodeId) : c.Cable.Id == skip) continue;
-            CableRenderer.Render(State.Layout.Ctx, c).WriteTo(cables);
-            CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
+            if (moved ? _moveStart.ContainsKey(c.A.NodeId) || _moveStart.ContainsKey(c.B.NodeId) : c.Link.Id == skip) continue;
+            LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(cables);
+            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
         }
         _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString());
     }
@@ -699,7 +699,7 @@ public partial class Canvas
     /// <summary>Adds a small detour to the cable at <paramref name="p"/> that can be dragged into shape.</summary>
     private Task AddBend(string cableId, Pt p)
     {
-        if (State.Project.FindCable(cableId) is not { } cable || State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cableId) is not { } rc)
+        if (State.Project.FindLink(cableId) is not { } cable || State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is not { } rc)
             return Task.CompletedTask;
         State.Dispatch(RouteEdit.From(rc).AddBend(p).ToCommand(cable, State.Layout.Nodes));
         return Task.CompletedTask;
@@ -713,7 +713,7 @@ public partial class Canvas
         var live = LiveCables();
         if (live.Count == 0) return _cableCache.Cables;
         var sb = new StringBuilder(_cableCache.Cables);
-        foreach (var c in live) CableRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
+        foreach (var c in live) LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
         return sb.ToString();
     }
 
@@ -723,7 +723,7 @@ public partial class Canvas
         var live = LiveCables();
         if (live.Count == 0) return _cableCache.Labels;
         var sb = new StringBuilder(_cableCache.Labels);
-        foreach (var c in live) CableRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
+        foreach (var c in live) LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
         return sb.ToString();
     }
 
@@ -750,9 +750,9 @@ public partial class Canvas
             var rr = r.Inflate(nested ? 3 : 6);
             sb.Append($"<rect class=\"sel\" x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"{(nested ? 11 : 16)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>");
         }
-        if (State.Selection.Cable is { } cid && (DraggedCable() ?? State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == cid)) is { } rc)
+        if (State.Selection.Cable is { } cid && (DraggedCable() ?? State.Layout.Links.FirstOrDefault(c => c.Link.Id == cid)) is { } rc)
         {
-            sb.Append($"<path d=\"{Draw.Rounded(rc.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(CableRenderer.LookOf(State.Layout.Ctx, rc.Cable).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
+            sb.Append($"<path d=\"{Draw.Rounded(rc.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(LinkRenderer.LookOf(State.Layout.Ctx, rc.Link).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
             if (_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true)
             {
                 // corners move both stretches, ends slide along the card (or to its other edge)
@@ -838,7 +838,7 @@ public partial class Canvas
         var bg = State.Layout.Ctx.Theme.Background;
         foreach (var a in n.Ports.Values)
         {
-            if (a.OnRow || State.Project.CableAt(nodeId, a.PortId) is not null) continue;
+            if (a.OnRow || State.Project.LinkAt(nodeId, a.PortId) is not null) continue;
             foreach (var pt in new[] { n.Abs(a.Top), n.Abs(a.Bottom) })
                 sb.Append($"<circle class=\"port-dot\" cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"6\" fill=\"{bg}\" stroke=\"{color}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
         }

@@ -1,6 +1,6 @@
 namespace HomelabDiagram.Core.Model;
 
-/// <summary>Finds broken references in a project: unknown parents, networks, cable ends, and ports with two cables.</summary>
+/// <summary>Finds broken references in a project: unknown parents, networks, link ends, and ports with two links.</summary>
 public static class ProjectValidator
 {
     public static List<string> Check(Project p)
@@ -38,16 +38,24 @@ public static class ProjectValidator
         }
 
         var used = new HashSet<string>();
-        foreach (var c in p.Cables)
+        foreach (var c in p.Links)
         {
+            var what = c.Kind == LinkKind.Cable ? "cable" : "link";
             foreach (var end in new[] { c.A, c.B })
             {
                 var node = p.Find(end.Node);
                 var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => null };
-                if (ports is null) problems.Add($"cable {c.Id}: unknown node '{end.Node}'");
-                else if (!ports.Any(x => x.Id == end.Port)) problems.Add($"cable {c.Id}: unknown port '{end}'");
-                if (!used.Add(end.ToString())) problems.Add($"port {end} has more than one cable");
+                if (node is null) problems.Add($"{what} {c.Id}: unknown node '{end.Node}'");
+                else if (!Commands.Command.IsLinkEnd(node)) problems.Add($"{what} {c.Id}: a link can't end on a {node.Kind} ('{end.Node}')");
+                else if (end.Port is null)
+                {
+                    if (c.Kind == LinkKind.Cable) problems.Add($"cable {c.Id}: no port on '{end.Node}'");
+                    continue;
+                }
+                else if (ports is null || !ports.Any(x => x.Id == end.Port)) problems.Add($"{what} {c.Id}: unknown port '{end}'");
+                if (end.Port is not null && !used.Add(end.ToString())) problems.Add($"port {end} has more than one link");
             }
+            Vlan(c.Vlan, $"{what} {c.Id}");
         }
         return problems;
     }

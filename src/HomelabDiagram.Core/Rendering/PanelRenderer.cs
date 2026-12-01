@@ -122,6 +122,8 @@ internal sealed class PanelRenderer(Draw d)
             "access" => (Access(y), Text(key)),
             "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
             "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
+            "wireless" => (d.Line([new Pt(22, y), new Pt(72, y)], WifiColor(), 3, "0.1 6.5", 0), Text(key)),
+            "power" or "flow" => (LinkSample(key, y), Text(key)),
             "speed" => (Speeds(y), null),
             "public" => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), Text(key)),
             "internal" => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), Text(key)),
@@ -129,6 +131,14 @@ internal sealed class PanelRenderer(Draw d)
             "ticks" => (Ticks(y), Text(key)),
             _ => (null, null),
         };
+
+        // a Wi-Fi link's colour is its network's: the first one a Wi-Fi link uses, else the muted text colour
+        string WifiColor() => Ctx.Project.Links.FirstOrDefault(l => l.Kind == LinkKind.Wireless && l.Vlan is not null) is { } w
+            ? Ctx.VlanColor(w.Vlan) : T.Muted;
+
+        // a short power or flow link, drawn by the link renderer so the plug and the arrow look the same as on the canvas
+        SvgEl LinkSample(string key, double y) =>
+            LinkRenderer.Sample(d, key == "power" ? LinkKind.Power : LinkKind.Flow, [new Pt(22, y), new Pt(72, y)]);
 
         SvgEl Access(double y)
         {

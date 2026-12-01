@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Goblinmine/homelab-diagram/web-editor/schema/homelab-diagram.schema.json",
   "title": "Homelab Diagram project",
-  "description": "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. Top-level nodes may omit x/y: the editor places them automatically. Cables connect two ports (node id + port id).",
+  "description": "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. Top-level nodes may omit x/y: the editor places them automatically. Links connect two nodes: a cable goes from port to port, power, Wi-Fi, tunnel and flow links may end on any device, zone or item.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -1029,7 +1029,7 @@
                 "type": "string"
               },
               "rows": {
-                "description": "Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
+                "description": "Rows to show, in order (trunk, access, console, logical (tunnels), wireless, power, flow, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
                 "type": [
                   "array",
                   "null"
@@ -1300,14 +1300,25 @@
         ]
       }
     },
-    "cables": {
+    "links": {
+      "description": "Cables, power, Wi-Fi, tunnel and flow links (the key was \"cables\" before file format 3).",
       "type": "array",
       "items": {
-        "description": "Port-to-port connection. Colour and trunk look are derived from the end ports' VLANs; line width from Speed.",
+        "description": "A connection between two nodes: a network cable from port to port, or a console, tunnel, Wi-Fi, power or flow link whose ends may be any box (device, internet, zone, item), with or without a port. Direction is a → b (only a flow draws an arrow; power reads \"a feeds b\"). A cable's colour and trunk look come from its ports' networks, its width from Speed.",
         "type": "object",
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cable",
+              "console",
+              "tunnel",
+              "wireless",
+              "power",
+              "flow"
+            ]
           },
           "a": {
             "type": "object",
@@ -1316,18 +1327,24 @@
                 "type": "string"
               },
               "port": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
               },
               "side": {
-                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "description": "Card edge the link leaves from, set when the route was edited by hand. Null = automatic.",
                 "enum": [
                   "top",
                   "bottom",
+                  "left",
+                  "right",
                   null
                 ]
               },
               "at": {
-                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "description": "Distance along that edge (from the card's left or top edge) where the link touches it; ports without a port row and ends without a port. Null = automatic.",
                 "type": [
                   "number",
                   "null"
@@ -1335,8 +1352,7 @@
               }
             },
             "required": [
-              "node",
-              "port"
+              "node"
             ]
           },
           "b": {
@@ -1346,18 +1362,24 @@
                 "type": "string"
               },
               "port": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
               },
               "side": {
-                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "description": "Card edge the link leaves from, set when the route was edited by hand. Null = automatic.",
                 "enum": [
                   "top",
                   "bottom",
+                  "left",
+                  "right",
                   null
                 ]
               },
               "at": {
-                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "description": "Distance along that edge (from the card's left or top edge) where the link touches it; ports without a port row and ends without a port. Null = automatic.",
                 "type": [
                   "number",
                   "null"
@@ -1365,22 +1387,24 @@
               }
             },
             "required": [
-              "node",
-              "port"
+              "node"
             ]
           },
           "speed": {
-            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width). Empty = not known (drawn at the 1G width, without a speed tag).",
-            "type": "string"
-          },
-          "style": {
-            "enum": [
-              "physical",
-              "logical",
-              "console"
+            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width); cables only. Missing = 1G for a cable. Empty = not known (drawn at the 1G width, without a speed tag).",
+            "type": [
+              "string",
+              "null"
             ]
           },
           "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vlan": {
+            "description": "Network that gives the line its colour (tunnel and Wi-Fi links, where no port does).",
             "type": [
               "string",
               "null"
@@ -1406,6 +1430,24 @@
           "id",
           "a",
           "b"
+        ]
+      }
+    },
+    "hiddenLayers": {
+      "description": "Link kinds that are not drawn, on the canvas and in exports (and get no legend row). Null = all are drawn.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "description": "What a link is. Only Cable needs a port at both ends.",
+        "enum": [
+          "cable",
+          "console",
+          "tunnel",
+          "wireless",
+          "power",
+          "flow"
         ]
       }
     },

@@ -6,7 +6,7 @@ using HomelabDiagram.Core.Model;
 namespace HomelabDiagram.Core.Routing;
 
 /// <summary>
-/// Editing a cable's route by hand. A route is its two ends plus waypoints (see <see cref="CableRouter.ThroughWaypoints"/>):
+/// Editing a link's route by hand. A route is its two ends plus waypoints (see <see cref="CableRouter.ThroughWaypoints"/>):
 /// every stretch of the drawn line is controlled by one coordinate of one waypoint, so dragging a stretch or a corner
 /// changes waypoint coordinates. Stretches that touch a port get a short stub first, so the port stays where it is.
 /// </summary>
@@ -21,12 +21,20 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         public double Length => Math.Abs(P.X - Q.X) + Math.Abs(P.Y - Q.Y);
     }
 
+    /// <summary>Ends without a port (the second router): the box each sits on and its edge, so a stored route keeps them there.</summary>
+    public LinkEnd? EndA { get; init; }
+    public LinkEnd? EndB { get; init; }
+
     /// <summary>Starts from what is drawn now (an automatic route becomes manual on the first edit).</summary>
-    public static RouteEdit From(RoutedCable rc)
+    public static RouteEdit From(RoutedLink rc)
     {
         var wps = CableRouter.WaypointsOf(rc.Points);
         return new RouteEdit(rc.A.Point, rc.A.FromAbove, rc.B.Point, rc.B.FromAbove,
-            [.. CableRouter.EffectiveWaypoints(rc.A.Point, rc.B.Point, wps)]);
+            [.. CableRouter.EffectiveWaypoints(rc.A.Point, rc.B.Point, wps)])
+        {
+            EndA = rc.A.Box is not null ? rc.A : null,
+            EndB = rc.B.Box is not null ? rc.B : null,
+        };
     }
 
     public List<Pt> Points() => CableRouter.Clean(CableRouter.ThroughWaypoints(A, B, Waypoints));
@@ -158,21 +166,25 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         return startEnd ? this with { A = pt, AUp = up } : this with { B = pt, BUp = up };
     }
 
-    /// <summary>The command that stores this route on the cable.</summary>
-    public SetCableWaypoints ToCommand(Cable c, IReadOnlyDictionary<string, NodeLayout> layouts)
+    /// <summary>The command that stores this route on the link.</summary>
+    public SetLinkRoute ToCommand(Link c, IReadOnlyDictionary<string, NodeLayout> layouts)
     {
         double? At(PortRef r, Pt pt, bool up) =>
-            layouts.TryGetValue(r.Node, out var n) && n.Ports.TryGetValue(r.Port, out var an) && (up ? an.SlideTop : an.SlideBottom) is not null
+            layouts.TryGetValue(r.Node, out var n) && r.Port is not null && n.Ports.TryGetValue(r.Port, out var an) && (up ? an.SlideTop : an.SlideBottom) is not null
                 ? pt.X - n.X : null;
+        // an end on a box keeps its edge (also the left or right one) and its spot along it
+        static PortSide SideOf(LinkEnd? box, bool up) => box?.Edge ?? (up ? PortSide.Top : PortSide.Bottom);
+        static double? Along(LinkEnd e, Pt pt) => e.Box is not { } r ? null
+            : e.Edge is PortSide.Left or PortSide.Right ? pt.Y - r.Y : pt.X - r.X;
         var wps = CableRouter.WaypointsOf(Points());
-        return new SetCableWaypoints
+        return new SetLinkRoute
         {
             Id = c.Id,
             Waypoints = [.. wps],
-            SideA = AUp ? PortSide.Top : PortSide.Bottom,
-            AtA = At(c.A, A, AUp),
-            SideB = BUp ? PortSide.Top : PortSide.Bottom,
-            AtB = At(c.B, B, BUp),
+            SideA = SideOf(EndA, AUp),
+            AtA = EndA is { } ea ? Along(ea, A) : At(c.A, A, AUp),
+            SideB = SideOf(EndB, BUp),
+            AtB = EndB is { } eb ? Along(eb, B) : At(c.B, B, BUp),
         };
     }
 

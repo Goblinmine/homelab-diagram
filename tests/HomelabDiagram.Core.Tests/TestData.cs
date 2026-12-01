@@ -36,8 +36,8 @@ static class TestData
             new AddNode { Node = new GroupNode { Id = "g1", Parent = "dmz", Name = "Web" } },
             new AddNode { Node = new ItemNode { Id = "ct1", Parent = "g1", Name = "Traefik", Type = "CT", Ref = "149", Ip = ".49", Host = "traefik", Exposure = "public" } },
             new AddNode { Node = new ItemNode { Id = "ct2", Parent = "g1", Name = "Grafana", Type = "CT", Ref = "102" } },
-            new Connect { Cable = new Cable { Id = "c1", A = new("sw", "p2"), B = new("pc", "eth0") } },
-            new Connect { Cable = new Cable { Id = "c2", A = new("sw", "p1"), B = new("srv", "eth0"), Speed = "10G" } });
+            new Connect { Link = new Link { Id = "c1", A = new("sw", "p2"), B = new("pc", "eth0") } },
+            new Connect { Link = new Link { Id = "c2", A = new("sw", "p1"), B = new("srv", "eth0"), Speed = "10G" } });
     }
 
     public static Project Run(this Project p, params Command[] cmds)

@@ -16,6 +16,7 @@ public static class ProjectMigrations
     public static IReadOnlyDictionary<int, Func<JsonObject, JsonObject>> Steps { get; } = new Dictionary<int, Func<JsonObject, JsonObject>>
     {
         [1] = GuestsToItems,
+        [2] = CablesToLinks,
     };
 
     /// <summary>Version of a raw file; files without "schemaVersion" are version 1.</summary>
@@ -89,4 +90,58 @@ public static class ProjectMigrations
         JsonValue v when v.TryGetValue<string>(out var s) => s,
         _ => throw new JsonException($"a guest's vmid must be a number, not {vmid.ToJsonString()}"),
     };
+
+    // ---------------------------------------------------------------- 2 → 3: cables become links
+
+    /// <summary>
+    /// Format 2 → 3: the <c>cables</c> list becomes <c>links</c>, and each cable's <c>style</c> becomes its <c>kind</c>:
+    /// <c>physical</c> (or none) → <c>cable</c>, <c>logical</c> → <c>tunnel</c>, <c>console</c> stays. Ends, speed, label and
+    /// route stay as they are, so every cable is drawn exactly as before.
+    /// </summary>
+    private static JsonObject CablesToLinks(JsonObject o)
+    {
+        if (o["cables"] is not JsonArray cables)
+        {
+            o.Remove("cables");
+            return o;
+        }
+        var links = o["links"] as JsonArray ?? [];
+        o.Remove("links");
+        foreach (var c in cables.ToList())
+        {
+            cables.Remove(c);
+            links.Add(c is JsonObject cable ? CableToLink(cable) : c);
+        }
+        o.Remove("cables");
+        o["links"] = links;
+        return o;
+    }
+
+    /// <summary>One cable of format 2 as a link of format 3 (<c>style</c> → <c>kind</c>, right after the id). A link that already
+    /// has a kind and no style is returned as it is.</summary>
+    public static JsonObject CableToLink(JsonObject c)
+    {
+        if (c.ContainsKey("kind") && !c.ContainsKey("style")) return c;
+        var kind = c["style"] switch
+        {
+            null => "cable",
+            JsonValue v when v.TryGetValue<string>(out var s) => s switch
+            {
+                "physical" => "cable",
+                "logical" => "tunnel",
+                "console" => "console",
+                _ => throw new JsonException($"cable {c["id"]?.ToJsonString()}: unknown style '{s}' (physical, logical or console)"),
+            },
+            var other => throw new JsonException($"cable {c["id"]?.ToJsonString()}: style must be a text, not {other.ToJsonString()}"),
+        };
+        var link = new JsonObject();
+        foreach (var (key, value) in c.ToList())
+        {
+            if (key is "style" or "kind") continue;
+            link[key] = value?.DeepClone();
+            if (key == "id") link["kind"] = kind;
+        }
+        if (!link.ContainsKey("kind")) link["kind"] = kind;
+        return link;
+    }
 }

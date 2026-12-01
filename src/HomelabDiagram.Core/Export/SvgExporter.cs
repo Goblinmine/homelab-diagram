@@ -52,16 +52,22 @@ public static class SvgExporter
         return sb.ToString();
     }
 
-    /// <summary>Cables, then nodes, then cable labels, in diagram coordinates.</summary>
+    /// <summary>Links between cards, then the cards, then those links' labels, then links to something inside a card and
+    /// their labels, in diagram coordinates.</summary>
     public static void WriteScene(DiagramLayout layout, StringBuilder sb)
     {
-        foreach (var c in layout.Cables) CableRenderer.Render(layout.Ctx, c).WriteTo(sb);
+        foreach (var c in layout.Links.Where(l => !l.Over)) LinkRenderer.Render(layout.Ctx, c).WriteTo(sb);
         foreach (var n in layout.Nodes.Values)
         {
             sb.Append($"<g transform=\"translate({SvgEl.F(n.X)},{SvgEl.F(n.Y)})\">");
             n.Element.WriteTo(sb);
             sb.Append("</g>");
         }
-        foreach (var c in layout.Cables) CableRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
+        foreach (var c in layout.Links.Where(l => !l.Over)) LinkRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
+        foreach (var c in layout.Links.Where(l => l.Over))
+        {
+            LinkRenderer.Render(layout.Ctx, c).WriteTo(sb);
+            LinkRenderer.Labels(layout.Ctx, c)?.WriteTo(sb);
+        }
     }
 }

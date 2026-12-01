@@ -18,7 +18,8 @@ namespace HomelabDiagram.Core.Model;
 [JsonSerializable(typeof(Project))]
 [JsonSerializable(typeof(Node))]
 [JsonSerializable(typeof(Port))]
-[JsonSerializable(typeof(Cable))]
+[JsonSerializable(typeof(Link))]
+[JsonSerializable(typeof(LinkKind))]
 [JsonSerializable(typeof(Vlan))]
 [JsonSerializable(typeof(Meta))]
 [JsonSerializable(typeof(Redaction))]
@@ -38,10 +39,10 @@ public static class ProjectJson
     private static readonly JsonDocumentOptions ReadOptions = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
     /// <summary>Top-level properties only a project file has; a JSON object with none of them is something else.</summary>
-    private static readonly string[] ProjectKeys = ["schemaVersion", "nodes", "cables", "vlans", "meta"];
+    private static readonly string[] ProjectKeys = ["schemaVersion", "nodes", "links", "cables", "vlans", "meta"];
 
     /// <summary>
-    /// False for JSON that is clearly not a project (an array, or an object without schemaVersion, nodes, cables, vlans
+    /// False for JSON that is clearly not a project (an array, or an object without schemaVersion, nodes, links, cables, vlans
     /// or meta), so the editor can refuse it instead of opening an empty diagram. Broken JSON counts as a project:
     /// <see cref="Deserialize"/> then says where it breaks.
     /// </summary>
@@ -63,7 +64,7 @@ public static class ProjectJson
         var node = JsonNode.Parse(json, documentOptions: ReadOptions)
                    as JsonObject ?? throw new JsonException("not a project file (expected a JSON object)");
         if (!ProjectKeys.Any(node.ContainsKey))
-            throw new JsonException("not a homelab-diagram project file (it has no schemaVersion, nodes, cables, vlans or meta)");
+            throw new JsonException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
         var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new JsonException("empty project file");
         return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
@@ -82,9 +83,9 @@ public static class ProjectJson
     public static JsonObject ToJsonObject(Port p) =>
         (JsonObject)JsonSerializer.SerializeToNode(p, ProjectJsonContext.Default.Port)!;
     public static Port PortFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Port)!;
-    public static JsonObject ToJsonObject(Cable c) =>
-        (JsonObject)JsonSerializer.SerializeToNode(c, ProjectJsonContext.Default.Cable)!;
-    public static Cable CableFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Cable)!;
+    public static JsonObject ToJsonObject(Link c) =>
+        (JsonObject)JsonSerializer.SerializeToNode(c, ProjectJsonContext.Default.Link)!;
+    public static Link LinkFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Link)!;
     public static JsonObject ToJsonObject(Vlan v) =>
         (JsonObject)JsonSerializer.SerializeToNode(v, ProjectJsonContext.Default.Vlan)!;
     public static Vlan VlanFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Vlan)!;

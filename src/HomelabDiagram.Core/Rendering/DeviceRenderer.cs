@@ -261,7 +261,7 @@ internal sealed class DeviceRenderer(Draw d)
             ports[edgePorts[i].Id] = new PortAnchor(edgePorts[i].Id, new Pt(px, B), new Pt(px, 0), false);
             // the cable's speed tag sits right of where the cable enters: it stays left of the rounded corner where the
             // edge has room, and never reaches past the card's side (a very narrow card grows a little for it)
-            var tag = Ctx.Project.CableAt(n.Id, edgePorts[i].Id) is { } cable ? CableRenderer.TagRoom(Ctx, cable) : 0;
+            var tag = Ctx.Project.LinkAt(n.Id, edgePorts[i].Id) is { } cable ? LinkRenderer.TagRoom(Ctx, cable) : 0;
             rightRoom[edgePorts[i].Id] = Math.Max(EdgeEnd, tag + Corner);
             minW = Math.Max(minW, Math.Max(px + 30, edgeStart + tag));
         }
@@ -295,13 +295,13 @@ internal sealed class DeviceRenderer(Draw d)
         if (glyph is not null) g.Add(d.Icon(glyph, 14, B - Tab + 8, 20));
         g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
         g.AddRange(body.OfType<SvgEl>());
-        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B };
+        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW };
     }
 
     private SvgEl Jack(DeviceNode n, Port port, double cx, double y, double w)
     {
         var g = d.Group("jack");
-        var cable = Ctx.Project.CableAt(n.Id, port.Id);
+        var cable = Ctx.Project.LinkAt(n.Id, port.Id);
         var peer = cable?.Other(n.Id) is { } o ? Ctx.Project.Find(o.Node) : null;
         var x = cx - w / 2;
         const double h = 36;

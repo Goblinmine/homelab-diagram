@@ -35,7 +35,8 @@ public static class ProjectSchema
         schema.Insert(1, "$id", Id);
         schema.Insert(2, "title", "Homelab Diagram project");
         schema["description"] = "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. " +
-            "Top-level nodes may omit x/y: the editor places them automatically. Cables connect two ports (node id + port id).";
+            "Top-level nodes may omit x/y: the editor places them automatically. Links connect two nodes: a cable goes from port to port, " +
+            "power, Wi-Fi, tunnel and flow links may end on any device, zone or item.";
         if (schema["properties"] is JsonObject props && !props.ContainsKey("$schema"))
             props.Insert(0, "$schema", new JsonObject { ["type"] = "string", ["description"] = "Optional link to this schema." });
         return schema.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n";

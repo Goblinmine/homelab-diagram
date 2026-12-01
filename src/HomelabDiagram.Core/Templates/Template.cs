@@ -14,6 +14,9 @@ public sealed record Template(string Key, string Label, string Group, string Ico
     /// <summary>Shown in the palette. Some templates are only offered by Change type.</summary>
     public bool InPalette { get; init; } = true;
 
+    /// <summary>The kind a link drawn from this thing's link handle starts as (power from a UPS, Wi-Fi from an access point…).</summary>
+    public LinkKind? Link { get; init; }
+
     /// <summary>Other tab texts that mean the same device template (older names), for <see cref="Matches"/>.</summary>
     public IReadOnlyList<string> AlsoTypes { get; init; } = [];
 
@@ -50,7 +53,8 @@ public sealed record Template(string Key, string Label, string Group, string Ico
                 Ports = [new Port { Id = "wan", Label = "WAN" }, new Port { Id = "lan", Label = "LAN" }],
             }),
         new("cloud", N("VPS / cloud host"), N("Edge"), "glyph-cloud", N("A rented server or off-site service; placed next to the internet"),
-            () => new DeviceNode { Id = "", Role = "cloud", Name = "VPS", Type = "cloud", Icons = ["glyph-cloud"], Ports = OnePort }),
+            () => new DeviceNode { Id = "", Role = "cloud", Name = "VPS", Type = "cloud", Icons = ["glyph-cloud"], Ports = OnePort })
+        { Link = LinkKind.Tunnel },
         new("switch", N("Switch"), N("Network"), "glyph-switch", N("8 RJ45 + 2 SFP+ ports in a row"),
             () => new DeviceNode
             {
@@ -62,7 +66,8 @@ public sealed record Template(string Key, string Label, string Group, string Ico
             {
                 Id = "", Role = "ap", Name = "Access point", Type = "access point", Icons = ["glyph-antenna"], Trunk = true,
                 Ports = OnePort, Ssids = [new Ssid { Name = "Home", RedactedName = "Home" }],
-            }),
+            })
+        { Link = LinkKind.Wireless },
         new("server", N("Server"), N("Compute"), "glyph-server", N("Hypervisor host; holds VMs, containers and zones"),
             () => new DeviceNode
             {
@@ -81,9 +86,9 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         new("device", N("Other device"), N("Compute"), "glyph-nic", N("KVM, IoT coordinator, printer, …"),
             () => new DeviceNode { Id = "", Role = "other", Name = "Device", Type = "device", Icons = ["glyph-nic"], Ports = OnePort }),
         new("ups", N("UPS"), N("Power"), "glyph-ups", N("Battery backup for your gear"),
-            () => new DeviceNode { Id = "", Role = "ups", Name = "UPS", Type = "UPS", Icons = ["glyph-ups"] }),
+            () => new DeviceNode { Id = "", Role = "ups", Name = "UPS", Type = "UPS", Icons = ["glyph-ups"] }) { Link = LinkKind.Power },
         new("pdu", N("PDU"), N("Power"), "glyph-pdu", N("Power strip with switched or metered outlets"),
-            () => new DeviceNode { Id = "", Role = "pdu", Name = "PDU", Type = "PDU", Icons = ["glyph-pdu"] }),
+            () => new DeviceNode { Id = "", Role = "pdu", Name = "PDU", Type = "PDU", Icons = ["glyph-pdu"] }) { Link = LinkKind.Power },
         new("ct", N("Container (CT)"), N("Inside a device"), "glyph-container", N("LXC container; drop it on a device, a zone or a group"),
             () => new ItemNode { Id = "", Name = "Container", Type = "CT" }),
         new("vm", N("Virtual machine (VM)"), N("Inside a device"), "glyph-desktop", N("Drop it on a device, a zone or a group"),
@@ -113,6 +118,23 @@ public sealed record Template(string Key, string Label, string Group, string Ico
     ];
 
     public static Template? Find(string key) => All.FirstOrDefault(t => t.Key == key);
+
+    /// <summary>
+    /// The kind a new link from <paramref name="from"/> to <paramref name="to"/> starts as (the link handle's menu offers it first):
+    /// what the template of either end says, the start first (power from or to a UPS or PDU, Wi-Fi from or to an access point,
+    /// a tunnel from or to a cloud host); else a flow, the general "a uses b".
+    /// </summary>
+    public static LinkKind DefaultLink(Node from, Node? to = null)
+    {
+        static LinkKind? Of(Node? n) => n switch
+        {
+            DeviceNode { Role: "ups" or "pdu" } => LinkKind.Power,
+            DeviceNode { Role: "ap" } => LinkKind.Wireless,
+            DeviceNode d => Current(d)?.Link,
+            _ => null,
+        };
+        return Of(from) ?? Of(to) ?? LinkKind.Flow;
+    }
 
     /// <summary>
     /// What "Add container or app" puts into a device, zone or group: a container (CT) on a server (a hypervisor), a Docker

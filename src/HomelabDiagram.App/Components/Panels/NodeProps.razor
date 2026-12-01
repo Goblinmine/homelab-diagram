@@ -310,7 +310,8 @@
 
     private static string RowName(string key) => key switch
     {
-        "trunk" => N("Trunk cable"), "access" => N("Access cable"), "console" => N("Console cable"), "logical" => N("Logical link"),
+        "trunk" => N("Trunk cable"), "access" => N("Access cable"), "console" => N("Console cable"), "logical" => N("Tunnel / VPN"),
+        "wireless" => N("Wi-Fi"), "power" => N("Power link"), "flow" => N("Flow link"),
         "speed" => N("Line width = speed"), "public" => N("Public hostname"), "internal" => N("Local name"), "lan" => N("LAN-only badge"),
         "ticks" => N("Port network ticks"), _ => key,
     };

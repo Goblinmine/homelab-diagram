@@ -54,8 +54,14 @@
   <data name="A VLAN ID is a number from 1 to 4094." xml:space="preserve">
     <value>A VLAN ID is a number from 1 to 4094.</value>
   </data>
+  <data name="A cable needs a port at both ends; links of the other kinds can end on any card or chip." xml:space="preserve">
+    <value>A cable needs a port at both ends; links of the other kinds can end on any card or chip.</value>
+  </data>
   <data name="A field needs a name." xml:space="preserve">
     <value>A field needs a name.</value>
+  </data>
+  <data name="A flow shows data moving or a dependency: a port forward, a backup job, an app using a database. The arrow points to where it goes." xml:space="preserve">
+    <value>A flow shows data moving or a dependency: a port forward, a backup job, an app using a database. The arrow points to where it goes.</value>
   </data>
   <data name="A group can go into any zone." xml:space="preserve">
     <value>A group can go into any zone.</value>
@@ -330,6 +336,12 @@
   <data name="Colours the border and the address" xml:space="preserve">
     <value>Colours the border and the address</value>
   </data>
+  <data name="Colours the dots, e.g. the network of the SSID" xml:space="preserve">
+    <value>Colours the dots, e.g. the network of the SSID</value>
+  </data>
+  <data name="Colours the line, e.g. the VPN's network" xml:space="preserve">
+    <value>Colours the line, e.g. the VPN's network</value>
+  </data>
   <data name="Column" xml:space="preserve">
     <value>Column</value>
   </data>
@@ -353,6 +365,9 @@
   </data>
   <data name="Connections" xml:space="preserve">
     <value>Connections</value>
+  </data>
+  <data name="Console" xml:space="preserve">
+    <value>Console</value>
   </data>
   <data name="Console (HDMI + USB)" xml:space="preserve">
     <value>Console (HDMI + USB)</value>
@@ -422,6 +437,9 @@
   </data>
   <data name="Delete cable" xml:space="preserve">
     <value>Delete cable</value>
+  </data>
+  <data name="Delete link" xml:space="preserve">
+    <value>Delete link</value>
   </data>
   <data name="Delete network" xml:space="preserve">
     <value>Delete network</value>
@@ -498,6 +516,9 @@
   <data name="Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works." xml:space="preserve">
     <value>Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works.</value>
   </data>
+  <data name="Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
+    <value>Drag any stretch or corner of the link to route it by hand; right-click it to add a bend.</value>
+  </data>
   <data name="Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
     <value>Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network.</value>
   </data>
@@ -528,11 +549,11 @@
   <data name="Edge" xml:space="preserve">
     <value>Edge</value>
   </data>
-  <data name="Edit cable" xml:space="preserve">
-    <value>Edit cable</value>
-  </data>
   <data name="Edit label" xml:space="preserve">
     <value>Edit label</value>
+  </data>
+  <data name="Edit link" xml:space="preserve">
+    <value>Edit link</value>
   </data>
   <data name="Edit network" xml:space="preserve">
     <value>Edit network</value>
@@ -560,6 +581,9 @@
   </data>
   <data name="Empty: the chip shows {0}, the ID as the last part. Type an address to use another one." xml:space="preserve">
     <value>Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.</value>
+  </data>
+  <data name="Ends" xml:space="preserve">
+    <value>Ends</value>
   </data>
   <data name="Every item in the diagram" xml:space="preserve">
     <value>Every item in the diagram</value>
@@ -639,6 +663,15 @@
   <data name="Fit the diagram" xml:space="preserve">
     <value>Fit the diagram</value>
   </data>
+  <data name="Flow" xml:space="preserve">
+    <value>Flow</value>
+  </data>
+  <data name="Flow / depends on" xml:space="preserve">
+    <value>Flow / depends on</value>
+  </data>
+  <data name="Flow link" xml:space="preserve">
+    <value>Flow link</value>
+  </data>
   <data name="For AI tools" xml:space="preserve">
     <value>For AI tools</value>
   </data>
@@ -657,6 +690,9 @@
   <data name="Free text anywhere" xml:space="preserve">
     <value>Free text anywhere</value>
   </data>
+  <data name="From" xml:space="preserve">
+    <value>From</value>
+  </data>
   <data name="From port" xml:space="preserve">
     <value>From port</value>
   </data>
@@ -674,6 +710,9 @@
   </data>
   <data name="HARDWARE" xml:space="preserve">
     <value>HARDWARE</value>
+  </data>
+  <data name="HDMI + USB console" xml:space="preserve">
+    <value>HDMI + USB console</value>
   </data>
   <data name="Hardware" xml:space="preserve">
     <value>Hardware</value>
@@ -701,6 +740,9 @@
   </data>
   <data name="Hide the properties panel" xml:space="preserve">
     <value>Hide the properties panel</value>
+  </data>
+  <data name="Home · 5 GHz" xml:space="preserve">
+    <value>Home · 5 GHz</value>
   </data>
   <data name="Homelab Diagram" xml:space="preserve">
     <value>Homelab Diagram</value>
@@ -882,12 +924,6 @@
   <data name="Local name" xml:space="preserve">
     <value>Local name</value>
   </data>
-  <data name="Logical (over the internet)" xml:space="preserve">
-    <value>Logical (over the internet)</value>
-  </data>
-  <data name="Logical link" xml:space="preserve">
-    <value>Logical link</value>
-  </data>
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
   </data>
@@ -957,6 +993,9 @@
   <data name="Network" xml:space="preserve">
     <value>Network</value>
   </data>
+  <data name="Network cable" xml:space="preserve">
+    <value>Network cable</value>
+  </data>
   <data name="Network of port {0}" xml:space="preserve">
     <value>Network of port {0}</value>
   </data>
@@ -1007,6 +1046,9 @@
   </data>
   <data name="No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab." xml:space="preserve">
     <value>No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab.</value>
+  </data>
+  <data name="No port: the card" xml:space="preserve">
+    <value>No port: the card</value>
   </data>
   <data name="No ports yet. Add one to plug a cable in." xml:space="preserve">
     <value>No ports yet. Add one to plug a cable in.</value>
@@ -1059,6 +1101,9 @@
   <data name="One container; drop it on a device, a zone or a group" xml:space="preserve">
     <value>One container; drop it on a device, a zone or a group</value>
   </data>
+  <data name="One end" xml:space="preserve">
+    <value>One end</value>
+  </data>
   <data name="One line on what this network may reach, e.g. internet only" xml:space="preserve">
     <value>One line on what this network may reach, e.g. internet only</value>
   </data>
@@ -1110,6 +1155,9 @@
   <data name="Optional, shown before the name in the network table" xml:space="preserve">
     <value>Optional, shown before the name in the network table</value>
   </data>
+  <data name="Or drag an end of the selected link onto another port, card or chip." xml:space="preserve">
+    <value>Or drag an end of the selected link onto another port, card or chip.</value>
+  </data>
   <data name="Or drag the chip to another column" xml:space="preserve">
     <value>Or drag the chip to another column</value>
   </data>
@@ -1124,6 +1172,12 @@
   </data>
   <data name="Other device" xml:space="preserve">
     <value>Other device</value>
+  </data>
+  <data name="Other end" xml:space="preserve">
+    <value>Other end</value>
+  </data>
+  <data name="Other links" xml:space="preserve">
+    <value>Other links</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>Outline</value>
@@ -1155,9 +1209,6 @@
   <data name="Phone, tablet, TV or another end device" xml:space="preserve">
     <value>Phone, tablet, TV or another end device</value>
   </data>
-  <data name="Physical cable" xml:space="preserve">
-    <value>Physical cable</value>
-  </data>
   <data name="Pod" xml:space="preserve">
     <value>Pod</value>
   </data>
@@ -1181,6 +1232,12 @@
   </data>
   <data name="Power" xml:space="preserve">
     <value>Power</value>
+  </data>
+  <data name="Power link" xml:space="preserve">
+    <value>Power link</value>
+  </data>
+  <data name="Power runs from the UPS or PDU to what it feeds; the plug marks the powered end." xml:space="preserve">
+    <value>Power runs from the UPS or PDU to what it feeds; the plug marks the powered end.</value>
   </data>
   <data name="Power strip with switched or metered outlets" xml:space="preserve">
     <value>Power strip with switched or metered outlets</value>
@@ -1223,6 +1280,12 @@
   </data>
   <data name="Raspberry Pi and the like; holds apps and containers" xml:space="preserve">
     <value>Raspberry Pi and the like; holds apps and containers</value>
+  </data>
+  <data name="Re-plug" xml:space="preserve">
+    <value>Re-plug</value>
+  </data>
+  <data name="Re-plug link" xml:space="preserve">
+    <value>Re-plug link</value>
   </data>
   <data name="Reachable from" xml:space="preserve">
     <value>Reachable from</value>
@@ -1305,11 +1368,17 @@
   <data name="Restoring your last diagram…" xml:space="preserve">
     <value>Restoring your last diagram…</value>
   </data>
+  <data name="Reverse direction" xml:space="preserve">
+    <value>Reverse direction</value>
+  </data>
+  <data name="Reverse link" xml:space="preserve">
+    <value>Reverse link</value>
+  </data>
   <data name="Role" xml:space="preserve">
     <value>Role</value>
   </data>
-  <data name="Route cable" xml:space="preserve">
-    <value>Route cable</value>
+  <data name="Route link" xml:space="preserve">
+    <value>Route link</value>
   </data>
   <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
     <value>Router / firewall with WAN and LAN ports</value>
@@ -1430,6 +1499,9 @@
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
+  </data>
+  <data name="Show or hide layers" xml:space="preserve">
+    <value>Show or hide layers</value>
   </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>Show ports as a row</value>
@@ -1596,6 +1668,9 @@
   <data name="Title, author and date are project settings. Edit them in the Project tab." xml:space="preserve">
     <value>Title, author and date are project settings. Edit them in the Project tab.</value>
   </data>
+  <data name="To" xml:space="preserve">
+    <value>To</value>
+  </data>
   <data name="To device" xml:space="preserve">
     <value>To device</value>
   </data>
@@ -1619,6 +1694,12 @@
   </data>
   <data name="Trunk · untagged {0} · tagged {1}" xml:space="preserve">
     <value>Trunk · untagged {0} · tagged {1}</value>
+  </data>
+  <data name="Tunnel" xml:space="preserve">
+    <value>Tunnel</value>
+  </data>
+  <data name="Tunnel / VPN" xml:space="preserve">
+    <value>Tunnel / VPN</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>
@@ -1740,6 +1821,9 @@
   <data name="console (HDMI + USB)" xml:space="preserve">
     <value>console (HDMI + USB)</value>
   </data>
+  <data name="data flow or dependency" xml:space="preserve">
+    <value>data flow or dependency</value>
+  </data>
   <data name="drop VMs, containers or apps here" xml:space="preserve">
     <value>drop VMs, containers or apps here</value>
   </data>
@@ -1782,6 +1866,9 @@
   <data name="local DNS only" xml:space="preserve">
     <value>local DNS only</value>
   </data>
+  <data name="nightly backup" xml:space="preserve">
+    <value>nightly backup</value>
+  </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
   </data>
@@ -1797,6 +1884,9 @@
   <data name="only from LAN / VPN" xml:space="preserve">
     <value>only from LAN / VPN</value>
   </data>
+  <data name="outlet 2" xml:space="preserve">
+    <value>outlet 2</value>
+  </data>
   <data name="over the internet (not a cable)" xml:space="preserve">
     <value>over the internet (not a cable)</value>
   </data>
@@ -1805,6 +1895,9 @@
   </data>
   <data name="port networks (tall = untagged)" xml:space="preserve">
     <value>port networks (tall = untagged)</value>
+  </data>
+  <data name="power (plug at the powered device)" xml:space="preserve">
+    <value>power (plug at the powered device)</value>
   </data>
   <data name="public via reverse proxy" xml:space="preserve">
     <value>public via reverse proxy</value>

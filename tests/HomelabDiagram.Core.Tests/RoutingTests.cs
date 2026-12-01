@@ -17,9 +17,9 @@ public class RoutingTests
     {
         var layout = ExampleLayout();
         var hits = new List<string>();
-        foreach (var c in layout.Cables)
+        foreach (var c in layout.Links)
         {
-            var ends = new[] { c.Cable.A.Node, c.Cable.B.Node };
+            var ends = new[] { c.Link.A.Node, c.Link.B.Node };
             foreach (var n in layout.Nodes.Values.Where(n => !ends.Contains(n.Node.Id) && n.Node is not AreaNode))
             {
                 var r = n.Bounds;
@@ -29,7 +29,7 @@ public class RoutingTests
                     var hit = Math.Abs(p.Y - q.Y) < 0.01
                         ? p.Y > r.Y && p.Y < r.Bottom && Math.Max(p.X, q.X) > r.X && Math.Min(p.X, q.X) < r.Right
                         : p.X > r.X && p.X < r.Right && Math.Max(p.Y, q.Y) > r.Y && Math.Min(p.Y, q.Y) < r.Bottom;
-                    if (hit) hits.Add($"{c.Cable.Id} through {n.Node.Id}");
+                    if (hit) hits.Add($"{c.Link.Id} through {n.Node.Id}");
                 }
             }
         }
@@ -39,10 +39,10 @@ public class RoutingTests
     [Fact]
     public void Routes_are_orthogonal_and_end_at_their_ports()
     {
-        foreach (var c in ExampleLayout().Cables)
+        foreach (var c in ExampleLayout().Links)
         {
             for (var i = 0; i < c.Points.Count - 1; i++)
-                Assert.True(Math.Abs(c.Points[i].X - c.Points[i + 1].X) < 0.01 || Math.Abs(c.Points[i].Y - c.Points[i + 1].Y) < 0.01, c.Cable.Id);
+                Assert.True(Math.Abs(c.Points[i].X - c.Points[i + 1].X) < 0.01 || Math.Abs(c.Points[i].Y - c.Points[i + 1].Y) < 0.01, c.Link.Id);
             Assert.Equal(c.A.Point, c.Points[0]);
             Assert.Equal(c.B.Point, c.Points[^1]);
         }
@@ -51,18 +51,18 @@ public class RoutingTests
     [Fact]
     public void Manual_waypoints_are_kept()
     {
-        var p = TestData.Small().Run(new HomelabDiagram.Core.Commands.SetCableWaypoints { Id = "c1", Waypoints = [new Pt(0, 240)] });
+        var p = TestData.Small().Run(new HomelabDiagram.Core.Commands.SetLinkRoute { Id = "c1", Waypoints = [new Pt(0, 240)] });
         var layout = new LayoutCache().Build(p, new RenderOptions());
-        Assert.Contains(layout.Cables.Single(c => c.Cable.Id == "c1").Points, q => Math.Abs(q.Y - 240) < 0.01);
+        Assert.Contains(layout.Links.Single(c => c.Link.Id == "c1").Points, q => Math.Abs(q.Y - 240) < 0.01);
     }
 
     /// <summary>The knock-out boxes of a cable's speed tags at the ends on <paramref name="node"/> (x, width).</summary>
-    private static List<(double X, double W)> TagBoxes(DiagramLayout layout, RoutedCable rc, string node)
+    private static List<(double X, double W)> TagBoxes(DiagramLayout layout, RoutedLink rc, string node)
     {
         var boxes = new List<(double, double)>();
-        foreach (var label in CableRenderer.Labels(layout.Ctx, rc)?.Children ?? [])
+        foreach (var label in LinkRenderer.Labels(layout.Ctx, rc)?.Children ?? [])
         {
-            if (label.Children is not [var rect, var text] || text.Text != rc.Cable.Speed) continue;
+            if (label.Children is not [var rect, var text] || text.Text != rc.Link.Speed) continue;
             double Attr(string k) => double.Parse(rect.Attrs.First(a => a.Key == k).Value, System.Globalization.CultureInfo.InvariantCulture);
             var end = rc.A.NodeId == node ? rc.A : rc.B;
             if (rc.A.NodeId != node && rc.B.NodeId != node) continue;
@@ -76,12 +76,12 @@ public class RoutingTests
     public void Speed_tags_never_reach_past_a_cards_side()
     {
         var layout = ExampleLayout();
-        foreach (var rc in layout.Cables.Where(c => c.Cable.Style == CableStyle.Physical))
+        foreach (var rc in layout.Links.Where(c => c.Link.Kind == LinkKind.Cable))
             foreach (var end in new[] { rc.A, rc.B }.Where(e => !e.OnRow && layout.Nodes[e.NodeId].Node is DeviceNode))
             {
                 var card = layout.Nodes[end.NodeId].Bounds;
                 foreach (var (x, w) in TagBoxes(layout, rc, end.NodeId))
-                    Assert.True(x >= card.X && x + w <= card.Right, $"{rc.Cable.Id}: tag {x:0.#}–{x + w:0.#} outside {end.NodeId} {card.X:0.#}–{card.Right:0.#}");
+                    Assert.True(x >= card.X && x + w <= card.Right, $"{rc.Link.Id}: tag {x:0.#}–{x + w:0.#} outside {end.NodeId} {card.X:0.#}–{card.Right:0.#}");
             }
     }
 
@@ -92,15 +92,15 @@ public class RoutingTests
         var p = new Project { Vlans = [new Vlan { Id = "30", Name = "SERVERS", Color = "#f0883e" }] }.Run(
             new AddNode { Node = new DeviceNode { Id = "sw", Role = "switch", Name = "Switch", X = 1200, Y = 0, Ports = [new Port { Id = "p1", Untagged = "30" }, new Port { Id = "p2", Untagged = "30" }] } },
             new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "vault", Type = "NAS", Vlan = "30", X = 0, Y = 300, Ports = [new Port { Id = "eth0", Untagged = "30" }, new Port { Id = "eth1", Untagged = "30" }] } },
-            new Connect { Cable = new Cable { Id = "c1", A = new("sw", "p1"), B = new("nas", "eth0"), Speed = "10G" } },
-            new Connect { Cable = new Cable { Id = "c2", A = new("sw", "p2"), B = new("nas", "eth1"), Speed = "2.5G" } });
+            new Connect { Link = new Link { Id = "c1", A = new("sw", "p1"), B = new("nas", "eth0"), Speed = "10G" } },
+            new Connect { Link = new Link { Id = "c2", A = new("sw", "p2"), B = new("nas", "eth1"), Speed = "2.5G" } });
         var layout = new LayoutCache().Build(p, new RenderOptions());
         var card = layout.Nodes["nas"].Bounds;
-        var tags = layout.Cables.SelectMany(rc => TagBoxes(layout, rc, "nas")).OrderBy(t => t.X).ToList();
+        var tags = layout.Links.SelectMany(rc => TagBoxes(layout, rc, "nas")).OrderBy(t => t.X).ToList();
         Assert.Equal(2, tags.Count);
         Assert.All(tags, t => Assert.True(t.X + t.W <= card.Right - 12, $"tag ends at {t.X + t.W:0.#}, the corner starts at {card.Right - 12:0.#}"));
         Assert.True(tags[0].X + tags[0].W <= tags[1].X, "the two tags overlap");
         // the cables still enter near the right end, towards their peer
-        Assert.All(layout.Cables, rc => Assert.True(rc.B.Point.X > card.Right - 120, $"{rc.Cable.Id} enters at {rc.B.Point.X:0.#}"));
+        Assert.All(layout.Links, rc => Assert.True(rc.B.Point.X > card.Right - 120, $"{rc.Link.Id} enters at {rc.B.Point.X:0.#}"));
     }
 }

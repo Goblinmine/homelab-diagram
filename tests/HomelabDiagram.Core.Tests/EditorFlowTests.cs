@@ -95,8 +95,8 @@ public class EditorFlowTests
             new AddPort { Node = "srv", Port = new Port { Id = "eth1" } });
         var q = p.Run(Connections.ConnectToNode(p, new PortRef("sw", "p3"), "srv"));
         Assert.Equal(p.Find<DeviceNode>("srv")!.Ports.Count, q.Find<DeviceNode>("srv")!.Ports.Count);
-        Assert.NotNull(q.CableAt("srv", "eth1"));
-        Assert.Equal(q.CableAt("sw", "p3"), q.CableAt("srv", "eth1"));
+        Assert.NotNull(q.LinkAt("srv", "eth1"));
+        Assert.Equal(q.LinkAt("sw", "p3"), q.LinkAt("srv", "eth1"));
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class EditorFlowTests
         Assert.Equal(2, srv.Ports.Count);
         var added = srv.Ports[^1];
         Assert.Equal(PortType.Sfp, added.Type);   // an SFP source makes a 10G cable and an SFP port
-        var cable = h.Current.CableAt("srv", added.Id)!;
+        var cable = h.Current.LinkAt("srv", added.Id)!;
         Assert.Equal("10G", cable.Speed);
         Assert.Equal(new PortRef("sw", "p3"), cable.Other("srv", added.Id));
         h.Undo();
@@ -124,7 +124,7 @@ public class EditorFlowTests
             new AddNode { Node = new InternetNode { Id = "net", X = 0, Y = -300, Ports = [new Port { Id = "wan" }] } },
             new AddPort { Node = "sw", Port = new Port { Id = "p3" } });
         var q = p.Run(Connections.ConnectToNode(p, new PortRef("sw", "p3"), "net"));
-        Assert.NotNull(q.CableAt("net", "wan"));
+        Assert.NotNull(q.LinkAt("net", "wan"));
     }
 
     [Fact]
@@ -145,11 +145,11 @@ public class EditorFlowTests
             new AddNode { Node = new DeviceNode { Id = "sw", Role = "switch", Trunk = true, Ports = [new Port { Id = "p1" }, new Port { Id = "p2" }, new Port { Id = "p3", Tagged = ["lan"] }] } },
             new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Ports = [new Port { Id = "eth0" }] } },
             new AddNode { Node = new DeviceNode { Id = "pc", Role = "workstation", Ports = [new Port { Id = "eth0" }] } },
-            new Connect { Cable = new Cable { Id = "c1", A = new("net", "wan"), B = new("isp", "wan") } },
-            new Connect { Cable = new Cable { Id = "c2", A = new("isp", "lan1"), B = new("fw", "eth0") } },
-            new Connect { Cable = new Cable { Id = "c3", A = new("fw", "lan"), B = new("sw", "p1") } },
-            new Connect { Cable = new Cable { Id = "c4", A = new("pc", "eth0"), B = new("sw", "p2") } },
-            new Connect { Cable = new Cable { Id = "c5", A = new("tv", "eth0"), B = new("isp", "lan2") } });
+            new Connect { Link = new Link { Id = "c1", A = new("net", "wan"), B = new("isp", "wan") } },
+            new Connect { Link = new Link { Id = "c2", A = new("isp", "lan1"), B = new("fw", "eth0") } },
+            new Connect { Link = new Link { Id = "c3", A = new("fw", "lan"), B = new("sw", "p1") } },
+            new Connect { Link = new Link { Id = "c4", A = new("pc", "eth0"), B = new("sw", "p2") } },
+            new Connect { Link = new Link { Id = "c5", A = new("tv", "eth0"), B = new("isp", "lan2") } });
         var q = p.Run(NetworkUse.UseEverywhere(p, "lan"));
         Port P(string node, string port) => q.Find<DeviceNode>(node)!.Ports.Find(x => x.Id == port)!;
         Assert.Equal("lan", P("fw", "lan").Untagged);

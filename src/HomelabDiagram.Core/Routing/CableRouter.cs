@@ -4,10 +4,25 @@ using HomelabDiagram.Core.Rendering;
 
 namespace HomelabDiagram.Core.Routing;
 
-/// <summary>An end of a routed cable: where it touches the node and whether it enters from above.</summary>
-public readonly record struct CableEnd(Pt Point, bool FromAbove, bool OnRow, string NodeId);
+/// <summary>An end of a routed link: where it touches the node and whether it enters from above.</summary>
+public readonly record struct LinkEnd(Pt Point, bool FromAbove, bool OnRow, string NodeId)
+{
+    /// <summary>The edge it touches when that is the left or right one (links without a port); null = top or bottom (<see cref="FromAbove"/>).</summary>
+    public PortSide? Edge { get; init; }
+    /// <summary>The edge the end touches.</summary>
+    public PortSide Side => Edge ?? (FromAbove ? PortSide.Top : PortSide.Bottom);
+    /// <summary>The top-level card the end sits on (the node itself, or the card a nested zone or item is in).</summary>
+    public string? Card { get; init; }
+    public string CardId => Card ?? NodeId;
+    /// <summary>The rectangle the end sits on, in diagram coordinates (links without a port; null for ports).</summary>
+    public Rect? Box { get; init; }
+}
 
-public sealed record RoutedCable(Cable Cable, IReadOnlyList<Pt> Points, CableEnd A, CableEnd B);
+/// <summary>A link with its route. <see cref="Over"/>: drawn over the cards (an end is nested in a card), else under them.</summary>
+public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, LinkEnd B)
+{
+    public bool Over { get; init; }
+}
 
 /// <summary>
 /// Orthogonal routing. Each cable leaves its port, and several candidate routes are scored: one horizontal channel,
@@ -22,8 +37,8 @@ public static class CableRouter
 
     private sealed class Pending
     {
-        public required Cable Cable;
-        public required CableEnd Upper, Lower;    // "down" routes: upper exits at its bottom, lower is entered from the top
+        public required Link Cable;
+        public required LinkEnd Upper, Lower;    // "down" routes: upper exits at its bottom, lower is entered from the top
         public required PortAnchor UpperAnchor, LowerAnchor;
         public required NodeLayout UpperNode, LowerNode;
         public required bool Swapped;             // upper is the cable's B end
@@ -31,17 +46,17 @@ public static class CableRouter
         public double Lane;
     }
 
-    public static List<RoutedCable> Route(Project p, IReadOnlyDictionary<string, NodeLayout> layouts)
+    public static List<RoutedLink> Route(Project p, IReadOnlyDictionary<string, NodeLayout> layouts)
     {
         var pending = new List<Pending>();
-        foreach (var c in p.Cables)
+        foreach (var c in p.Links.Where(l => l.PortToPort && p.Shows(l.Kind)))
         {
             if (!TryAnchor(layouts, c.A, out var la, out var pa) || !TryAnchor(layouts, c.B, out var lb, out var pb)) continue;
-            var aTop = new CableEnd(la.Abs(pa.Top), true, pa.OnRow, c.A.Node);
-            var aBot = new CableEnd(la.Abs(pa.Bottom), false, pa.OnRow, c.A.Node);
-            var bTop = new CableEnd(lb.Abs(pb.Top), true, pb.OnRow, c.B.Node);
-            var bBot = new CableEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node);
-            Pending Make(CableEnd up, CableEnd low, bool swapped, bool u) => new()
+            var aTop = new LinkEnd(la.Abs(pa.Top), true, pa.OnRow, c.A.Node);
+            var aBot = new LinkEnd(la.Abs(pa.Bottom), false, pa.OnRow, c.A.Node);
+            var bTop = new LinkEnd(lb.Abs(pb.Top), true, pb.OnRow, c.B.Node);
+            var bBot = new LinkEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node);
+            Pending Make(LinkEnd up, LinkEnd low, bool swapped, bool u) => new()
             {
                 Cable = c,
                 Upper = up,
@@ -64,7 +79,7 @@ public static class CableRouter
 
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(6))).ToList();
         var occupied = new List<(Pt A, Pt B)>();
-        var result = new List<RoutedCable>();
+        var result = new List<RoutedLink>();
         // manual routes first (they are fixed), then the auto routes, innermost lanes first
         foreach (var x in pending.OrderBy(x => x.Cable.Manual ? 0 : 1).ThenBy(x => Math.Abs(x.Lane - x.Upper.Point.Y)))
         {
@@ -83,11 +98,11 @@ public static class CableRouter
                 pts = x.Swapped ? [.. Enumerable.Reverse(best)] : best;
             }
             for (var i = 0; i < pts.Count - 1; i++) occupied.Add((pts[i], pts[i + 1]));
-            result.Add(new RoutedCable(x.Cable, pts, a, b));
+            result.Add(new RoutedLink(x.Cable, pts, a, b));
         }
         // keep the project's cable order (drawing order) stable
-        var order = p.Cables.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
-        result.Sort((l, r) => order[l.Cable.Id].CompareTo(order[r.Cable.Id]));
+        var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
+        result.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
         return result;
     }
 
@@ -264,19 +279,19 @@ public static class CableRouter
     private static bool TryAnchor(IReadOnlyDictionary<string, NodeLayout> layouts, PortRef r, out NodeLayout layout, out PortAnchor anchor)
     {
         anchor = null!;
-        if (!layouts.TryGetValue(r.Node, out layout!)) return false;
+        if (!layouts.TryGetValue(r.Node, out layout!) || r.Port is null) return false;
         return layout.Ports.TryGetValue(r.Port, out anchor!);
     }
 
     /// <summary>A hand-placed end: the chosen card edge and, for ports without a port row, the spot along it.</summary>
-    private static CableEnd Placed(PortRef r, NodeLayout node, PortAnchor anchor, CableEnd auto)
+    private static LinkEnd Placed(PortRef r, NodeLayout node, PortAnchor anchor, LinkEnd auto)
     {
         var top = r.Side switch { PortSide.Top => true, PortSide.Bottom => false, _ => auto.FromAbove };
         var pt = node.Abs(top ? anchor.Top : anchor.Bottom);
         if (r.Side is null && r.At is null) pt = auto.Point;
         else if (r.At is { } at && (top ? anchor.SlideTop : anchor.SlideBottom) is { } range)
             pt = pt with { X = node.X + Math.Clamp(at, range.Min, range.Max) };
-        return new CableEnd(pt, top, anchor.OnRow, r.Node);
+        return new LinkEnd(pt, top, anchor.OnRow, r.Node);
     }
 
     /// <summary>The waypoints a manual route uses: without any, one horizontal run halfway between the ends.</summary>

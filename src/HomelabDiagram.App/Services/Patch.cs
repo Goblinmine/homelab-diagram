@@ -35,10 +35,10 @@ public static class Patch
         return patch.Count == 0 ? null : new SetVlan { Id = before.Id, Props = patch };
     }
 
-    public static Command? Cable(Cable before, Cable after)
+    public static Command? Link(Link before, Link after)
     {
         var patch = Diff(ProjectJson.ToJsonObject(before), ProjectJson.ToJsonObject(after), ["id", "a", "b", "waypoints"]);
-        return patch.Count == 0 ? null : new SetCable { Id = before.Id, Props = patch };
+        return patch.Count == 0 ? null : new SetLink { Id = before.Id, Props = patch };
     }
 
     /// <summary>Network changes also go to the port at the other end of the cable.</summary>

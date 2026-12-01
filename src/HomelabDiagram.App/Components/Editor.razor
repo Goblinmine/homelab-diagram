@@ -58,7 +58,7 @@
                         <div class="menu-sep" role="separator"></div>
                         <div class="menu-head">@L["Arrange"]</div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ArrangeAll)"><span>@L["Arrange everything automatically"]</span></button>
-                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Cables.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all cable routes"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Links.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all cable routes"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => { _keys = true; return Task.CompletedTask; })"><span>@L["Keyboard and mouse"]</span><kbd>?</kbd></button>
                     </div>
@@ -170,7 +170,7 @@
         {
             var p = State.Project;
             return L["{0} devices · {1} items · {2} cables · {3} networks",
-                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Cables.Count, p.Vlans.Count];
+                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Links.Count, p.Vlans.Count];
         }
     }
 
@@ -307,8 +307,8 @@
 
     private Task ResetRoutes()
     {
-        var cmds = State.Project.Cables.Where(c => c.Manual)
-            .Select(c => (HomelabDiagram.Core.Commands.Command)new HomelabDiagram.Core.Commands.SetCableWaypoints { Id = c.Id }).ToList();
+        var cmds = State.Project.Links.Where(c => c.Manual)
+            .Select(c => (HomelabDiagram.Core.Commands.Command)new HomelabDiagram.Core.Commands.SetLinkRoute { Id = c.Id }).ToList();
         State.Dispatch(new HomelabDiagram.Core.Commands.Batch { Commands = [.. cmds], Name = "Reset routes" });
         return Task.CompletedTask;
     }

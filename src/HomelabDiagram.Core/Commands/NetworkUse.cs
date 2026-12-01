@@ -39,7 +39,7 @@ public static class NetworkUse
     private static bool IsWanSide(Project p, DeviceNode d, Port x)
     {
         if (IsWan(x)) return true;
-        if (p.CableAt(d.Id, x.Id)?.Other(d.Id, x.Id) is not { } peer) return false;
+        if (p.LinkAt(d.Id, x.Id)?.Other(d.Id, x.Id) is not { } peer) return false;
         return p.Find(peer.Node) switch
         {
             InternetNode => true,

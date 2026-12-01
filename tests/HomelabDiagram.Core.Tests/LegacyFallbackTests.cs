@@ -50,8 +50,8 @@ public class LegacyImportBugTests
             """).Project;
         var isp = Dev(p, "Modem");
         var fw = Dev(p, "Edge");
-        Assert.Single(p.Cables, c => c.A.Node == "internet" && c.B.Node == isp.Id);
-        var link = Assert.Single(p.Cables, c => c.A.Node == isp.Id && c.B.Node == fw.Id);
+        Assert.Single(p.Links, c => c.A.Node == "internet" && c.B.Node == isp.Id);
+        var link = Assert.Single(p.Links, c => c.A.Node == isp.Id && c.B.Node == fw.Id);
         Assert.Equal("wan", link.B.Port);
         Assert.Equal("", link.Speed);
     }
@@ -170,10 +170,10 @@ public class LegacyImportBugTests
             """);
         var p = r.Project;
         var sw = Dev(p, "sw");
-        Assert.Equal(Dev(p, "Plotter Box").Id, p.CableAt(sw.Id, "ether2")!.Other(sw.Id)!.Node);
-        Assert.Equal(Dev(p, "Study PC").Id, p.CableAt(sw.Id, "ether3")!.Other(sw.Id)!.Node);
-        Assert.Equal(Dev(p, "Mini pair").Id, p.CableAt(sw.Id, "ether5")!.Other(sw.Id)!.Node);
-        Assert.Null(p.CableAt(sw.Id, "ether1"));
+        Assert.Equal(Dev(p, "Plotter Box").Id, p.LinkAt(sw.Id, "ether2")!.Other(sw.Id)!.Node);
+        Assert.Equal(Dev(p, "Study PC").Id, p.LinkAt(sw.Id, "ether3")!.Other(sw.Id)!.Node);
+        Assert.Equal(Dev(p, "Mini pair").Id, p.LinkAt(sw.Id, "ether5")!.Other(sw.Id)!.Node);
+        Assert.Null(p.LinkAt(sw.Id, "ether1"));
         Assert.Equal("Tower7", sw.Ports.Single(x => x.Id == "ether1").Short);
         Assert.Null(sw.Ports.Single(x => x.Id == "ether4").Short);
         Assert.True(Says(r, "1 → Tower7"));
@@ -232,10 +232,10 @@ public class LegacyImportBugTests
               pc: {name: pc, type: workstation}
             """);
         var p = r.Project;
-        Assert.Equal(["", "", "", "2.5G"], p.Cables.Select(c => c.Speed));
+        Assert.Equal(["", "", "", "2.5G"], p.Links.Select(c => c.Speed));
         Assert.True(Says(r, "3 cables have no link speed"));
         // an empty speed draws no speed tag and no legend row
-        var legend = LegendInfo.Of(p with { Cables = [.. p.Cables.Where(c => c.Speed == "")] });
+        var legend = LegendInfo.Of(p with { Links = [.. p.Links.Where(c => c.Speed == "")] });
         Assert.Empty(legend.Speeds);
         Assert.DoesNotContain("speed", legend.Used);
     }
@@ -436,8 +436,8 @@ public class LegacyFallbackTests
         var p = Import(Lab).Project;
         var isp = Dev(p, "Fibre box");
         var fw = Dev(p, "edge");
-        Assert.Single(p.Cables, c => c.A.Node == "internet" && c.B.Node == isp.Id);
-        Assert.Single(p.Cables, c => c.A.Node == isp.Id && c.B.Node == fw.Id);
+        Assert.Single(p.Links, c => c.A.Node == "internet" && c.B.Node == isp.Id);
+        Assert.Single(p.Links, c => c.A.Node == isp.Id && c.B.Node == fw.Id);
     }
 
     [Fact]
@@ -463,11 +463,11 @@ public class LegacyFallbackTests
             """).Project;
         var edge = Dev(p, "edge");
         var sw = Dev(p, "core switch");
-        var uplink = Assert.Single(p.Cables, c => (c.A.Node == sw.Id && c.B.Node == edge.Id) || (c.A.Node == edge.Id && c.B.Node == sw.Id));
+        var uplink = Assert.Single(p.Links, c => (c.A.Node == sw.Id && c.B.Node == edge.Id) || (c.A.Node == edge.Id && c.B.Node == sw.Id));
         Assert.True(uplink.A.Port == "eth1" || uplink.B.Port == "eth1");
-        Assert.Single(p.Cables, c => c.A.Node == edge.Id && c.B.Node == Dev(p, "Fibre modem").Id);
-        Assert.Single(p.Cables, c => c.A.Node == edge.Id && c.B.Node == Dev(p, "Node A").Id);
-        Assert.Single(p.Cables, c => c.A.Node == sw.Id && c.B.Node == Dev(p, "Node B").Id);
+        Assert.Single(p.Links, c => c.A.Node == edge.Id && c.B.Node == Dev(p, "Fibre modem").Id);
+        Assert.Single(p.Links, c => c.A.Node == edge.Id && c.B.Node == Dev(p, "Node A").Id);
+        Assert.Single(p.Links, c => c.A.Node == sw.Id && c.B.Node == Dev(p, "Node B").Id);
     }
 
     [Fact]

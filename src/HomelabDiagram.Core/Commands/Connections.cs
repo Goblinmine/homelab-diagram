@@ -3,13 +3,13 @@ using HomelabDiagram.Core.Model;
 
 namespace HomelabDiagram.Core.Commands;
 
-/// <summary>Building blocks for cables: free ports, new ports, and a cable from a port to a whole card.</summary>
+/// <summary>Building blocks for links: free ports, new ports, a cable from a port to a whole card, re-plugging, new links.</summary>
 public static class Connections
 {
     /// <summary>The node's first port without a cable (never <paramref name="except"/>), or null.</summary>
     public static Port? FirstFreePort(Project p, string node, PortRef? except = null) =>
         p.Find(node) is { } n && Command.PortsOf(n) is { } ports
-            ? ports.FirstOrDefault(x => p.CableAt(node, x.Id) is null && !(except?.Matches(node, x.Id) ?? false))
+            ? ports.FirstOrDefault(x => p.LinkAt(node, x.Id) is null && !(except?.Matches(node, x.Id) ?? false))
             : null;
 
     /// <summary>A port numbered after the existing ones (id "port3", label "3"); SFP for 5G and faster.</summary>
@@ -43,7 +43,42 @@ public static class Connections
             cmds.Add(new AddPort { Node = node, Port = port });
         }
         // without ports the Connect step fails with a readable error
-        cmds.Add(new Connect { Cable = new Cable { Id = "", A = from, B = new PortRef(node, port?.Id ?? "port"), Speed = speed }, ShareNetworks = true });
+        cmds.Add(new Connect { Link = new Link { Id = "", A = from, B = new PortRef(node, port?.Id ?? "port"), Speed = speed }, ShareNetworks = true });
         return new Batch { Commands = cmds.ToImmutable(), Name = "Connect" };
+    }
+
+    /// <summary>
+    /// Plugs one end ("a" or "b") of a link into <paramref name="node"/>. A cable needs a port: <paramref name="port"/>, else the
+    /// node's first free port, else a new one. Other kinds take the node itself, or <paramref name="port"/> when one is given.
+    /// One undo step.
+    /// </summary>
+    public static Batch Replug(Project p, Link link, string end, string node, string? port = null)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        if (link.Kind == LinkKind.Cable && port is null && p.Find(node) is { } n && Command.PortsOf(n) is { } ports)
+        {
+            var mine = end is "a" or "A" ? link.A : link.B;
+            port = (mine.Node == node && mine.Port is not null ? mine.Port : null)
+                ?? ports.FirstOrDefault(x => p.LinkAt(node, x.Id) is not { } used || used.Id == link.Id)?.Id;
+            if (port is null)
+            {
+                var added = NewPort(ports, link.Speed);
+                cmds.Add(new AddPort { Node = node, Port = added });
+                port = added.Id;
+            }
+        }
+        cmds.Add(new MoveLinkEnd { Id = link.Id, End = end, To = new PortRef(node, port) });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Re-plug" };
+    }
+
+    /// <summary>
+    /// A new link of <paramref name="kind"/> from one box to another, without ports (any card, zone or item). Power always runs
+    /// from the UPS or PDU to what it feeds, whichever end it was drawn from.
+    /// </summary>
+    public static Connect NewLink(Project p, LinkKind kind, string from, string to, string? label = null)
+    {
+        static bool Feeds(Node? n) => n is DeviceNode { Role: "ups" or "pdu" };
+        if (kind == LinkKind.Power && Feeds(p.Find(to)) && !Feeds(p.Find(from))) (from, to) = (to, from);
+        return new Connect { Link = new Link { Id = "", Kind = kind, A = new PortRef(from), B = new PortRef(to), Label = label } };
     }
 }

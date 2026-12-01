@@ -39,8 +39,8 @@ public class CommandTests
         var p = TestData.Small().Run(new RemoveNode { Id = "srv" });
         Assert.Null(p.Find("dmz"));
         Assert.Null(p.Find("ct1"));
-        Assert.Null(p.FindCable("c2"));
-        Assert.NotNull(p.FindCable("c1"));
+        Assert.Null(p.FindLink("c2"));
+        Assert.NotNull(p.FindLink("c1"));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class CommandTests
     public void SetNodeProps_removing_a_port_removes_its_cable()
     {
         var p = TestData.Small().Run(new SetNodeProps { Id = "pc", Props = new JsonObject { ["ports"] = new JsonArray() } });
-        Assert.Null(p.FindCable("c1"));
+        Assert.Null(p.FindLink("c1"));
     }
 
     [Fact]
@@ -93,11 +93,11 @@ public class CommandTests
     public void Connect_validates_ports()
     {
         var p = TestData.Small().Run(new AddPort { Node = "pc", Port = new Port { Id = "", Label = "wifi" } });
-        Assert.Contains("already used", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("sw", "p2"), B = new("pc", "wifi") } }));
-        Assert.Contains("no port", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("sw", "nope"), B = new("pc", "wifi") } }));
-        Assert.Contains("different", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("pc", "wifi"), B = new("pc", "wifi") } }));
-        Assert.Contains("has no ports", p.Fails(new Connect { Cable = new Cable { Id = "", A = new("g1", "x"), B = new("pc", "wifi") } }));
-        var r = new Connect { Cable = new Cable { Id = "", A = new("sw", "p1"), B = new("pc", "wifi") } }.Apply(p.Run(new Disconnect { Id = "c2" }));
+        Assert.Contains("already used", p.Fails(new Connect { Link = new Link { Id = "", A = new("sw", "p2"), B = new("pc", "wifi") } }));
+        Assert.Contains("no port", p.Fails(new Connect { Link = new Link { Id = "", A = new("sw", "nope"), B = new("pc", "wifi") } }));
+        Assert.Contains("different", p.Fails(new Connect { Link = new Link { Id = "", A = new("pc", "wifi"), B = new("pc", "wifi") } }));
+        Assert.Contains("has no ports", p.Fails(new Connect { Link = new Link { Id = "", A = new("g1", "x"), B = new("pc", "wifi") } }));
+        var r = new Connect { Link = new Link { Id = "", A = new("sw", "p1"), B = new("pc", "wifi") } }.Apply(p.Run(new Disconnect { Id = "c2" }));
         Assert.True(r.Ok, r.Error);
         Assert.Equal("sw-pc", r.Created[0]);
     }
@@ -109,7 +109,7 @@ public class CommandTests
         Assert.Equal("20", p.Find<DeviceNode>("sw")!.Ports[1].Untagged);
         Assert.Contains("no VLAN", p.Fails(new SetPort { Node = "sw", Port = "p2", Props = new JsonObject { ["tagged"] = new JsonArray("5") } }));
         p = p.Run(new RemovePort { Node = "sw", Port = "p2" });
-        Assert.Null(p.FindCable("c1"));
+        Assert.Null(p.FindLink("c1"));
     }
 
     [Fact]
@@ -133,13 +133,13 @@ public class CommandTests
     public void Cable_props_and_waypoints()
     {
         var p = TestData.Small().Run(
-            new SetCable { Id = "c1", Props = new JsonObject { ["speed"] = "2.5G", ["style"] = "console" } },
-            new SetCableWaypoints { Id = "c1", Waypoints = [new Pt(1, 2)] });
-        var c = p.FindCable("c1")!;
+            new SetLink { Id = "c1", Props = new JsonObject { ["speed"] = "2.5G", ["kind"] = "console" } },
+            new SetLinkRoute { Id = "c1", Waypoints = [new Pt(1, 2)] });
+        var c = p.FindLink("c1")!;
         Assert.Equal("2.5G", c.Speed);
-        Assert.Equal(CableStyle.Console, c.Style);
+        Assert.Equal(LinkKind.Console, c.Kind);
         Assert.Single(c.Waypoints);
-        Assert.Contains("can't be changed", p.Fails(new SetCable { Id = "c1", Props = new JsonObject { ["a"] = "x" } }));
+        Assert.Contains("can't be changed", p.Fails(new SetLink { Id = "c1", Props = new JsonObject { ["a"] = "x" } }));
     }
 
     [Fact]

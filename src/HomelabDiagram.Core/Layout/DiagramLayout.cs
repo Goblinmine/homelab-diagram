@@ -4,12 +4,14 @@ using HomelabDiagram.Core.Routing;
 
 namespace HomelabDiagram.Core.Layout;
 
-/// <summary>The whole diagram laid out: every top-level node and every routed cable.</summary>
+/// <summary>The whole diagram laid out: every top-level node and every routed link that is drawn (hidden layers left out).</summary>
 public sealed class DiagramLayout
 {
     public required RenderContext Ctx { get; init; }
     public required IReadOnlyDictionary<string, NodeLayout> Nodes { get; init; }
-    public required IReadOnlyList<RoutedCable> Cables { get; init; }
+    /// <summary>In the project's order. Cables and links between top-level cards are drawn under the cards, links with a nested
+    /// end (<see cref="RoutedLink.Over"/>) over them.</summary>
+    public required IReadOnlyList<RoutedLink> Links { get; init; }
 
     public Rect Bounds
     {
@@ -17,7 +19,7 @@ public sealed class DiagramLayout
         {
             Rect? r = null;
             foreach (var n in Nodes.Values) r = r is { } x ? Rect.Union(x, n.Bounds) : n.Bounds;
-            foreach (var c in Cables)
+            foreach (var c in Links)
                 foreach (var p in c.Points)
                     r = r is { } x ? Rect.Union(x, new Rect(p.X, p.Y, 0, 0)) : new Rect(p.X, p.Y, 0, 0);
             return r ?? new Rect(0, 0, 800, 600);
@@ -58,7 +60,10 @@ public sealed class LayoutCache
             nodes[n.Id] = layout;
         }
         foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
-        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Cables = CableRouter.Route(p, nodes) };
+        var links = CableRouter.Route(p, nodes).Concat(LinkRouter.Route(ctx, nodes)).ToList();
+        var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
+        links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };
     }
 
     public void Clear() => _cache.Clear();
@@ -69,13 +74,17 @@ public sealed class LayoutCache
         key.AddRange(p.Descendants(n.Id));
         if (n is LegendNode)
         {
-            // the automatic legend depends on every cable and node
-            key.Add(p.Cables);
+            // the automatic legend depends on every link and node, and on what is hidden
+            key.Add(p.Links);
             key.Add(p.Nodes);
+            key.Add(p.HiddenLayers);
         }
-        foreach (var c in p.Cables)
+        if (n is VlanTableNode) key.Add(p.Nodes);   // member counts of overlay networks
+        // links plugged into the card or into something inside it
+        var inside = p.Descendants(n.Id).Select(d => d.Id).Append(n.Id).ToHashSet();
+        foreach (var c in p.Links)
         {
-            if (c.A.Node != n.Id && c.B.Node != n.Id) continue;
+            if (!inside.Contains(c.A.Node) && !inside.Contains(c.B.Node)) continue;
             key.Add(c);
             var other = c.Other(n.Id);
             if (other is not null) key.Add(p.Find(other.Node)?.DisplayName);

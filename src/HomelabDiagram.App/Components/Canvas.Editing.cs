@@ -70,13 +70,13 @@ public partial class Canvas
 
     private async Task StartRenameCable(string id)
     {
-        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == id);
+        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == id);
         if (rc is null) return;
         var mid = rc.Points[rc.Points.Count / 2];
         var pos = await Js.Invoke<LocalPoint>("toLocal", mid.X, mid.Y);
         State.SelectCable(id);
         _renameValue = null;
-        _rename = new RenameState(null, id, rc.Cable.Label ?? "", pos.X - 110, pos.Y - 18, 220, false);
+        _rename = new RenameState(null, id, rc.Link.Label ?? "", pos.X - 110, pos.Y - 18, 220, false);
         _focusRename = true;
         StateHasChanged();
     }
@@ -114,7 +114,7 @@ public partial class Canvas
         if (r is null || value is null) { StateHasChanged(); return; }
         var text = r.Multiline ? value.TrimEnd() : value.Trim();
         if (r.CableId is not null)
-            State.Dispatch(new SetCable { Id = r.CableId, Props = new JsonObject { ["label"] = text.Length == 0 ? null : text } });
+            State.Dispatch(new SetLink { Id = r.CableId, Props = new JsonObject { ["label"] = text.Length == 0 ? null : text } });
         else if (r.NodeId is not null && State.Project.Find(r.NodeId) is { } n && text.Length > 0 && text != r.Text && RenameCommand(n, text) is { } cmd)
             State.Dispatch(cmd);
         StateHasChanged();
@@ -141,12 +141,12 @@ public partial class Canvas
     {
         var p = new Pt(x, y);
         var items = new List<MenuItem?>();
-        if (cableId is not null && State.Project.FindCable(cableId) is { } cable)
+        if (cableId is not null && State.Project.FindLink(cableId) is { } cable)
         {
             State.SelectCable(cableId);
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
             items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
-            items.Add(new(L["Reset route"], null, () => Run(new SetCableWaypoints { Id = cableId }), Disabled: !cable.Manual));
+            items.Add(new(L["Reset route"], null, () => Run(new SetLinkRoute { Id = cableId }), Disabled: !cable.Manual));
             items.Add(null);
             items.Add(new(L["Delete cable"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
         }

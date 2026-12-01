@@ -42,7 +42,7 @@
             {
                 var p = port;
                 var open = _open.Contains(p.Id);
-                var cable = State.Project.CableAt(Device.Id, p.Id);
+                var cable = State.Project.LinkAt(Device.Id, p.Id);
                 var peer = cable?.Other(Device.Id) is { } o ? State.Project.Find(o.Node)?.DisplayName : null;
                 <div class="port-row @(open ? "open" : null) @(State.FocusedPort == p.Id ? "focused" : null)" role="row" id="port-@Device.Id-@p.Id">
                     <input type="text" value="@p.Label" placeholder="@p.Id" aria-label="@L["Label of port {0}", p.Label ?? p.Id]"

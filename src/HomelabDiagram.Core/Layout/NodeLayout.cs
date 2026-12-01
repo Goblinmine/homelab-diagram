@@ -44,6 +44,8 @@ public sealed class NodeLayout
     public List<HitRegion> Regions { get; init; } = [];
     /// <summary>Body top (below a folder tab); cables from above end here.</summary>
     public double BodyTop { get; init; }
+    /// <summary>Width of the folder tab on the top-left edge (devices; 0 = none): links without a port touch the top edge right of it.</summary>
+    public double TabW { get; init; }
 
     public double X => Node.X ?? 0;
     public double Y => Node.Y ?? 0;
@@ -59,6 +61,7 @@ public sealed class NodeLayout
         Ports = Ports,
         Regions = Regions,
         BodyTop = BodyTop,
+        TabW = TabW,
     };
 
     public Pt Abs(Pt local) => new(local.X + X, local.Y + Y);

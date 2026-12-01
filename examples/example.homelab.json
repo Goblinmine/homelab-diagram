@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "meta": {
     "title": "Homelab",
     "labels": [
@@ -925,9 +925,10 @@
       "docker": true
     }
   ],
-  "cables": [
+  "links": [
     {
       "id": "internet-ont",
+      "kind": "tunnel",
       "a": {
         "node": "internet",
         "port": "wan"
@@ -936,11 +937,11 @@
         "node": "ont",
         "port": "pon"
       },
-      "speed": "1G",
-      "style": "logical"
+      "speed": "1G"
     },
     {
       "id": "ont-pfsense",
+      "kind": "cable",
       "a": {
         "node": "ont",
         "port": "lan"
@@ -954,6 +955,7 @@
     },
     {
       "id": "pfsense-switch",
+      "kind": "cable",
       "a": {
         "node": "pfsense",
         "port": "igc1"
@@ -966,6 +968,7 @@
     },
     {
       "id": "switch-ap",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p2"
@@ -979,6 +982,7 @@
     },
     {
       "id": "switch-desktop",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p3"
@@ -991,6 +995,7 @@
     },
     {
       "id": "switch-dock",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p4"
@@ -1003,6 +1008,7 @@
     },
     {
       "id": "switch-pikvm",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p5"
@@ -1015,6 +1021,7 @@
     },
     {
       "id": "switch-zigbee",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p6"
@@ -1028,6 +1035,7 @@
     },
     {
       "id": "switch-hydra",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "sfp1"
@@ -1040,6 +1048,7 @@
     },
     {
       "id": "switch-nas",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "sfp2"
@@ -1052,6 +1061,7 @@
     },
     {
       "id": "kvm-console",
+      "kind": "console",
       "a": {
         "node": "pikvm",
         "port": "hdmi"
@@ -1061,7 +1071,6 @@
         "port": "console"
       },
       "speed": "1G",
-      "style": "console",
       "label": "HDMI + USB console"
     }
   ]

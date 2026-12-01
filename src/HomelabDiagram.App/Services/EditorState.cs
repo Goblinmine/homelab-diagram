@@ -216,7 +216,7 @@ public sealed class EditorState
     private void PruneSelection()
     {
         var nodes = Selection.Nodes.Where(id => Project.Find(id) is not null).ToHashSet();
-        var cable = Selection.Cable is { } c && Project.FindCable(c) is not null ? c : null;
+        var cable = Selection.Cable is { } c && Project.FindLink(c) is not null ? c : null;
         if (nodes.Count != Selection.Nodes.Count || cable != Selection.Cable) Selection = new Selection(nodes, cable);
     }
 

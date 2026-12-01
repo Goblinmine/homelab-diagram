@@ -24,6 +24,8 @@
   "cloudFill": "#1a2433",
   "cloudEdge": "#3a4a60",
   "selection": "#58a6ff",
+  "power": "#f2cc60",
+  "flow": "#a8b8ff",
   "speedWidths": { "10G": 9.5, "5G": 5.0, "2.5G": 3.8, "1G": 2.4, "100M": 1.4 },
   "trunkExtra": 3.4
 }

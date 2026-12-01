@@ -25,7 +25,7 @@ public class FormatTwoTests
         Assert.Empty(ProjectValidator.Check(p));
 
         var saved = ProjectJson.Serialize(p);
-        Assert.Contains("\"schemaVersion\": 2", saved);
+        Assert.Contains($"\"schemaVersion\": {Project.CurrentSchemaVersion}", saved);
         Assert.Contains("\"kind\": \"item\"", saved);
         Assert.DoesNotContain("\"kind\": \"guest\"", saved);
         Assert.DoesNotContain("guestKind", saved);
@@ -50,7 +50,7 @@ public class FormatTwoTests
     public void The_example_file_is_the_format_1_example_upgraded()
     {
         var text = File.ReadAllText(Repo.Path_("examples", "example.homelab.json"));
-        Assert.Contains("\"schemaVersion\": 2", text);
+        Assert.Contains($"\"schemaVersion\": {Project.CurrentSchemaVersion}", text);
         Assert.Equal(ProjectJson.Serialize(ProjectJson.Deserialize(V1)), ProjectJson.Serialize(ProjectJson.Deserialize(text)));
     }
 
@@ -134,13 +134,13 @@ public class ItemTests
         Assert.Equal(("PC", "server", "single-board PC", "10.0.10.5", "under the desk"), (pc.Name, pc.Role, pc.Type, pc.Ip, pc.Notes));
         Assert.Equal(["glyph-sbc"], pc.Icons);                    // it had no icon of its own
         Assert.Equal("eth0", Assert.Single(pc.Ports).Id);
-        Assert.NotNull(p.FindCable("c1"));                        // the cable stays plugged in
+        Assert.NotNull(p.FindLink("c1"));                        // the cable stays plugged in
 
         p = p.Run(new ApplyTemplate { Id = "srv", Template = "switch" });
         var srv = p.Find<DeviceNode>("srv")!;
         Assert.True(srv.ShowPortRow);
         Assert.Equal(4, p.Descendants("srv").Count());            // zone, group, two chips
-        Assert.NotNull(p.FindCable("c2"));
+        Assert.NotNull(p.FindLink("c2"));
 
         // an icon the user picked stays; a template glyph is replaced
         p = p.Run(new SetNodeProps { Id = "pc", Props = new JsonObject { ["icons"] = new JsonArray("raspberry-pi") } },
