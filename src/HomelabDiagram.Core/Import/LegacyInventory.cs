@@ -151,6 +151,7 @@ public static partial class LegacyInventory
             Server(Map(root, "terra"));
             Fallback(root);
             Ssids(Seq(root, "ssids"));
+            OverlayNetworks();
             Cabling(internet);
             Remote(Map(root, "remote"), internet);
             PortForwards(Seq(root, "port_forwards"));

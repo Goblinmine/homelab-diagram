@@ -585,6 +585,7 @@ public static partial class LegacyInventory
                     "guests" => v is YamlSequenceNode or YamlMappingNode,
                     _ => !ListKeys.Contains(key) || v is YamlSequenceNode,
                 };
+                if (OverlayMembership(node, key, v, fields)) continue;   // tailscale: true, tailnet: 100.x…
                 if (known.Contains(key) && shapeOk) continue;
                 switch (key)
                 {

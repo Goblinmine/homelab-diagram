@@ -960,6 +960,12 @@
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
   </data>
+  <data name="Made 1 host a member of the overlay network &quot;{0}&quot;: {1}." xml:space="preserve">
+    <value>Made 1 host a member of the overlay network "{0}": {1}.</value>
+  </data>
+  <data name="Made {0} hosts members of the overlay network &quot;{1}&quot;: {2}." xml:space="preserve">
+    <value>Made {0} hosts members of the overlay network "{1}": {2}.</value>
+  </data>
   <data name="Matches" xml:space="preserve">
     <value>Matches</value>
   </data>
