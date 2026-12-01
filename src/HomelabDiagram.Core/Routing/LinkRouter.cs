@@ -392,16 +392,22 @@ public static class LinkRouter
     private static bool Straight(Pending x, Scene s, List<Rect> blockers, double lo, double hi, PortSide sa, PortSide sb)
     {
         var mid = Math.Round((lo + hi) / 2);
-        for (var k = 0; k < 9; k++)
+        // spots near the middle, then the middles of narrow gaps between cards it could pass through
+        var across = sa is PortSide.Top or PortSide.Bottom;
+        var spots = Enumerable.Range(0, 9).Select(k => (At: mid + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * Spread, Gap: false))
+            .Concat((across ? s.GapXs : s.GapYs).Where(g => g >= lo && g <= hi).OrderBy(g => Math.Abs(g - mid)).Select(g => (At: g, Gap: true)));
+        foreach (var (at, gap) in spots)
         {
-            var at = mid + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * Spread;
             if (at < lo || at > hi) continue;
             var pa = EdgePoint(x.A, sa, at);
             var pb = EdgePoint(x.B, sb, at);
             var aligned = sa is PortSide.Left or PortSide.Right ? Math.Abs(pa.Y - pb.Y) < 0.5 : Math.Abs(pa.X - pb.X) < 0.5;
             if (!aligned || s.UsedEnds.Contains(Key(pa)) || s.UsedEnds.Contains(Key(pb))) continue;
             List<Pt> pts = [pa, pb];
-            if (Crossings(pts, blockers) > 0 || Along(pts, x, s) > 0 || Hugging(CollectionsMarshal.AsSpan(pts), s, 0) > 0) continue;
+            // (between the boxes: a device's top edge right of its tab is the body's, below the box's top)
+            List<Pt> between = [OnBox(pa, x.A.Box, sa), OnBox(pb, x.B.Box, sb)];
+            // (the middle of a gap narrower than two clear lanes is as clear as it gets)
+            if (Crossings(between, blockers) > 0 || Along(pts, x, s) > 0 || (!gap && Hugging(CollectionsMarshal.AsSpan(between), s, 0) > 0)) continue;
             (x.A.Side, x.A.Point, x.B.Side, x.B.Point) = (sa, pa, sb, pb);
             // the rest of a bundle leaves from the same spot
             var (dx, dy, dir) = sa switch
@@ -419,6 +425,15 @@ public static class LinkRouter
         }
         return false;
     }
+
+    /// <summary>Where a straight line through <paramref name="p"/> meets the side of the box (not the inner edge below a tab).</summary>
+    private static Pt OnBox(Pt p, Rect box, PortSide side) => side switch
+    {
+        PortSide.Top => p with { Y = box.Y },
+        PortSide.Bottom => p with { Y = box.Bottom },
+        PortSide.Left => p with { X = box.X },
+        _ => p with { X = box.Right },
+    };
 
     /// <summary>One box holds the other (a card and a chip of its own): round the right-hand side.</summary>
     private static void Bracket(Pending x, Scene s)

@@ -18,13 +18,14 @@ public class LinkClearanceTests
     private static DeviceNode Box(string id, string role, double x, double y) =>
         new() { Id = id, Role = role, Name = id, Type = role, X = x, Y = y };
 
-    /// <summary>A small real-world shape: a router, three clients side by side 48 px apart, a server below, a cloud service top right.</summary>
+    /// <summary>A small real-world shape: a router, three clients side by side (48 px apart), a server below, a cloud service; the router
+    /// and the cloud are above the gaps between the clients.</summary>
     private static Project Row(double gap = 48) => new Project { Vlans = [new Vlan { Id = "lan", Name = "LAN", Color = "#58a6ff" }] }.Run(
-        new AddNode { Node = Box("isp", "isp", 1056, 314) with { Ssids = [new Ssid { Name = "Home", Vlan = "lan" }] } },
-        new AddNode { Node = Box("cloud", "cloud", 1457, 40) },
+        new AddNode { Node = Box("isp", "isp", 900, 314) with { Ssids = [new Ssid { Name = "Home", Vlan = "lan" }] } },
+        new AddNode { Node = Box("cloud", "cloud", 1200, 40) },
         new AddNode { Node = Box("desktop", "workstation", 744, 534) },
-        new AddNode { Node = Box("laptop", "workstation", 1000 + gap, 534) },
-        new AddNode { Node = Box("phone", "other", 1250 + 2 * gap, 534) },
+        new AddNode { Node = Box("laptop", "workstation", 989 + gap, 534) },
+        new AddNode { Node = Box("phone", "other", 1219 + 2 * gap, 534) },
         new AddNode { Node = Box("server", "server", 620, 784) with { Os = "Ubuntu Server 26.04" } },
         new AddNode { Node = new ZoneNode { Id = "stacks", Parent = "server", Name = "Stacks", Columns = 3 } },
         new AddNode { Node = new ItemNode { Id = "site", Parent = "stacks", Name = "Portfolio", Type = "DOCKER", Column = 0 } },
@@ -99,6 +100,20 @@ public class LinkClearanceTests
                 .Where(s => Math.Abs(s.P.X - s.Q.X) < 0.01 && Math.Max(s.P.Y, s.Q.Y) > laptop.Y && Math.Min(s.P.Y, s.Q.Y) < laptop.Bottom);
             Assert.All(beside, s => Assert.True(s.P.X <= laptop.X - 12 || s.P.X >= laptop.Right + 12, $"{id} at x {s.P.X}"));
         }
+    }
+
+    [Fact]
+    public void A_box_straight_above_another_gets_a_straight_line_through_the_gap_between_the_cards_in_between()
+    {
+        var l = Layout(Row());
+        var wifi = l.Links.Single(x => x.Link.Id == "wifi").Points;
+        // the router is above the server, the clients in between: straight down through a gap, clear of both sides, into the
+        // server's body (right of its tab)
+        Assert.Equal(2, wifi.Count);
+        Assert.Equal(wifi[0].X, wifi[1].X);
+        var cards = new[] { "desktop", "laptop", "phone" }.Select(id => l.Nodes[id].Bounds).OrderBy(r => r.X).ToList();
+        Assert.Contains(cards.Zip(cards.Skip(1)), g => wifi[0].X >= g.First.Right + 12 && wifi[0].X <= g.Second.X - 12);
+        Assert.Equal(l.Nodes["server"].Y + l.Nodes["server"].BodyTop, wifi[1].Y);
     }
 
     [Fact]
