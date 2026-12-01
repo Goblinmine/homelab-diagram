@@ -1470,8 +1470,8 @@
   <data name="Shows a row for every line style, speed and label the diagram uses" xml:space="preserve">
     <value>Shows a row for every line style, speed and label the diagram uses</value>
   </data>
-  <data name="Single-board computer" xml:space="preserve">
-    <value>Single-board computer</value>
+  <data name="Single-board PC" xml:space="preserve">
+    <value>Single-board PC</value>
   </data>
   <data name="Skipped &quot;{0}&quot;: groups of guests, but no server to put them in." xml:space="preserve">
     <value>Skipped "{0}": groups of guests, but no server to put them in.</value>

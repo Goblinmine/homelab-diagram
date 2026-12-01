@@ -14,6 +14,9 @@ public sealed record Template(string Key, string Label, string Group, string Ico
     /// <summary>Shown in the palette. Some templates are only offered by Change type.</summary>
     public bool InPalette { get; init; } = true;
 
+    /// <summary>Other tab texts that mean the same device template (older names), for <see cref="Matches"/>.</summary>
+    public IReadOnlyList<string> AlsoTypes { get; init; } = [];
+
     /// <summary>Node kind the template creates ("device", "item", "zone"…).</summary>
     public string Kind => Prototype.Kind;
 
@@ -68,8 +71,9 @@ public sealed record Template(string Key, string Label, string Group, string Ico
             }),
         new("nas", N("NAS"), N("Compute"), "glyph-hdd", N("Storage box; holds pools, shares and containers"),
             () => new DeviceNode { Id = "", Role = "nas", Name = "NAS", Type = "NAS", Icons = ["glyph-hdd"], Ports = OnePort }),
-        new("sbc", N("Single-board computer"), N("Compute"), "glyph-sbc", N("Raspberry Pi and the like; holds apps and containers"),
-            () => new DeviceNode { Id = "", Role = "server", Name = "Pi", Type = "single-board computer", Icons = ["glyph-sbc"], Ports = OnePort }),
+        new("sbc", N("Single-board PC"), N("Compute"), "glyph-sbc", N("Raspberry Pi and the like; holds apps and containers"),
+            () => new DeviceNode { Id = "", Role = "server", Name = "Pi", Type = "single-board PC", Icons = ["glyph-sbc"], Ports = OnePort })
+        { AlsoTypes = ["single-board computer", "SBC"] },
         new("workstation", N("Workstation"), N("Compute"), "glyph-desktop", N("Desktop or laptop"),
             () => new DeviceNode { Id = "", Role = "workstation", Name = "Workstation", Type = "workstation", Icons = ["glyph-desktop"], Ports = OnePort }),
         new("client", N("Phone / client"), N("Compute"), "glyph-phone", N("Phone, tablet, TV or another end device"),
@@ -126,7 +130,8 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         n is DeviceNode or ItemNode ? [.. All.Where(t => t.Kind == n.Kind)] : [];
 
     /// <summary>True when a device has the role and the tab text this template gives (it was made from it, or changed to it).</summary>
-    public bool Matches(DeviceNode d) => Prototype is DeviceNode f && f.Role == d.Role && f.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase);
+    public bool Matches(DeviceNode d) => Prototype is DeviceNode f && f.Role == d.Role
+        && (f.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase) || AlsoTypes.Contains(d.Type, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// Built-in glyph for an item without an icon of its own, by type: CT container, VM desktop, DOCKER docker, APP app,
@@ -148,7 +153,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         var options = For(n);
         return n switch
         {
-            DeviceNode d => options.FirstOrDefault(t => t.Prototype is DeviceNode f && f.Role == d.Role && f.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase))
+            DeviceNode d => options.FirstOrDefault(t => t.Matches(d))
                             ?? options.FirstOrDefault(t => t.Prototype is DeviceNode f && f.Role == d.Role),
             ItemNode i => options.FirstOrDefault(t => t.Prototype is ItemNode f && f.Type.Equals(i.Type, StringComparison.OrdinalIgnoreCase)),
             _ => null,

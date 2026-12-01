@@ -22,7 +22,7 @@ public static class NodeKinds
         ("POD", N("Pod")), ("POOL", N("Storage pool")), ("SHARE", N("Share")), ("ZB", N("Zigbee device")),
     ];
 
-    /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board computer", "VM", "Storage pool", "Zone"…</summary>
+    /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board PC", "VM", "Storage pool", "Zone"…</summary>
     public static string Of(Node n) => n switch
     {
         // a device made from a template (same role and tab text) is called what the template is called

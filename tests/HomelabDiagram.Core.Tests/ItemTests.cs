@@ -131,7 +131,7 @@ public class ItemTests
         var p = TestData.Small().Run(new SetNodeProps { Id = "pc", Props = new JsonObject { ["ip"] = "10.0.10.5", ["notes"] = "under the desk" } });
         p = p.Run(new ApplyTemplate { Id = "pc", Template = "sbc" });
         var pc = p.Find<DeviceNode>("pc")!;
-        Assert.Equal(("PC", "server", "single-board computer", "10.0.10.5", "under the desk"), (pc.Name, pc.Role, pc.Type, pc.Ip, pc.Notes));
+        Assert.Equal(("PC", "server", "single-board PC", "10.0.10.5", "under the desk"), (pc.Name, pc.Role, pc.Type, pc.Ip, pc.Notes));
         Assert.Equal(["glyph-sbc"], pc.Icons);                    // it had no icon of its own
         Assert.Equal("eth0", Assert.Single(pc.Ports).Id);
         Assert.NotNull(p.FindCable("c1"));                        // the cable stays plugged in
@@ -265,6 +265,14 @@ public class ItemTests
         // rows with icons of their own (apps in a Docker VM): the header stays without one, as before
         var apps = p.Run(new SetNodeProps { Id = "vol1", Props = new JsonObject { ["rows"] = JsonNode.Parse("""[{ "name": "n8n", "icon": "glyph-app" }]""") } });
         Assert.DoesNotContain(IconStore.DataUri(p, "glyph-pool")!, Markup(apps));
+    }
+
+    [Fact]
+    public void A_single_board_pc_is_still_one_under_its_old_tab_text()
+    {
+        var pi = new DeviceNode { Id = "pi", Role = "server", Name = "pi", Type = "single-board computer" };
+        Assert.Equal("sbc", Template.Current(pi)!.Key);
+        Assert.Equal("Single-board PC", Template.Find("sbc")!.Label);
     }
 
     [Fact]
