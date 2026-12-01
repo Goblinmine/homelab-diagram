@@ -32,7 +32,7 @@
             {
                 <p class="field-hint">@L["Sets it for the {0} devices, items, zones and areas among them.", Networked.Count]</p>
             }
-            else
+            else if (Nodes.Any(n => n is ItemNode))
             {
                 <p class="field-hint">@L["An item on its zone's network keeps none of its own."]</p>
             }
@@ -163,8 +163,11 @@
     private List<Vlan> Networks => [.. State.Project.Vlans.Where(v => !v.Overlay)];
     private List<Vlan> Overlays => [.. State.Project.Vlans.Where(v => v.Overlay)];
 
-    /// <summary>"3 devices · 1 item · 1 zone".</summary>
-    private string Summary => string.Join(" · ", Nodes.GroupBy(n => n.Kind).Select(g => g.Key switch
+    private static readonly string[] KindOrder = ["device", "item", "zone", "group", "internet", "other"];
+
+    /// <summary>"3 devices · 1 item · 1 zone · 3 others" (panels, notes and areas are "others").</summary>
+    private string Summary => string.Join(" · ", Nodes.GroupBy(n => n.Kind is "device" or "item" or "zone" or "group" or "internet" ? n.Kind : "other")
+        .OrderBy(g => Array.IndexOf(KindOrder, g.Key)).Select(g => g.Key switch
     {
         "device" => g.Count() == 1 ? L["1 device"] : L["{0} devices", g.Count()],
         "item" => g.Count() == 1 ? L["1 item"] : L["{0} items", g.Count()],

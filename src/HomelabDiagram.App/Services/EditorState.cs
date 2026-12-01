@@ -66,6 +66,8 @@ public sealed class EditorState
     {
         if (view == View) return;
         View = view;
+        // a hint about the other view ("Runs on comes from…") is out of place now; a message with Undo stays
+        if (!InfoUndoable) LastInfo = null;
         Changed?.Invoke();
     }
 
