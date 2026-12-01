@@ -509,31 +509,48 @@ public static class LinkRouter
     private static List<double> Lanes(double a, double b, List<Rect> blockers, bool fine, bool horizontal, Scene s)
     {
         var (lo, hi) = (Math.Min(a, b), Math.Max(a, b));
-        var list = new List<double> { Math.Round((a + b) / 2), lo - Spread, hi + Spread };
+        var near = new Nearest((a + b) / 2);
+        near.Add(Math.Round((a + b) / 2));
+        near.Add(lo - Spread);
+        near.Add(hi + Spread);
         var (n0, n1) = fine ? (7.0, 10.0) : (Gap, Gap + Spread);
         foreach (var r in blockers)
         {
             var (r0, r1) = horizontal ? (r.Y, r.Bottom) : (r.X, r.Right);
-            if (r1 > lo - 600 && r0 < hi + 600) { list.Add(r0 - n0); list.Add(r1 + n0); list.Add(r0 - n1); list.Add(r1 + n1); }
+            if (r1 <= lo - 600 || r0 >= hi + 600) continue;
+            near.Add(r0 - n0);
+            near.Add(r1 + n0);
+            near.Add(r0 - n1);
+            near.Add(r1 + n1);
         }
         // and through the narrow gaps between cards, in the middle
         if (!fine)
             foreach (var g in horizontal ? s.GapYs : s.GapXs)
-                if (g > lo - 600 && g < hi + 600) list.Add(g);
-        return Nearest(list, (a + b) / 2);
+                if (g > lo - 600 && g < hi + 600) near.Add(g);
+        return near.Values();
     }
 
-    /// <summary>The 32 different values nearest to <paramref name="m"/>, nearest first (the first of equal ones as listed).</summary>
-    private static List<double> Nearest(List<double> values, double m)
+    /// <summary>The 32 different values nearest to a middle, nearest first (of equally near ones the first added), kept as they come.</summary>
+    private sealed class Nearest(double middle)
     {
-        var seen = new HashSet<double>();
-        var list = new List<(double D, int I, double V)>(values.Count);
-        for (var i = 0; i < values.Count; i++)
-            if (seen.Add(values[i])) list.Add((Math.Abs(values[i] - m), i, values[i]));
-        list.Sort((a, b) => a.D != b.D ? a.D.CompareTo(b.D) : a.I.CompareTo(b.I));
-        var o = new List<double>(Math.Min(32, list.Count));
-        for (var i = 0; i < list.Count && i < 32; i++) o.Add(list[i].V);
-        return o;
+        private const int Size = 32;
+        private readonly double[] _values = new double[Size], _distances = new double[Size];
+        private int _count;
+
+        public void Add(double v)
+        {
+            // a value seen before is left out (one that dropped out again ranks no better the second time)
+            for (var i = 0; i < _count; i++)
+                if (_values[i] == v) return;
+            var d = Math.Abs(v - middle);
+            if (_count == Size && d >= _distances[Size - 1]) return;
+            var at = _count < Size ? _count++ : Size - 1;
+            for (; at > 0 && _distances[at - 1] > d; at--)
+                (_values[at], _distances[at]) = (_values[at - 1], _distances[at - 1]);
+            (_values[at], _distances[at]) = (v, d);
+        }
+
+        public List<double> Values() => [.. _values.AsSpan(0, _count)];
     }
 
     /// <summary>Does the first stretch of P → C1 → C2 → Q leave in direction <paramref name="d"/> (not back into the box)?
@@ -609,7 +626,8 @@ public static class LinkRouter
         // running along the bundle's own routes earns up to 0.7 per px and stretch back (see Shared): a candidate can only
         // be skipped early when it is dearer than the best one even with that rebate
         var rebate = x.Bundle is null ? 0 : 0.7 * x.Bundle.Where(m => m != x && m.Path is not null).Sum(m => m.Path!.Count - 1);
-        bool Dearer(double lowest) => best is { } b && lowest >= b.Cost;
+        var bestCost = double.MaxValue;   // (best?.Cost, kept apart: it is read for every candidate)
+        bool Dearer(double lowest) => lowest >= bestCost;
         var buf = new Pt[16];
 
         double TailCost(Approach aa, Approach bb)
@@ -642,12 +660,16 @@ public static class LinkRouter
                 var len = Length(pts);
                 var cost = tailCost + len + (n - 2) * Bend;
                 if (Dearer(cost - rebate * len)) return;
-                cost += Crossings(p, c1, c2, q, mids, best is { } b ? (b.Cost - cost + rebate * len) / Cross : double.MaxValue) * Cross;
+                cost += Crossings(p, c1, c2, q, mids, (bestCost - cost + rebate * len) / Cross) * Cross;
                 if (Dearer(cost - rebate * len)) return;
-                cost += Hugging(pts, s, best is { } b5 ? b5.Cost - cost + rebate * len : double.MaxValue);
+                cost += Hugging(pts, s, bestCost - cost + rebate * len);
                 if (Dearer(cost - rebate * len)) return;
-                cost += Shared(pts, x, s, rebate == 0 && best is { } b4 ? b4.Cost - cost : double.MaxValue);
-                if (best is null || cost < best.Value.Cost) best = (cost, [.. pts], aa, bb, c1, c2);
+                cost += Shared(pts, x, s, rebate == 0 ? bestCost - cost : double.MaxValue);
+                if (cost < bestCost)
+                {
+                    best = (cost, [.. pts], aa, bb, c1, c2);
+                    bestCost = cost;
+                }
             }
 
             // ends moved along their edges (the hint is the lane the best route takes): that lane and the ones next to it
@@ -707,7 +729,7 @@ public static class LinkRouter
             foreach (var t in ranked)
             {
                 // a pair whose ways out alone cost as much as the best route is not tried
-                if (best is { } b0 && t.Tail >= b0.Cost) continue;
+                if (t.Tail >= bestCost) continue;
                 if (rebate == 0 && Dearer(t.Lowest)) continue;
                 Try(t.A, t.B, t.Tail, hint);
             }
