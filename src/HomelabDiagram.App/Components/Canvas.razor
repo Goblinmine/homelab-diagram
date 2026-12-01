@@ -20,6 +20,8 @@
             <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" />
         }
         <g class="cable-labels">@((MarkupString)LabelsMarkup())</g>
+        @* links to something inside a card (a container, a pool) are drawn over the cards *@
+        <g class="links-over">@((MarkupString)OverMarkup())</g>
         <g class="overlay">@((MarkupString)OverlayMarkup())</g>
     </g>
 </svg>
@@ -48,7 +50,11 @@
 {
     <div class="menu-backdrop" @onclick="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>
     <div class="context-menu" role="menu" tabindex="-1" @ref="_menuEl" style="left:@F(menu.X)px;top:@F(menu.Y)px"
-         @onkeydown="MenuKey">
+         aria-label="@menu.Head" @onkeydown="MenuKey">
+        @if (menu.Head is not null)
+        {
+            <div class="menu-head plain" role="presentation">@menu.Head</div>
+        }
         @foreach (var item in menu.Items)
         {
             if (item is null)
@@ -56,9 +62,13 @@
                 <div class="menu-sep" role="separator"></div>
                 continue;
             }
-            <button type="button" role="menuitem" class="menu-item @(item.Danger ? "danger" : null)" disabled="@item.Disabled" @onclick="() => RunMenu(item)">
+            <button type="button" role="menuitem" class="menu-item @(item.Danger ? "danger" : null) @(item.Default ? "default" : null)" disabled="@item.Disabled" @onclick="() => RunMenu(item)">
                 <span>@item.Label</span>
-                @if (item.Shortcut is not null)
+                @if (item.Default)
+                {
+                    <span class="menu-note">@L["default"]</span>
+                }
+                else if (item.Shortcut is not null)
                 {
                     <kbd>@item.Shortcut</kbd>
                 }

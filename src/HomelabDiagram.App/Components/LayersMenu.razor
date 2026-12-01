@@ -1,0 +1,78 @@
+@using HomelabDiagram.Core.Model
+@inject EditorState State
+@inject JsBridge Js
+@implements IDisposable
+
+@* Toolbar: show or hide each kind of link (saved in the file as hiddenLayers; exports leave hidden kinds out too). *@
+<div class="menu-anchor">
+    <button type="button" class="btn ghost collapsible" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" @onclick="Toggle"
+            title="@L["Show or hide kinds of links: cables, power, Wi-Fi, tunnels, flows"]" aria-label="@(HiddenCount > 0 ? L["Layers, {0} hidden", HiddenCount] : L["Layers"])">
+        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8.5 4.5L12 13 3.5 8.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="btn-label">@L["Layers"]</span>
+        @if (HiddenCount > 0)
+        {
+            <span class="count" aria-hidden="true">@HiddenCount</span>
+        }
+    </button>
+    @if (_open)
+    {
+        <div class="menu-backdrop fixed" @onclick="Close"></div>
+        <div class="context-menu dropdown" role="menu" aria-label="@L["Layers"]" tabindex="-1" @ref="_menu" @onkeydown="Key">
+            <div class="menu-head">@L["Show on the diagram"]</div>
+            @if (InUse.Count == 0)
+            {
+                <p class="menu-empty">@L["No links yet. Cables, power, Wi-Fi, tunnels and flows you add can be shown or hidden here."]</p>
+            }
+            @foreach (var (kind, count) in InUse)
+            {
+                var shown = State.Project.Shows(kind.Kind);
+                var (cls, color) = LinkKinds.Sample(kind.Kind, State.Layout.Ctx.Theme);
+                <button type="button" role="menuitemcheckbox" aria-checked="@(shown ? "true" : "false")" class="menu-item toggle-item"
+                        @onclick="() => State.Dispatch(LinkKinds.Toggle(State.Project, kind.Kind, !shown))">
+                    <span class="menu-check" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="layer-sample @cls" style="color:@color" aria-hidden="true"></span>
+                    <span>@L[kind.Name]</span>
+                    <span class="menu-note">@count</span>
+                </button>
+            }
+            @if (InUse.Count > 0)
+            {
+                <div class="menu-sep" role="separator"></div>
+                <p class="menu-empty">@L["Hidden kinds are left out of exports too, and get no legend row."]</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open, _focus;
+    private ElementReference _menu;
+
+    private IReadOnlyList<(LinkKinds.Entry Kind, int Count)> InUse => LinkKinds.InUse(State.Project);
+
+    private int HiddenCount => InUse.Count(k => !State.Project.Shows(k.Kind.Kind));
+
+    protected override void OnInitialized() => State.Changed += Refresh;
+    public void Dispose() => State.Changed -= Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void Toggle()
+    {
+        _open = !_open;
+        _focus = _open;
+    }
+
+    private void Close() => _open = false;
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        await Js.InvokeVoid("focusMenu", _menu);
+    }
+}

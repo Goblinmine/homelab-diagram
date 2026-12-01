@@ -58,7 +58,7 @@
                         <div class="menu-sep" role="separator"></div>
                         <div class="menu-head">@L["Arrange"]</div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ArrangeAll)"><span>@L["Arrange everything automatically"]</span></button>
-                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Links.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all cable routes"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Links.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all link routes"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => { _keys = true; return Task.CompletedTask; })"><span>@L["Keyboard and mouse"]</span><kbd>?</kbd></button>
                     </div>
@@ -80,6 +80,7 @@
             <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="@L["Fit diagram (Ctrl+0)"]">@($"{_zoom * 100:0}%")</button>
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
+        <LayersMenu />
         <label class="toggle" title="@L["Redacted preview: the diagram with your domain and SSID names hidden"]">
             <input type="checkbox" checked="@State.RedactedPreview" aria-label="@L["Redacted preview"]" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
@@ -169,7 +170,7 @@
         get
         {
             var p = State.Project;
-            return L["{0} devices · {1} items · {2} cables · {3} networks",
+            return L["{0} devices · {1} items · {2} links · {3} networks",
                 p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Links.Count, p.Vlans.Count];
         }
     }

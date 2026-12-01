@@ -27,7 +27,7 @@ public partial class Canvas
     private const double Grid = 8;
 
     // ---- gesture state
-    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize }
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link }
     private Gesture _gesture;
     private Pt _start;
     private bool _toggleOnClick;
@@ -57,7 +57,7 @@ public partial class Canvas
     private string CursorClass => _gesture switch
     {
         Gesture.MoveNodes or Gesture.Reorder => "grabbing",
-        Gesture.Cable => "connecting",
+        Gesture.Cable or Gesture.Link => "connecting",
         Gesture.Segment => "grabbing",
         Gesture.Resize => "ew-resize",
         _ => _hoverPort is null ? "" : _hoverPortUsed ? "port-used" : "port-hover",
@@ -159,6 +159,11 @@ public partial class Canvas
             StartRoute(selCable, handle);
             return;
         }
+        if (handle == "link")
+        {
+            StartLinkGesture();
+            return;
+        }
         if (handle is not null)
         {
             StartResize(handle, p);
@@ -241,6 +246,9 @@ public partial class Canvas
             case Gesture.Resize:
                 if (ResizeCommand(p) is { } rc) State.Preview(rc);
                 break;
+            case Gesture.Link:
+                UpdateLinkTarget(p);
+                break;
         }
     }
 
@@ -274,11 +282,16 @@ public partial class Canvas
                 break;
             case Gesture.Segment when moved:
                 DragRoute(p);
-                if (_routeNow is not null && State.Project.FindLink(_segmentCable!) is { } routed)
+                if (_replug is not null && _routePart is "end:a" or "end:b")
+                    CommitReplug(_segmentCable!, _routePart[4..]);   // dropped on another port, card or chip: plugged in there
+                else if (_routeNow is not null && State.Project.FindLink(_segmentCable!) is { } routed)
                     State.Dispatch(_routeNow.ToCommand(routed, State.Layout.Nodes));
                 break;
             case Gesture.Resize when moved:
                 if (ResizeCommand(p) is { } rc) State.Commit(rc); else State.CancelPreview();
+                break;
+            case Gesture.Link:
+                FinishLinkGesture(p);
                 break;
         }
         ResetGesture();
@@ -308,6 +321,9 @@ public partial class Canvas
         _moveOffset = null;
         _routePart = null;
         _pressedId = null;
+        _linkFrom = null;
+        _linkTarget = null;
+        _replug = null;
         Rerender();
     }
 
@@ -632,18 +648,21 @@ public partial class Canvas
                 edited = _route.MoveCorner(k, q);
                 break;
             case "end":
+                // over another port, card or chip: it will be plugged in there; over its own card a cable's end slides along it
+                _replug = ReplugAt(p, cable, arg);
                 var end = arg == "a" ? cable.A : cable.B;
-                if (State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
+                if (_replug is null && State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
                     edited = _route.MoveEnd(arg == "a", p, nl, anchor);
-                break;
+                _routeNow = edited;
+                Rerender();
+                return;
         }
         if (edited is null) return;
         _routeNow = edited;
         Rerender();
     }
 
-    /// <summary>The cable being dragged, at its new route.</summary>
-    /// <summary>Cables drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
+    /// <summary>Links drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
     private List<RoutedLink> LiveCables()
     {
         if (DraggedCable() is { } d) return [d];
@@ -651,12 +670,19 @@ public partial class Canvas
         var live = new List<RoutedLink>();
         foreach (var rc in State.Layout.Links)
         {
-            var (ma, mb) = (_moveStart.ContainsKey(rc.A.NodeId), _moveStart.ContainsKey(rc.B.NodeId));
+            // an end inside a card (a chip) moves with its card
+            var (ma, mb) = (_moveStart.ContainsKey(rc.A.CardId), _moveStart.ContainsKey(rc.B.CardId));
             if (!ma && !mb) continue;
             LinkEnd Shift(LinkEnd e, bool m) => m ? e with { Point = new Pt(e.Point.X + o.X, e.Point.Y + o.Y) } : e;
             var (a, b) = (Shift(rc.A, ma), Shift(rc.B, mb));
             List<Pt> pts;
             if (ma && mb) pts = [.. rc.Points.Select(q => new Pt(q.X + o.X, q.Y + o.Y))];
+            else if (rc.A.Edge is not null || rc.B.Edge is not null)
+            {
+                // an end on a side edge: out sideways, one vertical run between
+                var mx = (a.Point.X + b.Point.X) / 2;
+                pts = CableRouter.Clean([a.Point, new Pt(mx, a.Point.Y), new Pt(mx, b.Point.Y), b.Point]);
+            }
             else
             {
                 // quick stand-in route while dragging: out of each port, one horizontal run between
@@ -677,8 +703,8 @@ public partial class Canvas
         return rc is null ? null : rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
     }
 
-    // cable drawing is cached per layout; only the dragged cable is drawn fresh
-    private (DiagramLayout? Layout, string? Skip, string Cables, string Labels) _cableCache;
+    // link drawing is cached per layout; only the dragged link (or those on moved cards) is drawn fresh
+    private (DiagramLayout? Layout, string? Skip, string Cables, string Labels, string Over) _cableCache;
 
     private void BuildCableCache()
     {
@@ -687,16 +713,17 @@ public partial class Canvas
         if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
         var cables = new StringBuilder();
         var labels = new StringBuilder();
+        var over = new StringBuilder();
         foreach (var c in State.Layout.Links)
         {
-            if (moved ? _moveStart.ContainsKey(c.A.NodeId) || _moveStart.ContainsKey(c.B.NodeId) : c.Link.Id == skip) continue;
-            LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(cables);
-            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
+            if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : c.Link.Id == skip) continue;
+            LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(c.Over ? over : cables);
+            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(c.Over ? over : labels);
         }
-        _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString());
+        _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString(), over.ToString());
     }
 
-    /// <summary>Adds a small detour to the cable at <paramref name="p"/> that can be dragged into shape.</summary>
+    /// <summary>Adds a small detour to the link at <paramref name="p"/> that can be dragged into shape.</summary>
     private Task AddBend(string cableId, Pt p)
     {
         if (State.Project.FindLink(cableId) is not { } cable || State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is not { } rc)
@@ -710,7 +737,7 @@ public partial class Canvas
     private string CablesMarkup()
     {
         BuildCableCache();
-        var live = LiveCables();
+        var live = LiveCables().Where(c => !c.Over).ToList();
         if (live.Count == 0) return _cableCache.Cables;
         var sb = new StringBuilder(_cableCache.Cables);
         foreach (var c in live) LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
@@ -720,10 +747,25 @@ public partial class Canvas
     private string LabelsMarkup()
     {
         BuildCableCache();
-        var live = LiveCables();
+        var live = LiveCables().Where(c => !c.Over).ToList();
         if (live.Count == 0) return _cableCache.Labels;
         var sb = new StringBuilder(_cableCache.Labels);
         foreach (var c in live) LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
+        return sb.ToString();
+    }
+
+    /// <summary>Links to something inside a card, with their labels: over the cards.</summary>
+    private string OverMarkup()
+    {
+        BuildCableCache();
+        var live = LiveCables().Where(c => c.Over).ToList();
+        if (live.Count == 0) return _cableCache.Over;
+        var sb = new StringBuilder(_cableCache.Over);
+        foreach (var c in live)
+        {
+            LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
+            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
+        }
         return sb.ToString();
     }
 
@@ -823,6 +865,7 @@ public partial class Canvas
                 sb.Append($"<line x1=\"{F(r.X + 4)}\" y1=\"{F(y)}\" x2=\"{F(r.Right - 4)}\" y2=\"{F(y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
             }
         }
+        AppendLinkGesture(sb, sel);
         AppendPalettePreview(sb, sel);
         HandlesMarkup(sb);
         return sb.ToString();

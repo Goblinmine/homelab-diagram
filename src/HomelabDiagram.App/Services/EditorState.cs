@@ -216,7 +216,8 @@ public sealed class EditorState
     private void PruneSelection()
     {
         var nodes = Selection.Nodes.Where(id => Project.Find(id) is not null).ToHashSet();
-        var cable = Selection.Cable is { } c && Project.FindLink(c) is not null ? c : null;
+        // a link on a hidden layer is not drawn, so it can't stay selected
+        var cable = Selection.Cable is { } c && Project.FindLink(c) is { } link && Project.Shows(link.Kind) ? c : null;
         if (nodes.Count != Selection.Nodes.Count || cable != Selection.Cable) Selection = new Selection(nodes, cable);
     }
 
@@ -224,7 +225,8 @@ public sealed class EditorState
     {
         if (Selection.Cable is { } c)
         {
-            if (Dispatch(new Disconnect { Id = c }).Ok) Notify(L["Cable deleted."], undoable: true);
+            var wasCable = Project.FindLink(c)?.Kind == LinkKind.Cable;
+            if (Dispatch(new Disconnect { Id = c }).Ok) Notify(wasCable ? L["Cable deleted."] : L["Link deleted."], undoable: true);
             return;
         }
         // skip nodes whose ancestor is also selected (removed with it)

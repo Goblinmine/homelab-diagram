@@ -130,8 +130,9 @@ public partial class Canvas
 
     // ================================================================ context menu
 
-    private sealed record MenuItem(string Label, string? Shortcut, Func<Task> Run, bool Danger = false, bool Disabled = false);
-    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items);   // null = separator
+    private sealed record MenuItem(string Label, string? Shortcut, Func<Task> Run, bool Danger = false, bool Disabled = false, bool Default = false);
+    /// <summary>An open menu: items (null = separator) and an optional heading. The default item takes the focus.</summary>
+    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items, string? Head = null);
     private MenuState? _menu;
     private ElementReference _menuEl;
     private bool _focusMenu;
@@ -147,8 +148,10 @@ public partial class Canvas
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
             items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
             items.Add(new(L["Reset route"], null, () => Run(new SetLinkRoute { Id = cableId }), Disabled: !cable.Manual));
+            if (cable.Kind is LinkKind.Flow or LinkKind.Power)
+                items.Add(new(L["Reverse direction"], null, () => Run(new ReverseLink { Id = cableId })));
             items.Add(null);
-            items.Add(new(L["Delete cable"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
+            items.Add(new(cable.Kind == LinkKind.Cable ? L["Delete cable"] : L["Delete link"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
         }
         else if (NodeAt(p) is { } node)
         {
@@ -160,7 +163,7 @@ public partial class Canvas
             items.Add(new(L["Duplicate"], "Ctrl+D", () => { Duplicate(); return Task.CompletedTask; }));
             items.Add(new(L["Copy"], "Ctrl+C", CopyAsync));
             items.Add(new(L["Paste"], "Ctrl+V", () => PasteAsync(null)));
-            if (!many && n is DeviceNode or InternetNode)
+            if (!many && Command.IsLinkEnd(n))
                 items.Add(new(L["Connect to…"], null, () => { State.StartConnect(n.Id); return Task.CompletedTask; }));
             if (!many && n is DeviceNode d)
                 items.Add(new(L["Add port"], null, () => Run(new AddPort { Node = d.Id, Port = new Port { Id = Ids.NewPortId(d.Ports, $"port{d.Ports.Count + 1}"), Label = (d.Ports.Count + 1).ToString() } })));
@@ -366,7 +369,7 @@ public partial class Canvas
         if (_focusMenu)
         {
             _focusMenu = false;
-            try { await _menuEl.FocusAsync(); } catch (InvalidOperationException) { }
+            try { await Js.InvokeVoid("focusMenu", _menuEl); } catch (InvalidOperationException) { }
         }
     }
 }

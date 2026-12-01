@@ -164,6 +164,7 @@
             }
             <OverlayPicker Overlays="OverlayNetworks" Selected="g.Overlays" Changed="v => Set(g, g with { Overlays = v })" />
         </section>
+        <ConnectForm NodeId="@g.Id" />
         <section class="panel-section">
             <div class="section-head">
                 <h3>@L[rows.Heading] <span class="count">@g.Rows.Count</span></h3>
@@ -213,6 +214,7 @@
             </div>
             <p class="field-hint">@L["Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly."]</p>
         </section>
+        <ConnectForm NodeId="@z.Id" />
         break;
 
     case GroupNode gr:

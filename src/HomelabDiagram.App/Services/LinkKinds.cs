@@ -30,4 +30,27 @@ public static class LinkKinds
     public static string Key(LinkKind k) => LinkRenderer.Key(k);
 
     public static LinkKind? Parse(string? key) => All.Select(e => e.Kind).Cast<LinkKind?>().FirstOrDefault(k => Key(k!.Value) == key);
+
+    /// <summary>The kinds the project has links of (in menu order), with how many: the Layers menu and the export offer these.</summary>
+    public static IReadOnlyList<(Entry Kind, int Count)> InUse(Project p) =>
+        [.. All.Select(e => (e, p.Links.Count(l => l.Kind == e.Kind))).Where(t => t.Item2 > 0)];
+
+    /// <summary>The command that shows or hides one kind of link.</summary>
+    public static HomelabDiagram.Core.Commands.SetLayers Toggle(Project p, LinkKind kind, bool show)
+    {
+        var hidden = (p.HiddenLayers ?? []).Where(k => k != kind).ToList();
+        if (!show) hidden.Add(kind);
+        return new HomelabDiagram.Core.Commands.SetLayers { Hidden = [.. hidden] };
+    }
+
+    /// <summary>A short sample of the line in the Layers menu: (CSS class, colour).</summary>
+    public static (string Class, string Color) Sample(LinkKind k, HomelabDiagram.Core.Themes.Theme t) => k switch
+    {
+        LinkKind.Cable => ("", t.Trunk),
+        LinkKind.Console => ("dashed", t.Muted),
+        LinkKind.Tunnel => ("dotted thin", t.Muted),
+        LinkKind.Wireless => ("dotted", t.Muted),
+        LinkKind.Power => ("thin", t.Power),
+        _ => ("thin", t.Flow),
+    };
 }

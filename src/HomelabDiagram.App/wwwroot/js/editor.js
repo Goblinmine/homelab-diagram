@@ -193,6 +193,21 @@ export function init(svgEl, viewportEl, dotnetRef) {
     // the outline is a tree: arrows, Home/End, Enter and Space act on it, not on the canvas
     const tree = e.target.closest?.('.outline-tree');
     if (tree && outlineKey(tree, e)) return;
+    // a menu (context menu, the link kinds, Layers): arrows move between its items; Enter and Space press the focused one
+    // (the browser does that); no editor shortcuts underneath, only Escape closes it
+    const menu = e.target.closest?.('.context-menu');
+    if (menu) {
+      if (menuKey(menu, e)) return;
+      if (e.key !== 'Escape') return;
+      // a toolbar dropdown closes on its own (its backdrop), and the selection on the canvas stays
+      if (menu.classList.contains('dropdown')) {
+        e.preventDefault();
+        const opener = menu.parentElement?.querySelector('[aria-haspopup]');
+        menu.previousElementSibling?.click();
+        opener?.focus({ preventScroll: true });
+        return;
+      }
+    }
     if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
     // Ctrl+S and Ctrl+F also work while typing in a field
     if (isTyping(e) && !((e.ctrlKey || e.metaKey) && 'sSfF'.includes(e.key))) return;
@@ -313,6 +328,33 @@ export async function clipWrite(text) {
 }
 export async function clipRead() {
   try { return await navigator.clipboard.readText(); } catch { return null; }
+}
+
+// ---------------------------------------------------------------- menus
+
+function menuItems(menu) { return [...menu.querySelectorAll('.menu-item:not([disabled])')]; }
+
+/** Arrow keys, Home and End in an open menu. Returns true when the key was handled here. */
+function menuKey(menu, e) {
+  const items = menuItems(menu);
+  if (!items.length) return false;
+  const i = items.indexOf(document.activeElement);
+  let next = null;
+  switch (e.key) {
+    case 'ArrowDown': next = items[(i + 1) % items.length]; break;
+    case 'ArrowUp': next = items[(i - 1 + items.length) % items.length]; break;
+    case 'Home': next = items[0]; break;
+    case 'End': next = items[items.length - 1]; break;
+    default: return false;
+  }
+  e.preventDefault();
+  next.focus({ preventScroll: true });
+  return true;
+}
+
+/** A menu that just opened takes the keyboard: its default item (the link kind the template suggests), else the menu itself. */
+export function focusMenu(menu) {
+  (menu?.querySelector('.menu-item.default:not([disabled])') ?? menu)?.focus({ preventScroll: true });
 }
 
 // preventScroll: the page has overflow hidden, but focus() would still scroll it sideways to an input near the edge

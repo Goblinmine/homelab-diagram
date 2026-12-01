@@ -1,5 +1,6 @@
 @using HomelabDiagram.App.Services
 @inject ExportService Exporter
+@inject EditorState State
 
 @if (Open)
 {
@@ -28,6 +29,22 @@
                             }
                         </div>
                         <p class="field-hint">@L["1.6× is sharp on most screens."]</p>
+                    </fieldset>
+                }
+                @if (LinkKinds.InUse(State.Project) is { Count: > 1 } kinds)
+                {
+                    @* the same switches as Layers in the toolbar: what is hidden there is left out here, and the other way round *@
+                    <fieldset class="field layers">
+                        <legend class="label">@L["Layers"]</legend>
+                        @foreach (var (kind, count) in kinds)
+                        {
+                            var shown = State.Project.Shows(kind.Kind);
+                            <label class="check">
+                                <input type="checkbox" checked="@shown" @onchange="e => State.Dispatch(LinkKinds.Toggle(State.Project, kind.Kind, e.Value is true))" />
+                                <span><span class="check-label">@L[kind.Name] <span class="muted">· @count</span></span></span>
+                            </label>
+                        }
+                        <p class="field-hint">@L["The same as Layers in the toolbar: a hidden kind is hidden on the canvas too."]</p>
                     </fieldset>
                 }
                 <label class="check">

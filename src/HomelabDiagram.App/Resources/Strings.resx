@@ -111,6 +111,9 @@
   <data name="Add a link first" xml:space="preserve">
     <value>Add a link first</value>
   </data>
+  <data name="Add a power, Wi-Fi, tunnel or flow link" xml:space="preserve">
+    <value>Add a power, Wi-Fi, tunnel or flow link</value>
+  </data>
   <data name="Add a tag, then Enter" xml:space="preserve">
     <value>Add a tag, then Enter</value>
   </data>
@@ -294,6 +297,9 @@
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
   </data>
+  <data name="Choose a card or chip" xml:space="preserve">
+    <value>Choose a card or chip</value>
+  </data>
   <data name="Choose a device" xml:space="preserve">
     <value>Choose a device</value>
   </data>
@@ -306,8 +312,8 @@
   <data name="Clear the search" xml:space="preserve">
     <value>Clear the search</value>
   </data>
-  <data name="Click a card, chip or cable to edit it. Drag from a free port to another port to add a cable." xml:space="preserve">
-    <value>Click a card, chip or cable to edit it. Drag from a free port to another port to add a cable.</value>
+  <data name="Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way." xml:space="preserve">
+    <value>Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way.</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
@@ -365,9 +371,6 @@
   </data>
   <data name="Connected to" xml:space="preserve">
     <value>Connected to</value>
-  </data>
-  <data name="Connections" xml:space="preserve">
-    <value>Connections</value>
   </data>
   <data name="Console" xml:space="preserve">
     <value>Console</value>
@@ -536,6 +539,9 @@
   </data>
   <data name="Drag onto the canvas, or click to add." xml:space="preserve">
     <value>Drag onto the canvas, or click to add.</value>
+  </data>
+  <data name="Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)" xml:space="preserve">
+    <value>Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)</value>
   </data>
   <data name="Drop a group onto a zone." xml:space="preserve">
     <value>Drop a group onto a zone.</value>
@@ -738,6 +744,9 @@
   <data name="Height" xml:space="preserve">
     <value>Height</value>
   </data>
+  <data name="Hidden kinds are left out of exports too, and get no legend row." xml:space="preserve">
+    <value>Hidden kinds are left out of exports too, and get no legend row.</value>
+  </data>
   <data name="Hide SSID names when redacted" xml:space="preserve">
     <value>Hide SSID names when redacted</value>
   </data>
@@ -873,6 +882,12 @@
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>
+  <data name="Layers" xml:space="preserve">
+    <value>Layers</value>
+  </data>
+  <data name="Layers, {0} hidden" xml:space="preserve">
+    <value>Layers, {0} hidden</value>
+  </data>
   <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
     <value>Leave empty for a network without VLAN tagging</value>
   </data>
@@ -915,8 +930,17 @@
   <data name="Link" xml:space="preserve">
     <value>Link</value>
   </data>
+  <data name="Link deleted." xml:space="preserve">
+    <value>Link deleted.</value>
+  </data>
   <data name="Link speed" xml:space="preserve">
     <value>Link speed</value>
+  </data>
+  <data name="Link {0} to {1} as…" xml:space="preserve">
+    <value>Link {0} to {1} as…</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>Links</value>
   </data>
   <data name="Lists every network with subnet and policy" xml:space="preserve">
     <value>Lists every network with subnet and policy</value>
@@ -1041,14 +1065,20 @@
   <data name="New port" xml:space="preserve">
     <value>New port</value>
   </data>
-  <data name="No cables yet. Use Connect to… or drag from a port to another device's port." xml:space="preserve">
-    <value>No cables yet. Use Connect to… or drag from a port to another device's port.</value>
-  </data>
   <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
     <value>No device found for these ports, kept the text under the jack: {0}</value>
   </data>
   <data name="No icon matches “{0}”." xml:space="preserve">
     <value>No icon matches “{0}”.</value>
+  </data>
+  <data name="No links yet. Cables, power, Wi-Fi, tunnels and flows you add can be shown or hidden here." xml:space="preserve">
+    <value>No links yet. Cables, power, Wi-Fi, tunnels and flows you add can be shown or hidden here.</value>
+  </data>
+  <data name="No links yet. Use Connect to…, drag from a port to another device's port, or drag the dot on the selected card to another card or chip." xml:space="preserve">
+    <value>No links yet. Use Connect to…, drag from a port to another device's port, or drag the dot on the selected card to another card or chip.</value>
+  </data>
+  <data name="No links yet. Use Connect to…, or drag the dot on the selected card or chip to another one." xml:space="preserve">
+    <value>No links yet. Use Connect to…, or drag the dot on the selected card or chip to another one.</value>
   </data>
   <data name="No network yet: {0}." xml:space="preserve">
     <value>No network yet: {0}.</value>
@@ -1230,6 +1260,15 @@
   <data name="Phone, tablet, TV or another end device" xml:space="preserve">
     <value>Phone, tablet, TV or another end device</value>
   </data>
+  <data name="Plug it into another port, card or chip" xml:space="preserve">
+    <value>Plug it into another port, card or chip</value>
+  </data>
+  <data name="Plugged into {0} · {1}." xml:space="preserve">
+    <value>Plugged into {0} · {1}.</value>
+  </data>
+  <data name="Plugged into {0}." xml:space="preserve">
+    <value>Plugged into {0}.</value>
+  </data>
   <data name="Pod" xml:space="preserve">
     <value>Pod</value>
   </data>
@@ -1362,11 +1401,11 @@
   <data name="Reset" xml:space="preserve">
     <value>Reset</value>
   </data>
-  <data name="Reset all cable routes" xml:space="preserve">
-    <value>Reset all cable routes</value>
-  </data>
   <data name="Reset all colours" xml:space="preserve">
     <value>Reset all colours</value>
+  </data>
+  <data name="Reset all link routes" xml:space="preserve">
+    <value>Reset all link routes</value>
   </data>
   <data name="Reset colours" xml:space="preserve">
     <value>Reset colours</value>
@@ -1521,6 +1560,12 @@
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
   </data>
+  <data name="Show on the diagram" xml:space="preserve">
+    <value>Show on the diagram</value>
+  </data>
+  <data name="Show or hide kinds of links: cables, power, Wi-Fi, tunnels, flows" xml:space="preserve">
+    <value>Show or hide kinds of links: cables, power, Wi-Fi, tunnels, flows</value>
+  </data>
   <data name="Show or hide layers" xml:space="preserve">
     <value>Show or hide layers</value>
   </data>
@@ -1664,6 +1709,9 @@
   </data>
   <data name="The old file was converted. Check these points, then save it as a project file:" xml:space="preserve">
     <value>The old file was converted. Check these points, then save it as a project file:</value>
+  </data>
+  <data name="The same as Layers in the toolbar: a hidden kind is hidden on the canvas too." xml:space="preserve">
+    <value>The same as Layers in the toolbar: a hidden kind is hidden on the canvas too.</value>
   </data>
   <data name="The storage pools of {0} are items in a Storage zone on {1}: move them if you like." xml:space="preserve">
     <value>The storage pools of {0} are items in a Storage zone on {1}: move them if you like.</value>
@@ -1845,6 +1893,9 @@
   <data name="data flow or dependency" xml:space="preserve">
     <value>data flow or dependency</value>
   </data>
+  <data name="default" xml:space="preserve">
+    <value>default</value>
+  </data>
   <data name="drop VMs, containers or apps here" xml:space="preserve">
     <value>drop VMs, containers or apps here</value>
   </data>
@@ -1959,8 +2010,8 @@
   <data name="{0} changed" xml:space="preserve">
     <value>{0} changed</value>
   </data>
-  <data name="{0} devices · {1} items · {2} cables · {3} networks" xml:space="preserve">
-    <value>{0} devices · {1} items · {2} cables · {3} networks</value>
+  <data name="{0} devices · {1} items · {2} links · {3} networks" xml:space="preserve">
+    <value>{0} devices · {1} items · {2} links · {3} networks</value>
   </data>
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
