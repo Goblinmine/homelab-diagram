@@ -60,7 +60,8 @@ public sealed class LayoutCache
             nodes[n.Id] = layout;
         }
         foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
-        var links = CableRouter.Route(p, nodes).Concat(LinkRouter.Route(ctx, nodes)).ToList();
+        var cables = CableRouter.Route(p, nodes);
+        var links = cables.Concat(LinkRouter.Route(ctx, nodes, cables)).ToList();
         var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
         links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
         return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };

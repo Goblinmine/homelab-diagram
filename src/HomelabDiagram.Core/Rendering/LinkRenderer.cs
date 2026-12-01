@@ -178,7 +178,16 @@ public static class LinkRenderer
                 g.Add(d.Label(end.Point.X + look.Width / 2 + TagGap, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, TagSize, "start", true));
                 any = true;
             }
-        if (!string.IsNullOrWhiteSpace(c.Label) && rc.Points.Count >= 2)
+        if (rc.LabelPlaced)
+        {
+            // placed by the link router, clear of cards, chips and other labels (or left out)
+            if (rc.Label is { } spot && !string.IsNullOrWhiteSpace(c.Label))
+            {
+                g.Add(d.Label(spot.X, spot.Y, c.Label!, ctx.Theme.Muted, 11.5, spot.Anchor));
+                any = true;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(c.Label) && rc.Points.Count >= 2)
         {
             var best = 0;
             var bestLen = -1.0;

@@ -138,6 +138,8 @@ internal sealed class DeviceRenderer(Draw d)
         var band = n.Config is not null ? 96.0 : 86.0;
         if (fieldLines.Count > 0) band = Math.Max(band, lastLine + 12);
         var minW = Math.Max(headerRight + 24, tabW + 40);
+        // icons and text lines: links into the card keep off them
+        regions.Add(Block(8, B + 8, headerRight, band - 12));
 
         // ---- port row
         var rowPorts = n.ShowPortRow ? n.Ports : [];
@@ -158,6 +160,8 @@ internal sealed class DeviceRenderer(Draw d)
                 prev = port.Type;
             }
             minW = Math.Max(minW, px + 14);
+            var rowX = Math.Max(headerRight + 36, tabW + 24);
+            regions.Add(Block(rowX - 8, B + 12, px - rowX + 6, 96));   // jacks, their labels and what they connect to
         }
 
         // ---- SSIDs
@@ -188,6 +192,7 @@ internal sealed class DeviceRenderer(Draw d)
                     minW = Math.Max(minW, tagX + d.Width(Ctx.VlanTag(s.Vlan), 12, 500, true) + 20);
                 }
             }
+            regions.Add(Block(14, y, Math.Max(tagX + 60, 200), 20 + n.Ssids.Count * 17));
             y += 20 + n.Ssids.Count * 17 + 8;
         }
 
@@ -207,6 +212,7 @@ internal sealed class DeviceRenderer(Draw d)
                 for (var i = 0; i < n.Hardware.Count; i++)
                     body.Add(HardwareTile(n.Hardware[i], x, y0 + 22 + i * (HwH + HwGap), HwW));
                 contentBottom = Math.Max(contentBottom, y0 + 22 + n.Hardware.Count * (HwH + HwGap) - HwGap);
+                regions.Add(Block(x, y0, HwW, 22 + n.Hardware.Count * (HwH + HwGap) - HwGap));
                 x += HwW + ColGap;
             }
             if (n.Services.Count > 0)
@@ -220,6 +226,7 @@ internal sealed class DeviceRenderer(Draw d)
                     body.Add(ServiceTile(n.Services[i], sx, sy));
                 }
                 contentBottom = Math.Max(contentBottom, y0 + 22 + (n.Services.Count + cols - 1) / cols * (SvcH + 8) - 8);
+                regions.Add(Block(x, y0, cols * (SvcW + 9) - 9, 22 + (n.Services.Count + cols - 1) / cols * (SvcH + 8) - 8));
                 x += cols * (SvcW + 9) - 9 + ColGap;
             }
             // a server without anything inside shows where VMs go (in the editor); other devices show it while an item is dragged
@@ -368,6 +375,12 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(d.Text(x + 44, y + 39, s.Note, 11.5, T.Muted, maxWidth: SvcW - 50));
         return g;
     }
+
+    /// <summary>Id of the regions that mark text, tiles and jacks on a card (kind "block"): links keep off them.</summary>
+    public const string BlockId = "\u0001block";
+
+    /// <summary>A part of a card that links into it must not cross: its header lines, the port row, tiles, a zone's heading.</summary>
+    public static HitRegion Block(double x, double y, double w, double h) => new(BlockId, "block", new Rect(x, y, Math.Max(0, w), Math.Max(0, h)));
 
     public SvgEl EmptyHint(double x, double y, double w, double h, string text) =>
         d.Group("hint")

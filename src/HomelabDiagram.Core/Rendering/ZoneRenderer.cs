@@ -67,6 +67,10 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Text(zx + 18, zy + 31, string.IsNullOrWhiteSpace(z.Note) ? z.Name : z.Note, 12.5, T.Muted,
                     maxWidth: width - 50 - pillW));
                 regions.Add(new HitRegion(z.Id, "zone", new Rect(zx, zy, width, zh)));
+                // the heading and the network pill: links into the zone keep off them
+                regions.Add(DeviceRenderer.Block(zx + 14, zy + 16,
+                    Math.Min(d.Width(string.IsNullOrWhiteSpace(z.Note) ? z.Name : z.Note, 12.5), width - 50 - pillW) + 8, 22));
+                if (pillW > 0) regions.Add(DeviceRenderer.Block(zx + width - 14 - pillW, zy + 14, pillW, 23));
                 if (emptyHint)
                     el.Add(dev.EmptyHint(zx + 16, zy + top, ColW, 40, Ctx.L("drop VMs, containers, apps or groups here")));
 
@@ -89,6 +93,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         var grp = (GroupNode)item;
                         var gTop = y;
                         el.Add(d.Text(x + 2, y + 12, grp.Name.ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4, maxWidth: ColW - 4));
+                        regions.Add(DeviceRenderer.Block(x, y, Math.Min(ColW, d.Width(grp.Name.ToUpperInvariant(), 11.5, 700, ls: 1.4) + 6), 16));
                         y += 22;
                         var chips = p.Children(grp.Id).OfType<ItemNode>().ToList();
                         var slots = new List<Slot>();

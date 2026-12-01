@@ -240,9 +240,10 @@ public class LinkTests
     {
         var p = Lab().Run(
             new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "NAS", X = 0, Y = 1100 } },
-            Link(LinkKind.Power, new("ups"), new("nas"), "p1"),
-            Link(LinkKind.Power, new("ups"), new("srv"), "p2"),
-            Link(LinkKind.Power, new("ups"), new("pc"), "p3"));
+            // each on its own outlet (unlabelled, they would be one bundle with a shared trunk)
+            new Connect { Link = new Link { Id = "p1", Kind = LinkKind.Power, A = new("ups"), B = new("nas"), Label = "outlet 1" } },
+            new Connect { Link = new Link { Id = "p2", Kind = LinkKind.Power, A = new("ups"), B = new("srv"), Label = "outlet 2" } },
+            new Connect { Link = new Link { Id = "p3", Kind = LinkKind.Power, A = new("ups"), B = new("pc"), Label = "outlet 3" } });
         var l = Layout(p);
         var p1 = l.Links.Single(x => x.Link.Id == "p1");
         Assert.Equal(2, p1.Points.Count);                                   // ups above nas: straight down

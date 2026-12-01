@@ -22,6 +22,10 @@ public readonly record struct LinkEnd(Pt Point, bool FromAbove, bool OnRow, stri
 public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, LinkEnd B)
 {
     public bool Over { get; init; }
+    /// <summary>The router placed the label (links without ports): at <see cref="Label"/>, or nowhere when that is null
+    /// (no free spot, or another link of its bundle carries it). False: the renderer places it on the longest stretch (cables).</summary>
+    public bool LabelPlaced { get; init; }
+    public LabelSpot? Label { get; init; }
 }
 
 /// <summary>

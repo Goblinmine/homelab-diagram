@@ -85,7 +85,30 @@ public static class AutoPlace
             unplaced = [.. unplaced.Where(n => !IsCloud(n))];
         }
 
-        var rows = unplaced.Where(n => Tier(n) >= 0).GroupBy(Tier).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
+        // devices on Wi-Fi only go in their access point's row, right of it, so their links stay short
+        var clients = WirelessClients(p, unplaced);
+        var placedAps = clients.Where(c => p.Find(c.Value) is { X: not null, Y: not null }).GroupBy(c => c.Value).ToList();
+        if (placedAps.Count > 0)
+        {
+            var obstacles = p.TopLevel.Where(n => n.X is not null && n.Y is not null).Select(n => NodeRenderer.Render(ctx, n).Bounds.Inflate(FreeGap)).ToList();
+            foreach (var g in placedAps)
+            {
+                var ap = p.Find(g.Key)!;
+                var at = new Pt(ap.X!.Value + NodeRenderer.Render(ctx, ap).Width + NodeGap, ap.Y!.Value);
+                foreach (var c in g)
+                {
+                    var (w, h) = size[c.Key];
+                    var spot = FreeSpot(new Pt(Snap(at.X), Snap(at.Y)), w, h, obstacles, rowFirst: true);
+                    cmds.Add(new MoveNode { Id = c.Key, X = spot.X, Y = spot.Y });
+                    obstacles.Add(new Rect(spot.X, spot.Y, w, h).Inflate(FreeGap));
+                    at = new Pt(spot.X + w + NodeGap, spot.Y);
+                }
+            }
+            unplaced = [.. unplaced.Where(n => !placedAps.Any(g => g.Any(c => c.Key == n.Id)))];
+        }
+        var rowOf = unplaced.ToDictionary(n => n.Id, n => clients.TryGetValue(n.Id, out var ap) && unplaced.Any(u => u.Id == ap) ? Tier(p.Find(ap)!) : Tier(n));
+        var rows = unplaced.Where(n => rowOf[n.Id] >= 0).GroupBy(n => rowOf[n.Id]).OrderBy(g => g.Key)
+            .Select(g => WithClients(g.Where(n => !clients.ContainsKey(n.Id) || !g.Any(m => m.Id == clients[n.Id])).ToList(), g.ToList(), clients)).ToList();
         if (rows.Count == 0) return cmds.ToImmutable();
         var mainX = panels.Count > 0 ? Margin + leftW + 80 : Margin;
         // in the internet's row only the internet nodes are centred; cloud hosts hang off to their right
@@ -106,6 +129,41 @@ public static class AutoPlace
             y += rowH + RowGap + (row.Count > 2 ? 40 : 0);
         }
         return cmds.ToImmutable();
+    }
+
+    /// <summary>
+    /// Devices whose links are all Wi-Fi (at least one), with the device at the other end of the first one: their access point
+    /// (or router with Wi-Fi). Only devices still to be placed.
+    /// </summary>
+    private static Dictionary<string, string> WirelessClients(Project p, List<Node> unplaced)
+    {
+        var result = new Dictionary<string, string>();
+        static bool Broadcasts(Node? d) => d is DeviceNode { Role: "ap" } or DeviceNode { Ssids.Count: > 0 };
+        int LinksOf(string id) => p.Links.Count(l => l.Touches(id));
+        foreach (var n in unplaced.OfType<DeviceNode>().Where(d => !Broadcasts(d)))
+        {
+            var links = p.Links.Where(l => l.Touches(n.Id)).ToList();
+            if (links.Count == 0 || links.Any(l => l.Kind != LinkKind.Wireless)) continue;
+            // the access point: the end with Wi-Fi (or, without SSIDs anywhere, the end with more links)
+            var ap = links[0].Other(n.Id)!.Node;
+            if (ap != n.Id && p.Find(ap) is DeviceNode or InternetNode && (Broadcasts(p.Find(ap)) || LinksOf(ap) > links.Count))
+                result[n.Id] = ap;
+        }
+        // a client of a client stays in its own tier
+        foreach (var id in result.Keys.Where(id => result.ContainsKey(result[id])).ToList()) result.Remove(id);
+        return result;
+    }
+
+    /// <summary>A row with each access point's clients right after it.</summary>
+    private static List<Node> WithClients(List<Node> own, List<Node> all, Dictionary<string, string> clients)
+    {
+        var row = new List<Node>();
+        foreach (var n in own)
+        {
+            row.Add(n);
+            row.AddRange(all.Where(c => clients.TryGetValue(c.Id, out var ap) && ap == n.Id));
+        }
+        return row;
     }
 
     /// <summary>Moves for arranging every top-level node from scratch (as if the file had no positions).</summary>
