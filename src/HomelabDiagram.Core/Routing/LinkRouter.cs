@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
@@ -19,6 +20,8 @@ public readonly record struct LabelSpot(double X, double Y, string Anchor);
 /// together, share a trunk and fan out near their ends, with the label drawn once.</item>
 /// <item>A label goes on the longest stretch where it covers no card, chip or other label; with no such stretch it is left out.</item>
 /// </list>
+/// Every edit routes again, in the browser too, so the search is kept cheap: the most promising ways out first, candidates
+/// dropped on length and bends before anything dearer is checked, and nothing allocated for a candidate that loses.
 /// A named port is a fixed end, as on a cable. Hand-made routes (waypoints, placed ends) are kept.
 /// </summary>
 public static class LinkRouter
@@ -64,8 +67,19 @@ public static class LinkRouter
     private sealed class Scene
     {
         public required List<(string Id, Rect Rect)> Cards;
-        /// <summary>Inside each card: chips, zones' headings, header text, tiles, jacks (diagram coordinates).</summary>
-        public required Dictionary<string, List<(string Id, Rect Rect)>> Inner;
+        public required IReadOnlyDictionary<string, NodeLayout> Layouts;
+        private readonly Dictionary<string, List<(string Id, Rect Rect)>> _inner = [];
+
+        /// <summary>Inside a card: chips, zones' headings, header text, tiles, jacks (diagram coordinates).</summary>
+        public List<(string Id, Rect Rect)> Inner(string card)
+        {
+            if (_inner.TryGetValue(card, out var list)) return list;
+            list = Layouts.TryGetValue(card, out var n)
+                ? [.. n.Regions.Where(r => r.Kind is "item" or "block").Select(r => (r.Id, n.Abs(r.Rect)))]
+                : [];
+            _inner[card] = list;
+            return list;
+        }
         public readonly List<(Pt A, Pt B, Pending? Owner)> Occupied = [];
         public readonly HashSet<(double, double)> UsedEnds = [];
         public readonly List<Rect> Labels = [];
@@ -84,8 +98,7 @@ public static class LinkRouter
         var scene = new Scene
         {
             Cards = [.. layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, n.Bounds))],
-            Inner = layouts.Values.ToDictionary(n => n.Node.Id, n => n.Regions.Where(r => r.Kind is "item" or "block")
-                .Select(r => (r.Id, n.Abs(r.Rect))).ToList()),
+            Layouts = layouts,
         };
         foreach (var c in cables ?? []) Take(scene, c.Points, null);
 
@@ -213,17 +226,17 @@ public static class LinkRouter
             list.Add(own ? r : r.Inflate(5));
         }
         foreach (var card in new[] { x.A, x.B }.Where(e => e.Nested).Select(e => e.Card).Distinct())
-            if (s.Inner.TryGetValue(card, out var inner))
-                list.AddRange(inner.Where(i => i.Id != x.A.Ref.Node && i.Id != x.B.Ref.Node).Select(i => i.Rect));
+            list.AddRange(s.Inner(card).Where(i => i.Id != x.A.Ref.Node && i.Id != x.B.Ref.Node).Select(i => i.Rect));
         return list;
     }
 
-    private static int Crossings(IReadOnlyList<Pt> pts, List<Rect> blockers)
+    /// <summary>How many blockers the stretches run through; counting stops once it is past <paramref name="enough"/>.</summary>
+    private static int Crossings(IReadOnlyList<Pt> pts, List<Rect> blockers, double enough = double.MaxValue)
     {
         var n = 0;
         for (var i = 0; i < pts.Count - 1; i++)
             foreach (var r in blockers)
-                if (Hits(pts[i], pts[i + 1], r)) n++;
+                if (Hits(pts[i], pts[i + 1], r) && ++n > enough) return n;
         return n;
     }
 
@@ -244,25 +257,27 @@ public static class LinkRouter
     /// What running along and across the stretches already taken costs: side by side (within a few px) 4 per px, a crossing 25.
     /// Running along a stretch of the same bundle is cheap: that is how a bundle shares its trunk.
     /// </summary>
-    private static double Shared(List<Pt> pts, Pending x, Scene s)
+    private static double Shared(ReadOnlySpan<Pt> pts, Pending x, Scene s, double enough = double.MaxValue)
     {
         double cost = 0;
-        for (var i = 0; i < pts.Count - 1; i++)
+        for (var i = 0; i < pts.Length - 1; i++)
             foreach (var (u, v, owner) in s.Occupied)
             {
+                if (cost > enough) return cost;
                 var (p, q) = (pts[i], pts[i + 1]);
-                var mine = owner is not null && x.Bundle is not null && x.Bundle.Contains(owner);
                 var h1 = Math.Abs(p.Y - q.Y) < 0.01;
                 var h2 = Math.Abs(u.Y - v.Y) < 0.01;
+                var mine = false;
                 if (h1 == h2)
                 {
                     if (h1 ? Math.Abs(p.Y - u.Y) > 4 : Math.Abs(p.X - u.X) > 4) continue;
+                    mine = owner is not null && x.Bundle is not null && x.Bundle.Contains(owner);
                     var (a0, a1, b0, b1) = h1 ? (p.X, q.X, u.X, v.X) : (p.Y, q.Y, u.Y, v.Y);
                     var overlap = Math.Max(0, Math.Min(Math.Max(a0, a1), Math.Max(b0, b1)) - Math.Max(Math.Min(a0, a1), Math.Min(b0, b1)));
                     cost += overlap * (mine ? -0.7 : 4);
                     continue;
                 }
-                if (mine) continue;
+                if (owner is not null && x.Bundle is not null && x.Bundle.Contains(owner)) continue;
                 var (h, hb, vt, vb) = h1 ? (p, q, u, v) : (u, v, p, q);
                 if (vt.X > Math.Min(h.X, hb.X) && vt.X < Math.Max(h.X, hb.X) && h.Y > Math.Min(vt.Y, vb.Y) && h.Y < Math.Max(vt.Y, vb.Y)) cost += 25;
             }
@@ -431,60 +446,95 @@ public static class LinkRouter
         }
     }
 
-    /// <summary>Orthogonal ways from P to Q. <paramref name="fine"/>: inside a card, where the gaps between chips are narrow.
-    /// <paramref name="along"/>: corners of the bundle's other routes, so a later member can run along its trunk.</summary>
-    private static IEnumerable<List<Pt>> Middles(Pt p, Pt q, List<Rect> blockers, bool fine, IReadOnlyList<Pt> along)
+    /// <summary>
+    /// Lanes for the stretch between P and Q, nearest the middle first: halfway, just outside, and beside each blocker.
+    /// <paramref name="horizontal"/>: lanes across (P → up or down to the lane → across → Q), at a y near the ends' y
+    /// <paramref name="a"/> and <paramref name="b"/>; else lanes up and down, at an x near the ends' x.
+    /// <paramref name="fine"/>: inside a card, where the gaps between chips are narrow.
+    /// </summary>
+    private static List<double> Lanes(double a, double b, List<Rect> blockers, bool fine, bool horizontal)
     {
-        foreach (var c in along)
-        {
-            yield return [p, new Pt(p.X, c.Y), new Pt(q.X, c.Y), q];
-            yield return [p, new Pt(c.X, p.Y), new Pt(c.X, q.Y), q];
-        }
-        if (Math.Abs(p.X - q.X) < 0.5 || Math.Abs(p.Y - q.Y) < 0.5) yield return [p, q];
-        yield return [p, new Pt(p.X, q.Y), q];
-        yield return [p, new Pt(q.X, p.Y), q];
-        var (y0, y1) = (Math.Min(p.Y, q.Y), Math.Max(p.Y, q.Y));
-        var (x0, x1) = (Math.Min(p.X, q.X), Math.Max(p.X, q.X));
-        var ys = new List<double> { Math.Round((p.Y + q.Y) / 2), y0 - Spread, y1 + Spread };
-        var xs = new List<double> { Math.Round((p.X + q.X) / 2), x0 - Spread, x1 + Spread };
-        var near = fine ? new[] { 7.0, 10.0 } : [Gap, Gap + Spread];
+        var (lo, hi) = (Math.Min(a, b), Math.Max(a, b));
+        var list = new List<double> { Math.Round((a + b) / 2), lo - Spread, hi + Spread };
+        var (n0, n1) = fine ? (7.0, 10.0) : (Gap, Gap + Spread);
         foreach (var r in blockers)
         {
-            if (r.Right > x0 - 600 && r.X < x1 + 600)
-                foreach (var d in near) { xs.Add(r.X - d); xs.Add(r.Right + d); }
-            if (r.Bottom > y0 - 600 && r.Y < y1 + 600)
-                foreach (var d in near) { ys.Add(r.Y - d); ys.Add(r.Bottom + d); }
+            var (r0, r1) = horizontal ? (r.Y, r.Bottom) : (r.X, r.Right);
+            if (r1 > lo - 600 && r0 < hi + 600) { list.Add(r0 - n0); list.Add(r1 + n0); list.Add(r0 - n1); list.Add(r1 + n1); }
         }
-        var mx = (p.X + q.X) / 2;
-        var my = (p.Y + q.Y) / 2;
-        var take = 32;
-        foreach (var y in ys.Distinct().OrderBy(v => Math.Abs(v - my)).Take(take)) yield return [p, new Pt(p.X, y), new Pt(q.X, y), q];
-        foreach (var x in xs.Distinct().OrderBy(v => Math.Abs(v - mx)).Take(take)) yield return [p, new Pt(x, p.Y), new Pt(x, q.Y), q];
+        return Nearest(list, (a + b) / 2);
     }
 
-    /// <summary>The first stretch must not turn back into the box it came out of.</summary>
-    private static bool Leaves(List<Pt> pts, Dir d)
+    /// <summary>The 32 different values nearest to <paramref name="m"/>, nearest first (the first of equal ones as listed).</summary>
+    private static List<double> Nearest(List<double> values, double m)
     {
-        if (d == Dir.None || pts.Count < 2) return true;
-        for (var i = 0; i < pts.Count - 1; i++)
-        {
-            var (dx, dy) = (pts[i + 1].X - pts[i].X, pts[i + 1].Y - pts[i].Y);
-            if (Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01) continue;
-            return d switch
-            {
-                Dir.Up => dy <= 0.01,
-                Dir.Down => dy >= -0.01,
-                Dir.Left => dx <= 0.01,
-                _ => dx >= -0.01,
-            };
-        }
-        return true;
+        var seen = new HashSet<double>();
+        var list = new List<(double D, int I, double V)>(values.Count);
+        for (var i = 0; i < values.Count; i++)
+            if (seen.Add(values[i])) list.Add((Math.Abs(values[i] - m), i, values[i]));
+        list.Sort((a, b) => a.D != b.D ? a.D.CompareTo(b.D) : a.I.CompareTo(b.I));
+        var o = new List<double>(Math.Min(32, list.Count));
+        for (var i = 0; i < list.Count && i < 32; i++) o.Add(list[i].V);
+        return o;
     }
 
-    private static double Length(IReadOnlyList<Pt> pts)
+    /// <summary>Does the first stretch of P → C1 → C2 → Q leave in direction <paramref name="d"/> (not back into the box)?
+    /// <paramref name="fromQ"/>: the same, walked from Q.</summary>
+    private static bool Leaves(Pt p, Pt c1, Pt c2, Pt q, Dir d, bool fromQ)
+    {
+        if (d == Dir.None) return true;
+        var (a, b, c, e) = fromQ ? (q, c2, c1, p) : (p, c1, c2, q);
+        return Away(a, b, d) ?? Away(b, c, d) ?? Away(c, e, d) ?? true;
+    }
+
+    /// <summary>Does the stretch U → V go in direction <paramref name="d"/>? Null when it has no length.</summary>
+    private static bool? Away(Pt u, Pt v, Dir d)
+    {
+        var (dx, dy) = (v.X - u.X, v.Y - u.Y);
+        if (Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01) return null;
+        return d switch
+        {
+            Dir.Up => dy <= 0.01,
+            Dir.Down => dy >= -0.01,
+            Dir.Left => dx <= 0.01,
+            _ => dx >= -0.01,
+        };
+    }
+
+    /// <summary>Appends a point as <see cref="CableRouter.Clean"/> would: no repeats, no point in the middle of a straight run.</summary>
+    private static int Push(Pt[] o, int n, Pt p)
+    {
+        if (n > 0 && Math.Abs(o[n - 1].X - p.X) < 0.01 && Math.Abs(o[n - 1].Y - p.Y) < 0.01) return n;
+        if (n >= 2)
+        {
+            var (p0, p1) = (o[n - 2], o[n - 1]);
+            if ((Math.Abs(p0.X - p1.X) < 0.01 && Math.Abs(p1.X - p.X) < 0.01) || (Math.Abs(p0.Y - p1.Y) < 0.01 && Math.Abs(p1.Y - p.Y) < 0.01)) n--;
+        }
+        o[n] = p;
+        return n + 1;
+    }
+
+    /// <summary>How many blockers P → C1 → C2 → Q runs through (stretches of no length left out); stops past <paramref name="enough"/>.</summary>
+    private static int Crossings(Pt p, Pt c1, Pt c2, Pt q, List<Rect> blockers, double enough)
+    {
+        var n = Crossings(p, c1, blockers, 0, enough);
+        if (n <= enough) n = Crossings(c1, c2, blockers, n, enough);
+        if (n <= enough) n = Crossings(c2, q, blockers, n, enough);
+        return n;
+    }
+
+    private static int Crossings(Pt u, Pt v, List<Rect> blockers, int n, double enough)
+    {
+        if (Math.Abs(u.X - v.X) < 0.01 && Math.Abs(u.Y - v.Y) < 0.01) return n;
+        foreach (var r in blockers)
+            if (Hits(u, v, r) && ++n > enough) return n;
+        return n;
+    }
+
+    private static double Length(ReadOnlySpan<Pt> pts)
     {
         var len = 0.0;
-        for (var i = 0; i < pts.Count - 1; i++) len += Math.Abs(pts[i + 1].X - pts[i].X) + Math.Abs(pts[i + 1].Y - pts[i].Y);
+        for (var i = 0; i < pts.Length - 1; i++) len += Math.Abs(pts[i + 1].X - pts[i].X) + Math.Abs(pts[i + 1].Y - pts[i].Y);
         return len;
     }
 
@@ -497,44 +547,133 @@ public static class LinkRouter
         var lead = x.Bundle is { } bundle && bundle[0] != x && bundle[0].FromA is { } fa ? fa : null;
         List<Pt> along = x.Bundle is null ? [] : [.. x.Bundle.Where(m => m != x && m.Path is not null).SelectMany(m => m.Path!).Distinct()];
 
-        (double Cost, List<Pt> Pts, Approach A, Approach B)? best = null;
-        void Try(Approach aa, Approach bb)
+        (double Cost, List<Pt> Pts, Approach A, Approach B, Pt C1, Pt C2)? best = null;
+        // running along the bundle's own routes earns up to 0.7 per px and stretch back (see Shared): a candidate can only
+        // be skipped early when it is dearer than the best one even with that rebate
+        var rebate = x.Bundle is null ? 0 : 0.7 * x.Bundle.Where(m => m != x && m.Path is not null).Sum(m => m.Path!.Count - 1);
+        bool Dearer(double lowest) => best is { } b && lowest >= b.Cost;
+        var buf = new Pt[16];
+
+        double TailCost(Approach aa, Approach bb)
+        {
+            // the stretch inside a card (a chip's way out) must keep off the other chips and the text
+            double Inside(Approach t, End e) => e.Nested ? Crossings(t.Tail, inner) * Cross : 0;
+            return aa.Cost + bb.Cost + Inside(aa, x.A) + Inside(bb, x.B)
+                + (lead is null && s.UsedEnds.Contains(Key(aa.Attach)) ? UsedEnd : 0) + (s.UsedEnds.Contains(Key(bb.Attach)) ? UsedEnd : 0);
+        }
+
+        // every candidate is checked in order of cost: length and bends (cheap, and most are already dearer than the best
+        // one by then), crossings (stopping as soon as they make it dearer), then the stretches it shares with other links
+        void Try(Approach aa, Approach bb, double tailCost, (Pt C1, Pt C2)? hint)
         {
             var both = aa.Inner && bb.Inner;
             var mids = both ? inner : outer;
-            // the stretch inside a card (a chip's way out) must keep off the other chips and the text
-            double TailCost(Approach t, End e) => e.Nested ? Crossings(t.Tail, inner) * Cross : 0;
-            var tailCost = aa.Cost + bb.Cost + TailCost(aa, x.A) + TailCost(bb, x.B)
-                + (lead is null && s.UsedEnds.Contains(Key(aa.Attach)) ? UsedEnd : 0) + (s.UsedEnds.Contains(Key(bb.Attach)) ? UsedEnd : 0);
-            if (best is { } b0 && tailCost >= b0.Cost) return;
             var p = aa.Tail[^1];
             var q = bb.Tail[^1];
-            foreach (var mid in Middles(p, q, mids, both, along))
+
+            // one candidate: P → C1 → C2 → Q between the two ways out (C1 = C2 for an L, both P for a straight line)
+            void Candidate(Pt c1, Pt c2)
             {
-                if (!Leaves(mid, aa.Out)) continue;
-                var back = Enumerable.Reverse(mid).ToList();
-                if (!Leaves(back, bb.Out)) continue;
-                var pts = CableRouter.Clean([.. aa.Tail, .. mid.Skip(1), .. Enumerable.Reverse(bb.Tail).Skip(1)]);
-                var cost = tailCost + Crossings(mid, mids) * Cross + Length(pts) + (pts.Count - 2) * Bend + Shared(pts, x, s);
-                if (best is null || cost < best.Value.Cost) best = (cost, pts, aa, bb);
+                if (!Leaves(p, c1, c2, q, aa.Out, false) || !Leaves(p, c1, c2, q, bb.Out, true)) return;
+                var n = 0;
+                foreach (var t in aa.Tail) n = Push(buf, n, t);
+                n = Push(buf, n, c1);
+                n = Push(buf, n, c2);
+                for (var i = bb.Tail.Count - 1; i >= 0; i--) n = Push(buf, n, bb.Tail[i]);
+                var pts = buf.AsSpan(0, n);
+                var len = Length(pts);
+                var cost = tailCost + len + (n - 2) * Bend;
+                if (Dearer(cost - rebate * len)) return;
+                cost += Crossings(p, c1, c2, q, mids, best is { } b ? (b.Cost - cost + rebate * len) / Cross : double.MaxValue) * Cross;
+                if (Dearer(cost - rebate * len)) return;
+                cost += Shared(pts, x, s, rebate == 0 && best is { } b4 ? b4.Cost - cost : double.MaxValue);
+                if (best is null || cost < best.Value.Cost) best = (cost, [.. pts], aa, bb, c1, c2);
+            }
+
+            // ends moved along their edges (the hint is the lane the best route takes): that lane and the ones next to it
+            if (hint is { } h)
+                foreach (var d in (ReadOnlySpan<double>)[0, -Spread, Spread, -2 * Spread, 2 * Spread])
+                {
+                    if (Math.Abs(h.C1.Y - h.C2.Y) < 0.01) Candidate(new Pt(p.X, h.C1.Y + d), new Pt(q.X, h.C1.Y + d));
+                    else Candidate(new Pt(h.C1.X + d, p.Y), new Pt(h.C1.X + d, q.Y));
+                }
+            foreach (var c in along)
+            {
+                Candidate(new Pt(p.X, c.Y), new Pt(q.X, c.Y));
+                Candidate(new Pt(c.X, p.Y), new Pt(c.X, q.Y));
+            }
+            if (Math.Abs(p.X - q.X) < 0.5 || Math.Abs(p.Y - q.Y) < 0.5) Candidate(p, p);
+            Candidate(new Pt(p.X, q.Y), new Pt(p.X, q.Y));
+            Candidate(new Pt(q.X, p.Y), new Pt(q.X, p.Y));
+            if (hint is not null) return;
+            // lanes come nearest the middle first, so the detour past P and Q only grows: once a lane is dearer than the
+            // best route by length alone, so are the rest (not for a bundle, whose shared trunk earns some back)
+            var exact = rebate == 0 && aa.Out != Dir.None && bb.Out != Dir.None;
+            var ends = tailCost + Length(CollectionsMarshal.AsSpan(aa.Tail)) + Length(CollectionsMarshal.AsSpan(bb.Tail));
+            // the least a lane can cost: its length, and two bends when it turns twice (a lane level with P or Q is one of
+            // the two Ls above, already tried)
+            double Least(double across, double a, double b) => ends + across + a + b + (across > 0.01 && a > 0.01 && b > 0.01 ? 2 * Bend : 0);
+            bool Level(double a, double b) => a <= 0.01 || b <= 0.01;
+            var (dx, dy) = (Math.Abs(p.X - q.X), Math.Abs(p.Y - q.Y));
+            if (!exact || !Dearer(Least(dx, dy / 2, dy / 2)))
+                foreach (var y in Lanes(p.Y, q.Y, mids, both, horizontal: true))
+                {
+                    var (a, b) = (Math.Abs(p.Y - y), Math.Abs(y - q.Y));
+                    if (exact && Level(a, b) && dx > 0.01) continue;
+                    if (exact && Dearer(Least(dx, a, b))) break;
+                    Candidate(new Pt(p.X, y), new Pt(q.X, y));
+                }
+            if (!exact || !Dearer(Least(dy, dx / 2, dx / 2)))
+                foreach (var x0 in Lanes(p.X, q.X, mids, both, horizontal: false))
+                {
+                    var (a, b) = (Math.Abs(p.X - x0), Math.Abs(x0 - q.X));
+                    if (exact && Level(a, b) && dy > 0.01) continue;
+                    if (exact && Dearer(Least(dy, a, b))) break;
+                    Candidate(new Pt(x0, p.Y), new Pt(x0, q.Y));
+                }
+        }
+
+        // pairs of ways out, the most promising first (fewest costs before the route, the shortest distance), so a good
+        // route is found early and most others are skipped on their length alone
+        void TryAll(List<(Approach A, Approach B)> pairs, (Pt C1, Pt C2)? hint = null)
+        {
+            var ranked = pairs.Select((pr, i) =>
+            {
+                var tc = TailCost(pr.A, pr.B);
+                var (a, b) = (pr.A.Attach, pr.B.Attach);
+                var bends = Math.Abs(a.X - b.X) > 0.01 && Math.Abs(a.Y - b.Y) > 0.01 ? Bend : 0;
+                return (pr.A, pr.B, Tail: tc, Lowest: rebate > 0 ? tc : tc + Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + bends, I: i);
+            }).OrderBy(t => t.Lowest).ThenBy(t => t.I).ToList();
+            foreach (var t in ranked)
+            {
+                // a pair whose ways out alone cost as much as the best route is not tried
+                if (best is { } b0 && t.Tail >= b0.Cost) continue;
+                if (rebate == 0 && Dearer(t.Lowest)) continue;
+                Try(t.A, t.B, t.Tail, hint);
             }
         }
 
         List<Approach> FromA(int slot) => lead is not null ? (slot == 0 ? [lead] : []) : [.. Approaches(x.A, x.B, sameCard, slot)];
         var fromB = Approaches(x.B, x.A, sameCard, 0).ToList();
-        foreach (var aa in FromA(0))
-            foreach (var bb in fromB)
-                Try(aa, bb);
+        TryAll([.. FromA(0).SelectMany(aa => fromB.Select(bb => (aa, bb)))]);
         // then the same ways out, moved along their edges: the free spot next to a used one, a lane next to a taken one
         if (best is { } chosen)
-            for (var ka = -2; ka <= 2; ka++)
-                for (var kb = -2; kb <= 2; kb++)
+        {
+            bool Like(Approach o, Approach c) => o.Side == c.Side && o.Out == c.Out && o.Inner == c.Inner;
+            var slots = Enumerable.Range(-2, 5).ToList();
+            var ways = slots.ToDictionary(k => k, k => (A: FromA(k).Where(o => Like(o, chosen.A)).ToList(),
+                B: Approaches(x.B, x.A, sameCard, k).Where(o => Like(o, chosen.B)).ToList()));
+            var moved = new List<(Approach, Approach)>();
+            foreach (var ka in slots)
+                foreach (var kb in slots)
                 {
                     if (ka == 0 && kb == 0) continue;
-                    foreach (var aa in FromA(ka).Where(o => o.Side == chosen.A.Side && o.Out == chosen.A.Out && o.Inner == chosen.A.Inner))
-                        foreach (var bb in Approaches(x.B, x.A, sameCard, kb).Where(o => o.Side == chosen.B.Side && o.Out == chosen.B.Out && o.Inner == chosen.B.Inner))
-                            Try(aa, bb);
+                    foreach (var aa in ways[ka].A)
+                        foreach (var bb in ways[kb].B)
+                            moved.Add((aa, bb));
                 }
+            TryAll(moved, (chosen.C1, chosen.C2));
+        }
         if (best is not { } win)
         {
             // nothing to choose from (a chip too small for its spots): the plain line between the middles of the facing edges
@@ -564,7 +703,7 @@ public static class LinkRouter
         foreach (var (id, r) in s.Cards)
             if (!((x.A.Nested && x.A.Card == id) || (x.B.Nested && x.B.Card == id))) blockers.Add(r);
         foreach (var card in new[] { x.A, x.B }.Where(e => e.Nested).Select(e => e.Card).Distinct())
-            if (s.Inner.TryGetValue(card, out var inner)) blockers.AddRange(inner.Select(i => i.Rect));
+            blockers.AddRange(s.Inner(card).Select(i => i.Rect));
         blockers.AddRange(s.Labels);
 
         bool OnAll(Pt p, Pt q) => x.Bundle is null || x.Bundle.All(m => m.Path is { } mp && Enumerable.Range(0, mp.Count - 1).Any(i =>

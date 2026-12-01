@@ -16,6 +16,8 @@ public readonly record struct LinkEnd(Pt Point, bool FromAbove, bool OnRow, stri
     public string CardId => Card ?? NodeId;
     /// <summary>The rectangle the end sits on, in diagram coordinates (links without a port; null for ports).</summary>
     public Rect? Box { get; init; }
+
+    public LinkEnd Moved(double dx, double dy) => this with { Point = new Pt(Point.X + dx, Point.Y + dy), Box = Box?.Offset(dx, dy) };
 }
 
 /// <summary>A link with its route. <see cref="Over"/>: drawn over the cards (an end is nested in a card), else under them.</summary>
@@ -26,6 +28,15 @@ public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, 
     /// (no free spot, or another link of its bundle carries it). False: the renderer places it on the longest stretch (cables).</summary>
     public bool LabelPlaced { get; init; }
     public LabelSpot? Label { get; init; }
+
+    /// <summary>The same route, moved by (<paramref name="dx"/>, <paramref name="dy"/>).</summary>
+    public RoutedLink Moved(double dx, double dy) => this with
+    {
+        Points = [.. Points.Select(p => new Pt(p.X + dx, p.Y + dy))],
+        A = A.Moved(dx, dy),
+        B = B.Moved(dx, dy),
+        Label = Label is { } l ? l with { X = l.X + dx, Y = l.Y + dy } : null,
+    };
 }
 
 /// <summary>

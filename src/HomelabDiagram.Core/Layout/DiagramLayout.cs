@@ -60,14 +60,54 @@ public sealed class LayoutCache
             nodes[n.Id] = layout;
         }
         foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
-        var cables = CableRouter.Route(p, nodes);
-        var links = cables.Concat(LinkRouter.Route(ctx, nodes, cables)).ToList();
-        var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
-        links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+        var links = Moved(p, nodes);
+        if (links is null)
+        {
+            var cables = CableRouter.Route(p, nodes);
+            links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
+            var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
+            links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+        }
+        _last = (p, nodes, links);
         return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };
     }
 
-    public void Clear() => _cache.Clear();
+    public void Clear()
+    {
+        _cache.Clear();
+        _last = null;
+    }
+
+    private (Project Project, Dictionary<string, NodeLayout> Nodes, List<RoutedLink> Links)? _last;
+
+    /// <summary>
+    /// The last routes moved along, when everything moved together (select all, then an arrow key, or its undo): every card
+    /// by the same whole even number of px, the same sizes, the same links and none routed by hand through fixed points.
+    /// Routing is the slow part of a layout; it gives the same routes moved. Null otherwise.
+    /// </summary>
+    private List<RoutedLink>? Moved(Project p, Dictionary<string, NodeLayout> nodes)
+    {
+        if (_last is not { } last || !ReferenceEquals(last.Project.Links, p.Links) || !Equals(last.Project.HiddenLayers, p.HiddenLayers)
+            || last.Nodes.Count != nodes.Count || p.Links.Any(l => !l.Waypoints.IsEmpty))
+            return null;
+        double? dx = null, dy = null;
+        foreach (var (id, n) in nodes)
+        {
+            if (!last.Nodes.TryGetValue(id, out var o) || !SameShape(o, n)) return null;
+            var (mx, my) = (n.X - o.X, n.Y - o.Y);
+            if (dx is null) (dx, dy) = (mx, my);
+            else if (mx != dx || my != dy) return null;
+        }
+        // (the routers round to whole px, half way to even: moving by an even number keeps that)
+        if (dx is not { } x || dy is not { } y || x % 2 != 0 || y % 2 != 0) return null;
+        return x == 0 && y == 0 ? last.Links : [.. last.Links.Select(l => l.Moved(x, y))];
+    }
+
+    /// <summary>Same size, ports and inner parts (a panel drawn again may have new but empty lists).</summary>
+    private static bool SameShape(NodeLayout a, NodeLayout b) =>
+        a.Width == b.Width && a.Height == b.Height && a.BodyTop == b.BodyTop && a.TabW == b.TabW
+        && (ReferenceEquals(a.Ports, b.Ports) || (a.Ports.Count == 0 && b.Ports.Count == 0))
+        && (ReferenceEquals(a.Regions, b.Regions) || (a.Regions.Count == 0 && b.Regions.Count == 0));
 
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {
