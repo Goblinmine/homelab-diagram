@@ -72,6 +72,15 @@
   <data name="A group goes into a zone. Add a zone to a device first." xml:space="preserve">
     <value>A group goes into a zone. Add a zone to a device first.</value>
   </data>
+  <data name="A link between “{0}” and “{1}”: neither is in the diagram" xml:space="preserve">
+    <value>A link between “{0}” and “{1}”: neither is in the diagram</value>
+  </data>
+  <data name="A link from {0} ends on {1}, which can't take a link" xml:space="preserve">
+    <value>A link from {0} ends on {1}, which can't take a link</value>
+  </data>
+  <data name="A link from {0} goes to “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>A link from {0} goes to “{1}”, which isn't in the diagram</value>
+  </data>
   <data name="A network can be a VLAN (give it a VLAN ID) or a plain network without tagging." xml:space="preserve">
     <value>A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</value>
   </data>
@@ -191,6 +200,9 @@
   </data>
   <data name="Added &quot;{0}&quot; to the item {1} {2} it describes." xml:space="preserve">
     <value>Added "{0}" to the item {1} {2} it describes.</value>
+  </data>
+  <data name="Added the network {0} for row {1}: set its subnet and colour in the Networks tab." xml:space="preserve">
+    <value>Added the network {0} for row {1}: set its subnet and colour in the Networks tab.</value>
   </data>
   <data name="Address" xml:space="preserve">
     <value>Address</value>
@@ -582,6 +594,9 @@
   <data name="Edit redaction" xml:space="preserve">
     <value>Edit redaction</value>
   </data>
+  <data name="Edit selected" xml:space="preserve">
+    <value>Edit selected</value>
+  </data>
   <data name="Editing" xml:space="preserve">
     <value>Editing</value>
   </data>
@@ -765,6 +780,9 @@
   <data name="Homelab Diagram" xml:space="preserve">
     <value>Homelab Diagram</value>
   </data>
+  <data name="Hostname" xml:space="preserve">
+    <value>Hostname</value>
+  </data>
   <data name="How many" xml:space="preserve">
     <value>How many</value>
   </data>
@@ -773,6 +791,9 @@
   </data>
   <data name="ID" xml:space="preserve">
     <value>ID</value>
+  </data>
+  <data name="IP" xml:space="preserve">
+    <value>IP</value>
   </data>
   <data name="IP address" xml:space="preserve">
     <value>IP address</value>
@@ -785,6 +806,9 @@
   </data>
   <data name="Icon" xml:space="preserve">
     <value>Icon</value>
+  </data>
+  <data name="Import device list" xml:space="preserve">
+    <value>Import device list</value>
   </data>
   <data name="Imported from {0}" xml:space="preserve">
     <value>Imported from {0}</value>
@@ -956,6 +980,9 @@
   </data>
   <data name="Local name" xml:space="preserve">
     <value>Local name</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Location</value>
   </data>
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
@@ -1137,6 +1164,9 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
   </data>
+  <data name="OS" xml:space="preserve">
+    <value>OS</value>
+  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -1290,11 +1320,20 @@
   <data name="Port opening" xml:space="preserve">
     <value>Port opening</value>
   </data>
+  <data name="Port {1} on {0} has more than one link" xml:space="preserve">
+    <value>Port {1} on {0} has more than one link</value>
+  </data>
+  <data name="Port {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>Port {1} on {0} uses the network “{2}”, which doesn't exist</value>
+  </data>
   <data name="Ports" xml:space="preserve">
     <value>Ports</value>
   </data>
   <data name="Power" xml:space="preserve">
     <value>Power</value>
+  </data>
+  <data name="Power from {0} goes to {1}; power runs between devices" xml:space="preserve">
+    <value>Power from {0} goes to {1}; power runs between devices</value>
   </data>
   <data name="Power link" xml:space="preserve">
     <value>Power link</value>
@@ -1304,6 +1343,9 @@
   </data>
   <data name="Power strip with switched or metered outlets" xml:space="preserve">
     <value>Power strip with switched or metered outlets</value>
+  </data>
+  <data name="Powered by" xml:space="preserve">
+    <value>Powered by</value>
   </data>
   <data name="Privacy" xml:space="preserve">
     <value>Privacy</value>
@@ -1446,6 +1488,27 @@
   <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
     <value>Router / firewall with WAN and LAN ports</value>
   </data>
+  <data name="Row {0} has no name, ip or mac, so it was skipped." xml:space="preserve">
+    <value>Row {0} has no name, ip or mac, so it was skipped.</value>
+  </data>
+  <data name="Row {0} names the same card as row {1} ({2}); skipped it." xml:space="preserve">
+    <value>Row {0} names the same card as row {1} ({2}); skipped it.</value>
+  </data>
+  <data name="Row {0}: there is no device called “{1}”, so {2} was added as a device." xml:space="preserve">
+    <value>Row {0}: there is no device called “{1}”, so {2} was added as a device.</value>
+  </data>
+  <data name="Row {0}: there is no device called “{1}”; {2} stays where it is." xml:space="preserve">
+    <value>Row {0}: there is no device called “{1}”; {2} stays where it is.</value>
+  </data>
+  <data name="Row {0}: {1}" xml:space="preserve">
+    <value>Row {0}: {1}</value>
+  </data>
+  <data name="Row {0}: {1} is a device, so its parent “{2}” was left out." xml:space="preserve">
+    <value>Row {0}: {1} is a device, so its parent “{2}” was left out.</value>
+  </data>
+  <data name="Row {0}: {1} is on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram." xml:space="preserve">
+    <value>Row {0}: {1} is on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram.</value>
+  </data>
   <data name="Rows" xml:space="preserve">
     <value>Rows</value>
   </data>
@@ -1454,6 +1517,9 @@
   </data>
   <data name="Runs Docker" xml:space="preserve">
     <value>Runs Docker</value>
+  </data>
+  <data name="Runs on" xml:space="preserve">
+    <value>Runs on</value>
   </data>
   <data name="SERVICES" xml:space="preserve">
     <value>SERVICES</value>
@@ -1680,11 +1746,17 @@
   <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
     <value>The DMZ groups were spread over {0} columns; drag them where you had them.</value>
   </data>
+  <data name="The SSID {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>The SSID {1} on {0} uses the network “{2}”, which doesn't exist</value>
+  </data>
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
   </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
+  </data>
+  <data name="The cable from {0} has no port on {1}" xml:space="preserve">
+    <value>The cable from {0} has no port on {1}</value>
   </data>
   <data name="The clipboard does not hold a project: {0}" xml:space="preserve">
     <value>The clipboard does not hold a project: {0}</value>
@@ -1706,6 +1778,12 @@
   </data>
   <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
     <value>The internet side (ISP box, WAN ports) is left out.</value>
+  </data>
+  <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>The link between {0} and {1} uses the network “{2}”, which doesn't exist</value>
+  </data>
+  <data name="The link from {0} goes to port “{2}” on {1}, which doesn't exist" xml:space="preserve">
+    <value>The link from {0} goes to port “{2}” on {1}, which doesn't exist</value>
   </data>
   <data name="The local server stopped. The editor keeps working; saving and exporting still work." xml:space="preserve">
     <value>The local server stopped. The editor keeps working; saving and exporting still work.</value>
@@ -1775,6 +1853,9 @@
   </data>
   <data name="Tunnel / VPN" xml:space="preserve">
     <value>Tunnel / VPN</value>
+  </data>
+  <data name="Two cards share the key “{0}”" xml:space="preserve">
+    <value>Two cards share the key “{0}”</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>
@@ -2007,6 +2088,12 @@
   <data name="{0} SSIDs" xml:space="preserve">
     <value>{0} SSIDs</value>
   </data>
+  <data name="{0} and {1} both use {2}" xml:space="preserve">
+    <value>{0} and {1} both use {2}</value>
+  </data>
+  <data name="{0} and {1} more use {2}" xml:space="preserve">
+    <value>{0} and {1} more use {2}</value>
+  </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} cables have no link speed because the old file gives none: set it on each cable in the editor.</value>
   </data>
@@ -2022,11 +2109,26 @@
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
   </data>
+  <data name="{0} has {1}, outside {2} ({3})" xml:space="preserve">
+    <value>{0} has {1}, outside {2} ({3})</value>
+  </data>
+  <data name="{0} is a member of the overlay network “{1}”, which doesn't exist" xml:space="preserve">
+    <value>{0} is a member of the overlay network “{1}”, which doesn't exist</value>
+  </data>
+  <data name="{0} is a member of {1}, which is not an overlay network" xml:space="preserve">
+    <value>{0} is a member of {1}, which is not an overlay network</value>
+  </data>
+  <data name="{0} is inside “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>{0} is inside “{1}”, which isn't in the diagram</value>
+  </data>
   <data name="{0} is not a homelab-diagram project file, so nothing was opened." xml:space="preserve">
     <value>{0} is not a homelab-diagram project file, so nothing was opened.</value>
   </data>
   <data name="{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml." xml:space="preserve">
     <value>{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.</value>
+  </data>
+  <data name="{0} is on the network “{1}”, which doesn't exist" xml:space="preserve">
+    <value>{0} is on the network “{1}”, which doesn't exist</value>
   </data>
   <data name="{0} items selected" xml:space="preserve">
     <value>{0} items selected</value>

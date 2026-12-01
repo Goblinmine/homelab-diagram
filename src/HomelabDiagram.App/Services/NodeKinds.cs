@@ -23,49 +23,7 @@ public static class NodeKinds
     ];
 
     /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board PC", "VM", "Storage pool", "Zone"…</summary>
-    public static string Of(Node n) => n switch
-    {
-        // a device made from a template (same role and tab text) is called what the template is called
-        DeviceNode d when Template.Current(d) is { Key: not "device" } t && t.Matches(d) => t.Label,
-        DeviceNode d => d.Role switch
-        {
-            "isp" => N("ISP router"),
-            "firewall" => N("Firewall"),
-            "switch" => N("Switch"),
-            "ap" => N("Access point"),
-            "server" => N("Server"),
-            "nas" => N("NAS"),
-            "workstation" => N("Workstation"),
-            "kvm" => N("KVM"),
-            "iot" => N("IoT device"),
-            "cloud" => N("Cloud host"),
-            "ups" => N("UPS"),
-            "pdu" => N("PDU"),
-            _ => N("Device"),
-        },
-        ItemNode i => i.Type.ToUpperInvariant() switch
-        {
-            "VM" => N("VM"),
-            "CT" => N("Container"),
-            "DOCKER" => N("Docker container"),
-            "APP" => N("App"),
-            "POD" => N("Pod"),
-            "POOL" => N("Storage pool"),
-            "SHARE" => N("Share"),
-            "ZB" => N("Zigbee device"),
-            "" => N("Item"),
-            _ => i.Type,
-        },
-        ZoneNode => N("Zone"),
-        GroupNode => N("Group"),
-        InternetNode => N("Internet"),
-        VlanTableNode => N("Network table"),
-        LegendNode => N("Legend"),
-        TitleNode => N("Title"),
-        NoteNode => N("Note"),
-        AreaNode => N("Area"),
-        _ => n.Kind,
-    };
+    public static string Of(Node n) => Template.KindName(n);
 
     /// <summary>Built-in glyph for a node without an icon of its own (outline rows, dialogs).</summary>
     public static string Glyph(Node n) => n switch

@@ -63,6 +63,10 @@
         "fields": {
           "description": "Leave the fields shown on cards (serials, warranty dates…) out of redacted output.",
           "type": "boolean"
+        },
+        "publicIps": {
+          "description": "Replace public IP addresses (a WAN address, a VPS) in redacted output; private, CGNAT and documentation addresses stay.",
+          "type": "boolean"
         }
       }
     },

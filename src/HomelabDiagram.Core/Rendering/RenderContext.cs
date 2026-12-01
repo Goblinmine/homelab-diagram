@@ -31,31 +31,18 @@ public sealed class RenderContext
         _vlans = project.Vlans.ToDictionary(v => v.Id);
     }
 
-    private bool HideDomain => Options.Redacted && Project.Redaction.Domain;
+    private Redactor? _redactor;
+    /// <summary>Hides the domain and public IPs in redacted output.</summary>
+    public Redactor Redactor => _redactor ??= new Redactor(Project, Options.Redacted);
 
     /// <summary>The domain as shown: the real one, or the placeholder when redacted (or none is set).</summary>
-    public string ShownDomain =>
-        HideDomain || string.IsNullOrWhiteSpace(Project.Meta.Domain) ? Project.Redaction.DomainPlaceholder : Project.Meta.Domain!;
+    public string ShownDomain => Redactor.ShownDomain;
 
-    /// <summary>Fill {domain} and hide the real domain in any text.</summary>
-    public string Sub(string? s)
-    {
-        if (string.IsNullOrEmpty(s)) return "";
-        s = s.Replace("{domain}", ShownDomain);
-        if (HideDomain && !string.IsNullOrWhiteSpace(Project.Meta.Domain))
-            s = (_domainPattern ??= DomainPattern(Project.Meta.Domain!.Trim())).Replace(s, Project.Redaction.DomainPlaceholder.Replace("$", "$$"));
-        return s;
-    }
+    /// <summary>Fill {domain}, and in redacted output hide the real domain and public IP addresses in any text.</summary>
+    public string Sub(string? s) => Redactor.Sub(s);
 
-    private Regex? _domainPattern;
-
-    /// <summary>
-    /// The domain as whole host-name labels only, so a short domain such as "lan" leaves "VLAN" and "Planet" alone:
-    /// not inside a longer label ("example.com.au"), and a one-label domain only after a dot ("nas.lan", "*.lan").
-    /// </summary>
-    public static Regex DomainPattern(string domain) => new(
-        (domain.Contains('.') ? @"(?<![\p{L}\p{N}-])" : @"(?<=\.)") + Regex.Escape(domain) + @"(?![\p{L}\p{N}-]|\.[\p{L}\p{N}])",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    /// <summary>The domain as whole host-name labels only (see <see cref="Model.Redactor.DomainPattern"/>).</summary>
+    public static Regex DomainPattern(string domain) => Redactor.DomainPattern(domain);
 
     public string Fqdn(string host) => $"{host}.{ShownDomain}";
 

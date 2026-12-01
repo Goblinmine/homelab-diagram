@@ -415,10 +415,11 @@ public class LinkTests
             ],
         };
         var problems = ProjectValidator.Check(p);
-        Assert.Contains("cable x1: no port on 'pc'", problems);
-        Assert.Contains("link x2: unknown node 'ghost'", problems);
-        Assert.Contains("link x3: a link can't end on a group ('g1')", problems);
-        Assert.Contains("port sw:p1 has more than one link", problems);
+        // named as the canvas shows them, not by their keys
+        Assert.Contains("The cable from Switch has no port on PC", problems);
+        Assert.Contains("A link from PC goes to “ghost”, which isn't in the diagram", problems);
+        Assert.Contains("A link from PC ends on Web, which can't take a link", problems);
+        Assert.Contains("Port 1 on Switch has more than one link", problems);
     }
 
     private static bool OnEdge(Rect r, Pt p) =>

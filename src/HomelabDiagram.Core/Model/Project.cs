@@ -79,6 +79,9 @@ public sealed record Redaction
     public bool SsidNames { get; init; } = true;
     /// <summary>Leave the fields shown on cards (serials, warranty dates…) out of redacted output.</summary>
     public bool Fields { get; init; } = true;
+    /// <summary>Replace public IP addresses (a WAN address, a VPS) in redacted output; private, CGNAT and documentation
+    /// addresses stay.</summary>
+    public bool PublicIps { get; init; } = true;
 }
 
 /// <summary>

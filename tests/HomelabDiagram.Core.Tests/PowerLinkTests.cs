@@ -23,6 +23,6 @@ public class PowerLinkTests
         Assert.False(Command.CanEnd(LinkKind.Power, p.Find("internet")!));
         Assert.True(Command.CanEnd(LinkKind.Flow, p.Find("immich")!));
         var broken = p with { Links = [new Link { Id = "bad", Kind = LinkKind.Power, A = new("ups"), B = new("immich") }] };
-        Assert.Contains("link bad: power runs between devices, not to 'immich'", ProjectValidator.Check(broken));
+        Assert.Contains("Power from ups goes to immich; power runs between devices", ProjectValidator.Check(broken));
     }
 }

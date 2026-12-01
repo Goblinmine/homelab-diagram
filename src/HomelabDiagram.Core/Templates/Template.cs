@@ -168,6 +168,54 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         _ => "glyph-container",
     };
 
+    /// <summary>
+    /// What the editor calls a node, for headings, tooltips and the inventory's Type column: "NAS", "Single-board PC", "VM",
+    /// "Docker container", "Zone"… (English; translated where it is shown). A device made from a template (same role and tab
+    /// text) is called what the template is called; an item of its own type shows that type.
+    /// </summary>
+    public static string KindName(Node n) => n switch
+    {
+        DeviceNode d when Current(d) is { Key: not "device" } t && t.Matches(d) => t.Label,
+        DeviceNode d => d.Role switch
+        {
+            "isp" => N("ISP router"),
+            "firewall" => N("Firewall"),
+            "switch" => N("Switch"),
+            "ap" => N("Access point"),
+            "server" => N("Server"),
+            "nas" => N("NAS"),
+            "workstation" => N("Workstation"),
+            "kvm" => N("KVM"),
+            "iot" => N("IoT device"),
+            "cloud" => N("Cloud host"),
+            "ups" => N("UPS"),
+            "pdu" => N("PDU"),
+            _ => N("Device"),
+        },
+        ItemNode i => i.Type.ToUpperInvariant() switch
+        {
+            "VM" => N("VM"),
+            "CT" => N("Container"),
+            "DOCKER" => N("Docker container"),
+            "APP" => N("App"),
+            "POD" => N("Pod"),
+            "POOL" => N("Storage pool"),
+            "SHARE" => N("Share"),
+            "ZB" => N("Zigbee device"),
+            "" => N("Item"),
+            _ => i.Type,
+        },
+        ZoneNode => N("Zone"),
+        GroupNode => N("Group"),
+        InternetNode => N("Internet"),
+        VlanTableNode => N("Network table"),
+        LegendNode => N("Legend"),
+        TitleNode => N("Title"),
+        NoteNode => N("Note"),
+        AreaNode => N("Area"),
+        _ => n.Kind,
+    };
+
     /// <summary>The template a node matches now: same role and type (device) or type (item); else same role. Null when none fits.</summary>
     public static Template? Current(Node n)
     {

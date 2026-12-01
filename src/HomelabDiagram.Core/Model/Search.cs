@@ -83,6 +83,8 @@ public static class Search
                 yield return t.Text;
                 break;
         }
+        // devices and items are found by the name of their network ("SERVERS"), also one they get from their zone
+        if (n is DeviceNode or ItemNode && NetworkOf(p, n) is { } net && p.FindVlan(net) is { } nv) yield return nv.Name;
         // members of an overlay network are found by its name and label ("Tailscale", "tailnet")
         foreach (var o in n.OverlayIds)
             if (p.FindVlan(o) is { } v)
@@ -113,6 +115,28 @@ public static class Search
         var tail = ip.TrimStart('.').Split('.');
         if (net.Length != 4 || tail.Length > 3 || !net.Concat(tail).All(x => byte.TryParse(x, out _))) return null;
         return string.Join('.', net.Take(4 - tail.Length).Concat(tail));
+    }
+
+    /// <summary>
+    /// The network (id) a device or an item is on: its own; for an item without one, its zone's, else its device's while that
+    /// device isn't on a trunk (on a trunk, which network an item uses is unknown). The inventory's Network column.
+    /// </summary>
+    public static string? NetworkOf(Project p, Node n)
+    {
+        switch (n)
+        {
+            case DeviceNode d: return d.Vlan;
+            case ItemNode { Vlan: { } own }: return own;
+            case ItemNode:
+                for (var cur = p.Find(n.Parent ?? ""); cur is not null; cur = p.Find(cur.Parent ?? ""))
+                    switch (cur)
+                    {
+                        case ZoneNode { Vlan: { } zv }: return zv;
+                        case DeviceNode d: return d.Trunk ? null : d.Vlan;
+                    }
+                return null;
+            default: return null;
+        }
     }
 
     /// <summary>Is the node inside a zone (directly or in one of its groups)?</summary>

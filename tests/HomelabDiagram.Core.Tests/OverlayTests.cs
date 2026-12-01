@@ -41,7 +41,7 @@ public class OverlayTests
         var p = Lab();
         Assert.Contains("no VLAN 'zt'", p.Fails(new SetNodeProps { Id = "pc", Props = new JsonObject { ["overlays"] = new JsonArray("zt") } }));
         var bad = p with { Nodes = p.Nodes.Replace(p.Find("pc")!, p.Find<DeviceNode>("pc")! with { Overlays = ["10"] }) };
-        Assert.Contains("pc: network '10' is not an overlay network", ProjectValidator.Check(bad));
+        Assert.Contains("PC is a member of LAN, which is not an overlay network", ProjectValidator.Check(bad));
     }
 
     [Fact]

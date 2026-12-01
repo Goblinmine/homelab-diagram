@@ -7,27 +7,9 @@ namespace HomelabDiagram.App.Services;
 /// <summary>Turns "old record → new record" edits from the forms into property patches for the commands.</summary>
 public static class Patch
 {
-    private static readonly HashSet<string> Fixed = ["id", "kind", "parent", "x", "y"];
+    public static JsonObject Diff(JsonObject before, JsonObject after, IEnumerable<string>? skip = null) => Edits.Diff(before, after, skip);
 
-    public static JsonObject Diff(JsonObject before, JsonObject after, IEnumerable<string>? skip = null)
-    {
-        var skipSet = new HashSet<string>(skip ?? []);
-        var patch = new JsonObject();
-        foreach (var (k, v) in after)
-        {
-            if (skipSet.Contains(k)) continue;
-            if (!JsonNode.DeepEquals(before[k], v)) patch[k] = v?.DeepClone();
-        }
-        foreach (var (k, _) in before)
-            if (!after.ContainsKey(k) && !skipSet.Contains(k)) patch[k] = null;
-        return patch;
-    }
-
-    public static Command? Node(Node before, Node after)
-    {
-        var patch = Diff(ProjectJson.ToJsonObject(before), ProjectJson.ToJsonObject(after), Fixed);
-        return patch.Count == 0 ? null : new SetNodeProps { Id = before.Id, Props = patch };
-    }
+    public static Command? Node(Node before, Node after) => Edits.Node(before, after);
 
     public static Command? Vlan(Vlan before, Vlan after)
     {
