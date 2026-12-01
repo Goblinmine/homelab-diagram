@@ -20,7 +20,7 @@
             <select id="@(_id)-net" @onchange="e => SetNetwork(e.Value as string)">
                 @if (common.Mixed)
                 {
-                    <option value="@Keep" selected disabled>@L["Several networks"]</option>
+                    <option value="@Keep" selected disabled>@L["Mixed"]</option>
                 }
                 <option value="" selected="@(!common.Mixed && common.Value is null)">@L["None"]</option>
                 @foreach (var v in Networks)
@@ -118,17 +118,18 @@
     {
         @if (Typed.Select(n => n.Kind).Distinct().Count() == 1)
         {
-            var common = Common(Typed, n => Template.Current(n)?.Key);
+            // the template a node was made from exactly (role and tab text), else its own type: a printer is not a phone
+            var common = Common(Typed, TypeOf);
             <div class="field">
                 <label for="@(_id)-type">@L["Type"]</label>
                 <select id="@(_id)-type" @onchange="e => SetType(e.Value as string)">
-                    @if (common.Mixed || common.Value is null)
+                    @if (common.Mixed || common.Value?.StartsWith("own:") == true)
                     {
-                        <option value="@Keep" selected disabled>@(common.Mixed ? L["Several types"] : L["Own type"])</option>
+                        <option value="@Keep" selected disabled>@(common.Mixed ? L["Mixed"] : L["Own type ({0})", L[Template.KindName(Typed[0])]])</option>
                     }
                     @foreach (var t in Template.For(Typed[0]))
                     {
-                        <option value="@t.Key" selected="@(!common.Mixed && common.Value == t.Key)">@L[t.Label]</option>
+                        <option value="@t.Key" selected="@(!common.Mixed && common.Value == "t:" + t.Key)">@L[t.Label]</option>
                     }
                 </select>
                 <p class="field-hint">@L["Name, addresses, ports, links and what they hold stay."]</p>
@@ -186,6 +187,12 @@
         AreaNode a => a.Vlan,
         _ => null,
     };
+
+    /// <summary>"t:nas" for a node made from a template (same role and tab text, or item type), else "own:printer".</summary>
+    private static string TypeOf(Node n) =>
+        (n is DeviceNode d ? Template.For(d).FirstOrDefault(t => t.Matches(d)) : Template.Current(n)) is { } t
+            ? "t:" + t.Key
+            : "own:" + Template.KindName(n).ToLowerInvariant();
 
     private static (bool Mixed, string? Value) Common(IEnumerable<Node> nodes, Func<Node, string?> of)
     {

@@ -1194,6 +1194,9 @@
   <data name="Minimum width" xml:space="preserve">
     <value>Minimum width</value>
   </data>
+  <data name="Mixed" xml:space="preserve">
+    <value>Mixed</value>
+  </data>
   <data name="Model" xml:space="preserve">
     <value>Model</value>
   </data>
@@ -1479,8 +1482,8 @@
   <data name="Overlay networks such as Tailscale: a member shows a dot in the network's colour." xml:space="preserve">
     <value>Overlay networks such as Tailscale: a member shows a dot in the network's colour.</value>
   </data>
-  <data name="Own type" xml:space="preserve">
-    <value>Own type</value>
+  <data name="Own type ({0})" xml:space="preserve">
+    <value>Own type ({0})</value>
   </data>
   <data name="PDU" xml:space="preserve">
     <value>PDU</value>
@@ -1892,12 +1895,6 @@
   </data>
   <data name="Several changes" xml:space="preserve">
     <value>Several changes</value>
-  </data>
-  <data name="Several networks" xml:space="preserve">
-    <value>Several networks</value>
-  </data>
-  <data name="Several types" xml:space="preserve">
-    <value>Several types</value>
   </data>
   <data name="Share" xml:space="preserve">
     <value>Share</value>
