@@ -621,6 +621,9 @@
   <data name="Find a place" xml:space="preserve">
     <value>Find a place</value>
   </data>
+  <data name="Find a type" xml:space="preserve">
+    <value>Find a type</value>
+  </data>
   <data name="Firewall" xml:space="preserve">
     <value>Firewall</value>
   </data>
@@ -888,6 +891,9 @@
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
   </data>
+  <data name="Matches" xml:space="preserve">
+    <value>Matches</value>
+  </data>
   <data name="Memory" xml:space="preserve">
     <value>Memory</value>
   </data>
@@ -932,6 +938,9 @@
   </data>
   <data name="NAS" xml:space="preserve">
     <value>NAS</value>
+  </data>
+  <data name="NAS, switch, single-board…" xml:space="preserve">
+    <value>NAS, switch, single-board…</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
@@ -1350,6 +1359,9 @@
   <data name="Search looks at names, IP addresses, types and the device a zone or group is in." xml:space="preserve">
     <value>Search looks at names, IP addresses, types and the device a zone or group is in.</value>
   </data>
+  <data name="Search looks at the names and descriptions of the types." xml:space="preserve">
+    <value>Search looks at the names and descriptions of the types.</value>
+  </data>
   <data name="Search the outline" xml:space="preserve">
     <value>Search the outline</value>
   </data>
@@ -1655,6 +1667,9 @@
   </data>
   <data name="VM" xml:space="preserve">
     <value>VM</value>
+  </data>
+  <data name="VM, Docker, pool…" xml:space="preserve">
+    <value>VM, Docker, pool…</value>
   </data>
   <data name="VPS / cloud host" xml:space="preserve">
     <value>VPS / cloud host</value>
