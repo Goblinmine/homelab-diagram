@@ -1137,9 +1137,6 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
   </data>
-  <data name="OK" xml:space="preserve">
-    <value>OK</value>
-  </data>
   <data name="On a trunk" xml:space="preserve">
     <value>On a trunk</value>
   </data>
@@ -1577,6 +1574,9 @@
   </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>Show ports as a row</value>
+  </data>
+  <data name="Show the diagram" xml:space="preserve">
+    <value>Show the diagram</value>
   </data>
   <data name="Show the field on the card" xml:space="preserve">
     <value>Show the field on the card</value>
