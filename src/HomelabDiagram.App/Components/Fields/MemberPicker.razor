@@ -1,0 +1,121 @@
+@using System.Collections.Immutable
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.App.Services
+@inject EditorState State
+
+@* A cluster's nodes: a searchable checklist of the devices and items it can run on. The list keeps its order while it is
+   open (ticking one moves nothing), with the cluster's nodes from when it opened at the top. *@
+<section class="panel-section member-picker">
+    <h3>@L["Nodes"] <span class="count">@(Cluster.Members?.Count ?? 0)</span></h3>
+    <div class="field">
+        <label for="@_id">@L["Find a device or VM"]</label>
+        <div class="ol-search-box">
+            <svg class="ol-search-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></g></svg>
+            <input id="@_id" type="search" value="@_query" placeholder="@L["Name, IP, type…"]" autocomplete="off" spellcheck="false"
+                   aria-controls="@(_id)-list" aria-describedby="@(_id)-hint" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeydown="SearchKey" />
+            @if (_query.Length > 0)
+            {
+                <button type="button" class="icon-btn small ol-clear" aria-label="@L["Clear the search"]" title="@L["Clear the search"]" @onclick="() => _query = string.Empty">×</button>
+            }
+        </div>
+        <p class="field-hint" id="@(_id)-hint">@L["Tick the hosts or VMs the cluster runs on: they show as its NODES line. Enter adds the first match."]</p>
+    </div>
+    @{ var shown = Candidates().Where(Matches).ToList(); }
+    @if (shown.Count == 0)
+    {
+        <div class="empty-state compact">
+            @if (_query.Trim().Length > 0)
+            {
+                <h4 role="status">@L["Nothing matches “{0}”", _query.Trim()]</h4>
+                <p>@L["Search looks at names, IP addresses and types."]</p>
+                <button type="button" class="btn" @onclick="() => _query = string.Empty">@L["Clear the search"]</button>
+            }
+            else
+            {
+                <h4>@L["No devices to pick yet"]</h4>
+                <p>@L["Add the hosts first: a cluster's nodes are devices or VMs in the diagram."]</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="member-list" id="@(_id)-list" role="group" aria-label="@L["Nodes of {0}", Cluster.Name]">
+            @foreach (var c in shown)
+            {
+                var on = Cluster.Members?.Contains(c.Id) == true;
+                <label class="check member-row @(on ? "on" : null)">
+                    <input type="checkbox" checked="@on" @onchange="e => Toggle(c.Id, e.Value is true)" />
+                    <img class="ol-icon" src="@c.Icon" alt="" />
+                    <span>
+                        <span class="check-label">@c.Name</span>
+                        @if (c.Sub is { Length: > 0 })
+                        {
+                            <span class="field-hint">@c.Sub</span>
+                        }
+                    </span>
+                </label>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DeviceNode Cluster { get; set; } = null!;
+
+    private readonly string _id = "mp" + Guid.NewGuid().ToString("N")[..8];
+    private string _query = string.Empty;
+    /// <summary>The cluster's nodes when the panel opened: they stay first while it is open.</summary>
+    private HashSet<string> _first = [];
+
+    private sealed record Candidate(string Id, string Name, string Sub, string Icon, string Terms);
+
+    protected override void OnInitialized() => _first = [.. Cluster.Members ?? []];
+
+    /// <summary>Devices (servers first) and items, not the cluster itself or what is inside it; the first nodes on top.</summary>
+    private List<Candidate> Candidates()
+    {
+        var p = State.Project;
+        var inside = p.Descendants(Cluster.Id).Select(n => n.Id).Append(Cluster.Id).ToHashSet();
+        var list = new List<(Candidate C, int Rank, int Order)>();
+        var order = 0;
+        foreach (var n in p.Nodes)
+        {
+            order++;
+            if (inside.Contains(n.Id) || n is not (DeviceNode or ItemNode)) continue;
+            var kind = L[NodeKinds.Of(n)].Value;
+            var host = n is ItemNode ? State.Ancestors(n.Id).Select(a => p.Find(a)).OfType<DeviceNode>().FirstOrDefault() : null;
+            var ip = n switch { DeviceNode d => d.Ip, ItemNode i => Search.FullIp(p, i) ?? i.Ip, _ => null };
+            var sub = string.Join(" · ", new[] { kind, ip, host is null ? null : L["on {0}", host.Name].Value }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            var iconName = n switch { DeviceNode d => d.Icons.FirstOrDefault(), ItemNode i => i.Icons.FirstOrDefault(), _ => null };
+            var icon = (iconName is null ? null : IconStore.DataUri(p, iconName)) ?? IconStore.DataUri(p, NodeKinds.Glyph(n)) ?? "";
+            var terms = string.Join(' ', Search.Terms(p, n).OfType<string>().Append(kind).Append(host?.Name));
+            var rank = _first.Contains(n.Id) ? 0 : n is DeviceNode { Role: "server" or "nas" } ? 1 : n is DeviceNode ? 2 : n is ItemNode { Type: "VM" } ? 3 : 4;
+            list.Add((new Candidate(n.Id, n.DisplayName, sub, icon, terms), rank, order));
+        }
+        return [.. list.OrderBy(x => x.Rank).ThenBy(x => x.Order).Select(x => x.C)];
+    }
+
+    private bool Matches(Candidate c)
+    {
+        var words = _query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return words.All(w => c.Terms.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void Toggle(string id, bool on)
+    {
+        var members = (Cluster.Members ?? []).Where(m => m != id).ToList();
+        if (on) members.Add(id);
+        var next = members.Count == 0 ? null : members.ToImmutableList();
+        if (Patch.Node(Cluster, Cluster with { Members = next }) is { } cmd)
+            State.Dispatch(new Batch { Commands = [cmd], Name = N("Change the nodes of {0}"), NameArgs = [Cluster.DisplayName] });
+    }
+
+    /// <summary>Enter adds the first match that isn't a node yet (on key up, like the other search boxes; it never removes one).</summary>
+    private void SearchKey(KeyboardEventArgs e)
+    {
+        if (e.Key != "Enter" || _query.Trim().Length == 0) return;
+        if (Candidates().Where(Matches).FirstOrDefault(c => Cluster.Members?.Contains(c.Id) != true) is { } first) Toggle(first.Id, true);
+    }
+}

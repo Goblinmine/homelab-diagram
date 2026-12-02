@@ -29,9 +29,19 @@ function isBackground(target) {
   return target === svg || target.classList?.contains('canvas-bg');
 }
 
+// inputs that hold typed text; every other input (checkbox, radio, range, colour, file) is a control without text
+const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'month', 'time', 'week']);
+
+/** A field with text: the browser's own keys (its text undo, select all, copy) work there. */
 function isTyping(e) {
   const t = e.target;
-  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  return !!t && (t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && TEXT_INPUTS.has(t.type)));
+}
+
+/** A control without text (a list, checkbox, radio, slider, colour): it keeps its own keys, the editor gets undo, redo, save and find. */
+function isChoice(e) {
+  const t = e.target;
+  return !!t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !TEXT_INPUTS.has(t.type)));
 }
 
 export function init(svgEl, viewportEl, dotnetRef) {
@@ -50,7 +60,11 @@ export function init(svgEl, viewportEl, dotnetRef) {
     if (e.ctrlKey || e.metaKey) {
       const r = svg.getBoundingClientRect();
       const mx = e.clientX - r.left, my = e.clientY - r.top;
-      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-e.deltaY * 0.0025)));
+      // a mouse wheel notch (deltaY 100–200, or lines/pages) is one ~10 % step; a trackpad pinch sends small
+      // deltas (Chromium: about 100 × ln(scale)), which stay proportional, so the canvas follows the fingers
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+      const step = Math.max(-10, Math.min(10, dy));
+      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-step * 0.01)));
       view.x = mx - (mx - view.x) * (k / view.k);
       view.y = my - (my - view.y) * (k / view.k);
       view.k = k;
@@ -96,6 +110,8 @@ export function init(svgEl, viewportEl, dotnetRef) {
     const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
     dotnet.invokeMethodAsync('OnContextMenu', p.x, p.y, e.clientX - r.left, e.clientY - r.top, cable);
   });
+
+  svg.addEventListener('pointerleave', () => { if (!drag) dotnet.invokeMethodAsync('OnHoverEnd'); });
 
   svg.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.pointerId) {
@@ -145,9 +161,28 @@ export function init(svgEl, viewportEl, dotnetRef) {
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
 
-  svg.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  // palette drag: a preview follows the pointer (one .NET call per frame); the key is set by the palette's dragstart
+  let dragOver = null;
+  const dragClear = () => { dragOver = null; dotnet.invokeMethodAsync('OnPaletteDragOver', null, 0, 0); };
+  window.homelabDiagram.dragEnded = dragClear;
+  svg.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!window.homelabPreset) return;
+    const p = toDiagram(e.clientX, e.clientY);
+    const first = dragOver === null;
+    dragOver = { key: window.homelabPreset, x: p.x, y: p.y };
+    if (first) requestAnimationFrame(() => {
+      const d = dragOver;
+      if (!d) return;
+      dragOver = null;
+      dotnet.invokeMethodAsync('OnPaletteDragOver', d.key, d.x, d.y);
+    });
+  });
+  svg.addEventListener('dragleave', e => { if (!svg.contains(e.relatedTarget)) dragClear(); });
   svg.addEventListener('drop', e => {
     e.preventDefault();
+    dragOver = null;
     const key = e.dataTransfer.getData('text/x-homelab-preset');
     if (!key) return;
     const p = toDiagram(e.clientX, e.clientY);
@@ -158,8 +193,40 @@ export function init(svgEl, viewportEl, dotnetRef) {
   document.addEventListener('pointerdown', () => document.body.classList.remove('kbd'), true);
   document.addEventListener('keydown', e => {
     if (e.key === 'Tab') document.body.classList.add('kbd');
-    if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
-    if (isTyping(e) && !((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S'))) return;
+    // an open dialog owns the keyboard: Esc closes it, Tab stays inside, no editor shortcuts underneath
+    const modal = topModal();
+    if (modal) {
+      if (e.key === 'Escape') { e.preventDefault(); modal.querySelector('[data-close]')?.click(); }
+      else if (e.key === 'Tab') trapTab(modal, e);
+      return;
+    }
+    // the outline is a tree: arrows, Home/End, Enter and Space act on it, not on the canvas
+    const tree = e.target.closest?.('.outline-tree');
+    if (tree && outlineKey(tree, e)) return;
+    // the inventory is a grid: arrows, Home/End, Page Up/Down, Enter, F2 and Space act on its cells
+    const grid = e.target.closest?.('.inv-table');
+    if (grid && gridKey(grid, e)) return;
+    // a menu (context menu, the link kinds, Layers): arrows move between its items; Enter and Space press the focused one
+    // (the browser does that); no editor shortcuts underneath, only Escape closes it
+    const menu = e.target.closest?.('.context-menu');
+    if (menu) {
+      if (menuKey(menu, e)) return;
+      if (e.key !== 'Escape') return;
+      // a toolbar dropdown closes on its own (its backdrop), and the selection on the canvas stays
+      if (menu.classList.contains('dropdown')) {
+        e.preventDefault();
+        const opener = menu.parentElement?.querySelector('[aria-haspopup]');
+        menu.previousElementSibling?.click();
+        opener?.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (e.key === ' ' && !isTyping(e) && !isChoice(e)) { spaceDown = true; svg.classList.add('space'); }
+    // Ctrl+S and Ctrl+F also work while typing in a field (Ctrl+Z there is the field's own text undo);
+    // a list or a checkbox also passes on undo and redo, and keeps the rest (arrows, Space, Enter, Escape, letters, Delete)
+    const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (isTyping(e) && !(ctrl && 'sSfF'.includes(e.key))) return;
+    if (isChoice(e) && !(ctrl && 'sSfFzZyY'.includes(e.key))) return;
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
     if (handled) e.preventDefault();
   });
@@ -168,6 +235,64 @@ export function init(svgEl, viewportEl, dotnetRef) {
   });
 
   window.addEventListener('beforeunload', () => dotnet.invokeMethod('OnUnload'));
+  watchModals();
+  watchChoices();
+}
+
+// ---------------------------------------------------------------- dialogs: focus moves in, stays in, and returns
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function topModal() {
+  const all = document.querySelectorAll('.modal-backdrop .modal');
+  return all.length ? all[all.length - 1] : null;
+}
+
+function focusables(m) { return [...m.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null); }
+
+function focusFirst(m) {
+  const el = m.querySelector('[autofocus]') ?? m.querySelector('.modal-foot .btn.primary:not([disabled])')
+    ?? focusables(m.querySelector('.modal-body') ?? m)[0] ?? focusables(m)[0];
+  el?.focus({ preventScroll: true });
+}
+
+function trapTab(m, e) {
+  const els = focusables(m);
+  if (!els.length) { e.preventDefault(); return; }
+  const first = els[0], last = els[els.length - 1], active = document.activeElement;
+  if (!m.contains(active)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+}
+
+/** Moves focus into a dialog when it opens and back to what had it (e.g. the button that opened it) when it closes. */
+function watchModals() {
+  let shown = null, opener = null;
+  new MutationObserver(() => {
+    const m = topModal();
+    if (m === shown) return;
+    if (m && !shown) opener = document.activeElement;
+    shown = m;
+    if (m) {
+      if (!m.contains(document.activeElement)) focusFirst(m);
+      return;
+    }
+    const back = opener;
+    opener = null;
+    if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true });
+    else svg.focus({ preventScroll: true });
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
+// Blazor draws a list's choice as the `selected` attribute of an option. Once the user has picked an option, the browser
+// no longer follows that attribute, so after an undo or a redo the list would still show the old choice: follow it here.
+function watchChoices() {
+  new MutationObserver(records => {
+    for (const r of records) {
+      const o = r.target;
+      if (o.tagName === 'OPTION' && o.hasAttribute('selected') && !o.selected) o.selected = true;
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ['selected'], subtree: true });
 }
 
 // one move in flight at a time: when .NET is slower than the frame rate, moves are dropped instead of queued
@@ -212,7 +337,18 @@ function hideBox() { if (boxEl) boxEl.style.display = 'none'; }
 export function getView() { return view; }
 
 /** Diagram point → position inside the canvas element (for overlays such as the rename field). */
-export function toLocal(x, y) { return { x: view.x + x * view.k, y: view.y + y * view.k, k: view.k }; }
+export function toLocal(x, y) {
+  const r = svg.getBoundingClientRect();
+  return { x: view.x + x * view.k, y: view.y + y * view.k, k: view.k, w: visibleWidth(r), h: r.height };
+}
+
+/** Width of the canvas that the floating properties panel (narrow windows) leaves visible; it shows while something is selected. */
+function visibleWidth(r) {
+  const ed = svg.closest('.editor');
+  if (!ed?.classList.contains('right-overlay')) return r.width;
+  const panel = Math.min(parseFloat(getComputedStyle(ed).getPropertyValue('--right-w')) || 360, window.innerWidth - 56 - 32);
+  return Math.max(Math.min(r.width, 240), r.width - panel);
+}
 
 /** System clipboard (falls back silently when the browser refuses). */
 export async function clipWrite(text) {
@@ -222,7 +358,274 @@ export async function clipRead() {
   try { return await navigator.clipboard.readText(); } catch { return null; }
 }
 
-export function focusSelect(el) { try { el.focus(); el.select?.(); } catch { } }
+// ---------------------------------------------------------------- menus
+
+function menuItems(menu) { return [...menu.querySelectorAll('.menu-item:not([disabled])')]; }
+
+/** Arrow keys, Home and End in an open menu. Returns true when the key was handled here. */
+function menuKey(menu, e) {
+  const items = menuItems(menu);
+  if (!items.length) return false;
+  const i = items.indexOf(document.activeElement);
+  let next = null;
+  switch (e.key) {
+    case 'ArrowDown': next = items[(i + 1) % items.length]; break;
+    case 'ArrowUp': next = items[(i - 1 + items.length) % items.length]; break;
+    case 'Home': next = items[0]; break;
+    case 'End': next = items[items.length - 1]; break;
+    default: return false;
+  }
+  e.preventDefault();
+  next.focus({ preventScroll: true });
+  return true;
+}
+
+/** A menu that just opened takes the keyboard: its default item (the link kind the template suggests), else the menu itself. */
+export function focusMenu(menu) {
+  (menu?.querySelector('.menu-item.default:not([disabled])') ?? menu)?.focus({ preventScroll: true });
+}
+
+/** A list whose change was refused shows its actual value again. */
+export function setSelect(el, value) { if (el && el.value !== value) el.value = value; }
+
+// preventScroll: the page has overflow hidden, but focus() would still scroll it sideways to an input near the edge
+export function focusSelect(el) { try { el.focus({ preventScroll: true }); el.select?.(); } catch { } }
+
+/** Focus (and select the text of) an element by id, e.g. a row that was just added. */
+export function focusId(id, select) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus({ preventScroll: false });
+  if (select) el.select?.();
+}
+
+// ---------------------------------------------------------------- outline (tree of every node)
+
+function treeRows(tree) { return [...tree.querySelectorAll('[role=treeitem]')]; }
+
+function focusRow(rows, row) {
+  if (!row) return;
+  for (const r of rows) r.tabIndex = r === row ? 0 : -1;
+  row.focus();
+  scrollIntoPanel(row.id);
+}
+
+/** Keys on a focused outline row. Returns true when the key was handled here. */
+function outlineKey(tree, e) {
+  const row = e.target.closest?.('[role=treeitem]');
+  if (!row) return false;
+  const rows = treeRows(tree), i = rows.indexOf(row);
+  const level = +row.getAttribute('aria-level');
+  const toggle = () => row.querySelector('.ol-twisty')?.click();
+  switch (e.key) {
+    case 'ArrowDown': focusRow(rows, rows[i + 1]); break;
+    case 'ArrowUp':
+      if (i === 0) tree.closest('.outline')?.querySelector('.ol-search input')?.focus();
+      else focusRow(rows, rows[i - 1]);
+      break;
+    case 'Home': focusRow(rows, rows[0]); break;
+    case 'End': focusRow(rows, rows[rows.length - 1]); break;
+    case 'ArrowRight':
+      if (row.getAttribute('aria-expanded') === 'false') toggle();
+      else if (row.getAttribute('aria-expanded') === 'true') focusRow(rows, rows[i + 1]);
+      break;
+    case 'ArrowLeft':
+      if (row.getAttribute('aria-expanded') === 'true') toggle();
+      else focusRow(rows, rows.slice(0, i).reverse().find(r => +r.getAttribute('aria-level') < level));
+      break;
+    case 'Enter': case ' ': row.click(); break;
+    default: return false;
+  }
+  e.preventDefault();
+  return true;
+}
+
+/** From the search box, ArrowDown goes into the tree. */
+export function focusFirstRow(outline) {
+  const rows = treeRows(outline);
+  focusRow(rows, rows.find(r => r.getAttribute('aria-selected') === 'true') ?? rows[0]);
+}
+
+/**
+ * Drag rows of nested nodes (zones, groups, chips) before / after a sibling or into a container. Each row carries what
+ * it may hold (data-accepts), what its parent may hold (data-parent-accepts) and its ancestors (data-anc), all from
+ * Core's nesting rules, so only drops the move command will take are offered. The drop calls OnOutlineDrop.
+ */
+export function initOutline(el, dotnetRef) {
+  let drag = null;   // {id, kind}
+  let marked = null;
+  const clear = () => { marked?.classList.remove('drop-before', 'drop-after', 'drop-into'); marked = null; };
+  const where = (row, e) => {
+    if (!drag || row.dataset.id === drag.id || (row.dataset.anc ?? '').split(' ').includes(drag.id)) return null;
+    const into = (row.dataset.accepts ?? '').split(' ').includes(drag.kind);
+    const beside = (row.dataset.parentAccepts ?? '').split(' ').includes(drag.kind);
+    const b = row.getBoundingClientRect(), f = (e.clientY - b.top) / b.height;
+    if (into && (!beside || (f > 0.25 && f < 0.75))) return 'into';
+    if (beside) return f < 0.5 ? 'before' : 'after';
+    return null;
+  };
+  el.addEventListener('dragstart', e => {
+    const row = e.target.closest?.('[role=treeitem][draggable=true]');
+    if (!row) return;
+    drag = { id: row.dataset.id, kind: row.dataset.kind };
+    e.dataTransfer.setData('text/x-homelab-node', drag.id);
+    e.dataTransfer.effectAllowed = 'move';
+    row.classList.add('dragging');
+  });
+  el.addEventListener('dragover', e => {
+    const row = e.target.closest?.('[role=treeitem]');
+    const pos = row ? where(row, e) : null;
+    if (marked !== row || !marked?.classList.contains('drop-' + pos)) {
+      clear();
+      if (pos) { row.classList.add('drop-' + pos); marked = row; }
+    }
+    if (!pos) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener('drop', e => {
+    const row = e.target.closest?.('[role=treeitem]');
+    const pos = row ? where(row, e) : null;
+    const id = drag?.id;
+    clear();
+    if (!pos || !id) return;
+    e.preventDefault();
+    dotnetRef.invokeMethodAsync('OnOutlineDrop', id, row.dataset.id, pos);
+  });
+  el.addEventListener('dragend', () => {
+    clear();
+    el.querySelector('.dragging')?.classList.remove('dragging');
+    drag = null;
+  });
+}
+
+// ---------------------------------------------------------------- inventory (a grid: one row per device and item)
+
+let inv = null;   // {table, dotnet, active: {id, col}}
+
+function invRows() { return inv ? [...inv.table.querySelectorAll('tbody tr[data-id]')] : []; }
+function invCells(tr) { return tr ? [...tr.querySelectorAll('td[data-col]')] : []; }
+
+/** Moves the keyboard to a cell: it becomes the grid's one tab stop. */
+function invFocus(td, scroll = true) {
+  if (!td || !inv) return;
+  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== td) c.tabIndex = -1;
+  td.tabIndex = 0;
+  td.focus({ preventScroll: true });
+  if (scroll) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  inv.active = { id: td.parentElement.dataset.id, col: td.dataset.col };
+}
+
+/** Keys on a focused inventory cell. Returns true when the key was handled here (the rest go to the editor's shortcuts). */
+function gridKey(table, e) {
+  const td = e.target.closest?.('td[data-col]');
+  if (!td || e.target !== td || !inv) return false;
+  const tr = td.parentElement, rows = invRows(), r = rows.indexOf(tr);
+  const cells = invCells(tr), c = cells.indexOf(td);
+  const at = (row, col) => invCells(rows[Math.max(0, Math.min(rows.length - 1, row))])[col] ?? null;
+  let next = null;
+  switch (e.key) {
+    case 'ArrowDown': next = at(r + 1, c); break;
+    case 'ArrowUp': next = at(r - 1, c); break;
+    case 'ArrowRight': next = cells[c + 1] ?? null; break;
+    case 'ArrowLeft': next = cells[c - 1] ?? null; break;
+    case 'Home': next = e.ctrlKey || e.metaKey ? at(0, c) : cells[0]; break;
+    case 'End': next = e.ctrlKey || e.metaKey ? at(rows.length - 1, c) : cells[cells.length - 1]; break;
+    case 'PageDown': next = at(r + 10, c); break;
+    case 'PageUp': next = at(r - 10, c); break;
+    case 'Enter': case 'F2':
+      // only a fresh press on the cell itself: the Enter that ends an edit (in the editor) or a held key never opens the next one
+      if (!e.repeat) inv.dotnet.invokeMethodAsync('OnCellKey', tr.dataset.id, td.dataset.col, e.key);
+      e.preventDefault();
+      return true;
+    case ' ':
+      inv.dotnet.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
+      e.preventDefault();
+      return true;
+    default: return false;
+  }
+  e.preventDefault();
+  if (next && next !== td) {
+    invFocus(next);
+    // Shift+Up/Down selects the rows passed over, like Shift+click
+    if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))
+      inv.dotnet.invokeMethodAsync('OnRowClick', next.parentElement.dataset.id, false, true);
+  }
+  return true;
+}
+
+/** Clicks on rows (select), checkboxes (add to the selection), the Show button, and double-clicks (edit a cell). */
+export function initInventory(table, dotnetRef) {
+  // called after every drawing: only an element it hasn't seen yet gets the listeners
+  if (inv?.table === table) return;
+  inv = { table, dotnet: dotnetRef, active: inv?.active ?? null };
+  // Shift-, Ctrl- and double-clicks select rows or open an editor, not the text in the cells (an open editor's text can be)
+  table.addEventListener('mousedown', e => {
+    if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1)) return;
+    if (e.target.closest('tbody tr[data-id]') && !e.target.closest('.inv-editor')) e.preventDefault();
+  });
+  table.addEventListener('click', e => {
+    const tr = e.target.closest('tbody tr[data-id]');
+    if (!tr) return;
+    if (e.target.closest('.inv-editor')) return;   // the open editor in a cell
+    const td = e.target.closest('td[data-col]');
+    if (e.target.closest('.inv-check')) {
+      e.preventDefault();   // the selection sets the box
+      invFocus(td, false);
+      dotnetRef.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
+      return;
+    }
+    if (e.target.closest('.inv-show')) {
+      dotnetRef.invokeMethodAsync('OnShowRow', tr.dataset.id);
+      return;
+    }
+    if (td) invFocus(td, false);
+    dotnetRef.invokeMethodAsync('OnRowClick', tr.dataset.id, e.ctrlKey || e.metaKey, e.shiftKey);
+  });
+  table.addEventListener('dblclick', e => {
+    const td = e.target.closest('tbody td[data-col]');
+    if (!td || e.target.closest('.inv-editor, .inv-check, .inv-show')) return;
+    dotnetRef.invokeMethodAsync('OnCellKey', td.parentElement.dataset.id, td.dataset.col, 'dblclick');
+  });
+}
+
+/** After the table was drawn: exactly one cell is the tab stop (the last active one, else the first). */
+export function inventoryRendered() {
+  if (!inv) return;
+  const keep = inv.active && [...inv.table.querySelectorAll('tbody tr[data-id]')].find(tr => tr.dataset.id === inv.active.id)
+    ?.querySelector(`td[data-col="${CSS.escape(inv.active.col)}"]`);
+  const stop = keep ?? inv.table.querySelector('tbody td[data-col]');
+  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== stop) c.tabIndex = -1;
+  if (stop) stop.tabIndex = 0;
+}
+
+/** Back on a cell after editing it (or on a row picked elsewhere). */
+export function inventoryFocus(id, col) {
+  if (!inv) return;
+  const tr = [...inv.table.querySelectorAll('tbody tr[data-id]')].find(t => t.dataset.id === id);
+  const td = tr?.querySelector(`td[data-col="${CSS.escape(col ?? '')}"]`) ?? invCells(tr)[1] ?? invCells(tr)[0];
+  invFocus(td);
+}
+
+export function disposeInventory() { inv = null; }
+
+/** Shown columns and sort of the inventory (this browser only). */
+export function loadInventoryPrefs() {
+  try { return JSON.parse(localStorage.getItem('inventory') ?? 'null'); } catch { return null; }
+}
+
+export function saveInventoryPrefs(prefs) {
+  try { localStorage.setItem('inventory', JSON.stringify(prefs)); } catch { }
+}
+
+/** Focus the first control of a form (Edit selected… in the panel). */
+export function focusFirstIn(selector) {
+  const root = document.querySelector(selector);
+  const el = root?.querySelector('select:not([disabled]), input:not([disabled]), button:not([disabled])');
+  root?.scrollIntoView({ block: 'nearest' });
+  el?.focus({ preventScroll: true });
+}
 
 export function setZoom(k) {
   const r = svg.getBoundingClientRect();
@@ -235,21 +638,73 @@ export function setZoom(k) {
   reportView();
 }
 
-/** Fit a diagram rectangle into the visible canvas. */
-export function fit(x, y, w, h) {
+/** Fit a diagram rectangle into the visible canvas (never above 100 %); topLeft = start at the top-left corner instead of centring. */
+export function fit(x, y, w, h, topLeft) {
   const r = svg.getBoundingClientRect();
   if (!r.width || !w || !h) return;
   const pad = 48;
-  const k = Math.min(1.5, Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
-  view = { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  const k = Math.min(1, Math.max(0.1, Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h)));
+  view = topLeft ? { k, x: pad - x * k, y: pad - y * k } : { k, x: (r.width - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
   apply();
   reportView();
+}
+
+/** Whether a diagram rectangle is fully in view; null while the canvas is hidden (the inventory is shown). */
+export function inView(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width) return null;
+  const sx = view.x + x * view.k, sy = view.y + y * view.k;
+  return sx >= 0 && sy >= 0 && sx + w * view.k <= visibleWidth(r) && sy + h * view.k <= r.height;
+}
+
+/** Pan just enough that a diagram rectangle is fully visible; zoom out only when it can't fit. */
+export function reveal(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width) return;
+  const pad = 32, vw = visibleWidth(r);
+  if (w * view.k > vw - pad * 2 || h * view.k > r.height - pad * 2) {
+    const k = Math.max(0.1, Math.min((vw - pad * 2) / w, (r.height - pad * 2) / h));
+    view = { k, x: (vw - w * k) / 2 - x * k, y: (r.height - h * k) / 2 - y * k };
+  } else {
+    const sx = view.x + x * view.k, sy = view.y + y * view.k, sr = sx + w * view.k, sb = sy + h * view.k;
+    const dx = sx < pad ? pad - sx : sr > vw - pad ? vw - pad - sr : 0;
+    const dy = sy < pad ? pad - sy : sb > r.height - pad ? r.height - pad - sb : 0;
+    if (!dx && !dy) return;
+    view.x += dx;
+    view.y += dy;
+  }
+  apply();
+  reportView();
+}
+
+/** Centre a diagram rectangle in the view (a short glide). Zooms out when it doesn't fit, and in to a readable size
+ *  when the view is zoomed far out (finding something from the outline should show it, not a speck). */
+export function focusRect(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width || !w || !h) return;
+  const pad = 48, vw = visibleWidth(r);
+  const fitK = Math.max(0.1, Math.min((vw - pad * 2) / w, (r.height - pad * 2) / h));
+  let k = view.k;
+  if (k > fitK) k = fitK;
+  else if (k < 0.6) k = Math.min(fitK, 0.8);
+  const to = { k, x: vw / 2 - (x + w / 2) * k, y: r.height / 2 - (y + h / 2) * k };
+  const from = { ...view };
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { view = to; apply(); reportView(); return; }
+  const t0 = performance.now(), ms = 220;
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+    view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+    apply();
+    if (t < 1) requestAnimationFrame(step); else reportView();
+  };
+  requestAnimationFrame(step);
 }
 
 /** Diagram coordinates of the visible centre (where click-to-add places nodes). */
 export function center() {
   const r = svg.getBoundingClientRect();
-  return toDiagram(r.left + r.width / 2, r.top + r.height / 2);
+  return toDiagram(r.left + visibleWidth(r) / 2, r.top + r.height / 2);
 }
 
 // ---------------------------------------------------------------- files
@@ -389,12 +844,23 @@ function writePanels(patch) {
   localStorage.setItem(PANEL_KEY, JSON.stringify({ ...readPanels(), ...patch }));
 }
 
-export function savePanelState(leftCollapsed, rightCollapsed) {
-  writePanels({ leftCollapsed, rightCollapsed });
+/** Remember the user's own pick: patch = { leftCollapsed } (roomy window), { leftCollapsedTight } (tight window) or { rightCollapsed }. */
+export function savePanelState(patch) {
+  writePanels(patch);
 }
 
-/** Restore panel widths, wire the resize handles; returns the collapsed state for .NET. */
-export function initPanels(root) {
+/** The left sidebar's tab ("add" or "outline"). */
+export function saveLeftTab(leftTab) {
+  writePanels({ leftTab });
+}
+
+function room(state) {
+  return { width: window.innerWidth, left: state.left ?? LIMITS.left[2], right: state.right ?? LIMITS.right[2] };
+}
+
+/** Restore panel widths, wire the resize handles; returns the stored picks and the room for .NET,
+ *  and reports the room again whenever the window is resized (once per frame), so the editor can fold its panels. */
+export function initPanels(root, dotnetRef) {
   const state = readPanels();
   for (const side of ['left', 'right']) {
     if (state[side]) root.style.setProperty(`--${side}-w`, `${state[side]}px`);
@@ -442,7 +908,17 @@ export function initPanels(root) {
     const grow = (e.key === 'ArrowRight') === (side === 'left');
     set(side, w + (grow ? 16 : -16));
   }, true);
-  return { leftCollapsed: !!state.leftCollapsed, rightCollapsed: !!state.rightCollapsed };
+  let raf = 0;
+  window.addEventListener('resize', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const r = room(readPanels());
+      dotnetRef.invokeMethodAsync('OnRoom', r.width, r.left, r.right);
+    });
+  });
+  return { ...room(state), leftCollapsed: state.leftCollapsed ?? null, leftCollapsedTight: state.leftCollapsedTight ?? null, rightCollapsed: state.rightCollapsed ?? null,
+    leftTab: state.leftTab ?? 'add' };
 }
 
 /** Scroll an element into view inside its scrolling panel only (never the page). */
@@ -452,4 +928,10 @@ export function scrollIntoPanel(id) {
   if (!el || !box) return;
   const e = el.getBoundingClientRect(), b = box.getBoundingClientRect();
   if (e.top < b.top + 8 || e.bottom > b.bottom - 8) box.scrollTop += e.top - b.top - b.height / 3;
+}
+
+/** Screen rectangle of the first element matching a selector (to place a hint next to it), or null. */
+export function rectOf(selector) {
+  const r = document.querySelector(selector)?.getBoundingClientRect();
+  return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
 }

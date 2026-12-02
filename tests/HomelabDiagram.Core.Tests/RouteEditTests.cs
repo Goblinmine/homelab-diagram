@@ -11,17 +11,17 @@ public class RouteEditTests
 {
     private static DiagramLayout Layout(Project p) => new LayoutCache().Build(p, new RenderOptions());
 
-    private static RoutedCable Routed(Project p, string id) => Layout(p).Cables.Single(c => c.Cable.Id == id);
+    private static RoutedLink Routed(Project p, string id) => Layout(p).Links.Single(c => c.Link.Id == id);
 
-    private static (Project P, RoutedCable C) Apply(Project p, string id, Func<RouteEdit, RouteEdit> edit)
+    private static (Project P, RoutedLink C) Apply(Project p, string id, Func<RouteEdit, RouteEdit> edit)
     {
         var rc = Routed(p, id);
-        var cmd = edit(RouteEdit.From(rc)).ToCommand(rc.Cable, Layout(p).Nodes);
+        var cmd = edit(RouteEdit.From(rc)).ToCommand(rc.Link, Layout(p).Nodes);
         var p2 = p.Run(cmd);
         return (p2, Routed(p2, id));
     }
 
-    private static void AssertOrthogonal(RoutedCable c)
+    private static void AssertOrthogonal(RoutedLink c)
     {
         for (var i = 0; i < c.Points.Count - 1; i++)
             Assert.True(Math.Abs(c.Points[i].X - c.Points[i + 1].X) < 0.01 || Math.Abs(c.Points[i].Y - c.Points[i + 1].Y) < 0.01);
@@ -93,13 +93,13 @@ public class RouteEditTests
         var anchor = pc.Ports["eth0"];
         var (p2, c) = Apply(p, "c1", e => e.MoveEnd(false, new Pt(pc.X + 30, pc.Y + pc.Height), pc, anchor));
         Assert.False(c.B.FromAbove);
-        Assert.Equal(PortSide.Bottom, p2.FindCable("c1")!.B.Side);
+        Assert.Equal(PortSide.Bottom, p2.FindLink("c1")!.B.Side);
         AssertOrthogonal(c);
         if (anchor.SlideBottom is { } range)
             Assert.Equal(pc.X + Math.Clamp(30, range.Min, range.Max), c.B.Point.X, 1);
         // reset brings the automatic route back
-        var p3 = p2.Run(new SetCableWaypoints { Id = "c1" });
-        Assert.False(p3.FindCable("c1")!.Manual);
+        var p3 = p2.Run(new SetLinkRoute { Id = "c1" });
+        Assert.False(p3.FindLink("c1")!.Manual);
     }
 
     [Fact]
@@ -107,13 +107,13 @@ public class RouteEditTests
     {
         var (p, _) = Apply(TestData.Small(), "c2", e => e.MoveSegment(1, 200));
         var back = ProjectJson.Deserialize(ProjectJson.Serialize(p));
-        Assert.Equal(p.FindCable("c2"), back.FindCable("c2"), new CableComparer());
+        Assert.Equal(p.FindLink("c2"), back.FindLink("c2"), new CableComparer());
     }
 
-    private sealed class CableComparer : IEqualityComparer<Cable?>
+    private sealed class CableComparer : IEqualityComparer<Link?>
     {
-        public bool Equals(Cable? x, Cable? y) => x is not null && y is not null && x.A == y.A && x.B == y.B && x.Waypoints.SequenceEqual(y.Waypoints);
-        public int GetHashCode(Cable? c) => 0;
+        public bool Equals(Link? x, Link? y) => x is not null && y is not null && x.A == y.A && x.B == y.B && x.Waypoints.SequenceEqual(y.Waypoints);
+        public int GetHashCode(Link? c) => 0;
     }
 }
 
@@ -151,7 +151,7 @@ public class PortSyncTests
         var p = TestData.Small().Run(
             new AddPort { Node = "sw", Port = new Port { Id = "p3", Untagged = "20" } },
             new AddNode { Node = new DeviceNode { Id = "nas", Name = "NAS", Ports = [new Port { Id = "eth0" }] } },
-            new Connect { Cable = new Cable { Id = "c3", A = new("sw", "p3"), B = new("nas", "eth0") }, ShareNetworks = true });
+            new Connect { Link = new Link { Id = "c3", A = new("sw", "p3"), B = new("nas", "eth0") }, ShareNetworks = true });
         Assert.Equal("20", PortOf(p, "nas", "eth0").Untagged);
     }
 }

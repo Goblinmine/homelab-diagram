@@ -58,30 +58,37 @@ public partial class Canvas
         var pos = await Js.Invoke<LocalPoint>("toLocal", r.X, r.Y);
         var bodyTop = n is DeviceNode ? 0 : 0;
         State.SelectNode(id);
-        _rename = new RenameState(id, null, text, pos.X, pos.Y + bodyTop, Math.Max(220, r.W * pos.K), n is NoteNode);
+        _renameValue = null;   // not the text typed into the last rename
+        // inside the canvas, also for a card at its edge (e.g. a new one beside the last of its row)
+        var width = Math.Min(Math.Max(220, r.W * pos.K), Math.Max(220, pos.W - 16));
+        var left = Math.Max(8, Math.Min(pos.X, pos.W - width - 8));
+        var top = Math.Max(8, Math.Min(pos.Y + bodyTop, pos.H - (n is NoteNode ? 104 : 44)));
+        _rename = new RenameState(id, null, text, left, top, width, n is NoteNode);
         _focusRename = true;
         StateHasChanged();
     }
 
     private async Task StartRenameCable(string id)
     {
-        var rc = State.Layout.Cables.FirstOrDefault(c => c.Cable.Id == id);
+        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == id);
         if (rc is null) return;
         var mid = rc.Points[rc.Points.Count / 2];
         var pos = await Js.Invoke<LocalPoint>("toLocal", mid.X, mid.Y);
         State.SelectCable(id);
-        _rename = new RenameState(null, id, rc.Cable.Label ?? "", pos.X - 110, pos.Y - 18, 220, false);
+        _renameValue = null;
+        _rename = new RenameState(null, id, rc.Link.Label ?? "", pos.X - 110, pos.Y - 18, 220, false);
         _focusRename = true;
         StateHasChanged();
     }
 
-    private sealed record LocalPoint(double X, double Y, double K);
+    /// <summary>A point inside the canvas element, the zoom, and the canvas size.</summary>
+    private sealed record LocalPoint(double X, double Y, double K, double W = 0, double H = 0);
 
     /// <summary>The text a double-click edits, or null when the node has none.</summary>
     private string? NameOf(Node n) => n switch
     {
         DeviceNode d => d.Name,
-        GuestNode g => g.Name,
+        ItemNode i => i.Name,
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
         AreaNode a => a.Name,
@@ -107,7 +114,7 @@ public partial class Canvas
         if (r is null || value is null) { StateHasChanged(); return; }
         var text = r.Multiline ? value.TrimEnd() : value.Trim();
         if (r.CableId is not null)
-            State.Dispatch(new SetCable { Id = r.CableId, Props = new JsonObject { ["label"] = text.Length == 0 ? null : text } });
+            State.Dispatch(new SetLink { Id = r.CableId, Props = new JsonObject { ["label"] = text.Length == 0 ? null : text } });
         else if (r.NodeId is not null && State.Project.Find(r.NodeId) is { } n && text.Length > 0 && text != r.Text && RenameCommand(n, text) is { } cmd)
             State.Dispatch(cmd);
         StateHasChanged();
@@ -123,8 +130,9 @@ public partial class Canvas
 
     // ================================================================ context menu
 
-    private sealed record MenuItem(string Label, string? Shortcut, Func<Task> Run, bool Danger = false, bool Disabled = false);
-    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items);   // null = separator
+    private sealed record MenuItem(string Label, string? Shortcut, Func<Task> Run, bool Danger = false, bool Disabled = false, bool Default = false);
+    /// <summary>An open menu: items (null = separator) and an optional heading. The default item takes the focus.</summary>
+    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items, string? Head = null);
     private MenuState? _menu;
     private ElementReference _menuEl;
     private bool _focusMenu;
@@ -134,14 +142,16 @@ public partial class Canvas
     {
         var p = new Pt(x, y);
         var items = new List<MenuItem?>();
-        if (cableId is not null && State.Project.FindCable(cableId) is { } cable)
+        if (cableId is not null && State.Project.FindLink(cableId) is { } cable)
         {
             State.SelectCable(cableId);
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
             items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
-            items.Add(new(L["Reset route"], null, () => Run(new SetCableWaypoints { Id = cableId }), Disabled: !cable.Manual));
+            items.Add(new(L["Reset route"], null, () => Run(new SetLinkRoute { Id = cableId }), Disabled: !cable.Manual));
+            if (cable.Kind is LinkKind.Flow or LinkKind.Power)
+                items.Add(new(L["Reverse direction"], null, () => Run(new ReverseLink { Id = cableId })));
             items.Add(null);
-            items.Add(new(L["Delete cable"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
+            items.Add(new(cable.Kind == LinkKind.Cable ? L["Delete cable"] : L["Delete link"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
         }
         else if (NodeAt(p) is { } node)
         {
@@ -153,12 +163,18 @@ public partial class Canvas
             items.Add(new(L["Duplicate"], "Ctrl+D", () => { Duplicate(); return Task.CompletedTask; }));
             items.Add(new(L["Copy"], "Ctrl+C", CopyAsync));
             items.Add(new(L["Paste"], "Ctrl+V", () => PasteAsync(null)));
-            if (!many && n is DeviceNode or InternetNode)
+            if (!many && Command.IsLinkEnd(n))
                 items.Add(new(L["Connect to…"], null, () => { State.StartConnect(n.Id); return Task.CompletedTask; }));
             if (!many && n is DeviceNode d)
                 items.Add(new(L["Add port"], null, () => Run(new AddPort { Node = d.Id, Port = new Port { Id = Ids.NewPortId(d.Ports, $"port{d.Ports.Count + 1}"), Label = (d.Ports.Count + 1).ToString() } })));
-            if (!many && n is DeviceNode or ZoneNode or GroupNode && Command.Accepts(n.Kind, "guest") && n is not DeviceNode { Role: not "server" and not "nas" })
-                items.Add(new(L["Add VM / container"], null, () => AddChildAsync(n.Id, new GuestNode { Id = "", Name = "Container", Parent = n.Id })));
+            // what suits the host: a container (CT) on a server, a Docker container on a NAS, a Pi, a router…
+            if (!many && n is DeviceNode or ZoneNode or GroupNode)
+                items.Add(new(L["Add container or app"], null,
+                    () => AddChildAsync(n.Id, HomelabDiagram.Core.Templates.Template.ContainerFor(State.Project, n.Id).Create() with { Parent = n.Id })));
+            if (!many && HomelabDiagram.Core.Templates.Template.For(n).Count > 0)
+                items.Add(new(L["Change type…"], null, () => { State.OpenNodeDialog("type", n.Id); return Task.CompletedTask; }));
+            if (!many && n.Parent is not null)
+                items.Add(new(L["Move to…"], null, () => { State.OpenNodeDialog("move", n.Id); return Task.CompletedTask; }));
             if (n.Parent is null)
             {
                 items.Add(null);
@@ -192,7 +208,7 @@ public partial class Canvas
     private Task AddChildAsync(string parent, Node child)
     {
         var r = State.Dispatch(new AddNode { Node = child });
-        if (r.Ok) State.SelectNode(r.Created[0]);
+        if (r.Ok) Added(r.Created[0], child, reveal: true);
         return Task.CompletedTask;
     }
 
@@ -353,7 +369,7 @@ public partial class Canvas
         if (_focusMenu)
         {
             _focusMenu = false;
-            try { await _menuEl.FocusAsync(); } catch (InvalidOperationException) { }
+            try { await Js.InvokeVoid("focusMenu", _menuEl); } catch (InvalidOperationException) { }
         }
     }
 }

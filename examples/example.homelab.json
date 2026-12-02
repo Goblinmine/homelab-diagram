@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "meta": {
     "title": "Homelab",
     "labels": [
@@ -74,19 +74,37 @@
   "nodes": [
     {
       "kind": "title",
-      "id": "title"
+      "id": "title",
+      "x": 40,
+      "y": 40
     },
     {
       "kind": "vlanTable",
-      "id": "networks"
+      "id": "networks",
+      "x": 40,
+      "y": 148
     },
     {
       "kind": "legend",
-      "id": "legend"
+      "id": "legend",
+      "x": 40,
+      "y": 670
+    },
+    {
+      "kind": "area",
+      "id": "basement",
+      "x": 592,
+      "y": 1568,
+      "name": "Basement",
+      "note": "servers on the UPS",
+      "w": 2680,
+      "h": 1032
     },
     {
       "kind": "internet",
       "id": "internet",
+      "x": 1757,
+      "y": 40,
       "name": "Internet",
       "note": "FTTH · dynamic IPv4",
       "down": "1 Gbit/s",
@@ -101,6 +119,8 @@
     {
       "kind": "device",
       "id": "ont",
+      "x": 1741,
+      "y": 306,
       "role": "isp",
       "name": "ONT",
       "type": "fibre modem",
@@ -129,6 +149,8 @@
     {
       "kind": "device",
       "id": "pfsense",
+      "x": 1488,
+      "y": 542,
       "role": "firewall",
       "name": "pfSense",
       "type": "router/firewall",
@@ -164,9 +186,15 @@
         },
         {
           "id": "igc2",
-          "label": "OPT1",
+          "label": "LAN2",
           "type": "rj45",
-          "short": "free"
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "50"
+          ]
         },
         {
           "id": "igc3",
@@ -197,7 +225,7 @@
           "icon": "glyph-nic",
           "label": "NETWORK",
           "value": "4× 2.5G Intel i225",
-          "sub": "router on a stick"
+          "sub": "LACP to the switch"
         }
       ],
       "services": [
@@ -222,7 +250,7 @@
           "note": "subnet router · exit node"
         },
         {
-          "icon": "ntopng",
+          "icon": "glyph-nic",
           "name": "ntopng",
           "note": "traffic stats"
         }
@@ -231,6 +259,8 @@
     {
       "kind": "device",
       "id": "switch",
+      "x": 1436,
+      "y": 1076,
       "role": "switch",
       "name": "core-sw",
       "type": "switch",
@@ -239,7 +269,7 @@
       "os": "Omada firmware 1.1",
       "model": "TP-Link SG3210XHP-M2 · 8× 2.5G PoE+",
       "icons": [
-        "tp-link"
+        "omada"
       ],
       "vlan": "10",
       "trunk": true,
@@ -262,13 +292,13 @@
           "id": "p2",
           "label": "2",
           "type": "rj45",
-          "untagged": "10",
           "tagged": [
+            "10",
             "20",
+            "30",
             "40",
             "50"
-          ],
-          "short": "AP"
+          ]
         },
         {
           "id": "p3",
@@ -298,7 +328,13 @@
           "id": "p7",
           "label": "7",
           "type": "rj45",
-          "short": "free"
+          "untagged": "10",
+          "tagged": [
+            "20",
+            "40",
+            "50"
+          ],
+          "short": "AP"
         },
         {
           "id": "p8",
@@ -329,6 +365,8 @@
     {
       "kind": "device",
       "id": "ap",
+      "x": 1095,
+      "y": 1312,
       "role": "ap",
       "name": "EAP670",
       "type": "access point",
@@ -372,6 +410,8 @@
     {
       "kind": "device",
       "id": "desktop",
+      "x": 1451,
+      "y": 1312,
       "role": "workstation",
       "name": "atlas",
       "type": "workstation",
@@ -393,6 +433,8 @@
     {
       "kind": "device",
       "id": "laptop-dock",
+      "x": 1799,
+      "y": 1312,
       "role": "workstation",
       "name": "work dock",
       "type": "dock",
@@ -400,7 +442,7 @@
       "os": "Windows 11",
       "model": "ThinkPad USB-C dock",
       "icons": [
-        "microsoft-windows"
+        "windows-11"
       ],
       "vlan": "20",
       "ports": [
@@ -413,6 +455,8 @@
     {
       "kind": "device",
       "id": "pikvm",
+      "x": 2090,
+      "y": 1312,
       "role": "kvm",
       "name": "PiKVM",
       "type": "IP-KVM",
@@ -438,6 +482,8 @@
     {
       "kind": "device",
       "id": "zigbee",
+      "x": 2431,
+      "y": 1312,
       "role": "iot",
       "name": "SLZB-06",
       "type": "coordinator",
@@ -458,6 +504,8 @@
     {
       "kind": "device",
       "id": "nas",
+      "x": 620,
+      "y": 1641,
       "role": "nas",
       "name": "vault",
       "type": "NAS",
@@ -512,17 +560,50 @@
           "icon": "synology",
           "name": "Hyper Backup",
           "note": "nightly → offsite B2"
+        }
+      ]
+    },
+    {
+      "kind": "zone",
+      "id": "nas-storage",
+      "parent": "nas",
+      "name": "Storage",
+      "columns": 1
+    },
+    {
+      "kind": "item",
+      "id": "nas-vol1",
+      "parent": "nas-storage",
+      "type": "POOL",
+      "name": "volume1",
+      "icons": [
+        "glyph-pool"
+      ],
+      "note": "SHR-1 · 4 × 12 TB",
+      "rows": [
+        {
+          "name": "media",
+          "note": "NFS"
         },
         {
-          "icon": "glyph-hdd",
-          "name": "NFS + SMB",
-          "note": "media, backups, home dirs"
+          "name": "photos",
+          "note": "NFS"
+        },
+        {
+          "name": "backups",
+          "note": "SMB"
+        },
+        {
+          "name": "homes",
+          "note": "SMB"
         }
       ]
     },
     {
       "kind": "device",
       "id": "hydra",
+      "x": 1496,
+      "y": 1641,
       "role": "server",
       "name": "hydra",
       "type": "server",
@@ -598,14 +679,14 @@
       ]
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "vm-100",
       "parent": "hydra",
       "name": "Home Assistant OS",
-      "guestKind": "VM",
-      "vmid": 100,
+      "type": "VM",
+      "ref": "100",
       "icons": [
-        "home-assistant"
+        "home-assistant-alt"
       ],
       "note": "VM 100 · 2 vCPU · 4 GB · Z2M · Mosquitto · ESPHome",
       "ip": "10.20.40.2",
@@ -614,12 +695,12 @@
       "exposure": "local"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-101",
       "parent": "hydra",
       "name": "Omada Controller",
-      "guestKind": "CT",
-      "vmid": 101,
+      "type": "CT",
+      "ref": "101",
       "icons": [
         "omada"
       ],
@@ -629,14 +710,14 @@
       "internal": "omada"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "vm-102",
       "parent": "hydra",
       "name": "Windows 11",
-      "guestKind": "VM",
-      "vmid": 102,
+      "type": "VM",
+      "ref": "102",
       "icons": [
-        "microsoft-windows"
+        "windows-11"
       ],
       "note": "VM 102 · 4 vCPU · 8 GB · tax software",
       "ip": "10.20.20.40",
@@ -660,12 +741,12 @@
       "column": 0
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-200",
       "parent": "grp-edge",
       "name": "Edge",
-      "guestKind": "CT",
-      "vmid": 200,
+      "type": "CT",
+      "ref": "200",
       "icons": [
         "caddy",
         "authelia"
@@ -673,11 +754,11 @@
       "note": "reverse proxy · SSO",
       "ip": ".200",
       "docker": true,
-      "apps": [
+      "rows": [
         {
           "icon": "caddy",
           "name": "Caddy",
-          "note": ":443 forwarded"
+          "note": "reverse proxy"
         },
         {
           "icon": "authelia",
@@ -685,7 +766,6 @@
           "host": "auth"
         },
         {
-          "icon": "homepage",
           "name": "Homepage",
           "host": "start"
         }
@@ -699,12 +779,12 @@
       "column": 0
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-201",
       "parent": "grp-mon",
       "name": "Uptime Kuma",
-      "guestKind": "CT",
-      "vmid": 201,
+      "type": "CT",
+      "ref": "201",
       "icons": [
         "uptime-kuma"
       ],
@@ -713,18 +793,18 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-202",
       "parent": "grp-mon",
       "name": "Grafana + InfluxDB",
-      "guestKind": "CT",
-      "vmid": 202,
+      "type": "CT",
+      "ref": "202",
       "icons": [
         "grafana",
         "influxdb"
       ],
       "note": "metrics",
-      "apps": [
+      "rows": [
         {
           "icon": "grafana",
           "name": "Grafana",
@@ -746,26 +826,26 @@
       "column": 1
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-210",
       "parent": "grp-media",
       "name": "Plex",
-      "guestKind": "CT",
-      "vmid": 210,
+      "type": "CT",
+      "ref": "210",
       "icons": [
-        "plex"
+        "plex-alt-light"
       ],
       "note": "Quick Sync transcoding",
       "host": "plex",
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-211",
       "parent": "grp-media",
       "name": "*arr stack",
-      "guestKind": "CT",
-      "vmid": 211,
+      "type": "CT",
+      "ref": "211",
       "icons": [
         "sonarr",
         "radarr",
@@ -775,7 +855,7 @@
       "note": "one Docker container per app",
       "ip": ".211",
       "docker": true,
-      "apps": [
+      "rows": [
         {
           "icon": "sonarr",
           "name": "Sonarr",
@@ -799,12 +879,12 @@
       ]
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-212",
       "parent": "grp-media",
       "name": "Audiobookshelf",
-      "guestKind": "CT",
-      "vmid": 212,
+      "type": "CT",
+      "ref": "212",
       "icons": [
         "audiobookshelf"
       ],
@@ -813,14 +893,14 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-213",
       "parent": "grp-media",
       "name": "Immich",
-      "guestKind": "CT",
-      "vmid": 213,
+      "type": "CT",
+      "ref": "213",
       "icons": [
-        "immich"
+        "glyph-app"
       ],
       "note": "photo backup from phones",
       "host": "photos",
@@ -834,12 +914,12 @@
       "column": 2
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-220",
       "parent": "grp-cloud",
       "name": "Nextcloud",
-      "guestKind": "CT",
-      "vmid": 220,
+      "type": "CT",
+      "ref": "220",
       "icons": [
         "nextcloud"
       ],
@@ -848,12 +928,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-221",
       "parent": "grp-cloud",
       "name": "Vaultwarden",
-      "guestKind": "CT",
-      "vmid": 221,
+      "type": "CT",
+      "ref": "221",
       "icons": [
         "vaultwarden"
       ],
@@ -862,12 +942,12 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-222",
       "parent": "grp-cloud",
       "name": "Paperless-ngx",
-      "guestKind": "CT",
-      "vmid": 222,
+      "type": "CT",
+      "ref": "222",
       "icons": [
         "paperless-ngx"
       ],
@@ -876,12 +956,12 @@
       "exposure": "local"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-223",
       "parent": "grp-cloud",
       "name": "Mealie",
-      "guestKind": "CT",
-      "vmid": 223,
+      "type": "CT",
+      "ref": "223",
       "icons": [
         "mealie"
       ],
@@ -897,12 +977,12 @@
       "column": 2
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-230",
       "parent": "grp-dev",
       "name": "Gitea",
-      "guestKind": "CT",
-      "vmid": 230,
+      "type": "CT",
+      "ref": "230",
       "icons": [
         "gitea"
       ],
@@ -911,23 +991,38 @@
       "exposure": "public"
     },
     {
-      "kind": "guest",
+      "kind": "item",
       "id": "ct-231",
       "parent": "grp-dev",
       "name": "Gitea runner",
-      "guestKind": "CT",
-      "vmid": 231,
+      "type": "CT",
+      "ref": "231",
       "icons": [
         "gitea"
       ],
       "note": "CI jobs in Docker",
       "internal": "runner",
       "docker": true
+    },
+    {
+      "kind": "device",
+      "id": "ups",
+      "x": 1801,
+      "y": 2437,
+      "role": "ups",
+      "name": "ups",
+      "type": "UPS",
+      "model": "APC Back-UPS Pro 1500",
+      "icons": [
+        "apc"
+      ],
+      "config": "USB → vault · NUT server"
     }
   ],
-  "cables": [
+  "links": [
     {
       "id": "internet-ont",
+      "kind": "tunnel",
       "a": {
         "node": "internet",
         "port": "wan"
@@ -936,11 +1031,11 @@
         "node": "ont",
         "port": "pon"
       },
-      "speed": "1G",
-      "style": "logical"
+      "speed": "1G"
     },
     {
       "id": "ont-pfsense",
+      "kind": "cable",
       "a": {
         "node": "ont",
         "port": "lan"
@@ -954,6 +1049,7 @@
     },
     {
       "id": "pfsense-switch",
+      "kind": "cable",
       "a": {
         "node": "pfsense",
         "port": "igc1"
@@ -962,13 +1058,29 @@
         "node": "switch",
         "port": "p1"
       },
-      "speed": "2.5G"
+      "speed": "2.5G",
+      "bond": "LACP"
+    },
+    {
+      "id": "pfsense-switch-2",
+      "kind": "cable",
+      "a": {
+        "node": "pfsense",
+        "port": "igc2"
+      },
+      "b": {
+        "node": "switch",
+        "port": "p2"
+      },
+      "speed": "2.5G",
+      "bond": "LACP"
     },
     {
       "id": "switch-ap",
+      "kind": "cable",
       "a": {
         "node": "switch",
-        "port": "p2"
+        "port": "p7"
       },
       "b": {
         "node": "ap",
@@ -979,6 +1091,7 @@
     },
     {
       "id": "switch-desktop",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p3"
@@ -991,6 +1104,7 @@
     },
     {
       "id": "switch-dock",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p4"
@@ -1003,6 +1117,7 @@
     },
     {
       "id": "switch-pikvm",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p5"
@@ -1015,6 +1130,7 @@
     },
     {
       "id": "switch-zigbee",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "p6"
@@ -1028,6 +1144,7 @@
     },
     {
       "id": "switch-hydra",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "sfp1"
@@ -1040,6 +1157,7 @@
     },
     {
       "id": "switch-nas",
+      "kind": "cable",
       "a": {
         "node": "switch",
         "port": "sfp2"
@@ -1052,6 +1170,7 @@
     },
     {
       "id": "kvm-console",
+      "kind": "console",
       "a": {
         "node": "pikvm",
         "port": "hdmi"
@@ -1061,8 +1180,51 @@
         "port": "console"
       },
       "speed": "1G",
-      "style": "console",
       "label": "HDMI + USB console"
+    },
+    {
+      "id": "fwd-443",
+      "kind": "flow",
+      "a": {
+        "node": "internet"
+      },
+      "b": {
+        "node": "ct-200"
+      },
+      "label": "443/tcp"
+    },
+    {
+      "id": "immich-photos",
+      "kind": "flow",
+      "a": {
+        "node": "ct-213"
+      },
+      "b": {
+        "node": "nas-vol1"
+      },
+      "label": "photos"
+    },
+    {
+      "id": "ups-nas",
+      "kind": "power",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "nas"
+      },
+      "label": "outlet 1"
+    },
+    {
+      "id": "ups-hydra",
+      "kind": "power",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "hydra"
+      },
+      "label": "outlet 2"
     }
   ]
 }

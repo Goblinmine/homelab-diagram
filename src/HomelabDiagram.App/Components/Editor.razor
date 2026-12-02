@@ -12,17 +12,47 @@
     <div class="boot" role="status"><span class="spinner"></span><span>@L["Restoring your last diagram…"]</span></div>
     return;
 }
-<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(_rightCollapsed ? "right-collapsed" : null)" @ref="_editorEl">
+<div class="editor @(_leftCollapsed ? "left-collapsed" : null) @(RightHidden ? "right-collapsed" : null) @(_overlay ? "right-overlay" : null) @(State.InInventory ? "inventory-view" : null)" @ref="_editorEl">
     <header class="toolbar" role="toolbar" aria-label="@L["Editor"]">
-        <div class="brand">
+        <div class="brand" title="@L["Homelab Diagram"]">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
             <span class="brand-name">@L["Homelab Diagram"]</span>
-            <span class="file-name" title="@State.FileName">@(State.FileName ?? L["Untitled"])@(Files.Dirty ? " •" : "")</span>
+            @* fixed width: a longer or shorter name never moves the buttons *@
+            <span class="file-name" title="@(State.FileName ?? L["{0} · not saved to a file yet", State.Project.Meta.Title])">
+                <span class="file-text">@(State.FileName ?? State.Project.Meta.Title)</span>
+                @if (Files.Dirty)
+                {
+                    <span class="dirty" title="@L["Changes not saved to a file"]">•</span>
+                }
+            </span>
+        </div>
+        @* the same project as a drawing or as a list; the list shows the problem count, so a file with problems says so on open *@
+        <div class="segmented view-switch" role="group" aria-label="@L["View"]">
+            <button type="button" class="@(State.InInventory ? null : "on")" aria-pressed="@(State.InInventory ? "false" : "true")"
+                    title="@L["The diagram"]" @onclick="ShowDiagramView">@L["Diagram"]</button>
+            <button type="button" class="@(State.InInventory ? "on" : null)" aria-pressed="@(State.InInventory ? "true" : "false")"
+                    title="@(State.Problems.Count > 0 ? L["Every device and item as a list, with {0} problems to check", State.Problems.Count] : L["Every device and item as a list"])"
+                    @onclick='() => State.SetView("inventory")'>
+                @L["Inventory"]
+                @if (State.Problems.Count > 0)
+                {
+                    <span class="problem-badge" aria-label="@(State.Problems.Count == 1 ? L["1 problem"] : L["{0} problems", State.Problems.Count])">@State.Problems.Count</span>
+                }
+            </button>
         </div>
         <div class="tool-group">
-            <button type="button" class="btn ghost" @onclick="NewProject" title="@L["Start a new, empty diagram"]">@L["New diagram"]</button>
-            <button type="button" class="btn ghost" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]">@L["Open file…"]</button>
-            <button type="button" class="btn ghost" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]">@L["Save file"]</button>
+            <button type="button" class="btn ghost collapsible" @onclick="NewProject" title="@L["Start a new, empty diagram"]" aria-label="@L["New diagram"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13.5 3.5V9H19M12 11.5v6M9 14.5h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["New diagram"]</span>
+            </button>
+            <button type="button" class="btn ghost collapsible" @onclick="Open" title="@L["Open a .homelab.json file (Ctrl+O)"]" aria-label="@L["Open file…"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["Open file…"]</span>
+            </button>
+            <button type="button" class="btn ghost collapsible" @onclick="Save" title="@L["Save the project file (Ctrl+S)"]" aria-label="@L["Save file"]">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span class="btn-label">@L["Save file"]</span>
+            </button>
             <div class="menu-anchor">
                 <button type="button" class="btn ghost" aria-haspopup="menu" aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">
                     @L["More"]
@@ -33,7 +63,9 @@
                     <div class="menu-backdrop fixed" @onclick="() => _more = false"></div>
                     <div class="context-menu dropdown" role="menu" @onkeydown="MoreKey">
                         <div class="menu-head">@L["File"]</div>
-                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(LoadExample)"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => LoadExample(ProjectFiles.Example))"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => LoadExample(ProjectFiles.SmallLab))"><span>@L["Load small lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ImportDeviceList)"><span>@L["Import a device list (CSV or JSON)…"]</span></button>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(DownloadSchema)"><span>@L["Download the file format (JSON Schema)"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <div class="menu-head">@L["For AI tools"]</div>
@@ -42,7 +74,7 @@
                         <div class="menu-sep" role="separator"></div>
                         <div class="menu-head">@L["Arrange"]</div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ArrangeAll)"><span>@L["Arrange everything automatically"]</span></button>
-                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Cables.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all cable routes"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Links.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all link routes"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => { _keys = true; return Task.CompletedTask; })"><span>@L["Keyboard and mouse"]</span><kbd>?</kbd></button>
                     </div>
@@ -51,36 +83,61 @@
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
-                    title="@(State.History.UndoLabel is { } u ? L["Undo {0} (Ctrl+Z)", L[u]] : L["Undo (Ctrl+Z)"])" aria-label="@L["Undo"]">
+                    title="@(State.History.UndoLabel is { } u ? L["Undo {0} (Ctrl+Z)", L[u, State.History.UndoArgs.ToArray<object>()]] : L["Undo (Ctrl+Z)"])" aria-label="@L["Undo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanRedo)" @onclick="State.Redo"
-                    title="@(State.History.RedoLabel is { } r ? L["Redo {0} (Ctrl+Shift+Z)", L[r]] : L["Redo (Ctrl+Shift+Z)"])" aria-label="@L["Redo"]">
+                    title="@(State.History.RedoLabel is { } r ? L["Redo {0} (Ctrl+Shift+Z)", L[r, State.History.RedoArgs.ToArray<object>()]] : L["Redo (Ctrl+Shift+Z)"])" aria-label="@L["Redo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>
+        @if (!State.InInventory)
+        {
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom / 1.25)" aria-label="@L["Zoom out"]" title="@L["Zoom out"]">−</button>
             <button type="button" class="btn ghost zoom-label" @onclick="Fit" title="@L["Fit diagram (Ctrl+0)"]">@($"{_zoom * 100:0}%")</button>
             <button type="button" class="btn ghost icon-only" @onclick="() => Zoom(_zoom * 1.25)" aria-label="@L["Zoom in"]" title="@L["Zoom in"]">+</button>
         </div>
-        <label class="toggle" title="@L["Preview the diagram with your domain and SSID names hidden"]">
-            <input type="checkbox" checked="@State.RedactedPreview" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
+        <LayersMenu />
+        <label class="toggle" title="@L["Redacted preview: the diagram with your domain, SSID names and public IP addresses hidden"]">
+            <input type="checkbox" checked="@State.RedactedPreview" aria-label="@L["Redacted preview"]" @onchange="e => State.SetRedactedPreview(e.Value is true)" />
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
-            <span>@L["Redacted preview"]</span>
+            @* stands in for the text on narrow windows *@
+            <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5l17 17M10.6 5.6A9.5 9.5 0 0 1 12 5.5c4.6 0 7.9 3.6 9 6.5a12 12 0 0 1-2.6 3.8M6.7 6.7C4.6 8 3.3 10 2.9 12c1.1 2.9 4.4 6.5 9.1 6.5 1.8 0 3.4-.5 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="toggle-text">@L["Redacted preview"]</span>
         </label>
+        }
         <div class="spacer"></div>
-        <button type="button" class="btn ghost icon-only" aria-pressed="@(_rightCollapsed ? "false" : "true")"
-                title="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])"
-                aria-label="@(_rightCollapsed ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(_rightCollapsed ? "0" : ".35")"/></svg>
+        <button type="button" class="btn ghost icon-only" aria-pressed="@(RightHidden ? "false" : "true")"
+                title="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])"
+                aria-label="@(RightHidden ? L["Show the properties panel"] : L["Hide the properties panel"])" @onclick="ToggleRight">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></g><rect x="14.5" y="4.5" width="6" height="15" fill="currentColor" opacity="@(RightHidden ? "0" : ".35")"/></svg>
         </button>
-        <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
+        @if (State.InInventory)
+        {
+            <button type="button" class="btn primary" @onclick="() => _inventory?.OpenExport()" title="@L["Save the list as CSV or Markdown (Ctrl+E)"]">@L["Export list"]</button>
+        }
+        else
+        {
+            <button type="button" class="btn primary" @onclick="() => _export = true">@L["Export image"]</button>
+        }
     </header>
 
-    <Palette OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed" />
-    <main class="canvas-wrap">
-        <Canvas @ref="_canvas" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+    <LeftSidebar @ref="_sidebar" OnAdd="AddFromPalette" Collapsed="_leftCollapsed" CollapsedChanged="SetLeftCollapsed"
+                 ExpandForSearch="ExpandForSearch" Tab="@_leftTab" TabChanged="SetLeftTab" OnShow="ShowNode" />
+    @* why a clicked palette item could not be added, next to the item *@
+    <div class="hint-layer" role="status" aria-live="polite">
+        @if (_hint is { } hint)
+        {
+            <div class="hint-pop fixed" style="left:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.X))px;top:@(HomelabDiagram.Core.Rendering.SvgEl.F(hint.Y))px">@hint.Text</div>
+        }
+    </div>
+    @* both views stay on the page, so switching keeps the canvas's pan and zoom and the list's filter and sort *@
+    <main class="canvas-wrap" hidden="@State.InInventory">
+        <Canvas @ref="_canvas" Active="!State.InInventory" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+    </main>
+    <main class="inventory-wrap" hidden="@(!State.InInventory)">
+        <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList" />
     </main>
     <PropertyPanel />
 
@@ -94,7 +151,13 @@
         }
         else if (State.LastInfo is { } info)
         {
-            <span class="status-ok" role="status">@info</span>
+            <span class="status-ok" role="status">
+                @info
+                @if (State.InfoUndoable && State.History.CanUndo)
+                {
+                    <button type="button" class="link-btn" @onclick="State.Undo">@L["Undo"]</button>
+                }
+            </span>
         }
         else
         {
@@ -113,15 +176,24 @@
 <ExportDialog @bind-Open="_export" />
 <ConfirmDialog @ref="_confirm" />
 <ShortcutsDialog @bind-Open="_keys" />
-<ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" />
+<ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
+<ChangeTypeDialog />
+<MoveToDialog OnMoved="ShowNode" />
+<DeviceListDialog @bind-Open="_deviceList" Result="_deviceListResult" FileName="@(_deviceListFile ?? "")" OnApply="ApplyDeviceList" />
 
 @code {
     private Canvas? _canvas;
+    private InventoryView? _inventory;
+    private LeftSidebar? _sidebar;
+    private bool _deviceList;
+    private HomelabDiagram.Core.Import.DeviceListResult? _deviceListResult;
+    private string? _deviceListFile;
+    /// <summary>Left sidebar tab: "add" (palette) or "outline".</summary>
+    private string _leftTab = "add";
     private ConfirmDialog? _confirm;
     private double _zoom = 0.6;
     private bool _export;
     private bool _serverDown;
-    private bool _leftCollapsed, _rightCollapsed;
     private bool _more, _keys, _importReport;
     private ElementReference _editorEl;
     /// <summary>False until the autosave is restored, so nothing can be clicked that the restore would overwrite.</summary>
@@ -133,8 +205,8 @@
         get
         {
             var p = State.Project;
-            return L["{0} devices · {1} VMs/containers · {2} cables · {3} networks",
-                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is GuestNode), p.Cables.Count, p.Vlans.Count];
+            return L["{0} devices · {1} items · {2} links · {3} networks",
+                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Links.Count, p.Vlans.Count];
         }
     }
 
@@ -152,10 +224,18 @@
         if (!_ready || _ref is not null) return;
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("connectLifetime", _ref);
-        var panels = await Js.Invoke<PanelState>("initPanels", _editorEl);
-        _leftCollapsed = panels.LeftCollapsed;
-        _rightCollapsed = panels.RightCollapsed;
+        var panels = await Js.Invoke<PanelState>("initPanels", _editorEl, _ref);
+        (_leftPick, _leftPickTight, _rightPick) = (panels.LeftCollapsed, panels.LeftCollapsedTight, panels.RightCollapsed);
+        FitPanels(panels.Width, panels.Left, panels.Right);
+        _seenSelection = State.Selection;
+        _leftTab = panels.LeftTab is "outline" ? "outline" : "add";
         StateHasChanged();
+        if (_leftCollapsed || RightHidden)
+        {
+            // the canvas was fitted at its first size; a collapsed panel made it wider
+            await Task.Delay(30);
+            if (_canvas is not null) await _canvas.FitAsync();
+        }
     }
 
     [JSInvokable]
@@ -166,7 +246,16 @@
         Refresh();
     }
 
-    private void Refresh() => InvokeAsync(StateHasChanged);
+    private void Refresh()
+    {
+        // narrow windows: a new selection brings the floating properties panel back (or hides it when nothing is selected)
+        if (!ReferenceEquals(_seenSelection, State.Selection))
+        {
+            _seenSelection = State.Selection;
+            _overlayPick = null;
+        }
+        InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {
@@ -177,6 +266,12 @@
 
     private bool ShellKey(string key, bool ctrl, bool shift)
     {
+        if (key == "Escape" && (_more || _hint is not null))
+        {
+            (_more, _hint) = (false, null);
+            Refresh();
+            return true;
+        }
         if (key == "?" && !ctrl)
         {
             _keys = true;
@@ -188,7 +283,11 @@
         {
             case "s" or "S": _ = Save(); return true;
             case "o" or "O": _ = Open(); return true;
+            case "e" or "E" when State.InInventory: _inventory?.OpenExport(); return true;
             case "e" or "E": _export = true; Refresh(); return true;
+            case "f" or "F" when State.InInventory && _inventory is not null: _inventory.FocusFilter(); return true;
+            case "f" or "F" when _sidebar is not null: _ = InvokeAsync(_sidebar.FocusSearchAsync); return true;
+            case "a" or "A" when State.InInventory && _inventory is not null: _inventory.SelectAllShown(); return true;
         }
         return false;
     }
@@ -236,19 +335,19 @@
         State.Load(p, null);
         await Icons.FetchMissingAsync();
         await Task.Delay(30);
-        if (_canvas is not null) await _canvas.FitAsync();
+        await FitCanvas();
     }
 
     private Task ArrangeAll()
     {
-        State.Dispatch(HomelabDiagram.Core.Layout.AutoPlace.ArrangeAll(State.Project));
+        State.Dispatch(HomelabDiagram.Core.Layout.AutoPlace.ArrangeAll(State.Project, State.Areas));
         return _canvas?.FitAsync() ?? Task.CompletedTask;
     }
 
     private Task ResetRoutes()
     {
-        var cmds = State.Project.Cables.Where(c => c.Manual)
-            .Select(c => (HomelabDiagram.Core.Commands.Command)new HomelabDiagram.Core.Commands.SetCableWaypoints { Id = c.Id }).ToList();
+        var cmds = State.Project.Links.Where(c => c.Manual)
+            .Select(c => (HomelabDiagram.Core.Commands.Command)new HomelabDiagram.Core.Commands.SetLinkRoute { Id = c.Id }).ToList();
         State.Dispatch(new HomelabDiagram.Core.Commands.Batch { Commands = [.. cmds], Name = "Reset routes" });
         return Task.CompletedTask;
     }
@@ -257,10 +356,10 @@
     private async Task<bool> ConfirmDiscardAsync(string action)
     {
         if (!Files.Dirty || !Files.HasContent || _confirm is null) return true;
-        var name = State.FileName ?? L["this diagram"];
-        var r = await _confirm.AskAsync(L["Save changes first?"],
-            L["“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.", name, L[action]],
-            L["Save project"], L["Discard changes"]);
+        var message = State.FileName is { } name
+            ? L["“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.", name, L[action]]
+            : L["This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.", L[action]];
+        var r = await _confirm.AskAsync(L["Save changes first?"], message, L["Save project"], L["Discard changes"]);
         return r switch
         {
             ConfirmDialog.ConfirmResult.Primary => await Files.SaveAsync() is not null,
@@ -273,6 +372,8 @@
     {
         if (!await ConfirmDiscardAsync(N("Starting a new diagram"))) return;
         Files.New();
+        await Task.Delay(30);
+        await FitCanvas();
     }
 
     private async Task Open()
@@ -284,26 +385,26 @@
             if (_canvas is not null)
             {
                 await Task.Delay(30);
-                await _canvas.FitAsync();
+                await FitCanvas();
             }
         }
     }
 
     private async Task Save() => await Files.SaveAsync();
 
-    private async Task LoadExample()
+    private async Task LoadExample(string file)
     {
         if (!await ConfirmDiscardAsync(N("Loading the example"))) return;
         try
         {
-            await Files.LoadExampleAsync();
+            await Files.LoadExampleAsync(file);
         }
         catch (Exception e)
         {
             State.Fail(L["Could not load the example: {0}", e.Message]);
         }
         await Task.Delay(30);
-        if (_canvas is not null) await _canvas.FitAsync();
+        await FitCanvas();
     }
 
     private async Task Fit()
@@ -315,22 +416,171 @@
 
     private async Task AddFromPalette(string key)
     {
+        _hint = null;
         var c = await Js.Invoke<CenterPoint>("center");
-        _canvas?.AddPreset(key, new Pt(c.X, c.Y), dropped: false);
+        if (_canvas?.AddPreset(key, new Pt(c.X, c.Y), dropped: false) is not { } why) return;
+        // it needs a container the user has to pick: say so next to the palette item, not in the status bar
+        var item = await Js.Invoke<ScreenRect?>("rectOf", $".palette-item[data-key=\"{key}\"]");
+        var palette = await Js.Invoke<ScreenRect?>("rectOf", ".sidebar.left");
+        var id = ++_hintId;
+        _hint = new Hint(why, Math.Max(item?.Right ?? 0, palette?.Right ?? 0) + 8, item is null ? 160 : (item.Top + item.Bottom) / 2);
+        StateHasChanged();
+        await Task.Delay(6000);
+        if (id == _hintId) _hint = null;   // the handler's end renders
     }
 
+    private sealed record Hint(string Text, double X, double Y);
+    private Hint? _hint;
+    private int _hintId;
+
     private sealed record CenterPoint(double X, double Y);
-    private sealed record PanelState(bool LeftCollapsed, bool RightCollapsed);
+    private sealed record ScreenRect(double Left, double Top, double Right, double Bottom);
+    private sealed record PanelState(double Width, double Left, double Right, bool? LeftCollapsed, bool? LeftCollapsedTight, bool? RightCollapsed, string? LeftTab);
+
+    // ---- the side panels fit the window. With less than MinCanvas px left for the canvas the palette folds to icons;
+    // when even that is not enough, the properties panel floats over the canvas and shows only while something is
+    // selected. What the user picks by hand wins: the palette remembers one pick for roomy and one for tight windows.
+    private const double MinCanvas = 600, PaletteIcons = 56;
+    private bool _leftCollapsed, _overlay, _tight;
+    private bool? _leftPick, _leftPickTight, _rightPick;
+    /// <summary>Floating panel opened or closed by hand; reset when the selection changes.</summary>
+    private bool? _overlayPick;
+    private Selection? _seenSelection;
+
+    private bool RightHidden => _overlay ? !(_overlayPick ?? !State.Selection.IsEmpty) : _rightPick ?? false;
+
+    private void FitPanels(double width, double left, double right)
+    {
+        _overlay = width - PaletteIcons - right < MinCanvas;
+        // only a properties panel the user hid frees room; the floating one comes back with every selection
+        _tight = width - left - (!_overlay && _rightPick == true ? 0 : right) < MinCanvas;
+        _leftCollapsed = _tight ? _leftPickTight ?? true : _leftPick ?? false;
+    }
+
+    /// <summary>The window was resized (once per frame): fold or unfold the panels.</summary>
+    [JSInvokable]
+    public void OnRoom(double width, double left, double right)
+    {
+        var before = (_leftCollapsed, _overlay);
+        FitPanels(width, left, right);
+        if (before != (_leftCollapsed, _overlay)) StateHasChanged();
+    }
 
     private async Task SetLeftCollapsed(bool v)
     {
         _leftCollapsed = v;
-        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+        if (_tight) _leftPickTight = v;
+        else _leftPick = v;
+        await Js.InvokeVoid("savePanelState", _tight ? new { leftCollapsedTight = v } : (object)new { leftCollapsed = v });
     }
+
+    /// <summary>Ctrl+F or the search button on the folded sidebar: unfold it for the outline without storing a pick,
+    /// so a narrow window folds it again on the next resize.</summary>
+    private void ExpandForSearch() => _leftCollapsed = false;
+
+    private async Task SetLeftTab(string tab)
+    {
+        _leftTab = tab;
+        await Js.InvokeVoid("saveLeftTab", tab);
+    }
+
+    /// <summary>A node picked in the outline: centred on the canvas.</summary>
+    private async Task ShowNode(string id)
+    {
+        if (_canvas is not null) await _canvas.FocusNodeAsync(id);
+    }
+
+    /// <summary>A diagram opened while the inventory is on screen is fitted when the canvas comes back (hidden, it has no size).</summary>
+    private bool _fitPending;
+
+    private async Task FitCanvas()
+    {
+        if (State.InInventory)
+        {
+            _fitPending = true;
+            return;
+        }
+        if (_canvas is not null) await _canvas.FitAsync();
+    }
+
+    private async Task ShowDiagramView()
+    {
+        State.SetView("diagram");
+        if (!_fitPending) return;
+        _fitPending = false;
+        StateHasChanged();
+        await Task.Delay(30);
+        await FitCanvas();
+    }
+
+    /// <summary>Show in diagram (a row, a problem): back to the canvas, the node selected and centred.</summary>
+    private async Task ShowInDiagram(string id)
+    {
+        if (State.Project.Find(id) is null) return;
+        if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
+        _fitPending = false;
+        State.SetView("diagram");
+        StateHasChanged();
+        // the canvas has to be on screen (and drawn) before it can centre anything
+        await Task.Delay(30);
+        await ShowNode(id);
+    }
+
+    /// <summary>Edit selected… in the inventory: the properties panel (opened if hidden) with its first field focused.</summary>
+    private async Task EditSelected()
+    {
+        if (RightHidden)
+        {
+            if (_overlay) _overlayPick = true;
+            else _rightPick = false;
+        }
+        StateHasChanged();
+        await Task.Delay(30);
+        await Js.InvokeVoid("focusFirstIn", State.Selection.Nodes.Count > 1 ? "#bulk-edit" : ".sidebar.right .panel-scroll");
+    }
+
+    /// <summary>Pick a CSV or JSON device list, then show what it would change.</summary>
+    private async Task ImportDeviceList()
+    {
+        var file = await Js.Invoke<OpenedFile?>("openText", ".csv,.json,.tsv,.txt,text/csv,application/json");
+        if (file is null) return;
+        try
+        {
+            var rows = HomelabDiagram.Core.Import.DeviceList.Parse(file.Text);
+            _deviceListResult = HomelabDiagram.Core.Import.DeviceList.Plan(State.Project, rows);
+            _deviceListFile = file.Name;
+            _deviceList = true;
+        }
+        catch (FormatException e)
+        {
+            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, e.Message]);
+        }
+    }
+
+    private async Task ApplyDeviceList()
+    {
+        if (_deviceListResult?.Command is not { } cmd) return;
+        var before = State.Project.Nodes.Select(n => n.Id).ToHashSet();
+        if (!State.Dispatch(cmd).Ok) return;
+        State.Notify(L["Imported {0}: {1} updated, {2} added.", _deviceListFile ?? "", _deviceListResult.Updated, _deviceListResult.Added], undoable: true);
+        _deviceListResult = null;
+        // the result in sight: when an added card is outside the view, the diagram is fitted
+        var added = State.Project.Nodes.Where(n => !before.Contains(n.Id)).Select(n => n.Id).ToList();
+        if (added.Count == 0 || _canvas is null) return;
+        await Task.Delay(30);
+        await _canvas.ShowAddedAsync(added);
+    }
+
+    private sealed record OpenedFile(string Name, string Text);
 
     private async Task ToggleRight()
     {
-        _rightCollapsed = !_rightCollapsed;
-        await Js.InvokeVoid("savePanelState", _leftCollapsed, _rightCollapsed);
+        if (_overlay)
+        {
+            _overlayPick = RightHidden;   // hidden → open it, shown → close it
+            return;
+        }
+        _rightPick = !RightHidden;
+        await Js.InvokeVoid("savePanelState", new { rightCollapsed = _rightPick });
     }
 }

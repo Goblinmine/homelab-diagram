@@ -10,14 +10,15 @@
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="icon-picker-title">@L["Choose an icon"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => Icons.ClosePicker(null)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="() => Icons.ClosePicker(null)">×</button>
             </header>
+            @* the search stays in place while the icon grid scrolls below it *@
+            <div class="modal-search field">
+                <label for="icon-search">@L["Search icons"]</label>
+                <input id="icon-search" type="search" placeholder="@L["jellyfin, proxmox, unifi…"]" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
+                <p class="field-hint">@L["Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file."]</p>
+            </div>
             <div class="modal-body">
-                <div class="field">
-                    <label for="icon-search">@L["Search icons"]</label>
-                    <input id="icon-search" type="search" placeholder="@L["jellyfin, proxmox, unifi…"]" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
-                    <p class="field-hint">@L["Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file."]</p>
-                </div>
                 @if (_error is not null)
                 {
                     <p class="field-error" role="alert">@_error</p>

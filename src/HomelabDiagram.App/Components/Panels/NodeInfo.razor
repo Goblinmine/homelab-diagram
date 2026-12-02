@@ -1,0 +1,244 @@
+@using System.Collections.Immutable
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+@inject JsBridge Js
+
+@* Notes, link, tags and fields: on every kind of node, closed until asked for. *@
+<section class="panel-section info-section">
+    <Disclosure Title="@L["Notes and details"]" Summary="@Summary" Open="_open" OpenChanged="v => _open = v">
+        <TextField Label="@L["Notes"]" Multiline Value="@Node.Notes" Placeholder="@L["e.g. {0}", L["Admin login is in Vaultwarden."]]"
+                   Hint="@L["For you: saved in the project file, never drawn on the diagram."]" ValueChanged="v => Set(Node with { Notes = v })" />
+
+        <div class="field">
+            <label for="@(_id)-url">@L["Link"]</label>
+            <div class="inline-row">
+                <input id="@(_id)-url" type="text" inputmode="url" class="mono" value="@(_urlDraft ?? Node.Url)" spellcheck="false"
+                       placeholder="@L["e.g. {0}", "https://nas.lan:5001"]" aria-describedby="@(_id)-url-hint"
+                       aria-invalid="@(_urlError ? "true" : null)" @onchange="SetUrl" />
+                @if (Command.IsWebUrl(Node.Url) && !_urlError)
+                {
+                    <a class="btn" href="@Node.Url" target="_blank" rel="noopener noreferrer" aria-label="@L["Open the link"]" title="@L["Open {0} in a new tab", Node.Url!]">@L["Open"]</a>
+                }
+                else
+                {
+                    <button type="button" class="btn" disabled aria-label="@L["Open the link"]" title="@L["Add a link first"]">@L["Open"]</button>
+                }
+            </div>
+            @if (_urlError)
+            {
+                <p class="field-error" id="@(_id)-url-hint">@L["Start the link with http:// or https://"]</p>
+            }
+            else
+            {
+                <p class="field-hint" id="@(_id)-url-hint">@L["Web interface or documentation. Not drawn."]</p>
+            }
+        </div>
+
+        <div class="field">
+            <label for="@(_id)-tag">@L["Tags"]</label>
+            @if (Tags.Count > 0)
+            {
+                <ul class="tag-list" aria-label="@L["Tags"]">
+                    @foreach (var tag in Tags)
+                    {
+                        var t = tag;
+                        <li class="tag-chip">
+                            <span>@t</span>
+                            <button type="button" class="icon-btn small" aria-label="@L["Remove tag {0}", t]" title="@L["Remove tag {0}", t]" @onclick="() => RemoveTag(t)">×</button>
+                        </li>
+                    }
+                </ul>
+            }
+            <input id="@(_id)-tag" type="text" list="@(_id)-tags" value="@_tagDraft" placeholder="@L["Add a tag, then Enter"]" spellcheck="false"
+                   aria-describedby="@(_id)-tag-hint" @oninput="e => _tagDraft = e.Value as string" @onkeydown="TagKey" @onchange="e => AddTags(e.Value as string)" />
+            <datalist id="@(_id)-tags">
+                @foreach (var t in OtherTags)
+                {
+                    <option value="@t"></option>
+                }
+            </datalist>
+            <p class="field-hint" id="@(_id)-tag-hint">@L["Words to find it by in the outline, e.g. backup, critical. Not drawn."]</p>
+        </div>
+
+        <div class="field">
+            <span class="label" id="@(_id)-fields">@L["Fields"]</span>
+            @if (Fields.Count > 0)
+            {
+                <div class="field-table @(IsDevice ? "with-show" : null)" role="table" aria-labelledby="@(_id)-fields">
+                    <div class="field-row head" role="row">
+                        <span role="columnheader">@L["Name"]</span>
+                        <span role="columnheader">@L["Value"]</span>
+                        @if (IsDevice)
+                        {
+                            <span role="columnheader" title="@L["Show the field on the card"]">@L["On card"]</span>
+                        }
+                        <span role="columnheader" class="sr-only">@L["Remove"]</span>
+                    </div>
+                    @for (var i = 0; i < Fields.Count; i++)
+                    {
+                        var idx = i;
+                        var f = Fields[i];
+                        <div class="field-row" role="row">
+                            <input id="@(_id)-fname-@idx" class="f-name" type="text" value="@f.Name" list="@(_id)-names" spellcheck="false" aria-label="@L["Name of field {0}", idx + 1]"
+                                   title="@f.Name" aria-invalid="@(_nameError == idx ? "true" : null)" @onchange="e => SetName(idx, e.Value as string)" />
+                            <input class="f-value" type="text" value="@f.Value" spellcheck="false" aria-label="@L["Value of {0}", f.Name]"
+                                   @onchange='e => SetField(idx, f with { Value = (e.Value as string)?.Trim() ?? "" })' />
+                            @if (IsDevice)
+                            {
+                                @* in a narrow panel the header row is hidden and the box carries its own "On card" *@
+                                <label class="f-show" title="@L["Show the field on the card"]">
+                                    <input type="checkbox" checked="@f.Show" aria-label="@L["Show {0} on the card", f.Name]"
+                                           @onchange="e => SetField(idx, f with { Show = e.Value is true })" />
+                                    <span class="f-show-text" aria-hidden="true">@L["On card"]</span>
+                                </label>
+                            }
+                            <button type="button" class="icon-btn small f-remove" aria-label="@L["Remove field {0}", f.Name]" title="@L["Remove field {0}", f.Name]"
+                                    @onclick="() => SetFields(Fields.RemoveAt(idx))">×</button>
+                        </div>
+                    }
+                </div>
+                @if (_nameError is not null)
+                {
+                    <p class="field-error" role="alert">@L["A field needs a name."]</p>
+                }
+            }
+            <datalist id="@(_id)-names">
+                @foreach (var s in Suggestions.Select(s => L[s].Value).Where(s => !Fields.Any(f => f.Name == s)))
+                {
+                    <option value="@s"></option>
+                }
+            </datalist>
+            <div>
+                <button type="button" class="btn ghost small" disabled="@(Fields.Count >= Command.MaxFields)" @onclick="AddField">@L["Add field"]</button>
+            </div>
+            <p class="field-hint">
+                @if (!IsDevice)
+                {
+                    @L["Facts with a name, e.g. a serial number or a purchase date."]
+                }
+                else if (State.Project.Redaction.Fields)
+                {
+                    @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports leave it out."]
+                }
+                else
+                {
+                    @L["Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports show it too (Project tab)."]
+                }
+            </p>
+        </div>
+    </Disclosure>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Node Node { get; set; } = null!;
+
+    /// <summary>Open or closed for every node, so going through several nodes' notes keeps it open.</summary>
+    private static bool _open;
+    private readonly string _id = "info" + Guid.NewGuid().ToString("N")[..6];
+    private string? _urlDraft;
+    private bool _urlError;
+    private string? _tagDraft;
+    private int? _nameError;
+    private int? _focusName;
+
+    private static readonly string[] Suggestions = [N("Serial"), N("MAC"), N("Purchased"), N("Warranty until"), N("Credentials in"), N("Rack position")];
+
+    private bool IsDevice => Node is DeviceNode;
+    private ImmutableList<string> Tags => Node.Tags ?? [];
+    private ImmutableList<NodeField> Fields => Node.Fields ?? [];
+
+    /// <summary>Tags used on other nodes (offered while typing, so "critical" stays one tag).</summary>
+    private IEnumerable<string> OtherTags =>
+        State.Project.Nodes.SelectMany(n => n.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(t => !Tags.Contains(t, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase);
+
+    private string Summary
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Node.Notes)) parts.Add(L["Notes"]);
+            if (Node.Url is not null) parts.Add(L["Link"]);
+            if (Tags.Count > 0) parts.Add(Tags.Count == 1 ? L["1 tag"] : L["{0} tags", Tags.Count]);
+            if (Fields.Count > 0) parts.Add(Fields.Count == 1 ? L["1 field"] : L["{0} fields", Fields.Count]);
+            return parts.Count == 0 ? L["none yet"] : string.Join(" · ", parts);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusName is not { } i) return;
+        _focusName = null;
+        await Js.InvokeVoid("focusId", $"{_id}-fname-{i}", true);
+    }
+
+    private void Set(Node after)
+    {
+        if (Patch.Node(Node, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void SetUrl(ChangeEventArgs e)
+    {
+        var v = (e.Value as string)?.Trim();
+        if (string.IsNullOrEmpty(v)) v = null;
+        if (v is not null && !Command.IsWebUrl(v))
+        {
+            (_urlDraft, _urlError) = (v, true);
+            return;
+        }
+        (_urlDraft, _urlError) = (null, false);
+        Set(Node with { Url = v });
+    }
+
+    private void TagKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") AddTags(_tagDraft);
+    }
+
+    private void AddTags(string? text)
+    {
+        var add = (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(t => !Tags.Contains(t, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        _tagDraft = "";
+        if (add.Count > 0) Set(Node with { Tags = Tags.AddRange(add) });
+    }
+
+    private void RemoveTag(string tag)
+    {
+        var rest = Tags.Remove(tag);
+        Set(Node with { Tags = rest.IsEmpty ? null : rest });
+    }
+
+    private void SetFields(ImmutableList<NodeField> list)
+    {
+        _nameError = null;
+        Set(Node with { Fields = list.IsEmpty ? null : list });
+    }
+
+    private void SetField(int idx, NodeField f)
+    {
+        if (idx < Fields.Count && Fields[idx] != f) SetFields(Fields.SetItem(idx, f));
+    }
+
+    private void SetName(int idx, string? name)
+    {
+        name = name?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            _nameError = idx;
+            return;
+        }
+        SetField(idx, Fields[idx] with { Name = name });
+    }
+
+    /// <summary>A new field named after the first suggestion not used yet; its name is selected, ready to type over.</summary>
+    private void AddField()
+    {
+        var name = Suggestions.Select(s => L[s].Value).FirstOrDefault(s => !Fields.Any(f => f.Name == s)) ?? L["Field {0}", Fields.Count + 1];
+        _focusName = Fields.Count;
+        SetFields(Fields.Add(new NodeField { Name = name }));
+    }
+}

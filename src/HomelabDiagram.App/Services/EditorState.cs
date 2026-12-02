@@ -25,7 +25,10 @@ public sealed class EditorState
 
     public History History { get; private set; } = new(new Project());
     public Project Project => History.Current;
-    public DiagramLayout Layout { get; private set; } = null!;
+    private DiagramLayout? _layout;
+    /// <summary>The diagram laid out and routed. Behind the inventory it is worked out only when something asks for it (the
+    /// canvas coming back), so editing the list doesn't route every link after each change.</summary>
+    public DiagramLayout Layout => _layout ??= _cache.Build(Project, Options);
     public Selection Selection { get; private set; } = Selection.Empty;
     public bool RedactedPreview { get; private set; }
     public string? FileName { get; set; }
@@ -38,9 +41,11 @@ public sealed class EditorState
     public event Action? ProjectChanged;
 
     private readonly Func<string, string> _localize;
+    private readonly Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> L;
 
     public EditorState(Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
     {
+        L = l;
         _localize = s => l[s];
         History.Changed += OnHistoryChanged;
         Relayout();
@@ -53,9 +58,70 @@ public sealed class EditorState
 
     public static string MarkupOf(SvgEl el) => Markup.GetValue(el, e => e.ToMarkup());
 
+    /// <summary>"diagram" (the canvas) or "inventory" (the table of every device and item).</summary>
+    public string View { get; private set; } = "diagram";
+    public bool InInventory => View == "inventory";
+
+    public void SetView(string view)
+    {
+        if (view == View) return;
+        View = view;
+        // a hint about the other view ("Runs on comes from…") is out of place now; a message with Undo stays
+        if (!InfoUndoable) LastInfo = null;
+        Changed?.Invoke();
+    }
+
+    private Project? _rowsFor, _problemsFor, _areasFor;
+    private IReadOnlyList<InventoryRow> _rows = [];
+    private IReadOnlyList<Problem> _problems = [];
+    private AreaMap _areas = AreaMap.Empty;
+
+    /// <summary>The inventory's rows for the current project (worked out once per change).</summary>
+    public IReadOnlyList<InventoryRow> InventoryRows
+    {
+        get
+        {
+            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project, Areas), Project);
+            return _rows;
+        }
+    }
+
+    /// <summary>Which area (room, rack, site) each card is in, by where it is drawn (worked out once per change).</summary>
+    public AreaMap Areas
+    {
+        get
+        {
+            if (!ReferenceEquals(_areasFor, Project))
+                (_areas, _areasFor) = (Project.TopLevel.Any(n => n is AreaNode) ? HomelabDiagram.Core.Layout.Areas.Of(Project, CardBounds()) : AreaMap.Empty, Project);
+            return _areas;
+        }
+    }
+
+    /// <summary>What search finds a node by besides its own texts: the names of the areas it is in ("Rack 1").</summary>
+    public IEnumerable<string?> AreaTerms(Node n) =>
+        Areas.IsEmpty ? [] : Areas.Chain(DiagramLayout.TopLevelOf(Project, n.Id)).Select(a => a.Name);
+
+    /// <summary>Ids of the areas a node is drawn in (its card's), innermost last; empty when there are none.</summary>
+    public IEnumerable<string> AreasAround(string id) =>
+        Areas.IsEmpty ? [] : Areas.Chain(DiagramLayout.TopLevelOf(Project, id)).Select(a => a.Id);
+
+    /// <summary>Broken references, duplicate IPs and IPs outside their subnet in the current project (worked out once per change).</summary>
+    public IReadOnlyList<Problem> Problems
+    {
+        get
+        {
+            if (!ReferenceEquals(_problemsFor, Project)) (_problems, _problemsFor) = (HomelabDiagram.Core.Model.Problems.Check(Project), Project);
+            return _problems;
+        }
+    }
+
+    /// <summary>A problem's text in the editor's language, with its values filled in.</summary>
+    public string Describe(Problem p) => L[p.Text, [.. p.Args]];
+
     private void OnHistoryChanged()
     {
         LastInfo = null;
+        InfoUndoable = false;
         Relayout();
         PruneSelection();
         Version++;
@@ -63,10 +129,21 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
-    private void Relayout() => Layout = _cache.Build(Project, Options);
+    private void Relayout() => _layout = InInventory ? null : _cache.Build(Project, Options);
+
+    /// <summary>The cards' rectangles as drawn now: from the layout, or (behind the inventory) the cards alone, unrouted.</summary>
+    private Dictionary<string, Rect> CardBounds() =>
+        (_layout?.Nodes ?? _cache.Nodes(Project, Options)).ToDictionary(kv => kv.Key, kv => kv.Value.Bounds);
+
+    /// <summary>The theme as drawn (with the project's colour overrides), without laying out the diagram.</summary>
+    public HomelabDiagram.Core.Themes.Theme Theme =>
+        _layout?.Ctx.Theme ?? HomelabDiagram.Core.Themes.Theme.Load(Project.Theme).With(Project.ThemeColors);
 
     public CommandResult Dispatch(Command c)
     {
+        // a card the command makes bigger pushes the cards it now covers out of the way, in the same undo step
+        if (!History.InPreview)
+            c = MakeRoom.With(Project, c, Options, CardBounds());
         var r = History.Dispatch(c);
         LastError = r.Error;
         if (!r.Ok) Changed?.Invoke();
@@ -74,8 +151,14 @@ public sealed class EditorState
     }
 
     public CommandResult Preview(Command c) => History.Preview(c);
-    public CommandResult Commit(Command c)
+    /// <param name="makeRoom">
+    /// Also make room as <see cref="Dispatch"/> does (a card dropped into an area grows its frame), in the same step. The
+    /// cards' sizes are taken from the preview, so only for previews that move cards.
+    /// </param>
+    public CommandResult Commit(Command c, bool makeRoom = false)
     {
+        if (makeRoom)
+            c = MakeRoom.With(History.Base, c, Options, CardBounds());
         var r = History.Commit(c);
         LastError = r.Error;
         return r;
@@ -126,11 +209,28 @@ public sealed class EditorState
     /// <summary>Short confirmation in the status area ("Project copied"); cleared by the next change.</summary>
     public string? LastInfo { get; private set; }
 
-    public void Notify(string message)
+    /// <summary>The status message is about the last change: the status bar offers Undo next to it.</summary>
+    public bool InfoUndoable { get; private set; }
+
+    public void Notify(string message, bool undoable = false)
     {
         LastInfo = message;
+        InfoUndoable = undoable;
         LastError = null;
         Changed?.Invoke();
+    }
+
+    /// <summary>After a re-plug: "Plugged into switch p5." (the card, and the port the end went into: a cable dropped on a card
+    /// takes its first free port), with Undo.</summary>
+    public void NotifyPlugged(string linkId, string end)
+    {
+        if (Project.FindLink(linkId) is not { } link) return;
+        var to = end == "a" ? link.A : link.B;
+        var node = Project.Find(to.Node);
+        var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
+        var port = to.Port is { } pid ? ports.FirstOrDefault(x => x.Id == pid) : null;
+        var name = node is null ? to.Node : string.Join(" › ", Ancestors(to.Node).Reverse().Append(to.Node).Select(id => Project.Find(id)?.DisplayName ?? id));
+        Notify(port is null ? L["Plugged into {0}.", name] : L["Plugged into {0} {1}.", name, port.Label ?? port.Id], undoable: true);
     }
 
     public void ClearError()
@@ -176,6 +276,25 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
+    /// <summary>The open node dialog: "move" (Move to…) or "type" (Change type…) for a node, or null.</summary>
+    public (string Kind, string NodeId)? NodeDialog { get; private set; }
+
+    /// <summary>Open Move to… ("move") or Change type… ("type") for a node; it is selected too.</summary>
+    public void OpenNodeDialog(string kind, string nodeId)
+    {
+        if (Project.Find(nodeId) is null) return;
+        Selection = new Selection(new HashSet<string> { nodeId }, null);
+        NodeDialog = (kind, nodeId);
+        Changed?.Invoke();
+    }
+
+    public void CloseNodeDialog()
+    {
+        if (NodeDialog is null) return;
+        NodeDialog = null;
+        Changed?.Invoke();
+    }
+
     /// <summary>True once when a "Connect to…" for this node is waiting (the form then opens).</summary>
     public bool TakeConnect(string node)
     {
@@ -187,7 +306,8 @@ public sealed class EditorState
     private void PruneSelection()
     {
         var nodes = Selection.Nodes.Where(id => Project.Find(id) is not null).ToHashSet();
-        var cable = Selection.Cable is { } c && Project.FindCable(c) is not null ? c : null;
+        // a link on a hidden layer is not drawn, so it can't stay selected
+        var cable = Selection.Cable is { } c && Project.FindLink(c) is { } link && Project.Shows(link.Kind) ? c : null;
         if (nodes.Count != Selection.Nodes.Count || cable != Selection.Cable) Selection = new Selection(nodes, cable);
     }
 
@@ -195,13 +315,22 @@ public sealed class EditorState
     {
         if (Selection.Cable is { } c)
         {
-            Dispatch(new Disconnect { Id = c });
+            var wasCable = Project.FindLink(c)?.Kind == LinkKind.Cable;
+            if (Dispatch(new Disconnect { Id = c }).Ok) Notify(wasCable ? L["Cable deleted."] : L["Link deleted."], undoable: true);
             return;
         }
         // skip nodes whose ancestor is also selected (removed with it)
         var ids = Selection.Nodes.Where(id => !Ancestors(id).Any(Selection.Nodes.Contains)).ToList();
         if (ids.Count == 0) return;
-        Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" });
+        // panels have no name of their own (DisplayName falls back to the id)
+        var named = ids.Count == 1 && Project.Find(ids[0]) is { } one && one.DisplayName != one.Id ? one.DisplayName : null;
+        var kinds = ids.Select(id => Project.Find(id)?.Kind).Distinct().ToList();
+        if (!Dispatch(new Batch { Commands = [.. ids.Select(id => (Command)new RemoveNode { Id = id })], Name = "Delete" }).Ok) return;
+        // devices are called devices, items items; a mix is counted without a noun
+        Notify(named is not null ? L["Deleted “{0}”.", named]
+            : kinds is ["device"] ? L["Deleted {0} devices.", ids.Count]
+            : kinds is ["item"] ? ids.Count == 1 ? L["Deleted 1 item."] : L["Deleted {0} items.", ids.Count]
+            : L["Deleted {0}.", ids.Count], undoable: true);
     }
 
     public IEnumerable<string> Ancestors(string id)

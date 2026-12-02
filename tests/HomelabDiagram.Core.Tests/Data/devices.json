@@ -1,0 +1,11 @@
+[
+  { "name": "vault", "ip": "10.20.30.6", "mac": "00:11:32:AA:BB:CC", "network": "SERVERS", "kind": "nas", "Serial": "2130QWR123" },
+  { "name": "desktop-old", "ip": "10.20.20.15" },
+  { "name": "Grafana + InfluxDB", "parent": "hydra", "kind": "ct" },
+  { "name": "Printer, office", "ip": "10.20.20.60", "mac": "3c:2a:f4:11:22:33", "medium": "ethernet", "network": "HOME", "kind": "printer" },
+  { "name": "phone-anna", "ip": "10.20.20.71", "medium": "wifi", "network": "HOME", "kind": "phone" },
+  { "name": "jellyfin", "ip": "10.20.30.80", "parent": "hydra", "network": "SERVERS", "kind": "lxc" },
+  { "name": "pi-hole", "ip": "100.101.1.2", "medium": "vpn", "network": "ZeroTier", "kind": "sbc" },
+  { "kind": "switch" },
+  { "name": "cam-garage", "ip": "10.20.40.31", "medium": "wifi", "network": "IoT", "kind": "camera" }
+]

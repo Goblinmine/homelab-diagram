@@ -96,15 +96,36 @@ public sealed class Draw(RenderContext ctx)
         return (g, w);
     }
 
+    /// <summary>Width of a <see cref="Label"/>'s knock-out box.</summary>
+    public static double LabelWidth(RenderContext ctx, string? s, double size = 12, bool mono = false) =>
+        TextMetrics.Width(ctx.Sub(s), size, 500, mono) + 12;
+
     /// <summary>Text on a line, with a background knock-out.</summary>
     public SvgEl Label(double x, double y, string s, string? color = null, double size = 12, string anchor = "middle",
         bool mono = false, string? bg = null)
     {
-        var w = Width(s, size, 500, mono) + 12;
+        var w = LabelWidth(Ctx, s, size, mono);
         var bx = anchor == "middle" ? x - w / 2 : anchor == "start" ? x : x - w;
         return Group()
             .Add(Fill(bx, y - size - 2, w, size + 9, bg ?? T.Background, 5))
             .Add(Text(bx + w / 2, y + 1, s, size, color ?? T.Muted, 500, "middle", mono));
+    }
+
+    /// <summary>Distance between overlay dots, and their radius.</summary>
+    public const double DotPitch = 12, DotR = 4.5;
+
+    /// <summary>Room the overlay dots after a name take (0 without any).</summary>
+    public static double DotsWidth(int count, double pitch = DotPitch) => count == 0 ? 0 : 6 + count * pitch;
+
+    /// <summary>One dot per overlay network (Tailscale, ZeroTier…) the node is a member of, from <paramref name="x"/> (the first
+    /// dot's left edge) along the line at <paramref name="cy"/>.</summary>
+    public SvgEl OverlayDots(double x, double cy, IReadOnlyList<Vlan> overlays, double r = DotR, double pitch = DotPitch)
+    {
+        var g = Group("overlays");
+        for (var i = 0; i < overlays.Count; i++)
+            g.Add(new SvgEl("circle").A("cx", x + r + i * pitch).A("cy", cy).A("r", r).A("fill", overlays[i].Color)
+                .Add(new SvgEl("title") { Text = Ctx.Sub(overlays[i].Name) }));
+        return g;
     }
 
     /// <summary>VLAN indicator bars for a port: tall = untagged, short = tagged. up = grows upwards.</summary>

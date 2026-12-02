@@ -2,9 +2,18 @@
 
 homelab-diagram is a browser editor for homelab network diagrams. A diagram is a JSON project file (`.homelab.json`) described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). You help the user describe **their** lab: interview them, write the project file, and let them open it in the editor to fine-tune it by drag and drop.
 
-`examples/example.homelab.json` is a complete example lab (fibre ONT, pfSense, a TP-Link switch, an access point, a Synology NAS, a PiKVM, a Proxmox host with hardware, VMs and a server zone). Use it as the reference for the format, not as the user's data.
+Two complete examples show the format; use them as the reference, not as the user's data:
 
-If the user has an `inventory.yaml` from the old Python tool, they can open it in the editor directly (Open reads it and lists what it could not carry over); refine the result instead of interviewing from scratch.
+- `examples/small-lab.homelab.json`: one plain network behind an ISP router with Wi-Fi (a FRITZ!Box), an unmanaged switch, a Pi with Pi-hole, WireGuard and Home Assistant, a NAS with Docker containers and a storage pool, phones and a laptop on Wi-Fi, a UPS, a VPS running the reverse proxy over WireGuard, an off-site backup.
+- `examples/example.homelab.json`: VLANs, a fibre ONT, pfSense, a managed switch with tagged ports, an access point with three SSIDs, a PiKVM, a Synology NAS with a pool, a Proxmox host with hardware, VMs and a zone of containers, a UPS, a port forward.
+
+Both have positions only because they have an area (see Places); a file you write leaves positions out.
+
+If the user has an `inventory.yaml` from the old Python tool, they can open it in the editor directly: Open converts it, turns its port forwards, media pipeline, backups, mounts and Wi-Fi hosts into links where they name something in the file, and lists what it kept as notes or could not carry over. Refine the result instead of interviewing from scratch.
+
+If the user has a **device list** (a script's output, DHCP leases, a spreadsheet), they can import it in the editor (**Inventory → Import device list…**): a CSV with a header row, or a JSON list of objects, with the columns `id`, `name`, `ip` (or `address`), `mac`, `parent`, `medium`, `network` (name, key or VLAN number) and `kind` (or `role`: `server`, `nas`, `ap`, `switch`, `router`, `pi`, `phone`, `vps`… or `vm`, `ct`, `docker`, `app`, `pool` for items). `parent` is the device the row is connected to (upstream: the switch, access point or router), as another row's `id` or name (in any order) or a card's name; `medium` says how: `ethernet` = a cable from the parent (free or added ports), `wifi` = Wi-Fi from it, `vpn` = a member of the row's network when that is an overlay network, else a tunnel to the parent, `bluetooth`, `zigbee` or another radio = a wireless link named after it. A row runs *inside* its parent (an item there) only when it has no medium, the medium is `virtual`, or its kind is an item type. `vendor` + `model`, `version` (field Firmware), `available_version` (field Update available), `os`, `url`, `notes`, `tags` are read too and any other column becomes a field. Rows update the card they match (by name, then IP, then MAC) and add the rest. Writing such a list can be quicker than writing the project file for a lab with many clients.
+
+The editor's **Inventory** view lists every device and item with IP, network, host and tags, and its **Problems** (broken references, duplicate IPs, IPs outside their network's subnet). After the user opens your file, ask them to check it there.
 
 Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
 
@@ -25,43 +34,125 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 
 ```jsonc
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "meta": { "title": "My Homelab", "labels": ["Home network"], "domain": "example.com" },
-  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true },
+  "redaction": { "domain": true, "domainPlaceholder": "redacted.com", "ssidNames": true, "fields": true, "publicIps": true },
   "vlans": [
     { "id": "lan", "name": "LAN", "subnet": "192.168.1.0/24", "color": "#58a6ff", "note": "trusted" },
-    { "id": "20", "tag": "VLAN 20", "name": "DMZ", "subnet": "10.0.20.0/24", "color": "#f0883e" }
+    { "id": "20", "tag": "VLAN 20", "name": "DMZ", "subnet": "10.0.20.0/24", "color": "#f0883e" },
+    { "id": "ts", "tag": "tailnet", "name": "Tailscale", "subnet": "100.64.0.0/10", "color": "#39c5cf", "overlay": true }
   ],
   "themeColors": { "background": "#0b0f15" },
   "nodes": [ /* flat list, see below */ ],
-  "cables": [ { "id": "sw-pc", "a": { "node": "switch", "port": "ether3" }, "b": { "node": "pc", "port": "eth0" }, "speed": "2.5G" } ]
+  "links": [ /* cables, power, Wi-Fi, tunnels, flows, see below */ ],
+  "hiddenLayers": ["flow"]   /* optional: kinds of links not drawn */
 }
 ```
 
-**Nodes** are a flat list. Each has `kind` and a unique `id` (short and readable: `switch`, `hydra`, `ct-200`). Nesting uses `parent`; the order of siblings in the list is their order on screen.
+**Nodes** are a flat list. Each has `kind` and a unique `id` (short and readable: `switch`, `hydra`, `ct-200`). Nesting uses `parent`; the order of siblings in the list is their order on screen. Any device can hold items and zones: Docker on the NAS, apps on a Pi, containers on the router.
 
 | kind | where | what |
 |---|---|---|
 | `title`, `vlanTable`, `legend` | top level | panels; content comes from `meta` and `vlans` |
 | `internet` | top level | the cloud; `note`, `down`, `up`, `ports` (e.g. `[{"id":"wan"}]`) |
-| `device` | top level | every physical box. `role`: `isp`, `firewall`, `switch`, `ap`, `server`, `nas`, `workstation`, `kvm`, `iot`, `other`. Fields: `name`, `type` (tab text), `model`, `ip`, `host` (public, shown as host.domain), `internal` (shown as name.internal), `os`, `config`, `icons`, `vlan` or `trunk: true`, `ports`, `showPortRow` (switch/router style jacks), `hardware`, `services`, `ssids` |
-| `zone` | inside a device | bordered area such as the DMZ: `name`, `vlan`, `note`, `columns` |
+| `device` | top level | every box with its own hardware, and hosts you rent. `role`: `isp`, `firewall`, `switch`, `ap`, `server`, `nas`, `workstation`, `kvm`, `iot`, `cloud` (VPS, off-site service; placed right of the internet, a cloud in the tab), `cluster` (see below), `ups`, `pdu`, `other`. Fields: `name`, `type` (tab text), `model`, `ip`, `host` (public, shown as host.domain), `internal` (shown as name.internal), `os`, `config`, `icons`, `vlan` or `trunk: true`, `ports`, `showPortRow` (switch/router style jacks), `hardware`, `services`, `ssids`, `overlays` (see Networks), `members` (clusters) |
+| `note`, `area` | top level | free text (`text`); a labelled frame behind cards for a place: a room, a rack, a remote site, a cloud provider (`name`, `note`, `w`, `h`, `dashed`) |
+| `zone` | inside a device | bordered area such as the DMZ, "Docker" or "Storage": `name`, `vlan`, `note`, `columns` |
 | `group` | inside a zone | optional heading with chips: `name`, `column` (0-based) |
-| `guest` | inside a device (wide card), a zone (chip, set `column`) or a group (chip) | VM/container: `name`, `guestKind` (`CT`/`VM`), `vmid`, `ip` (`.49` inside a zone), `vlan` (only when it differs from the zone's), `icons`, `note`, `host` + `exposure` (`public` / `local` = LAN/VPN only), `internal`, `docker`, `clusterNode`, `apps` (one row per app: `icon`, `name`, `host` or `note`) |
+| `item` | inside a device (wide card), a zone (chip, set `column`) or a group (chip) | anything with its own name, address or ID: VM, container, app, pod, storage pool, share, Zigbee device. `name`, `type` (short text up to 16 characters: `CT`, `VM`, `DOCKER`, `APP`, `POD`, `POOL`, `SHARE`, `ZB`…), `ref` (the ID where it runs, text: a VMID `"200"` or a name; shown after the type as "CT 200"), `ip` (`.49` inside a zone), `vlan` (only when it differs from the zone's), `icons`, `note`, `host` + `exposure` (`public` / `local` = LAN/VPN only), `internal`, `docker` (badge: runs its apps in Docker), `clusterNode`, `rows` (one row per app, dataset or share: `icon`, `name`, `host` or `note`), `overlays`. No item inside an item |
 
-**Networks** live in `vlans` (the key is kept for compatibility). A network is a VLAN when its `tag` is `VLAN <id>`; leave `tag` out (or use a label such as `WireGuard`) for a plain network without tagging. Ports, devices, zones and guests refer to networks by `id`.
+**Which role?** The ISP's box is `isp`, also when it is the only router and sends the Wi-Fi (FRITZ!Box, Speedport, Livebox): give it its LAN ports, `ssids` and `services` (DHCP, its firewall). A router or firewall of your own behind it is `firewall`. A Raspberry Pi or mini PC that serves something is `server` (`type: "Raspberry Pi"`); desktops and laptops are `workstation`; phones, tablets, printers, TVs and cameras are `other` (`type` says what: `phone`, `printer`). A Zigbee or Thread coordinator with its own address is `iot`; a USB stick is a hardware tile on its host (`label: "ZIGBEE"`, `sub: "14 devices"`). Leave `vlan` off devices that are in none of the user's networks (a VPS, an off-site service).
 
-**Legend:** by default it shows a row for every line style, speed and label the diagram uses. `rows` (e.g. `["trunk","access","speed"]`) picks rows by hand, `labels` replaces their text.
+```jsonc
+{ "kind": "device", "id": "fritzbox", "role": "isp", "name": "fritz.box", "type": "router", "model": "FRITZ!Box 7590",
+  "ip": "192.168.178.1", "os": "FRITZ!OS 8", "icons": ["avm-fritzbox"], "vlan": "lan", "showPortRow": true,
+  "ports": [ { "id": "dsl", "label": "DSL" }, { "id": "lan1", "label": "1", "untagged": "lan" } ],
+  "ssids": [ { "name": "Smith Family", "redactedName": "Home", "vlan": "lan" }, { "name": "Smith Guest", "redactedName": "Guest", "vlan": "guest" } ],
+  "services": [ { "icon": "glyph-dhcp", "name": "DHCP", "note": "LAN and guest" } ] },
+{ "kind": "device", "id": "pi", "role": "server", "name": "pi", "type": "Raspberry Pi", "model": "Raspberry Pi 4 · 4 GB",
+  "ip": "192.168.178.2", "os": "Raspberry Pi OS 12", "icons": ["raspberry-pi"], "vlan": "lan", "ports": [ { "id": "eth0", "untagged": "lan" } ],
+  "hardware": [ { "icon": "glyph-antenna", "label": "ZIGBEE", "value": "USB stick", "sub": "14 devices" } ],
+  "services": [ { "icon": "pi-hole", "name": "Pi-hole", "note": "DNS for the LAN" }, { "icon": "wireguard", "name": "WireGuard", "note": "to the VPS · 10.8.0.2" } ] }
+```
+
+An SSID has `name` (the real one), `redactedName` (shown in redacted exports) and `vlan`, or `vlans` when one SSID carries several networks. A hardware tile and a service each have `icon`, a short `label` or `name`, and `value`/`sub` or `note`. A card shows one address: a second one (the WireGuard address, a management IP) goes into the service's `note` or a field.
+
+**Clusters** (Proxmox, k3s, Docker Swarm, Ceph): a `device` with `role: "cluster"` and `members`, the ids of its nodes (devices, or VM items for a k3s cluster on VMs). Its card is dashed, lists the nodes in a NODES line and has no ports or hardware; put what runs on the cluster inside it, a zone per namespace or stack and an item per workload (`type: "POD"`, `"CT"`, `"DOCKER"`). The nodes keep their own cards and items.
+
+```jsonc
+{ "kind": "device", "id": "k3s", "role": "cluster", "type": "k3s", "name": "k3s", "icons": ["glyph-cluster"], "members": ["vm-k3s-1", "vm-k3s-2"] },
+{ "kind": "zone", "id": "k3s-default", "parent": "k3s", "name": "default", "columns": 3 },
+{ "kind": "item", "id": "pod-web", "parent": "k3s-default", "type": "POD", "name": "web" }
+```
+
+**Places** (rooms, racks, sites, cloud providers) are `area` nodes. A card is in an area when its middle is inside the frame, so an area only means something with positions: leave areas out of a file you write, note in a card's `fields` where it is (`Rack position`), and suggest the user adds the areas in the editor (palette → Places: Room, Rack, Site, Cloud provider), where dragging an area moves its content and the inventory shows each card's location ("Basement / Rack 1"). A second site (parents' house, office) has its own ISP box and firewall, cabled to a second port of the internet node, with a `tunnel` link between the two firewalls.
+
+**Service or item?** A *service* is a function of the box itself (DNS, DHCP, VPN server, IDS on the firewall): put it in the device's `services`. An *item* has its own name, address or ID (a container, an app, a VM, a pool): make it an `item`. Several apps in one VM or container stay one item with a row each; give an app its own item when it needs its own address or exposure, or when a link should end on it (a reverse proxy on a VPS, an app a port is forwarded to). Its web UI goes into the item's or device's `url`; services have none. Storage is an item too: `type: "POOL"`, `note: "RAIDZ1 · 4 × 8 TB"`, `rows` = datasets or shares (`note`: `SMB`, `NFS`…), in a zone named "Storage":
+
+```jsonc
+{ "kind": "zone", "id": "nas-docker", "parent": "nas", "name": "Docker", "columns": 2 },
+{ "kind": "item", "id": "nas-immich", "parent": "nas-docker", "type": "DOCKER", "name": "immich",
+  "icons": ["immich"], "host": "photos", "exposure": "local" },
+{ "kind": "zone", "id": "nas-storage", "parent": "nas", "name": "Storage", "columns": 1 },
+{ "kind": "item", "id": "nas-vol1", "parent": "nas-storage", "type": "POOL", "name": "volume1",
+  "note": "SHR · 4 × 8 TB", "icons": ["glyph-pool"],
+  "rows": [ { "name": "photo", "note": "SMB" }, { "name": "backup", "note": "NFS" } ] }
+```
+
+Older files still open: the editor converts them and saves format 3 (format 1 had `"kind": "guest"` with `guestKind`, `vmid`, `apps`; format 2 had `cables` with `style`).
+
+**Notes and details on any node** (all optional, all kinds): `notes` (free text for the owner, never drawn), `url` (web UI or docs, `http://` or `https://`), `tags` (words to find it by, e.g. `["backup", "critical"]`), `fields` (at most 30 named facts: `{ "name": "Serial", "value": "2130QWR123" }`; add `"show": true` to draw `name: value` under the OS line of a device card). Serials, MAC addresses, purchase and warranty dates, rack positions and *where* the credentials are kept go here, not into `config` or `note`, which stay the one line shown on the card. Redacted exports leave shown fields out while `redaction.fields` is true (the default).
+
+```jsonc
+{ "kind": "device", "id": "nas", "name": "vault", "role": "nas", /* … */
+  "url": "https://vault.lan:5001", "tags": ["backup", "critical"],
+  "notes": "Admin login is in Vaultwarden → Homelab.",
+  "fields": [ { "name": "Serial", "value": "2130QWR123" }, { "name": "Warranty until", "value": "2027-03", "show": true } ] }
+```
+
+**Networks** live in `vlans` (the key is kept for compatibility). A network is a VLAN when its `tag` is `VLAN <id>`; leave `tag` out (or use a label such as `WireGuard`) for a plain network without tagging. Ports, devices, zones, items and links refer to networks by `id`.
+
+**Overlay networks** (Tailscale, ZeroTier, NetBird, Headscale): a network with `"overlay": true`. Devices and items join it with `"overlays": ["ts"]` instead of a cable; each member shows a small dot in the network's colour (devices at the end of the tab, items after the name), and the network table counts the members. Don't draw a tunnel to every member.
+
+**Links** connect two nodes; direction is `a` → `b`. An end is `{ "node": "…" }` plus `"port"` where there is one. `label` is optional on every kind.
+
+| kind | ends | looks | use it for |
+|---|---|---|---|
+| `cable` (default) | a port at both ends (devices, internet); a port takes one link | width = `speed` (`10G`, `5G`, `2.5G`, `1G`, `100M`), trunk or network colour | network cables. VLANs are set on the ports: any tagged VLAN on either end makes it a trunk; otherwise it takes the untagged VLAN's colour. Link aggregation (LACP, a LAG, a bond): one cable per member port, each with the same `bond` (e.g. `"LACP"`, `"lagg0"`); drawn side by side with a ring across them and one label, `LACP · 2 × 2.5G` |
+| `console` | any card, port optional | dashed grey | KVM (HDMI + USB), serial, the USB signal cable from a UPS to the host it shuts down (`label`: `"USB"`) |
+| `tunnel` | any card or item, port optional | dotted, `vlan` gives the colour | WireGuard to a VPS, site-to-site VPN, and the line from the internet to the ISP box (from the internet's port to the box's DSL, fibre or cable port, `label`: `"VDSL"`) |
+| `wireless` | any card or item | round dots, `vlan` gives the colour | Wi-Fi clients and wireless uplinks, from the access point (or router with Wi-Fi); `label` = the SSID |
+| `power` | any device (not the internet, not a zone or item) | thin line, plug at `b` | UPS or PDU (`a`) feeding a device (`b`); `label` = the outlet |
+| `flow` | any card, zone or item | thin line, arrow at `b` | port forwards from the internet (`label`: `"443/tcp"`), a Cloudflare tunnel (internet → `cloudflared` → reverse proxy → app), a reverse proxy to its apps (`label`: the host name), backups (from what is copied, often the pool, to where the copy goes), mounts (from the host or container to the pool, `label`: the shares), an app using a database |
+
+```jsonc
+"links": [
+  { "id": "sw-nas", "kind": "cable", "a": { "node": "switch", "port": "ether3" }, "b": { "node": "nas", "port": "eth0" }, "speed": "1G" },
+  { "id": "fw-sw-1", "kind": "cable", "a": { "node": "pfsense", "port": "igc1" }, "b": { "node": "switch", "port": "p1" }, "speed": "2.5G", "bond": "LACP" },
+  { "id": "fw-sw-2", "kind": "cable", "a": { "node": "pfsense", "port": "igc2" }, "b": { "node": "switch", "port": "p2" }, "speed": "2.5G", "bond": "LACP" },
+  { "id": "ups-nas", "kind": "power", "a": { "node": "ups" }, "b": { "node": "nas" }, "label": "outlet 2" },
+  { "id": "wg-vps", "kind": "tunnel", "a": { "node": "pi" }, "b": { "node": "vps" }, "label": "WireGuard", "vlan": "wg" },
+  { "id": "phone", "kind": "wireless", "a": { "node": "ap" }, "b": { "node": "phone" }, "label": "Home", "vlan": "lan" },
+  { "id": "fwd-443", "kind": "flow", "a": { "node": "internet" }, "b": { "node": "ct-proxy" }, "label": "443/tcp" },
+  { "id": "backup", "kind": "flow", "a": { "node": "nas-vol1" }, "b": { "node": "storagebox" }, "label": "nightly backup" }
+]
+```
+
+A VPS that runs the reverse proxy for apps at home: the VPS is a `cloud` device with the proxy as an item inside it; a `tunnel` from the home host that runs WireGuard to the VPS (`label`: `"WireGuard"`, `vlan`: the WireGuard network); flows internet → proxy (`443/tcp`) and proxy → each app (`photos`, `vault`). The same shape with `cloudflared` for a Cloudflare tunnel, without the forward.
+
+Links into a zone or an item are drawn over the cards. Links of one kind from one node with the same `label` and `vlan` (Wi-Fi to three clients on one SSID) are drawn as one line that fans out, with the label once: give each its own label only when they differ (power outlets). Leave the route out (`waypoints`, `side`, `at`): the editor routes every link, and the user can drag it into shape. `hiddenLayers` lists kinds that are not drawn (on the canvas and in exports).
+
+**Legend:** by default it shows a row for every line style, speed and label the diagram uses. `rows` (e.g. `["trunk","access","speed"]`; `logical` is the tunnel row, also `wireless`, `power`, `flow`, `overlay`) picks rows by hand, `labels` replaces their text.
 
 **Colours:** `themeColors` replaces colours of the dark theme by key (`background`, `panel`, `text`, `link`, `trunk`, …, see the schema); network colours are on the networks.
 
-**Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`coax`, `untagged`, `tagged`, `short`) belong to devices and the internet node. A cable connects two ports, each port takes at most one cable. VLANs are set on the ports: any tagged VLAN on either end makes the cable a trunk; otherwise it takes the untagged VLAN's colour. `speed`: `10G`, `5G`, `2.5G`, `1G`, `100M`. `style`: `physical` (default), `logical` (over the internet), `console` (KVM). `label` is optional (e.g. "LACP · dual 2.5G").
+**Ports** (`id`, `label`, `type`: `rj45`/`sfp`/`coax`, `untagged`, `tagged`, `short`) belong to devices and the internet node, for cables. Don't invent ports for a VPN, power or Wi-Fi: those links end on the card.
 
-**Positions:** leave `x`/`y` out. The editor arranges unplaced nodes on open (panels left, then internet → ISP box → firewall → switch → devices → servers), and the user drags from there. Only top-level nodes ever have positions.
+**Positions:** leave `x`/`y` out. The editor arranges unplaced nodes on open (panels left, then internet with the cloud hosts to its right → ISP box → firewall → switch → devices → servers → clusters → UPS / PDU; a device whose links are all Wi-Fi goes right of its access point), and the user drags from there. Only top-level nodes ever have positions.
 
-**Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, … use the `-light` variant for dark logos). The editor downloads them on open. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-container`.
+**Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, `avm-fritzbox`, `raspberry-pi`, … use the `-light` variant for dark logos). The editor downloads them on open. The collection renames and drops icons (there is no `home-assistant`, `plex`, `immich` or `tp-link` any more: `home-assistant-alt`, `plex-alt-light`); if you can fetch <https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/tree.json>, check the names against its `svg` list, otherwise use a glyph when unsure. A name it doesn't have shows the first letter of the name on the card, and the user picks another icon in the editor. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-pool`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-sbc`, `glyph-phone`, `glyph-cloud`, `glyph-cluster`, `glyph-rack`, `glyph-site`, `glyph-ups`, `glyph-pdu`, `glyph-container`, `glyph-docker`, `glyph-app`.
 
-Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `parent` and cable end refers to something that exists (opening a file does not check references yet: a cable to a missing port is simply not drawn, and an unknown VLAN shows grey).
+Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `overlays`, `parent` and link end refers to something that exists (a link to a missing node or port is not drawn and an unknown VLAN shows grey; the editor's Inventory lists them under Problems, with duplicate IPs and IPs outside their subnet).
 
 ## The interview
 
@@ -69,25 +160,29 @@ Ask in rounds of 3–6 questions, grouped by topic, and offer defaults. If the u
 
 1. **Purpose & privacy:** who will see it? Real domain to hide? Real SSID names (and what to show instead)? Title, and any labels under it (location, version…)?
 2. **Internet edge:** connection type and speed (down/up), modem/router model and its ports, which port the firewall uses, bridge mode or double NAT.
-3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP.
+3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP (which ports on both ends → one cable per pair with the same `bond`, see Links; give the member ports the same networks).
 4. **Switch(es):** model, OS, management IP, and per port: connected device, negotiated speed, untagged VLAN, tagged VLANs. (RouterOS: `/interface ethernet monitor [find] once`, `/interface bridge vlan print`.)
 5. **Networks:** name, subnet, one-line policy, and the VLAN ID if it is a VLAN (many labs have just one plain LAN). Colours: keep the example's unless they want others.
-6. **Other devices:** workstations, KVM, access points (SSIDs → VLANs), IoT coordinators, NAS boxes, anything with a cable.
-7. **Server(s):** hypervisor + version, CPU, RAM, GPU, NICs, disks and what is passed through to which VM.
-8. **Guests:** every VM/container: ID, IP, VLAN, what runs in it; several apps in one container (often Docker) become one chip with a row per app. Which apps are public (`host` + `exposure: public`), LAN-only (`exposure: local`), or have no web UI (`internal`)?
+6. **Other devices:** workstations, KVM, access points (SSIDs → VLANs), IoT coordinators, NAS boxes, Raspberry Pis, phones and clients worth showing, UPS, anything with a cable. Cloud and off-site services (VPS, DNS provider, off-site backup) become `cloud` devices.
+7. **Server(s) and storage:** hypervisor + version, CPU, RAM, GPU, NICs, disks and what is passed through to which VM; storage pools and their datasets or shares (on a NAS, a TrueNAS VM…), and which hosts or containers mount which shares (→ a `flow` from the host to the pool, the shares as label). Any cluster (Proxmox, k3s, Swarm): which hosts or VMs are its nodes, and its namespaces or stacks (→ a `cluster` device with `members`)?
+8. **Items:** every VM/container, and the apps and containers on NAS boxes, Pis and routers: ID, IP, VLAN, what runs in it; several apps in one VM or container (often Docker) become one item with a row per app. Which apps are public (`host` + `exposure: public`), LAN-only (`exposure: local`), or have no web UI (`internal`)?
+9. **Remote access and exposure:** how do they get in from outside: Tailscale or ZeroTier (which hosts → an overlay network and `overlays`), WireGuard or another VPN (→ a `tunnel` link to the VPS or the other site), port forwards (→ `flow` links from the internet node, labelled `443/tcp`), a reverse proxy on a VPS or a Cloudflare tunnel (→ flows internet → proxy or `cloudflared` → app)? Which apps are public, which LAN/VPN only? Backups and off-site copies (→ flows from what is copied to where it goes)?
+10. **Power and Wi-Fi:** is there a UPS or PDU, what does each outlet feed (→ `power` links, the outlet as label), and does it signal a host by USB to shut down (→ a `console` link)? Which devices are on Wi-Fi, on which SSID (→ `wireless` links from the access point or router), and does an access point or host reach the network over Wi-Fi or mesh rather than a cable?
+11. **Locations (optional):** more than one site, rooms, racks? They become areas the user draws in the editor; meanwhile rack positions go into `fields`.
+12. **Documentation (optional):** web UI links, serials, purchase and warranty dates, where credentials are kept (never the credentials themselves) → `url`, `fields`, `notes`, `tags`. Which facts should be shown on the card?
 
 Useful read-only commands if you have access (ask first): Proxmox `pct list`, `qm list`, `pct config <id>`; `docker ps`; `ip -br a`; `lspci`; `lsblk -o NAME,MODEL,SIZE`.
 
 ## Design rules (defaults of the tool)
 
 - Line width = negotiated link speed; trunks white with a dark core; access links in the VLAN colour.
-- Only physical cables are solid; dotted = logical/over the internet; dashed grey = console.
+- Only network cables are thick and solid; dotted = tunnel / over the internet; round dots = Wi-Fi; dashed grey = console; thin yellow with a plug = power; thin with an arrow = flow.
 - Card border = the device's VLAN colour; devices on a trunk (firewall, switch, hypervisor, APs with several SSIDs) get `trunk: true`.
 - Physical devices: tab = `name · type`; body = icon, model (or nothing for self-built), IP · hostname, OS + version.
-- Hardware tiles: `label` = type (CPU, MEMORY, SSD, …), `value` = the part, `sub` = details or `passthrough → <guest>`.
+- Hardware tiles: `label` = type (CPU, MEMORY, SSD, …), `value` = the part, `sub` = details or `passthrough → <VM>`.
 - Only ports forwarded from the internet are worth mentioning; no internal API ports.
 - Keep text plain and short.
 
 ## Before they share it
 
-Export with "Redact private details" on (the default). Check that the domain in the Project tab is their real one (so it gets replaced) and that every SSID has a redacted name.
+Export with "Redact private details" on (the default): it replaces the domain, SSID names and public IP addresses (a WAN or VPS address) and leaves out the fields shown on cards; the inventory's CSV and Markdown export also leave out notes and links. Check that the domain in the Project tab is their real one (so it gets replaced) and that every SSID has a redacted name.

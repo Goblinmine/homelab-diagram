@@ -96,12 +96,24 @@ internal sealed class PanelRenderer(Draw d)
             var v = vlans[i];
             var y = 56 + i * 60;
             g.Add(d.Rect(14, y, w - 28, 52, rx: 9, fill: T.Chip, stroke: v.Color + "55", sw: 1));
-            g.Add(d.Fill(14, y, 6, 52, v.Color, 3));
+            // an overlay network: dots instead of the bar, as on its members' cards
+            if (v.Overlay)
+                for (var k = 0; k < 3; k++) g.Add(new SvgEl("circle").A("cx", 18).A("cy", y + 12 + k * 14).A("r", 3.2).A("fill", v.Color));
+            else g.Add(d.Fill(14, y, 6, 52, v.Color, 3));
             var nameX = anyTag ? 128 : 32;
             g.Add(d.Text(32, y + 22, v.Tag, 13, v.Color, 600, mono: true, maxWidth: 90));
             g.Add(d.Text(nameX, y + 22, v.Name, 15.5, T.Text, 600, maxWidth: w - 204 - nameX));
             g.Add(d.Text(w - 28, y + 22, v.Subnet, 13.5, T.Text, 500, "end", mono: true));
-            g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 60));
+            if (v.Overlay)
+            {
+                // and how many members it has
+                var members = Ctx.Project.Nodes.Count(n => n.OverlayIds.Contains(v.Id));
+                var count = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    members == 1 ? Ctx.L("overlay · {0} member") : Ctx.L("overlay · {0} members"), members);
+                g.Add(d.Text(w - 28, y + 42, count, 12, v.Color, 500, "end"));
+                g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 76 - d.Width(count, 12, 500)));
+            }
+            else g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 60));
         }
         return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
     }
@@ -120,8 +132,12 @@ internal sealed class PanelRenderer(Draw d)
         {
             "trunk" => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), Text(key)),
             "access" => (Access(y), Text(key)),
+            "bond" => (BondSample(y), Text(key)),
             "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
             "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
+            "wireless" => (d.Line([new Pt(22, y), new Pt(72, y)], WifiColor(), 3, "0.1 6.5", 0), Text(key)),
+            "power" or "flow" => (LinkSample(key, y), Text(key)),
+            "overlay" => (d.OverlayDots(22, y, OverlaySample()), Text(key)),
             "speed" => (Speeds(y), null),
             "public" => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), Text(key)),
             "internal" => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), Text(key)),
@@ -129,6 +145,33 @@ internal sealed class PanelRenderer(Draw d)
             "ticks" => (Ticks(y), Text(key)),
             _ => (null, null),
         };
+
+        // a Wi-Fi link's colour is its network's: the first one a Wi-Fi link uses, else the muted text colour
+        string WifiColor() => Ctx.Project.Links.FirstOrDefault(l => l.Kind == LinkKind.Wireless && l.Vlan is not null) is { } w
+            ? Ctx.VlanColor(w.Vlan) : T.Muted;
+
+        // the overlay networks' own colours (up to three), or a sample
+        IReadOnlyList<Vlan> OverlaySample() =>
+            Ctx.Project.Vlans.Where(v => v.Overlay).Take(3).ToList() is { Count: > 0 } o ? o : [new Vlan { Id = "x", Name = "Tailscale", Color = "#39c5cf" }];
+
+        // two cables side by side with the ring across them, as a bond is drawn (without its label)
+        // in the look of the diagram's first bond (a trunk, or its network's colour)
+        SvgEl BondSample(double y)
+        {
+            var g = d.Group();
+            var trunk = Bonds.Of(Ctx.Project).FirstOrDefault() is { } b && LinkRenderer.LookOf(Ctx, b.Members[0]).Trunk;
+            var color = trunk ? T.Trunk : Vc(0);
+            foreach (var dy in new[] { -5.0, 5.0 })
+                g.Add(trunk
+                    ? d.Trunk([new Pt(22, y + dy), new Pt(72, y + dy)], T.TrunkWidth("1G"), 0)
+                    : d.Line([new Pt(22, y + dy), new Pt(72, y + dy)], color, T.SpeedWidth("2.5G"), r: 0));
+            return g.Add(d.Rect(42, y - 12, 10, 24, rx: 5, fill: "none", stroke: T.Background, sw: 4.5))
+                .Add(d.Rect(42, y - 12, 10, 24, rx: 5, fill: "none", stroke: color, sw: 1.8));
+        }
+
+        // a short power or flow link, drawn by the link renderer so the plug and the arrow look the same as on the canvas
+        SvgEl LinkSample(string key, double y) =>
+            LinkRenderer.Sample(d, key == "power" ? LinkKind.Power : LinkKind.Flow, [new Pt(22, y), new Pt(72, y)]);
 
         SvgEl Access(double y)
         {

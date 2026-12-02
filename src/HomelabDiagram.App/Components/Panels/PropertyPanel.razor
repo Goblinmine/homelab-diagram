@@ -12,38 +12,57 @@
                     @onclick="() => Tab = key">@L[label]</button>
         }
     </div>
-    <div class="panel-scroll" role="tabpanel">
+    @* a new key for another item: the panel starts at its top instead of keeping the last item's scroll position *@
+    <div class="panel-scroll" role="tabpanel" @key="ScrollKey">
         @if (Tab == "selection")
         {
-            @if (State.Selection.Cable is { } cid && State.Project.FindCable(cid) is { } cable)
+            @if (State.Selection.Cable is { } cid && State.Project.FindLink(cid) is { } cable)
             {
-                <CableProps @key="cid" Cable="cable" />
+                <LinkProps @key="cid" Link="cable" />
             }
             else if (State.Selection.Single is { } id && State.Project.Find(id) is { } node)
             {
                 <div class="panel-head">
                     <span class="kind-pill">@L[KindName(node)]</span>
-                    <span class="mono muted">@node.Id</span>
+                    @* what a thing is and where it lives can change: a NAS becomes a server, a container moves to the Pi *@
+                    <span class="head-actions">
+                        @if (HomelabDiagram.Core.Templates.Template.For(node).Count > 0)
+                        {
+                            <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("type", node.Id)'>@L["Change type…"]</button>
+                        }
+                        @if (node.Parent is not null)
+                        {
+                            <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("move", node.Id)'>@L["Move to…"]</button>
+                        }
+                    </span>
                 </div>
+                <NodeInfo @key="@("info:" + id)" Node="node" />
                 <NodeProps @key="id" Node="node" />
                 <section class="panel-section">
-                    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0}", L[KindName(node)].Value.ToLowerInvariant()]</button>
+                    @* the key is for the project file (cables, parents, AI tools): at the end, not in the header ("ID" is a VM's VMID) *@
+                    <div class="item-actions">
+                        <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0}", L[KindName(node)].Value.ToLowerInvariant()]</button>
+                        <span class="node-id" title="@L["Key in the project file: {0}", node.Id]">@L["Key"] <span class="mono">@node.Id</span></span>
+                    </div>
                 </section>
             }
             else if (State.Selection.Nodes.Count > 1)
             {
-                <section class="panel-section">
-                    <h3>@L["{0} items selected", State.Selection.Nodes.Count]</h3>
-                    <p class="muted">@L["Drag one of them to move them together, or use the arrow keys."]</p>
-                    <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0} items", State.Selection.Nodes.Count]</button>
-                </section>
+                <EditSelected Selection="State.Selection" />
             }
             else
             {
                 <div class="empty-state compact">
                     <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l12 8-5 1.5 3 6-2 1-3-6L6 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
                     <h4>@L["Nothing selected"]</h4>
-                    <p>@L["Click a card, chip or cable to edit it. Drag from a free port to another port to add a cable."]</p>
+                    @if (State.InInventory)
+                    {
+                        <p>@L["Click a row to edit it here, or select several rows to change them together."]</p>
+                    }
+                    else
+                    {
+                        <p>@L["Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way."]</p>
+                    }
                 </div>
             }
         }
@@ -61,6 +80,10 @@
 @code {
     private static readonly (string, string)[] Tabs = [("selection", N("Selection")), ("vlans", N("Networks")), ("project", N("Project"))];
     private string Tab { get; set; } = "selection";
+    private string ScrollKey => Tab != "selection" ? Tab
+        : State.Selection.Cable is { } c ? "cable:" + c
+        : State.Selection.Single is { } id ? "node:" + id
+        : State.Selection.Nodes.Count > 1 ? "many" : "none";
     private object? _lastSelection;
 
     protected override void OnInitialized() => State.Changed += Changed;
@@ -76,15 +99,5 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private static string KindName(Node n) => n switch
-    {
-        DeviceNode d => d.Role switch
-        {
-            "isp" => N("ISP router"), "firewall" => N("Firewall"), "switch" => N("Switch"), "ap" => N("Access point"), "server" => N("Server"),
-            "nas" => N("NAS"), "workstation" => N("Workstation"), "kvm" => N("KVM"), "iot" => N("IoT device"), _ => N("Device"),
-        },
-        GuestNode g => g.GuestKind switch { "VM" => N("VM"), "CT" => N("Container"), var k => k },
-        ZoneNode => N("Zone"), GroupNode => N("Group"), InternetNode => N("Internet"), VlanTableNode => N("Network table"), LegendNode => N("Legend"),
-        TitleNode => N("Title"), NoteNode => N("Note"), AreaNode => N("Area"), _ => n.Kind,
-    };
+    private static string KindName(Node n) => NodeKinds.Of(n);
 }

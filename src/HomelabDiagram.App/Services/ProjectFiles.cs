@@ -17,6 +17,9 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
     /// <summary>What the last inventory.yaml import could not carry over one to one (empty after a normal open).</summary>
     public IReadOnlyList<ImportWarning> ImportWarnings { get; private set; } = [];
 
+    /// <summary>Name of the file the last import read ("inventory.yaml", "site.en.yaml"…).</summary>
+    public string? ImportedFrom { get; private set; }
+
     public void Start() => state.ProjectChanged += OnProjectChanged;
 
     private void OnProjectChanged()
@@ -72,6 +75,14 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json,.yaml,.yml");
         if (file is null) return null;
         var yaml = file.Name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase);
+        // refuse files that are something else before they replace the open diagram
+        if (yaml ? !LegacyInventory.Looks(file.Text) : !ProjectJson.LooksLikeProject(file.Text))
+        {
+            state.Fail(yaml
+                ? l["{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.", file.Name]
+                : l["{0} is not a homelab-diagram project file, so nothing was opened.", file.Name]);
+            return null;
+        }
         try
         {
             if (yaml)
@@ -79,6 +90,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
                 var r = LegacyInventory.Import(file.Text);
                 state.Load(r.Project, Path.GetFileNameWithoutExtension(file.Name) + ".homelab.json");
                 ImportWarnings = r.Warnings;
+                ImportedFrom = file.Name;
             }
             else
             {
@@ -91,6 +103,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
             state.Fail(l["Could not open {0}: {1}", file.Name, e.Message]);
             return null;
         }
+        state.ClearError(); // an earlier "could not open" no longer applies
         Dirty = false;
         await icons.FetchMissingAsync();
         Dirty = yaml; // an import isn't saved as a project file yet
@@ -98,12 +111,16 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         return file.Name;
     }
 
-    public async Task LoadExampleAsync()
+    /// <summary>The bundled examples: a lab with VLANs and a Proxmox server, and a small lab on one network.</summary>
+    public const string Example = "example.homelab.json", SmallLab = "small-lab.homelab.json";
+
+    /// <summary>Load a bundled example (<see cref="Example"/> or <see cref="SmallLab"/>).</summary>
+    public async Task LoadExampleAsync(string file = Example)
     {
-        await using var stream = typeof(ProjectFiles).Assembly.GetManifestResourceStream("example.homelab.json")
+        await using var stream = typeof(ProjectFiles).Assembly.GetManifestResourceStream(file)
                                  ?? throw new InvalidOperationException("example missing from the build");
         var json = await new StreamReader(stream).ReadToEndAsync();
-        state.Load(ProjectJson.Deserialize(json), "example.homelab.json");
+        state.Load(ProjectJson.Deserialize(json), file);
         await icons.FetchMissingAsync();
         Dirty = false;
         StatusChanged?.Invoke();

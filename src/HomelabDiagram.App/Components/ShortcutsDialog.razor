@@ -4,7 +4,7 @@
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="keys-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="keys-title">@L["Keyboard and mouse"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="() => OpenChanged.InvokeAsync(false)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="() => OpenChanged.InvokeAsync(false)">×</button>
             </header>
             <div class="modal-body">
                 @foreach (var (group, rows) in Groups)
@@ -32,7 +32,7 @@
     private static readonly (string, (string, string)[])[] Groups =
     [
         (N("Canvas"), [
-            ("Space + drag", N("Pan")), ("Ctrl + scroll", N("Zoom")), ("Ctrl+0", N("Fit the diagram")),
+            ("Scroll / Space + drag", N("Pan")), ("Ctrl + scroll", N("Zoom")), ("Ctrl+0", N("Fit the diagram")),
             ("Drag on empty canvas", N("Select with a box")), ("Shift + click", N("Add to the selection")),
             ("Double-click / F2", N("Rename")), ("Right-click", N("Actions for an item")),
         ]),
@@ -40,9 +40,20 @@
             ("Ctrl+Z", N("Undo")), ("Ctrl+Shift+Z", N("Redo")), ("Ctrl+C / X / V", N("Copy, cut, paste")),
             ("Ctrl+D", N("Duplicate")), ("Delete", N("Delete")), ("Arrow keys", N("Nudge (Shift: bigger steps)")),
             ("Alt + drag", N("Move without snapping")), ("Drag from a port", N("Connect a cable")),
+            ("Drag the dot of a selected card", N("Add a power, Wi-Fi, tunnel or flow link")),
+            ("Drag the end of a selected link", N("Plug it into another port, card or chip")),
         ]),
         (N("File"), [
             ("Ctrl+S", N("Save the project file")), ("Ctrl+O", N("Open a project file")), ("Ctrl+E", N("Export an image")),
+        ]),
+        (N("Outline"), [
+            ("Ctrl+F", N("Search the outline")), ("Enter", N("Select the first match and show it")),
+            ("↑ ↓ / ← →", N("Move through the tree, fold and unfold")), ("Drag a row", N("Move it into another container")),
+        ]),
+        (N("Inventory"), [
+            ("Ctrl+F", N("Filter the list")), ("↑ ↓ ← → / Home / End", N("Move between cells")),
+            ("Enter / F2 / double-click", N("Edit the cell (Enter saves, Esc cancels)")), ("Space / Ctrl + click", N("Add the row to the selection")),
+            ("Shift + click / Shift + ↑ ↓", N("Select a range of rows")), ("Ctrl+A", N("Select every shown row")), ("Ctrl+E", N("Export the list")),
         ]),
     ];
 }

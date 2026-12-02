@@ -11,7 +11,7 @@ public class ClipboardTests
         var p = TestData.Small();
         var clip = ClipboardOps.Copy(p, ["srv", "pc", "ct1"]);   // ct1 is inside srv: copied once
         Assert.Equal(["pc", "srv"], clip.Roots);
-        Assert.Empty(clip.Cables);   // c1/c2 go to the switch, which isn't copied
+        Assert.Empty(clip.Links);   // c1/c2 go to the switch, which isn't copied
         var (cmd, roots) = ClipboardOps.Paste(p, clip);
         var q = p.Run(cmd);
         Assert.Equal(2, roots.Count);
@@ -27,10 +27,10 @@ public class ClipboardTests
         var p = TestData.Small();
         var (cmd, roots) = ClipboardOps.Paste(p, ClipboardOps.Copy(p, ["sw", "pc"]));
         var q = p.Run(cmd);
-        var c = q.Cables.Single(x => x.A.Node == roots[0] || x.B.Node == roots[0] && x.Id != "c1");
+        var c = q.Links.Single(x => x.A.Node == roots[0] || x.B.Node == roots[0] && x.Id != "c1");
         Assert.Contains(c.A.Node, roots);
         Assert.Contains(c.B.Node, roots);
-        Assert.Equal(p.Cables.Count + 1, q.Cables.Count);
+        Assert.Equal(p.Links.Count + 1, q.Links.Count);
     }
 
     [Fact]

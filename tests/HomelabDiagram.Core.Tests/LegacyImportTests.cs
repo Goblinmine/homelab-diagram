@@ -10,7 +10,8 @@ public class LegacyImportTests
 
     private static DeviceNode Dev(Project p, string name) => p.Nodes.OfType<DeviceNode>().Single(d => d.Name == name);
 
-    private static IEnumerable<Cable> CablesOf(Project p, string id) => p.Cables.Where(c => c.A.Node == id || c.B.Node == id);
+    /// <summary>Cables and tunnels at a node (not the flows the port forwards and the media pipeline became).</summary>
+    private static IEnumerable<Link> CablesOf(Project p, string id) => p.Links.Where(c => c.Kind != LinkKind.Flow && (c.A.Node == id || c.B.Node == id));
 
     [Fact]
     public void Imports_the_old_example_without_broken_references()
@@ -47,13 +48,18 @@ public class LegacyImportTests
     {
         var p = Legacy().Project;
         var fw = Dev(p, "OPNsense");
-        var lacp = CablesOf(p, fw.Id).Where(c => c.Speed == "2.5G").ToList();
+        var lacp = CablesOf(p, fw.Id).Where(c => c.B.Port.StartsWith("lacp")).ToList();
         Assert.Equal(2, lacp.Count);
-        Assert.Contains("LACP", Assert.Single(lacp, c => c.Label is not null).Label);
+        Assert.All(lacp, c => Assert.Equal("LACP", c.Bond));   // one bond, drawn with one label
+        Assert.Equal(lacp.Select(c => c.Id), Assert.Single(Bonds.Of(p)).Members.Select(m => m.Id));
 
         var madcat = CablesOf(p, Dev(p, "MADCAT").Id).ToList();
         Assert.Equal(2, madcat.Count);
-        Assert.Contains(madcat, c => c.Speed == "10G");
+        Assert.Contains(madcat, c => Dev(p, "MADCAT").Ports.Single(x => x.Id == c.B.Port).Type == PortType.Sfp);
+        // the old file has no speeds: none are made up, except the Fritzbox LAN port's own label
+        var isp = Dev(p, "FRITZ!Box");
+        Assert.All(p.Links.Where(c => c.A.Node != isp.Id), c => Assert.Equal("", c.Speed));
+        Assert.Equal("1G", Assert.Single(CablesOf(p, fw.Id), c => c.A.Node == isp.Id).Speed); // lan_ports[opnsense_port]
 
         var terra = Dev(p, "terra");
         var up = Assert.Single(CablesOf(p, terra.Id));
@@ -61,42 +67,94 @@ public class LegacyImportTests
         Assert.True(Dev(p, "U7 Lite").Ports.Single().IsTrunk);
 
         Assert.Single(CablesOf(p, Dev(p, "FRITZ!Box").Id), c => c.A.Node == "internet" || c.B.Node == "internet");
-        Assert.Single(CablesOf(p, "remote"), c => c.Style == CableStyle.Logical);
+        Assert.Single(CablesOf(p, "remote"), c => c.Kind == LinkKind.Tunnel);
         // ether4 "free" and ether8 "rescue" stay empty
-        Assert.Null(p.CableAt(Dev(p, "MikroTik").Id, "ether4"));
+        Assert.Null(p.LinkAt(Dev(p, "MikroTik").Id, "ether4"));
     }
 
     [Fact]
     public void Guests_land_in_the_dmz_and_the_server()
     {
         var p = Legacy().Project;
-        var zone = p.Nodes.OfType<ZoneNode>().Single();
+        var zone = p.Nodes.OfType<ZoneNode>().Single(z => z.Id == "dmz");
         Assert.Equal("20", zone.Vlan);
         var groups = p.Children(zone.Id).OfType<GroupNode>().ToList();
         Assert.Equal(7, groups.Count);
         Assert.All(groups, g => Assert.InRange(g.Column, 0, 3));
-        var chips = groups.SelectMany(g => p.Children(g.Id)).OfType<GuestNode>().ToList();
+        var chips = groups.SelectMany(g => p.Children(g.Id)).OfType<ItemNode>().ToList();
         Assert.Equal(23, chips.Count);
-        var arr = chips.Single(g => g.Vmid == 154);
+        var arr = chips.Single(g => g.Ref == "154");
         Assert.True(arr.Docker);
-        Assert.Equal(5, arr.Apps.Count);
-        Assert.Equal("public", chips.Single(g => g.Vmid == 153).Exposure);
+        Assert.Equal(5, arr.Rows.Count);
+        Assert.Equal("public", chips.Single(g => g.Ref == "153").Exposure);
 
-        var wide = p.Children(Dev(p, "terra").Id).OfType<GuestNode>().ToList();
+        var wide = p.Children(Dev(p, "terra").Id).OfType<ItemNode>().ToList();
         Assert.Equal(4, wide.Count);
-        Assert.Equal("VM", wide.Single(g => g.Vmid == 133).GuestKind);
-        Assert.Contains("ESPHome", wide.Single(g => g.Vmid == 106).Note);
+        Assert.Equal("VM", wide.Single(g => g.Ref == "133").Type);
+        Assert.Equal("vm-133", wide.Single(g => g.Ref == "133").Id);
+        // Home Assistant add-ons: a row each, named from addons_text, icons mapped to dashboard-icons names
+        var ha = wide.Single(g => g.Ref == "106");
+        Assert.Equal(["Z2M", "MQTT", "OTBR", "Matter", "ESPHome"], ha.Rows.Select(a => a.Name));
+        Assert.Equal(["zigbee2mqtt", "mosquitto", "thread", "matter-light", "esphome"], ha.Rows.Select(a => a.Icon));
+        Assert.Equal(["home-assistant-alt"], ha.Icons);
     }
 
     [Fact]
-    public void Sections_without_a_panel_become_notes_with_warnings()
+    public void Storage_pools_of_the_truenas_vm_become_pool_items_on_its_host()
     {
         var r = Legacy();
-        var notes = r.Project.Nodes.OfType<NoteNode>().ToList();
-        Assert.Equal(4, notes.Count); // cloud services, port forwards, pools, media pipeline
-        Assert.Contains(notes, n => n.Text.StartsWith("Open to the internet") && n.Text.Contains("*.example.com"));
-        Assert.Contains(r.Warnings, w => w.ToString().Contains("link speeds"));
+        var p = r.Project;
+        var terra = Dev(p, "terra");
+        var storage = p.Children(terra.Id).OfType<ZoneNode>().Single(z => z.Name.StartsWith("Storage"));
+        Assert.Equal("Storage · TrueNAS SCALE", storage.Name);
+        Assert.Contains("hourly snapshots", storage.Note);                 // the old footer
+        var pools = p.Children(storage.Id).OfType<ItemNode>().ToList();
+        Assert.Equal(["Vault", "FasterBoy"], pools.Select(x => x.Name));
+        Assert.All(pools, x => Assert.Equal("POOL", x.Type));
+        Assert.Equal([0, 1], pools.Select(x => x.Column));
+        var vault = pools[0];
+        Assert.StartsWith("7 HDD + 2 SSD · 48 % used", vault.Note);
+        Assert.Equal(["data · RAIDZ1", "special vdev · mirror"], vault.Rows.Select(x => x.Name));
+        Assert.Equal("7× Seagate Exos 16 TB · 1 disk may fail", vault.Rows[0].Note);
+        Assert.Equal(["glyph-hdd", "glyph-ssd"], vault.Rows.Select(x => x.Icon));
+        Assert.Contains(r.Warnings, w => w.ToString().Contains("The storage pools of TrueNAS SCALE are items in a Storage zone on terra"));
+    }
+
+    [Fact]
+    public void Cloud_services_become_cloud_hosts()
+    {
+        var p = Legacy().Project;
+        var clouds = p.Nodes.OfType<DeviceNode>().Where(d => d.Role == "cloud").ToList();
+        Assert.Equal(["Cloudflare", "Backblaze B2"], clouds.Select(c => c.Name));
+        Assert.Equal(["cloudflare"], clouds[0].Icons);
+        Assert.Equal("DNS · *.example.com · DNS-01 wildcard cert", clouds[0].Config);
+        Assert.All(clouds, c => Assert.Equal("cloud", c.Type));
+        // placed right of the internet node, in its row
+        var placed = HomelabDiagram.Core.Layout.AutoPlace.Apply(p);
+        var inet = placed.Nodes.OfType<InternetNode>().Single();
+        Assert.All(placed.Nodes.OfType<DeviceNode>().Where(d => d.Role == "cloud"), c =>
+        {
+            Assert.Equal(inet.Y, c.Y);
+            Assert.True(c.X > inet.X);
+        });
+    }
+
+    [Fact]
+    public void Port_forwards_and_the_media_pipeline_become_flows_not_notes()
+    {
+        var r = Legacy();
+        var p = r.Project;
+        Assert.Empty(p.Nodes.OfType<NoteNode>()); // every forward and pipeline step names something (cloud services and pools have a place too)
+        var forwards = p.Links.Where(l => l.Kind == LinkKind.Flow && l.A.Node == "internet").ToList();
+        Assert.Equal(6, forwards.Count);
+        Assert.Contains(forwards, l => l.Label == "51820/udp" && l.B.Node == Dev(p, "OPNsense").Id); // WireGuard is a service of the firewall
+        Assert.Contains(forwards, l => l.Label == "80, 443/tcp+udp" && p.Find(l.B.Node) is ItemNode { Rows: var rows } && rows.Any(x => x.Name == "Traefik"));
+        Assert.Contains(p.Links, l => l.Kind == LinkKind.Flow && l.Label == "library" && p.Find(l.B.Node)?.DisplayName == "Jellyfin");
+        Assert.Contains(r.Warnings, w => w.ToString().Contains("no link speed"));
+        Assert.Contains(r.Warnings, w => w.Text.StartsWith("Made {0} links besides the cables"));
         Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("unknown section"));
+        Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("draw them") || w.ToString().Contains("draw its steps"));
+        Assert.Empty(ProjectValidator.Check(p));
     }
 
     [Fact]

@@ -12,7 +12,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonDerivedType(typeof(DeviceNode), "device")]
 [JsonDerivedType(typeof(ZoneNode), "zone")]
 [JsonDerivedType(typeof(GroupNode), "group")]
-[JsonDerivedType(typeof(GuestNode), "guest")]
+[JsonDerivedType(typeof(ItemNode), "item")]
 [JsonDerivedType(typeof(TitleNode), "title")]
 [JsonDerivedType(typeof(VlanTableNode), "vlanTable")]
 [JsonDerivedType(typeof(LegendNode), "legend")]
@@ -28,6 +28,19 @@ public abstract record Node
     /// <summary>Width override for top-level nodes; null = the kind's default width.</summary>
     public double? W { get; init; }
 
+    /// <summary>Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.</summary>
+    [JsonPropertyOrder(100)]
+    public string? Notes { get; init; }
+    /// <summary>Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.</summary>
+    [JsonPropertyOrder(101)]
+    public string? Url { get; init; }
+    /// <summary>Short words to find things by ("backup", "critical"). Not drawn.</summary>
+    [JsonPropertyOrder(102)]
+    public ImmutableList<string>? Tags { get; init; }
+    /// <summary>Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.</summary>
+    [JsonPropertyOrder(103)]
+    public ImmutableList<NodeField>? Fields { get; init; }
+
     [JsonIgnore]
     public string Kind => this switch
     {
@@ -35,13 +48,22 @@ public abstract record Node
         DeviceNode => "device",
         ZoneNode => "zone",
         GroupNode => "group",
-        GuestNode => "guest",
+        ItemNode => "item",
         TitleNode => "title",
         VlanTableNode => "vlanTable",
         LegendNode => "legend",
         NoteNode => "note",
         AreaNode => "area",
         _ => "unknown",
+    };
+
+    /// <summary>The overlay networks a device or an item is a member of (ids; empty for other nodes).</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> OverlayIds => this switch
+    {
+        DeviceNode { Overlays: { } o } => o,
+        ItemNode { Overlays: { } o } => o,
+        _ => [],
     };
 
     /// <summary>Name shown in the UI (falls back to the id).</summary>
@@ -52,7 +74,7 @@ public abstract record Node
         DeviceNode d => d.Name,
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
-        GuestNode g => g.Name,
+        ItemNode i => i.Name,
         AreaNode a => a.Name,
         NoteNode t => t.Text.Split('\n')[0],
         _ => Id,
@@ -74,7 +96,7 @@ public sealed record InternetNode : Node
 /// </summary>
 public sealed record DeviceNode : Node
 {
-    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, other. Used by auto-place.</summary>
+    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.</summary>
     public string Role { get; init; } = "other";
     public string Name { get; init; } = "Device";
     public string Type { get; init; } = "device";
@@ -99,9 +121,18 @@ public sealed record DeviceNode : Node
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
     public ImmutableList<Service> Services { get; init; } = [];
     public ImmutableList<Ssid> Ssids { get; init; } = [];
+    /// <summary>Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.</summary>
+    public ImmutableList<string>? Overlays { get; init; }
+    /// <summary>A cluster's nodes (role <c>cluster</c>): ids of the devices or items it runs on, e.g. the Proxmox hosts or the
+    /// k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.</summary>
+    public ImmutableList<string>? Members { get; init; }
+
+    /// <summary>A cluster card (Proxmox, k3s, Swarm, Ceph): dashed border, a NODES line, workloads inside.</summary>
+    [JsonIgnore]
+    public bool IsCluster => Role == "cluster";
 }
 
-/// <summary>Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.</summary>
+/// <summary>Bordered area inside a device, e.g. the DMZ or "Docker". Holds groups and items laid out in columns.</summary>
 public sealed record ZoneNode : Node
 {
     public string Name { get; init; } = "Zone";
@@ -110,7 +141,7 @@ public sealed record ZoneNode : Node
     public int Columns { get; init; } = 4;
 }
 
-/// <summary>Heading with guest chips below it, inside a zone.</summary>
+/// <summary>Heading with item chips below it, inside a zone.</summary>
 public sealed record GroupNode : Node
 {
     public string Name { get; init; } = "Group";
@@ -118,13 +149,17 @@ public sealed record GroupNode : Node
     public int Column { get; init; }
 }
 
-/// <summary>VM or container. A chip inside a zone or group, a wider card directly inside a device.</summary>
-public sealed record GuestNode : Node
+/// <summary>
+/// Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage
+/// pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.
+/// </summary>
+public sealed record ItemNode : Node
 {
-    public string Name { get; init; } = "Guest";
-    /// <summary>"CT", "VM" or any short kind ("LXC", "Jail", "Pod"…), shown before the ID.</summary>
-    public string GuestKind { get; init; } = "CT";
-    public int? Vmid { get; init; }
+    public string Name { get; init; } = "Item";
+    /// <summary>Short kind text shown before the ref: "CT", "VM", "DOCKER", "APP", "POD", "POOL", "SHARE", "ZB"… (up to 16 characters; may be empty).</summary>
+    public string Type { get; init; } = "";
+    /// <summary>The item's ID where it runs: a Proxmox VMID ("200"), a pod or container name. Shown after the type, e.g. "CT 200".</summary>
+    public string? Ref { get; init; }
     /// <summary>Full IP, or ".49" style host part inside a zone.</summary>
     public string? Ip { get; init; }
     public string? Vlan { get; init; }
@@ -134,12 +169,30 @@ public sealed record GuestNode : Node
     public string? Internal { get; init; }
     /// <summary>"public" (reverse proxy, open), "local" (reverse proxy, LAN/VPN only) or null.</summary>
     public string? Exposure { get; init; }
+    /// <summary>Runs its apps as Docker containers (draws the Docker badge).</summary>
     public bool Docker { get; init; }
-    /// <summary>Cluster member the guest runs on.</summary>
+    /// <summary>Cluster member the item runs on.</summary>
     public string? ClusterNode { get; init; }
-    public ImmutableList<GuestApp> Apps { get; init; } = [];
-    /// <summary>Zone column (0-based) when the guest sits directly in a zone, without a group.</summary>
+    /// <summary>One row per app, dataset or share inside the item.</summary>
+    public ImmutableList<ItemRow> Rows { get; init; } = [];
+    /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
+    /// <summary>Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.</summary>
+    public ImmutableList<string>? Overlays { get; init; }
+
+    /// <summary>"CT 200", "POD web-0"; null without a ref.</summary>
+    [JsonIgnore]
+    public string? TypeAndRef => string.IsNullOrWhiteSpace(Ref) ? null : string.IsNullOrWhiteSpace(Type) ? Ref : $"{Type} {Ref}";
+
+    /// <summary>What a card shows for the item's kind: "CT 200", or the type alone without a ref ("DOCKER"); null with neither.</summary>
+    [JsonIgnore]
+    public string? TypeLabel => TypeAndRef ?? (string.IsNullOrWhiteSpace(Type) ? null : Type);
+
+    /// <summary>The ref when it is a number ("149"): a chip in a zone without an IP shows it as the last part of its address.</summary>
+    [JsonIgnore]
+    public string? NumericRef => Ref is { Length: > 0 and <= 9 } r && r.All(char.IsAsciiDigit)
+        ? int.Parse(r, System.Globalization.CultureInfo.InvariantCulture).ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : null;
 }
 
 public sealed record TitleNode : Node
@@ -154,7 +207,7 @@ public sealed record VlanTableNode : Node
 public sealed record LegendNode : Node
 {
     public string Title { get; init; } = "Legend";
-    /// <summary>Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks).
+    /// <summary>Rows to show, in order (trunk, access, console, logical (tunnels), wireless, power, flow, speed, public, internal, lan, ticks).
     /// Null = automatic: a row for everything the diagram uses.</summary>
     public ImmutableList<string>? Rows { get; init; }
     /// <summary>Own text per row key, replacing the default.</summary>
@@ -230,7 +283,18 @@ public sealed record Ssid
     public ImmutableList<string> Vlans { get; init; } = [];
 }
 
-public sealed record GuestApp
+/// <summary>A named value on a node: "Serial: 2130QWR123", "Warranty until: 2027-03".</summary>
+public sealed record NodeField
+{
+    public string Name { get; init; } = "";
+    public string Value { get; init; } = "";
+    /// <summary>Draw "name: value" on the device card (left out of redacted output when redaction.fields is on).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Show { get; init; }
+}
+
+/// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>
+public sealed record ItemRow
 {
     public string? Icon { get; init; }
     public string Name { get; init; } = "";

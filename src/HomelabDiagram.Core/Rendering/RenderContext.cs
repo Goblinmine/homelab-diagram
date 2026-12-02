@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Themes;
 
@@ -30,23 +31,31 @@ public sealed class RenderContext
         _vlans = project.Vlans.ToDictionary(v => v.Id);
     }
 
-    private bool HideDomain => Options.Redacted && Project.Redaction.Domain;
+    private Redactor? _redactor;
+    /// <summary>Hides the domain and public IPs in redacted output.</summary>
+    public Redactor Redactor => _redactor ??= new Redactor(Project, Options.Redacted);
 
     /// <summary>The domain as shown: the real one, or the placeholder when redacted (or none is set).</summary>
-    public string ShownDomain =>
-        HideDomain || string.IsNullOrWhiteSpace(Project.Meta.Domain) ? Project.Redaction.DomainPlaceholder : Project.Meta.Domain!;
+    public string ShownDomain => Redactor.ShownDomain;
 
-    /// <summary>Fill {domain} and hide the real domain in any text.</summary>
-    public string Sub(string? s)
-    {
-        if (string.IsNullOrEmpty(s)) return "";
-        s = s.Replace("{domain}", ShownDomain);
-        if (HideDomain && !string.IsNullOrWhiteSpace(Project.Meta.Domain))
-            s = s.Replace(Project.Meta.Domain!, Project.Redaction.DomainPlaceholder, StringComparison.OrdinalIgnoreCase);
-        return s;
-    }
+    /// <summary>Fill {domain}, and in redacted output hide the real domain and public IP addresses in any text.</summary>
+    public string Sub(string? s) => Redactor.Sub(s);
+
+    /// <summary>The domain as whole host-name labels only (see <see cref="Model.Redactor.DomainPattern"/>).</summary>
+    public static Regex DomainPattern(string domain) => Redactor.DomainPattern(domain);
 
     public string Fqdn(string host) => $"{host}.{ShownDomain}";
+
+    /// <summary>Fields drawn on a card: those marked show, none in redacted output when the project hides fields.</summary>
+    public IEnumerable<NodeField> ShownFields(Node n) =>
+        Options.Redacted && Project.Redaction.Fields ? [] : (n.Fields ?? []).Where(f => f.Show);
+
+    /// <summary>Wraps a card title in a link to the node's url: only in an unredacted export (never on the canvas,
+    /// where a click selects, and never in redacted output, where the address would be a private detail).</summary>
+    public SvgEl Link(Node n, SvgEl title) =>
+        Options.Editor || Options.Redacted || !Commands.Command.IsWebUrl(n.Url)
+            ? title
+            : new SvgEl("a").A("href", n.Url).A("target", "_blank").Add(title);
 
     /// <summary>Built-in text in the current language (the English text is the key).</summary>
     public string L(string english) => Options.Localize?.Invoke(english) ?? english;
@@ -54,6 +63,9 @@ public sealed class RenderContext
     public Vlan? Vlan(string? id) => id is not null && _vlans.TryGetValue(id, out var v) ? v : null;
 
     public string VlanColor(string? id, string? fallback = null) => Vlan(id)?.Color ?? fallback ?? Theme.Unknown;
+
+    /// <summary>The overlay networks a device or an item is a member of (those that exist), in its order.</summary>
+    public IReadOnlyList<Vlan> OverlaysOf(Node n) => [.. n.OverlayIds.Select(Vlan).OfType<Vlan>()];
 
     /// <summary>"VLAN 10 · LAN", or just the name when the tag isn't a VLAN number.</summary>
     public string VlanTag(string id)
@@ -68,6 +80,20 @@ public sealed class RenderContext
         if (!(Options.Redacted && Project.Redaction.SsidNames)) return s.Name;
         if (!string.IsNullOrWhiteSpace(s.RedactedName)) return s.RedactedName!;
         return Vlan(s.Vlan)?.Name ?? $"Wi-Fi {index + 1}";
+    }
+
+    /// <summary>
+    /// A link's label as drawn: in redacted output the domain and public IP addresses are hidden, and a Wi-Fi link labelled
+    /// with an SSID shows that SSID's redacted name, as the access point's card does.
+    /// </summary>
+    public string? LinkLabel(Link l)
+    {
+        if (string.IsNullOrWhiteSpace(l.Label) || !Options.Redacted) return l.Label;
+        if (l.Kind == LinkKind.Wireless && Project.Redaction.SsidNames)
+            foreach (var d in Project.Nodes.OfType<DeviceNode>())
+                for (var i = 0; i < d.Ssids.Count; i++)
+                    if (d.Ssids[i].Name == l.Label) return SsidName(d.Ssids[i], i);
+        return Sub(l.Label);
     }
 
     /// <summary>(text, color) for a hostname line: public host.domain in blue, else name.internal.</summary>

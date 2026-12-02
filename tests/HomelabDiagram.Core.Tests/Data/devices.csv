@@ -1,0 +1,10 @@
+name,ip,mac,parent,medium,network,kind,Serial
+vault,10.20.30.6,00:11:32:aa:bb:cc,,ethernet,SERVERS,nas,2130QWR123
+desktop-old,10.20.20.15,,,,,,
+Grafana + InfluxDB,,,hydra,,,ct,
+"Printer, office",10.20.20.60,3c:2a:f4:11:22:33,,ethernet,HOME,printer,
+phone-anna,10.20.20.71,,,wifi,HOME,phone,
+jellyfin,10.20.30.80,,hydra,,SERVERS,lxc,
+pi-hole,100.101.1.2,,,vpn,ZeroTier,sbc,
+,,,,,,switch,
+cam-garage,10.20.40.31,,,wifi,IoT,camera,

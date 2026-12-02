@@ -1,5 +1,6 @@
 @using HomelabDiagram.App.Services
 @inject ExportService Exporter
+@inject EditorState State
 
 @if (Open)
 {
@@ -7,7 +8,7 @@
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="export-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="export-title">@L["Export image"]</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Close"]" @onclick="Close">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
             </header>
             <div class="modal-body">
                 <fieldset class="field">
@@ -30,11 +31,27 @@
                         <p class="field-hint">@L["1.6× is sharp on most screens."]</p>
                     </fieldset>
                 }
+                @if (LinkKinds.InUse(State.Project) is { Count: > 1 } kinds)
+                {
+                    @* the same switches as Layers in the toolbar: what is hidden there is left out here, and the other way round *@
+                    <fieldset class="field layers">
+                        <legend class="label">@L["Layers"]</legend>
+                        @foreach (var (kind, count) in kinds)
+                        {
+                            var shown = State.Project.Shows(kind.Kind);
+                            <label class="check">
+                                <input type="checkbox" checked="@shown" @onchange="e => State.Dispatch(LinkKinds.Toggle(State.Project, kind.Kind, e.Value is true))" />
+                                <span><span class="check-label">@L[kind.Name] <span class="muted">· @count</span></span></span>
+                            </label>
+                        }
+                        <p class="field-hint">@L["The same as Layers in the toolbar: a hidden kind is hidden on the canvas too."]</p>
+                    </fieldset>
+                }
                 <label class="check">
                     <input type="checkbox" @bind="_redacted" />
                     <span>
                         <span class="check-label">@L["Redact private details"]</span>
-                        <span class="field-hint">@L["Replaces your domain and SSID names, as set in the Project tab. Keep this on for public posts."]</span>
+                        <span class="field-hint">@L["Replaces your domain, SSID names and public IP addresses and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts."]</span>
                     </span>
                 </label>
                 @if (_error is not null)

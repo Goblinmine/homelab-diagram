@@ -28,7 +28,7 @@ public class SchemaTests
     public void Schema_knows_node_kinds_and_has_descriptions()
     {
         var s = JsonNode.Parse(Generated())!.ToJsonString();
-        foreach (var kind in new[] { "internet", "device", "zone", "group", "guest", "title", "vlanTable", "legend" })
+        foreach (var kind in new[] { "internet", "device", "zone", "group", "item", "title", "vlanTable", "legend" })
             Assert.Contains($"\"{kind}\"", s);
         Assert.Contains("Public hostname part", s);
     }

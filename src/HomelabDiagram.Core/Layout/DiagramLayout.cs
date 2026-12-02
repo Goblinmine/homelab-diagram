@@ -4,12 +4,14 @@ using HomelabDiagram.Core.Routing;
 
 namespace HomelabDiagram.Core.Layout;
 
-/// <summary>The whole diagram laid out: every top-level node and every routed cable.</summary>
+/// <summary>The whole diagram laid out: every top-level node and every routed link that is drawn (hidden layers left out).</summary>
 public sealed class DiagramLayout
 {
     public required RenderContext Ctx { get; init; }
     public required IReadOnlyDictionary<string, NodeLayout> Nodes { get; init; }
-    public required IReadOnlyList<RoutedCable> Cables { get; init; }
+    /// <summary>In the project's order. Cables and links between top-level cards are drawn under the cards, links with a nested
+    /// end (<see cref="RoutedLink.Over"/>) over them.</summary>
+    public required IReadOnlyList<RoutedLink> Links { get; init; }
 
     public Rect Bounds
     {
@@ -17,7 +19,7 @@ public sealed class DiagramLayout
         {
             Rect? r = null;
             foreach (var n in Nodes.Values) r = r is { } x ? Rect.Union(x, n.Bounds) : n.Bounds;
-            foreach (var c in Cables)
+            foreach (var c in Links)
                 foreach (var p in c.Points)
                     r = r is { } x ? Rect.Union(x, new Rect(p.X, p.Y, 0, 0)) : new Rect(p.X, p.Y, 0, 0);
             return r ?? new Rect(0, 0, 800, 600);
@@ -44,8 +46,28 @@ public sealed class LayoutCache
     public DiagramLayout Build(Project p, RenderOptions options)
     {
         var ctx = new RenderContext(p, options);
+        var nodes = Nodes(p, options, ctx);
+        var links = Moved(p, nodes);
+        if (links is null)
+        {
+            var cables = CableRouter.Route(p, nodes, l => Rendering.LinkRenderer.LookOf(ctx, l).Width);
+            links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
+            var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
+            links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+        }
+        _last = (p, nodes, links);
+        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };
+    }
+
+    /// <summary>The top-level cards laid out, without routing the links (the slow part): their sizes for <see cref="MakeRoom"/>
+    /// while the diagram isn't on screen. Shares the cache with <see cref="Build"/>.</summary>
+    public Dictionary<string, NodeLayout> Nodes(Project p, RenderOptions options) => Nodes(p, options, new RenderContext(p, options));
+
+    private Dictionary<string, NodeLayout> Nodes(Project p, RenderOptions options, RenderContext ctx)
+    {
         var nodes = new Dictionary<string, NodeLayout>();
-        foreach (var n in p.TopLevel.OrderBy(x => x is AreaNode ? 0 : 1))   // areas are drawn behind the cards
+        // areas are drawn behind the cards, bigger ones first: a rack inside a room stays on top of the room, to click and drag
+        foreach (var n in p.TopLevel.OrderBy(x => x is AreaNode ? 0 : 1).ThenByDescending(x => x is AreaNode a ? Math.Max(a.W ?? 600, 120) * Math.Max(a.H, 40) : 0))
         {
             var key = KeyFor(p, n, options);
             if (_cache.TryGetValue(n.Id, out var hit) && SameKey(hit.Key, key))
@@ -58,24 +80,77 @@ public sealed class LayoutCache
             nodes[n.Id] = layout;
         }
         foreach (var gone in _cache.Keys.Where(k => !nodes.ContainsKey(k)).ToList()) _cache.Remove(gone);
-        return new DiagramLayout { Ctx = ctx, Nodes = nodes, Cables = CableRouter.Route(p, nodes) };
+        return nodes;
     }
 
-    public void Clear() => _cache.Clear();
+    public void Clear()
+    {
+        _cache.Clear();
+        _last = null;
+    }
+
+    private (Project Project, Dictionary<string, NodeLayout> Nodes, List<RoutedLink> Links)? _last;
+
+    /// <summary>
+    /// The last routes moved along, when everything moved together (select all, then an arrow key, or its undo): every card
+    /// by the same whole even number of px, the same sizes, the same links and none routed by hand through fixed points.
+    /// Routing is the slow part of a layout; it gives the same routes moved. Null otherwise.
+    /// </summary>
+    private List<RoutedLink>? Moved(Project p, Dictionary<string, NodeLayout> nodes)
+    {
+        if (_last is not { } last || !ReferenceEquals(last.Project.Links, p.Links) || !Equals(last.Project.HiddenLayers, p.HiddenLayers)
+            || last.Nodes.Count != nodes.Count || p.Links.Any(l => !l.Waypoints.IsEmpty))
+            return null;
+        double? dx = null, dy = null;
+        foreach (var (id, n) in nodes)
+        {
+            if (!last.Nodes.TryGetValue(id, out var o) || !SameShape(o, n)) return null;
+            var (mx, my) = (n.X - o.X, n.Y - o.Y);
+            if (dx is null) (dx, dy) = (mx, my);
+            else if (mx != dx || my != dy) return null;
+        }
+        // (the routers round to whole px, half way to even: moving by an even number keeps that)
+        if (dx is not { } x || dy is not { } y || x % 2 != 0 || y % 2 != 0) return null;
+        return x == 0 && y == 0 ? last.Links : [.. last.Links.Select(l => l.Moved(x, y))];
+    }
+
+    /// <summary>Same size, ports and inner parts (a panel drawn again may have new but empty lists).</summary>
+    private static bool SameShape(NodeLayout a, NodeLayout b) =>
+        a.Width == b.Width && a.Height == b.Height && a.BodyTop == b.BodyTop && a.TabW == b.TabW
+        && (ReferenceEquals(a.Ports, b.Ports) || (a.Ports.Count == 0 && b.Ports.Count == 0))
+        && (ReferenceEquals(a.Regions, b.Regions) || (a.Regions.Count == 0 && b.Regions.Count == 0));
+
+    /// <summary>The node as far as the drawing goes: notes and tags are never drawn, the link only in an unredacted export, so
+    /// editing them (the inventory's tags, bulk edits) doesn't draw the card again.</summary>
+    private static Node Drawn(Node n, RenderOptions o) =>
+        n with { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url };
 
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {
-        var key = new List<object?> { n with { X = null, Y = null }, p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
-        key.AddRange(p.Descendants(n.Id));
+        var key = new List<object?> { Drawn(n, o), p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
+        key.AddRange(p.Descendants(n.Id).Select(d => Drawn(d, o)));
         if (n is LegendNode)
         {
-            // the automatic legend depends on every cable and node
-            key.Add(p.Cables);
+            // the automatic legend depends on every link and node, and on what is hidden
+            key.Add(p.Links);
             key.Add(p.Nodes);
+            key.Add(p.HiddenLayers);
         }
-        foreach (var c in p.Cables)
+        if (n is VlanTableNode) key.Add(p.Nodes);   // member counts of overlay networks
+        // a cluster's NODES line: the names and icons of its nodes
+        if (n is DeviceNode { Members: { Count: > 0 } members })
+            foreach (var m in members)
+                key.Add(p.Find(m) switch
+                {
+                    DeviceNode d => $"{d.Name}\u0001{d.Icons.FirstOrDefault()}",
+                    ItemNode i => $"{i.Name}\u0001{i.Icons.FirstOrDefault()}\u0001{i.Type}",
+                    _ => null,
+                });
+        // links plugged into the card or into something inside it
+        var inside = p.Descendants(n.Id).Select(d => d.Id).Append(n.Id).ToHashSet();
+        foreach (var c in p.Links)
         {
-            if (c.A.Node != n.Id && c.B.Node != n.Id) continue;
+            if (!inside.Contains(c.A.Node) && !inside.Contains(c.B.Node)) continue;
             key.Add(c);
             var other = c.Other(n.Id);
             if (other is not null) key.Add(p.Find(other.Node)?.DisplayName);

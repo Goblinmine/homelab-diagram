@@ -1,0 +1,139 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Rendering
+@inject EditorState State
+@implements IDisposable
+
+@* Move to…: puts an item, zone or group into another device, zone or group, picked from a searchable list. *@
+@if (State.NodeDialog is ("move", var id) && State.Project.Find(id) is { Parent: not null } node)
+{
+    var all = Targets(node);
+    var shown = all.Where(Matches).ToList();
+    var elsewhere = all.Any(t => !t.Here);
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="move-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="move-title">@L["Move “{0}” to…", node.DisplayName]</h2>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
+            </header>
+            @if (elsewhere)
+            {
+                <div class="modal-search field">
+                    <label for="move-search">@L["Find a place"]</label>
+                    <input id="move-search" type="search" autofocus autocomplete="off" spellcheck="false" placeholder="@L["Device, zone or group name, IP…"]"
+                           value="@_query" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeyup="e => SearchKey(e, node, shown)" />
+                    <p class="field-hint">@HintFor(node)</p>
+                </div>
+            }
+            <div class="modal-body choice-body">
+                @if (!elsewhere)
+                {
+                    <div class="empty-state compact">
+                        <h4>@L["There is nowhere else to put it yet"]</h4>
+                        <p>@(node is GroupNode ? L["A group goes into a zone. Add a zone to a device first."] : L["Any device can hold it. Add another device first."])</p>
+                    </div>
+                }
+                else if (shown.Count == 0)
+                {
+                    <div class="empty-state compact">
+                        <h4 role="status">@L["Nothing matches “{0}”", _query.Trim()]</h4>
+                        <p>@L["Search looks at names, IP addresses, types and the device a zone or group is in."]</p>
+                        <button type="button" class="btn" @onclick="() => _query = string.Empty">@L["Clear the search"]</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="choice-group" role="list">
+                        @foreach (var t in shown)
+                        {
+                            <button type="button" role="listitem" class="choice" style="--depth: @(string.IsNullOrWhiteSpace(_query) ? t.Depth : 0)"
+                                    disabled="@t.Here" title="@t.Path" @onclick="() => Move(node, t)">
+                                <img src="@t.Icon" alt="" />
+                                <span class="choice-text">
+                                    <span class="choice-title">@t.Name</span>
+                                    <span class="choice-sub">@(t.Depth == 0 ? L[t.Kind] : t.Path)</span>
+                                </span>
+                                @if (t.Here)
+                                {
+                                    <span class="choice-tag">@L["here now"]</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn ghost" @onclick="Close">@L["Cancel"]</button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The node was moved (the editor shows it on the canvas).</summary>
+    [Parameter] public EventCallback<string> OnMoved { get; set; }
+
+    private string _query = string.Empty;
+    private string? _for;
+
+    private sealed record Target(string Id, string Name, string Kind, string Path, int Depth, string Icon, bool Here, string Terms);
+
+    protected override void OnInitialized() => State.Changed += Refresh;
+    public void Dispose() => State.Changed -= Refresh;
+
+    private void Refresh()
+    {
+        // a new dialog starts with an empty search
+        var now = State.NodeDialog is ("move", var id) ? id : null;
+        if (now != _for) (_for, _query) = (now, string.Empty);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Close() => State.CloseNodeDialog();
+
+    private string HintFor(Node n) => n switch
+    {
+        GroupNode => L["A group can go into any zone."],
+        ZoneNode => L["A zone can go into any device."],
+        _ => L["It goes last into the device, zone or group you pick."],
+    };
+
+    private List<Target> Targets(Node node)
+    {
+        var p = State.Project;
+        var list = new List<Target>();
+        foreach (var id in TreeMove.Targets(p, node.Id))
+        {
+            var t = p.Find(id)!;
+            var chain = State.Ancestors(id).Reverse().Select(a => p.Find(a)!.DisplayName).ToList();
+            var path = string.Join(" › ", chain.Append(t.DisplayName));
+            var icon = (t is DeviceNode { Icons.Count: > 0 } d ? IconStore.DataUri(p, d.Icons[0]) : null) ?? IconStore.DataUri(p, NodeKinds.Glyph(t)) ?? "";
+            var terms = string.Join(' ', Search.Terms(p, t).OfType<string>().Append(path).Append(L[NodeKinds.Of(t)].Value));
+            list.Add(new Target(id, t.DisplayName, NodeKinds.Of(t), path, chain.Count, icon, id == node.Parent, terms));
+        }
+        return list;
+    }
+
+    private bool Matches(Target t)
+    {
+        var words = _query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return words.All(w => t.Terms.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Enter moves into the first place that matches. On key up: on key down the dialog would close before the
+    /// key press, which then lands on the button focus returns to (Move to…) and opens the dialog again.</summary>
+    private void SearchKey(KeyboardEventArgs e, Node node, List<Target> shown)
+    {
+        if (e.Key == "Enter" && shown.FirstOrDefault(t => !t.Here) is { } first) Move(node, first);
+    }
+
+    private async Task Move(Node node, Target t)
+    {
+        State.CloseNodeDialog();
+        if (TreeMove.MoveTo(State.Project, node.Id, t.Id) is not { } cmd) return;
+        if (!State.Dispatch(cmd).Ok) return;
+        State.SelectNode(node.Id);
+        State.Notify(L["Moved “{0}” to {1}.", node.DisplayName, t.Path], undoable: true);
+        await OnMoved.InvokeAsync(node.Id);
+    }
+}

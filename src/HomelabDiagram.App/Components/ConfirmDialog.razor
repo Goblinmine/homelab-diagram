@@ -3,10 +3,10 @@
 {
     <div class="modal-backdrop" @onclick="() => Close(ConfirmResult.Cancel)">
         <div class="modal narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text"
-             @onclick:stopPropagation="true" @onkeydown="Key">
+             @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="confirm-title">@_title</h2>
-                <button type="button" class="icon-btn" aria-label="@L["Cancel"]" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Cancel"]" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
             </header>
             <div class="modal-body">
                 <p id="confirm-text" class="prose">@_message</p>
@@ -51,11 +51,6 @@
             _focus = false;
             try { await _primaryBtn.FocusAsync(); } catch (InvalidOperationException) { }
         }
-    }
-
-    private void Key(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape") Close(ConfirmResult.Cancel);
     }
 
     private void Close(ConfirmResult r)

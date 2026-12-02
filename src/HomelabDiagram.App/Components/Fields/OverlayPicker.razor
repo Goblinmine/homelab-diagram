@@ -1,0 +1,35 @@
+@using System.Collections.Immutable
+@using HomelabDiagram.Core.Model
+@* "Member of": a checkbox per overlay network (Tailscale, ZeroTier…). Shown only when the project has overlay networks. *@
+@if (Overlays.Count > 0)
+{
+    <fieldset class="vlan-picker">
+        <legend>@L["Member of"]</legend>
+        @foreach (var v in Overlays)
+        {
+            var on = Selected?.Contains(v.Id) == true;
+            <label class="check">
+                <input type="checkbox" checked="@on" @onchange="e => Toggle(v.Id, e.Value is true)" />
+                <span class="swatch dot" style="background:@v.Color" aria-hidden="true"></span>
+                <span class="check-label">@(string.IsNullOrWhiteSpace(v.Tag) || v.Tag == v.Name ? v.Name : $"{v.Name} · {v.Tag}")</span>
+            </label>
+        }
+        <p class="field-hint">@L["Overlay networks such as Tailscale: a member shows a dot in the network's colour."]</p>
+    </fieldset>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<Vlan> Overlays { get; set; } = [];
+    [Parameter] public IReadOnlyList<string>? Selected { get; set; }
+    [Parameter] public EventCallback<ImmutableList<string>?> Changed { get; set; }
+
+    private Task Toggle(string id, bool on)
+    {
+        var set = (Selected ?? []).ToList();
+        set.Remove(id);
+        if (on) set.Add(id);
+        // in the networks' order, so the dots on the card don't depend on the order of clicks
+        var ordered = Overlays.Select(v => v.Id).Where(set.Contains).Concat(set.Where(s => Overlays.All(v => v.Id != s))).ToImmutableList();
+        return Changed.InvokeAsync(ordered.IsEmpty ? null : ordered);
+    }
+}

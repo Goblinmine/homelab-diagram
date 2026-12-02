@@ -1,0 +1,238 @@
+using System.Collections.Immutable;
+using HomelabDiagram.Core.Model;
+
+namespace HomelabDiagram.Core.Commands;
+
+/// <summary>Building blocks for links: free ports, new ports, a cable from a port to a whole card, re-plugging, new links.</summary>
+public static class Connections
+{
+    /// <summary>The node's first port without a cable (never <paramref name="except"/>), or null.</summary>
+    public static Port? FirstFreePort(Project p, string node, PortRef? except = null) =>
+        p.Find(node) is { } n && Command.PortsOf(n) is { } ports
+            ? ports.FirstOrDefault(x => p.LinkAt(node, x.Id) is null && !(except?.Matches(node, x.Id) ?? false))
+            : null;
+
+    /// <summary>A port numbered after the existing ones (id "port3", label "3"); SFP for 5G and faster.</summary>
+    public static Port NewPort(IReadOnlyList<Port> ports, string? speed = null)
+    {
+        var number = ports.Count + 1;
+        return new Port
+        {
+            Id = Ids.NewPortId(ports, $"port{number}"),
+            Label = number.ToString(),
+            Type = speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45,
+        };
+    }
+
+    /// <summary>
+    /// The port a new cable takes on a card whose ports are all in use: "eth0" when it has none at all ("wan" on the
+    /// internet), else one numbered after the existing ones. The user can rename it later.
+    /// </summary>
+    public static Port PortFor(Node n, IReadOnlyList<Port> ports, string? speed = null) =>
+        ports.Count == 0
+            ? new Port { Id = n is InternetNode ? "wan" : "eth0", Type = speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 }
+            : NewPort(ports, speed);
+
+    /// <summary>A device's WAN port (its id or label starts with "wan"): a cable to a device behind it doesn't take it.</summary>
+    public static bool IsWan(Port x) =>
+        x.Id.StartsWith("wan", StringComparison.OrdinalIgnoreCase) || x.Label?.StartsWith("wan", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Plugs <paramref name="end"/> into a port for a cable: the one it names, else the card's first free port (not
+    /// <paramref name="except"/>; on a device not its WAN port when the cable goes <paramref name="downstream"/>), else a new
+    /// one (<see cref="PortFor"/>), added by a command put into <paramref name="cmds"/>. Null when the node can't have ports
+    /// (a zone, an item).
+    /// </summary>
+    private static PortRef? CableEnd(Project p, PortRef end, PortRef? except, string? speed, ImmutableList<Command>.Builder cmds, bool downstream = false)
+    {
+        if (end.Port is not null) return end;
+        if (p.Find(end.Node) is not { } n || Command.PortsOf(n) is not { } ports) return null;
+        var free = downstream && n is DeviceNode
+            ? ports.FirstOrDefault(x => !IsWan(x) && p.LinkAt(end.Node, x.Id) is null && !(except?.Matches(end.Node, x.Id) ?? false))
+            : FirstFreePort(p, end.Node, except);
+        if (free is not null) return end with { Port = free.Id };
+        var added = PortFor(n, ports, speed);
+        cmds.Add(new AddPort { Node = end.Node, Port = added });
+        return end with { Port = added.Id };
+    }
+
+    /// <summary>
+    /// A network cable from one card to another (devices or the internet): into a free port at each end, or a new one
+    /// ("eth0" on a card without ports), all in one undo step. The ends' networks are shared as when plugging in by hand.
+    /// <paramref name="downstream"/>: <paramref name="to"/> sits behind <paramref name="from"/> (a switch behind the router),
+    /// so the cable leaves <paramref name="from"/> by a port that isn't its WAN port.
+    /// </summary>
+    public static Batch NewCable(Project p, string from, string to, bool downstream = false)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var a = CableEnd(p, new PortRef(from), null, null, cmds, downstream) ?? new PortRef(from);
+        // (a port just added to the first end isn't in the project yet; the second end is another card)
+        var b = CableEnd(p, new PortRef(to), a, null, cmds) ?? new PortRef(to);
+        var speed = DefaultSpeed(Command.PortOf(p, a), Command.PortOf(p, b));
+        cmds.Add(new Connect { Link = new Link { Id = "", Kind = LinkKind.Cable, A = a, B = b, Speed = speed }, ShareNetworks = true });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Connect" };
+    }
+
+    /// <summary>
+    /// A link turned into a network cable: each end that sits on a card without a port is plugged into a free or a new port
+    /// first, then the kind changes. One undo step; it fails like <see cref="SetLink"/> when an end can't take a port.
+    /// </summary>
+    public static Batch ToCable(Project p, Link link)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var a = CableEnd(p, link.A, null, link.Speed, cmds);
+        var b = CableEnd(p, link.B, a, link.Speed, cmds);
+        if (a is not null && a != link.A) cmds.Add(new MoveLinkEnd { Id = link.Id, End = "a", To = a });
+        if (b is not null && b != link.B) cmds.Add(new MoveLinkEnd { Id = link.Id, End = "b", To = b });
+        cmds.Add(new SetLink { Id = link.Id, Props = new System.Text.Json.Nodes.JsonObject { ["kind"] = "cable" } });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Edit link" };
+    }
+
+    /// <summary>
+    /// "Bond with another cable": one more cable between the cable's two cards, in one bond with it (LACP). At each end it takes
+    /// the free port of the same kind nearest the cable's own (not a WAN port), else a new one like it; that port gets the same
+    /// networks. The new
+    /// cable has the same speed. Both get the bond's name (<paramref name="name"/> when the cable is in none yet). One undo step.
+    /// </summary>
+    public static Batch BondWith(Project p, Link cable, string name = "LACP")
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var bond = string.IsNullOrWhiteSpace(cable.Bond) ? name : cable.Bond.Trim();
+        var a = BondEnd(p, cable.A, cmds);
+        var b = BondEnd(p, cable.B, cmds);
+        if (cable.Bond != bond) cmds.Add(new SetLink { Id = cable.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = bond } });
+        cmds.Add(new Connect { Link = new Link { Id = "", Kind = LinkKind.Cable, A = a, B = b, SpeedSet = cable.SpeedSet, Bond = bond } });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Bond cables" };
+    }
+
+    /// <summary>The port for a bond's next cable at one end: free and nearest the cable's own port, else a new one like it.</summary>
+    private static PortRef BondEnd(Project p, PortRef own, ImmutableList<Command>.Builder cmds)
+    {
+        var n = p.Find(own.Node) ?? throw new InvalidOperationException($"no node '{own.Node}'");
+        var ports = Command.PortsOf(n) ?? [];
+        var mine = ports.FindIndex(x => x.Id == own.Port);
+        var model = mine >= 0 ? ports[mine] : new Port { Id = "" };
+        // a bond's cables run at one speed: only a free port of the same kind (RJ45, SFP…) will do
+        var free = ports.Select((x, i) => (x, i)).Where(t => t.i != mine && t.x.Type == model.Type && !IsWan(t.x) && p.LinkAt(own.Node, t.x.Id) is null)
+            .OrderBy(t => Math.Abs(t.i - mine)).ThenBy(t => t.i).Select(t => t.x).FirstOrDefault();
+        if (free is null)
+        {
+            var added = PortFor(n, ports) with { Type = model.Type, Untagged = model.Untagged, Tagged = model.Tagged };
+            cmds.Add(new AddPort { Node = own.Node, Port = added });
+            return own with { Port = added.Id, Side = null, At = null };
+        }
+        if (free.Untagged != model.Untagged || !free.Tagged.SequenceEqual(model.Tagged))
+            cmds.Add(new SetPort
+            {
+                Node = own.Node,
+                Port = free.Id,
+                Props = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["untagged"] = model.Untagged,
+                    ["tagged"] = new System.Text.Json.Nodes.JsonArray([.. model.Tagged.Select(t => (System.Text.Json.Nodes.JsonNode?)t)]),
+                },
+            });
+        return own with { Port = free.Id, Side = null, At = null };
+    }
+
+    /// <summary>
+    /// "Remove from bond": the cable is a cable of its own again; when that leaves one cable in the bond, that one is too.
+    /// One undo step (empty when the cable is in no bond).
+    /// </summary>
+    public static Batch Unbond(Project p, Link cable)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        static SetLink Clear(string id) => new() { Id = id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = null } };
+        if (cable.Bond is not null) cmds.Add(Clear(cable.Id));
+        if (Bonds.For(p, cable.Id) is { Members.Count: 2 } bond)
+            cmds.AddRange(bond.Members.Where(m => m.Id != cable.Id).Select(m => Clear(m.Id)));
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Remove from bond" };
+    }
+
+    /// <summary>A new name for a bond: every cable in it gets it (an empty name takes them all out of it). One undo step.</summary>
+    public static Batch RenameBond(Project p, Link cable, string? name)
+    {
+        var members = Bonds.For(p, cable.Id)?.Members ?? [cable];
+        var value = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        return new Batch
+        {
+            Commands = [.. members.Select(m => (Command)new SetLink { Id = m.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = value } })],
+            Name = "Rename bond",
+        };
+    }
+
+    /// <summary>Link speed for a new cable: 10G when either end is an SFP port, else 1G.</summary>
+    public static string DefaultSpeed(Port? a, Port? b) => a?.Type == PortType.Sfp || b?.Type == PortType.Sfp ? "10G" : "1G";
+
+    /// <summary>
+    /// A cable from <paramref name="from"/> to the card <paramref name="node"/>: into its first free port,
+    /// or into a new port when every port is taken. One undo step.
+    /// </summary>
+    public static Batch ConnectToNode(Project p, PortRef from, string node, string? speed = null)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var card = p.Find(node);
+        var ports = card is not null ? Command.PortsOf(card) : null;
+        var port = FirstFreePort(p, node, from);
+        speed ??= DefaultSpeed(Command.PortOf(p, from), port);
+        if (ports is not null && port is null)
+        {
+            port = PortFor(card!, ports, speed);
+            cmds.Add(new AddPort { Node = node, Port = port });
+        }
+        // without ports the Connect step fails with a readable error
+        cmds.Add(new Connect { Link = new Link { Id = "", A = from, B = new PortRef(node, port?.Id ?? "port"), Speed = speed }, ShareNetworks = true });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Connect" };
+    }
+
+    /// <summary>
+    /// Plugs one end ("a" or "b") of a link into <paramref name="node"/>. A cable needs a port: <paramref name="port"/>, else the
+    /// node's first free port, else a new one. Other kinds take the node itself, or <paramref name="port"/> when one is given.
+    /// One undo step.
+    /// </summary>
+    public static Batch Replug(Project p, Link link, string end, string node, string? port = null)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        if (link.Kind == LinkKind.Cable && port is null && p.Find(node) is { } n && Command.PortsOf(n) is { } ports)
+        {
+            var mine = end is "a" or "A" ? link.A : link.B;
+            port = (mine.Node == node && mine.Port is not null ? mine.Port : null)
+                ?? ports.FirstOrDefault(x => p.LinkAt(node, x.Id) is not { } used || used.Id == link.Id)?.Id;
+            if (port is null)
+            {
+                var added = PortFor(n, ports, link.Speed);
+                cmds.Add(new AddPort { Node = node, Port = added });
+                port = added.Id;
+            }
+        }
+        cmds.Add(new MoveLinkEnd { Id = link.Id, End = end, To = new PortRef(node, port) });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Re-plug" };
+    }
+
+    /// <summary>
+    /// A new link of <paramref name="kind"/> from one box to another, without ports (any card, zone or item). Power always runs
+    /// from the UPS or PDU to what it feeds, whichever end it was drawn from.
+    /// </summary>
+    public static Connect NewLink(Project p, LinkKind kind, string from, string to, string? label = null)
+    {
+        static bool Feeds(Node? n) => n is DeviceNode { Role: "ups" or "pdu" };
+        if (kind == LinkKind.Power && Feeds(p.Find(to)) && !Feeds(p.Find(from))) (from, to) = (to, from);
+        var vlan = kind == LinkKind.Wireless ? WifiNetwork(p, from, to) : null;
+        return new Connect { Link = new Link { Id = "", Kind = kind, A = new PortRef(from), B = new PortRef(to), Label = label, Vlan = vlan } };
+    }
+
+    /// <summary>
+    /// The network a new Wi-Fi link is coloured with: that of the end that sends it (one with SSIDs, else an access point, else a
+    /// router): its SSID's network when all its SSIDs are on one, else the device's own network. Null when there is none.
+    /// </summary>
+    public static string? WifiNetwork(Project p, string from, string to)
+    {
+        var ends = new[] { from, to }.Select(p.Find).OfType<DeviceNode>().ToList();
+        var sender = ends.FirstOrDefault(d => d.Ssids.Count > 0) ?? ends.FirstOrDefault(d => d.Role == "ap")
+                     ?? ends.FirstOrDefault(d => d.Role is "isp" or "firewall");
+        if (sender is null) return null;
+        var ssidNets = sender.Ssids.Select(s => s.Vlan).OfType<string>().Distinct().ToList();
+        var vlan = ssidNets.Count == 1 ? ssidNets[0] : sender.Vlan;
+        return vlan is not null && p.FindVlan(vlan) is not null ? vlan : null;
+    }
+}

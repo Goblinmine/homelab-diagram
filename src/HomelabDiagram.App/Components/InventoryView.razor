@@ -1,0 +1,816 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.Core.Templates
+@using HomelabDiagram.App.Services
+@inject EditorState State
+@inject JsBridge Js
+@implements IAsyncDisposable
+
+@* The Inventory view: every device, the internet and every item as a table. Shares the selection with the canvas and the
+   outline; cells are edited in place through the same commands as the panel. *@
+@if (!Active && !_shownOnce)
+{
+    @* nothing until it is first shown; after that it stays on the page, hidden behind the diagram *@
+    return;
+}
+@{
+    _shownOnce = true;
+    Compute();
+}
+<section class="inventory" aria-label="@L["Inventory"]">
+    <div class="inv-bar">
+        <div class="inv-filter">
+            <div class="ol-search-label">
+                <label for="inv-filter">@L["Filter"]</label>
+                <kbd>Ctrl+F</kbd>
+            </div>
+            <div class="ol-search-box">
+                <svg class="ol-search-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></g></svg>
+                <input id="inv-filter" type="search" value="@_query" placeholder="@L["Name, IP, network, tag…"]" autocomplete="off" spellcheck="false"
+                       aria-describedby="inv-count" aria-controls="inv-table" @ref="_filter" @oninput="e => SetQuery(e.Value as string)" @onkeydown="FilterKey" />
+                @if (Filtering)
+                {
+                    <button type="button" class="icon-btn small ol-clear" aria-label="@L["Clear the filter"]" title="@L["Clear the filter"]" @onclick="ClearFilter">×</button>
+                }
+            </div>
+        </div>
+        <p class="inv-count muted" id="inv-count" role="status">
+            @(!Filtering ? (_all.Count == 1 ? L["1 row"] : L["{0} rows", _all.Count])
+              : _kept.Count > 0 ? L["{0} of {1} rows · {2} kept while you edit", _shown.Count - _kept.Count, _all.Count, _kept.Count]
+              : L["{0} of {1} rows", _shown.Count, _all.Count])
+        </p>
+        <span class="spacer"></span>
+        <div class="menu-anchor">
+            <button type="button" class="btn ghost" aria-haspopup="menu" aria-expanded="@(_columnsOpen ? "true" : "false")" @onclick="ToggleColumns"
+                    title="@L["Choose the columns to show"]">
+                <svg class="btn-icon shown" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M14.5 4.5v15"/></g></svg>
+                @L["Columns"]
+                <span class="count" aria-hidden="true">@_visible.Count</span>
+            </button>
+            @if (_columnsOpen)
+            {
+                <div class="menu-backdrop fixed" @onclick="() => _columnsOpen = false"></div>
+                <div class="context-menu dropdown inv-columns" role="menu" aria-label="@L["Columns"]" tabindex="-1" @ref="_columnsMenu" @onkeydown="ColumnsKey">
+                    <div class="menu-head">@L["Show columns"]</div>
+                    @foreach (var c in _columns.Where(c => !c.IsField))
+                    {
+                        @ColumnItem(c)
+                    }
+                    @if (_columns.Any(c => c.IsField))
+                    {
+                        <div class="menu-sep" role="separator"></div>
+                        <div class="menu-head">@L["Fields"]</div>
+                        @foreach (var c in _columns.Where(c => c.IsField))
+                        {
+                            @ColumnItem(c)
+                        }
+                    }
+                    <div class="menu-sep" role="separator"></div>
+                    <button type="button" role="menuitem" class="menu-item" @onclick="ResetColumns"><span>@L["Back to the default columns"]</span></button>
+                </div>
+            }
+        </div>
+        <button type="button" class="btn" @onclick="() => OnImport.InvokeAsync()" title="@L["Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)"]">@L["Import device list…"]</button>
+    </div>
+
+    @* always there, so nothing the user didn't ask for moves the table under the pointer: neither a new selection nor a new
+       problem (the second click of a double-click lands where it was aimed) *@
+    <div class="inv-selbar @(Selected.Count > 0 ? "active" : null)">
+        <div class="inv-selbar-main" role="status">
+            @if (Selected.Count > 0)
+            {
+                <span class="inv-selcount">@(Selected.Count == 1 ? L["1 selected"] : L["{0} selected", Selected.Count])</span>
+                <button type="button" class="btn ghost small" @onclick="() => OnEditSelected.InvokeAsync()">@L["Edit selected…"]</button>
+                <button type="button" class="btn ghost small" @onclick="ShowSelected">@L["Show in diagram"]</button>
+                <button type="button" class="link-btn" @onclick="State.ClearSelection">@L["Clear the selection"]</button>
+            }
+            else if (_all.Count > 0)
+            {
+                <span class="muted">@L["Click a row to select it, Ctrl or Shift for several. Double-click or Enter edits a cell."]</span>
+            }
+        </div>
+        @if (State.Problems.Count > 0)
+        {
+            @* the list opens only on request, over the table *@
+            <div class="menu-anchor inv-problems-anchor">
+                <button type="button" class="btn ghost small inv-problems-btn" aria-haspopup="menu" aria-expanded="@(_problemsOpen ? "true" : "false")"
+                        title="@L["Broken references, duplicate IPs and IPs outside their subnet"]" @onclick="ToggleProblems">
+                    <svg class="inv-warn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    @(State.Problems.Count == 1 ? L["1 problem"] : L["{0} problems", State.Problems.Count])
+                </button>
+                @if (_problemsOpen)
+                {
+                    <div class="menu-backdrop fixed" @onclick="() => _problemsOpen = false"></div>
+                    <div class="context-menu dropdown inv-problem-menu" role="menu" aria-label="@L["Problems"]" tabindex="-1" @ref="_problemsMenu" @onkeydown="ProblemsKey">
+                        <div class="menu-head">@L["Click one to see it in the diagram"]</div>
+                        @foreach (var p in State.Problems)
+                        {
+                            var problem = p;
+                            var shown = problem.Node is { } nodeId && State.Project.Find(nodeId) is not null;
+                            <button type="button" role="menuitem" class="menu-item inv-problem" disabled="@(!shown)" @onclick="() => ShowProblem(problem)">
+                                <span>@State.Describe(problem)</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="inv-scroll" @ref="_scroll">
+        @if (_all.Count == 0)
+        {
+            <div class="empty-state">
+                <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/></g></svg>
+                <h2>@L["Nothing to list yet"]</h2>
+                <p>@L["Devices, VMs and containers you add to the diagram show up here with their addresses, networks and where they run. A device list from a script or a spreadsheet fills it in one go."]</p>
+                <div class="row">
+                    <button type="button" class="btn" @onclick='() => State.SetView("diagram")'>@L["Go to the diagram"]</button>
+                    <button type="button" class="btn" @onclick="() => OnImport.InvokeAsync()">@L["Import device list…"]</button>
+                </div>
+            </div>
+        }
+        else if (_shown.Count == 0)
+        {
+            <div class="empty-state">
+                <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8.5 10.5h4"/></g></svg>
+                <h2 role="status">@L["Nothing matches “{0}”", _query.Trim()]</h2>
+                <p>@L["The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names."]</p>
+                <div class="row"><button type="button" class="btn" @onclick="ClearFilter">@L["Clear the filter"]</button></div>
+            </div>
+        }
+        else
+        {
+            <table class="inv-table" id="inv-table" role="grid" aria-label="@L["Every device and item"]" aria-multiselectable="true" aria-rowcount="@(_shown.Count + 1)" @ref="_table">
+                <thead>
+                    <tr>
+                        <th class="inv-checkcell" scope="col">
+                            <input type="checkbox" class="inv-all" checked="@AllSelected" aria-label="@L["Select all shown rows"]" title="@L["Select all shown rows"]" @onchange="SelectAll" />
+                        </th>
+                        @foreach (var c in _visible)
+                        {
+                            var col = c;
+                            var sorted = _sort == col.Key;
+                            <th scope="col" class="inv-col-@ColClass(col)" aria-sort="@(sorted ? (_desc ? "descending" : "ascending") : "none")">
+                                <button type="button" class="inv-sort @(sorted ? "on" : null)" @onclick="() => Sort(col.Key)"
+                                        title="@(sorted && _desc ? L["Back to the diagram's order"] : sorted ? L["Sort by {0}, descending", Header(col)] : L["Sort by {0}", Header(col)])">
+                                    <span>@Header(col)</span>
+                                    <svg class="inv-sort-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@(sorted && _desc ? "m7 10 5 5 5-5" : "m7 14 5-5 5 5")" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                            </th>
+                        }
+                        <th class="inv-showcell" scope="col"><span class="sr-only">@L["Show in diagram"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in _shown)
+                    {
+                        var row = r;
+                        var selected = Selected.Contains(row.Id);
+                        var kept = _kept.Contains(row.Id);
+                        <tr @key="row.Id" data-id="@row.Id" class="@(selected ? "selected" : null) @(kept ? "kept" : null)" aria-selected="@(selected ? "true" : "false")"
+                            title="@(kept ? L["Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory."] : null)">
+                            <td data-col="_check" class="inv-checkcell" tabindex="-1">
+                                <input type="checkbox" class="inv-check" tabindex="-1" checked="@selected" aria-label="@L["Select {0}", row.Name]" />
+                                @if (kept)
+                                {
+                                    <span class="sr-only">@L["Doesn't match the filter any more"]</span>
+                                }
+                            </td>
+                            @foreach (var c in _visible)
+                            {
+                                var editing = _editing is { } ed && ed.Id == row.Id && ed.Col == c.Key;
+                                <td data-col="@c.Key" tabindex="-1" class="inv-col-@ColClass(c) @(editing ? "editing" : null) @(CanEdit(row, c.Key) ? "editable" : null)">
+                                    @if (editing)
+                                    {
+                                        @Editor(row, c)
+                                    }
+                                    else
+                                    {
+                                        @Cell(row, c)
+                                    }
+                                </td>
+                            }
+                            <td data-col="_show" class="inv-showcell" tabindex="-1">
+                                <button type="button" class="icon-btn small inv-show" tabindex="-1" title="@L["Show in diagram"]" aria-label="@L["Show {0} in the diagram", row.Name]">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></g></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</section>
+<InventoryExportDialog @bind-Open="_exportOpen" Shown="_shown" All="_all" Columns="_visible" />
+
+@code {
+    /// <summary>Show a node in the diagram (switches the view and centres it).</summary>
+    [Parameter] public EventCallback<string> OnShow { get; set; }
+    /// <summary>"Edit selected…": the properties panel shows the form for the selected rows.</summary>
+    [Parameter] public EventCallback OnEditSelected { get; set; }
+    [Parameter] public EventCallback OnImport { get; set; }
+    /// <summary>The view is on screen (else the diagram is).</summary>
+    [Parameter] public bool Active { get; set; }
+
+    private ElementReference _filter, _table, _scroll, _columnsMenu, _problemsMenu;
+    private DotNetObjectReference<InventoryView>? _ref;
+    private bool _shownOnce, _focusFilter, _focusEditor, _focusColumns, _columnsOpen, _problemsOpen, _focusProblems, _exportOpen;
+
+    /// <summary>The toolbar's Export list: CSV or Markdown of the shown columns.</summary>
+    public void OpenExport()
+    {
+        _exportOpen = true;
+        StateHasChanged();
+    }
+    private (string Id, string Col)? _focusCell;
+    private string _query = "";
+    private string? _sort;
+    private bool _desc;
+    private HashSet<string> _shownKeys = [.. Inventory.Builtin.Where(c => c.Default).Select(c => c.Key)];
+    private (string Id, string Col)? _editing;
+    private string? _draft;
+    private string? _anchor;
+
+    // worked out in Compute(), once per change of project, filter, sort or columns
+    private Project? _for;
+    private string? _forQuery, _forSort;
+    private bool _forDesc;
+    private IReadOnlyList<InventoryRow> _all = [];
+    private List<InventoryRow> _shown = [];
+    // rows that stopped matching the filter because of an edit: shown, dimmed, until the filter or the order changes or the view is left
+    private readonly HashSet<string> _kept = [];
+    private History? _forHistory;
+    private bool _wasActive;
+    private IReadOnlyList<InventoryColumn> _columns = [];
+    private List<InventoryColumn> _visible = [];
+    private int _columnsVersion, _forColumns = -1;
+
+    private bool Filtering => !string.IsNullOrWhiteSpace(_query);
+    private IReadOnlySet<string> Selected => State.Selection.Nodes;
+    private bool AllSelected => _shown.Count > 0 && _shown.All(r => Selected.Contains(r.Id));
+
+    /// <param name="Known">The built-in columns there were when the choice was saved: a default column added since shows up.</param>
+    private sealed record Prefs(List<string>? Columns, string? Sort, bool Desc, List<string>? Known = null);
+
+    /// <summary>Default columns added after the first saves, which carried no list of known columns.</summary>
+    private static readonly string[] AddedLater = ["location"];
+
+    protected override void OnInitialized() => State.Changed += Changed;
+
+    private void Changed() => InvokeAsync(StateHasChanged);
+
+    public async ValueTask DisposeAsync()
+    {
+        State.Changed -= Changed;
+        try { await Js.InvokeVoid("disposeInventory"); } catch (JSDisconnectedException) { }
+        _ref?.Dispose();
+    }
+
+    private void Compute()
+    {
+        var p = State.Project;
+        var rows = State.InventoryRows;
+        if (ReferenceEquals(_for, p) && _forQuery == _query && _forSort == _sort && _forDesc == _desc && _forColumns == _columnsVersion) return;
+        if (!ReferenceEquals(_for, p) || _forColumns != _columnsVersion)
+        {
+            _columns = Inventory.Columns(p);
+            _visible = [.. _columns.Where(c => c.Key == "name" || _shownKeys.Contains(c.Key))];
+        }
+        if (!ReferenceEquals(_for, p) || _forSort != _sort || _forDesc != _desc || _forColumns != _columnsVersion)
+        {
+            var list = rows.ToList();
+            if (_sort is { } key)
+            {
+                // stable: rows that compare equal keep the diagram's order; empty cells stay last in both directions
+                var order = list.Select((r, i) => (r, i, empty: Inventory.Text(r, key) is var t && (t.Length == 0 || (key == "ip" && Redactor.ParseIp(t) is null)))).ToList();
+                order.Sort((a, b) =>
+                {
+                    if (a.empty != b.empty) return a.empty ? 1 : -1;
+                    var c = Inventory.Compare(a.r, b.r, key);
+                    return c != 0 ? (_desc ? -c : c) : a.i.CompareTo(b.i);
+                });
+                list = [.. order.Select(x => x.r)];
+            }
+            _all = list;
+        }
+        if (Filtering)
+        {
+            var hits = Search.Find(p, _query, State.AreaTerms).ToHashSet();
+            // a row that stops matching after an edit (or an undo) stays where it is, so nothing jumps away under the pointer
+            // and the selected row stays in sight; a new filter, a new order or another project starts from the matches
+            if (_forQuery != _query || _forSort != _sort || _forDesc != _desc || !ReferenceEquals(_forHistory, State.History)) _kept.Clear();
+            else _kept.UnionWith(_shown.Select(r => r.Id));
+            _kept.ExceptWith(hits);
+            _shown = [.. _all.Where(r => hits.Contains(r.Id) || _kept.Contains(r.Id))];
+            _kept.IntersectWith(_shown.Select(r => r.Id));
+        }
+        else
+        {
+            _kept.Clear();
+            _shown = [.. _all];
+        }
+        (_for, _forQuery, _forSort, _forDesc, _forColumns, _forHistory) = (p, _query, _sort, _desc, _columnsVersion, State.History);
+        // an edit of a row that is gone (deleted, filtered out) ends
+        if (_editing is { } ed && !_shown.Any(r => r.Id == ed.Id)) _editing = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var prefs = await Js.Invoke<Prefs?>("loadInventoryPrefs");
+            if (prefs?.Columns is { Count: > 0 } cols)
+            {
+                _shownKeys = [.. cols];
+                var known = prefs.Known?.ToHashSet() ?? [.. Inventory.Builtin.Select(c => c.Key).Except(AddedLater)];
+                foreach (var c in Inventory.Builtin)
+                    if (c.Default && !known.Contains(c.Key)) _shownKeys.Add(c.Key);
+            }
+            if (prefs?.Sort is { } s && (Inventory.Builtin.Any(c => c.Key == s) || s.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal)))
+                (_sort, _desc) = (s, prefs.Desc);
+            _columnsVersion++;
+            _ref = DotNetObjectReference.Create(this);
+            StateHasChanged();
+            return;
+        }
+        if (_ref is null || !_shownOnce) return;
+        // on the scroll area, which stays while the table comes and goes (empty states); a no-op for the same element
+        await Js.InvokeVoid("initInventory", _scroll, _ref);
+        await Js.InvokeVoid("inventoryRendered");
+        if (_focusFilter)
+        {
+            _focusFilter = false;
+            await Js.InvokeVoid("focusSelect", _filter);
+        }
+        if (_focusEditor)
+        {
+            _focusEditor = false;
+            await Js.InvokeVoid("focusId", "inv-edit", true);
+        }
+        if (_focusCell is { } fc)
+        {
+            _focusCell = null;
+            await Js.InvokeVoid("inventoryFocus", fc.Id, fc.Col);
+        }
+        if (_focusColumns)
+        {
+            _focusColumns = false;
+            await Js.InvokeVoid("focusMenu", _columnsMenu);
+        }
+        if (_focusProblems)
+        {
+            _focusProblems = false;
+            await Js.InvokeVoid("focusMenu", _problemsMenu);
+        }
+    }
+
+    private void ToggleProblems()
+    {
+        _problemsOpen = !_problemsOpen;
+        _focusProblems = _problemsOpen;
+    }
+
+    private void ProblemsKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _problemsOpen = false;
+    }
+
+    /// <summary>Hidden behind the diagram it keeps its filter, sort and columns but draws nothing.</summary>
+    protected override bool ShouldRender() => Active || _ref is null;
+
+    protected override void OnParametersSet()
+    {
+        // leaving the view lets go of the rows kept after an edit: back in it, the filter shows its matches only
+        if (_wasActive && !Active) _forQuery = null;
+        _wasActive = Active;
+    }
+
+    // ---- filter
+
+    /// <summary>Ctrl+F in the Inventory view: the filter box, its text selected.</summary>
+    public void FocusFilter()
+    {
+        _focusFilter = true;
+        StateHasChanged();
+    }
+
+    private void SetQuery(string? q)
+    {
+        _query = q ?? "";
+        _editing = null;
+    }
+
+    private void ClearFilter()
+    {
+        _query = "";
+        _focusFilter = true;
+    }
+
+    private void FilterKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Escape" when Filtering:
+                _query = "";
+                break;
+            case "ArrowDown" when _shown.Count > 0:
+                _focusCell = (_shown[0].Id, "name");
+                break;
+        }
+    }
+
+    // ---- columns and sort
+
+    private static string ColClass(InventoryColumn c) => c.IsField ? "field" : c.Key;
+
+    private string Header(InventoryColumn c) => c.Translated ? L[c.Header] : c.Header;
+
+    private RenderFragment ColumnItem(InventoryColumn c) => __builder =>
+    {
+        var on = c.Key == "name" || _shownKeys.Contains(c.Key);
+        <button type="button" role="menuitemcheckbox" aria-checked="@(on ? "true" : "false")" class="menu-item toggle-item" disabled="@(c.Key == "name")"
+                @onclick="() => ToggleColumn(c.Key)">
+            <span class="menu-check" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>@Header(c)</span>
+        </button>
+    };
+
+    private void ToggleColumns()
+    {
+        _columnsOpen = !_columnsOpen;
+        _focusColumns = _columnsOpen;
+    }
+
+    private void ColumnsKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _columnsOpen = false;
+    }
+
+    private async Task ToggleColumn(string key)
+    {
+        if (!_shownKeys.Remove(key)) _shownKeys.Add(key);
+        if (_sort == key && !_shownKeys.Contains(key)) _sort = null;
+        _columnsVersion++;
+        await SavePrefs();
+    }
+
+    private async Task ResetColumns()
+    {
+        _shownKeys = [.. Inventory.Builtin.Where(c => c.Default).Select(c => c.Key)];
+        _columnsVersion++;
+        _columnsOpen = false;
+        await SavePrefs();
+    }
+
+    /// <summary>Ascending, descending, then back to the diagram's order (top to bottom, each host with its items).</summary>
+    private async Task Sort(string key)
+    {
+        if (_sort != key) (_sort, _desc) = (key, false);
+        else if (!_desc) _desc = true;
+        else (_sort, _desc) = (null, false);
+        await SavePrefs();
+    }
+
+    private Task SavePrefs() =>
+        Js.InvokeVoid("saveInventoryPrefs", new Prefs([.. _shownKeys], _sort, _desc, [.. Inventory.Builtin.Select(c => c.Key)])).AsTask();
+
+    // ---- selection
+
+    [JSInvokable]
+    public void OnRowClick(string id, bool add, bool range)
+    {
+        if (_editing is not null && _editing.Value.Id != id) _editing = null;
+        if (range && _anchor is not null && RangeTo(id) is { } ids)
+        {
+            var set = add ? new HashSet<string>(Selected) : [];
+            set.UnionWith(ids);
+            State.Select(new Selection(set, null));
+            return;
+        }
+        _anchor = id;
+        if (!add && Selected.Count == 1 && Selected.Contains(id)) return;
+        State.SelectNode(id, add);
+    }
+
+    /// <summary>A row's checkbox or Space: add it to the selection or take it out (Shift: every row from the last one).</summary>
+    [JSInvokable]
+    public void OnRowToggle(string id, bool range)
+    {
+        if (range && _anchor is not null && RangeTo(id) is { } ids)
+        {
+            var set = new HashSet<string>(Selected);
+            set.UnionWith(ids);
+            State.Select(new Selection(set, null));
+            return;
+        }
+        _anchor = id;
+        State.SelectNode(id, add: true);
+    }
+
+    private List<string>? RangeTo(string id)
+    {
+        var a = _shown.FindIndex(r => r.Id == _anchor);
+        var b = _shown.FindIndex(r => r.Id == id);
+        if (a < 0 || b < 0) return null;
+        return [.. _shown.Skip(Math.Min(a, b)).Take(Math.Abs(a - b) + 1).Select(r => r.Id)];
+    }
+
+    private void SelectAll(ChangeEventArgs e) => SelectAllShown(!AllSelected);
+
+    /// <summary>Ctrl+A or the header box: every shown row (or none, when they all are).</summary>
+    public void SelectAllShown(bool on = true)
+    {
+        State.Select(on ? new Selection(_shown.Select(r => r.Id).ToHashSet(), null) : Selection.Empty);
+    }
+
+    [JSInvokable]
+    public Task OnShowRow(string id)
+    {
+        State.SelectNode(id);
+        return OnShow.InvokeAsync(id);
+    }
+
+    private Task ShowSelected()
+    {
+        var first = _shown.FirstOrDefault(r => Selected.Contains(r.Id))?.Id ?? Selected.FirstOrDefault();
+        return first is null ? Task.CompletedTask : OnShow.InvokeAsync(first);
+    }
+
+    private Task ShowProblem(Problem p)
+    {
+        _problemsOpen = false;
+        if (p.Node is not { } id) return Task.CompletedTask;
+        State.SelectNode(id);
+        return OnShow.InvokeAsync(id);
+    }
+
+    // ---- cells
+
+    private static readonly HashSet<string> DeviceColumns = ["name", "ip", "network", "type", "tags", "model", "os", "host", "internal", "url"];
+    private static readonly HashSet<string> ItemColumns = ["name", "ref", "ip", "network", "type", "tags", "host", "exposure", "internal", "url"];
+
+    /// <summary>Cells edited with a list (the choice is taken on change; Enter only ends the edit).</summary>
+    private static bool IsList(string col) => col is "network" or "type" or "exposure";
+
+    private static bool CanEdit(InventoryRow r, string col) => r.Node switch
+    {
+        InternetNode => col is "name" or "tags" or "url" || col.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal),
+        DeviceNode => DeviceColumns.Contains(col) || col.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal),
+        ItemNode => ItemColumns.Contains(col) || col.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal),
+        _ => false,
+    };
+
+    private string IconFor(Node n)
+    {
+        var name = n switch { DeviceNode d => d.Icons.FirstOrDefault(), ItemNode i => i.Icons.FirstOrDefault(), _ => null };
+        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, NodeKinds.Glyph(n)) ?? "";
+    }
+
+    private RenderFragment Cell(InventoryRow r, InventoryColumn c) => __builder =>
+    {
+        switch (c.Key)
+        {
+            case "name":
+                @* indented under its host only in the diagram's order; sorted, the host may be anywhere *@
+                <span class="inv-name @(r.Depth > 0 && _sort is null ? "nested" : null)">
+                    <img class="ol-icon" src="@IconFor(r.Node)" alt="" />
+                    <span class="inv-text">@r.Name</span>
+                </span>
+                break;
+            case "type":
+                @(r.TypeIsOwn ? r.Type : L[r.Type])
+                break;
+            case "ip":
+                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@r.Ip</span>
+                break;
+            case "network":
+                @if (r.Network is not null)
+                {
+                    var color = State.Project.FindVlan(r.Network)?.Color ?? State.Theme.Unknown;
+                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"] : null)">
+                        <span class="swatch dot" style="background:@color" aria-hidden="true"></span>@r.NetworkName
+                    </span>
+                }
+                @foreach (var o in r.Overlays)
+                {
+                    <span class="inv-net overlay" title="@L["Member of {0}", o.Name]"><span class="swatch dot" style="background:@o.Color" aria-hidden="true"></span>@o.Name</span>
+                }
+                break;
+            case "tags":
+                @foreach (var t in r.Node.Tags ?? [])
+                {
+                    <span class="inv-tag">@t</span>
+                }
+                break;
+            case "hostname":
+                <span class="mono">@r.Hostname</span>
+                break;
+            case "exposure":
+                @if (Inventory.ExposureText(r.Node) is { } exposure)
+                {
+                    @L[exposure]
+                }
+                break;
+            default:
+                @Inventory.Text(r, c.Key)
+                break;
+        }
+    };
+
+    /// <summary>The editor in a cell: a list for the network, the type and the exposure, a text box for the rest.</summary>
+    private RenderFragment Editor(InventoryRow r, InventoryColumn c) => __builder =>
+    {
+        var label = L["{0} of {1}", Header(c), r.Name];
+        switch (c.Key)
+        {
+            case "network":
+                var current = r.NetworkInherited ? "" : r.Network ?? "";
+                <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitNetwork(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
+                    <option value="" selected="@(current == "")">@(r.NetworkInherited ? L["From its zone or device ({0})", r.NetworkName ?? ""] : L["None"])</option>
+                    @foreach (var v in State.Project.Vlans.Where(v => !v.Overlay))
+                    {
+                        <option value="@v.Id" selected="@(v.Id == current)">@(v.VlanId is { } id ? $"{id} · {v.Name}" : v.Name)</option>
+                    }
+                </select>
+                break;
+            case "type":
+                // a device's own tab text stays the choice until a template is picked (which sets the template's tab text)
+                var now = r.TypeIsOwn ? null : Template.Current(r.Node);
+                <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitType(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
+                    @if (now is null)
+                    {
+                        <option value="" selected>@(r.TypeIsOwn ? r.Type : L[r.Type])</option>
+                    }
+                    @foreach (var t in Template.For(r.Node))
+                    {
+                        <option value="@t.Key" selected="@(now?.Key == t.Key)">@L[t.Label]</option>
+                    }
+                </select>
+                break;
+            case "exposure":
+                var exposure = (r.Node as ItemNode)?.Exposure ?? "";
+                <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitExposure(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
+                    <option value="" selected="@(exposure == "")">@L["Not set"]</option>
+                    <option value="public" selected="@(exposure == "public")">@L["Public"]</option>
+                    <option value="local" selected="@(exposure == "local")">@L["LAN / VPN"]</option>
+                </select>
+                break;
+            default:
+                <input id="inv-edit" type="text" class="inv-editor @(c.Key is "ip" or "host" or "internal" or "url" or "ref" ? "mono" : null)" aria-label="@label"
+                       value="@_draft" spellcheck="false" autocomplete="off" @oninput="e => _draft = e.Value as string" @onkeydown="EditKey" @onfocusout="CommitDraft" />
+                break;
+        }
+    };
+
+    /// <summary>Enter or F2 on a cell, or a double-click: edit it; on a cell that comes from the diagram, say where to change it.</summary>
+    [JSInvokable]
+    public async Task OnCellKey(string id, string col, string key)
+    {
+        if (col == "_show")
+        {
+            await OnShowRow(id);
+            return;
+        }
+        if (col == "_check")
+        {
+            OnRowToggle(id, false);
+            return;
+        }
+        if (_shown.FirstOrDefault(r => r.Id == id) is not { } row) return;
+        if (!CanEdit(row, col))
+        {
+            var header = _visible.FirstOrDefault(c => c.Key == col) is { } vc ? Header(vc) : col;
+            var why = col switch
+            {
+                "runsOn" when row.Node is DeviceNode { IsCluster: true } => L["A cluster runs on its nodes: pick them in its panel."],
+                "runsOn" => L["Runs on comes from where the item sits: use Move to… to change it."],
+                "cluster" => L["Pick a cluster's nodes in the cluster's panel."],
+                "location" => L["The location is the area the card is drawn in: drag the card into another area in the diagram."],
+                "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
+                "connected" or "power" => L["Links are drawn in the diagram: change them there."],
+                "notes" => L["Notes can have several lines: edit them in the panel."],
+                "exposure" => L["Exposure is set on items (apps, containers, VMs), not on devices."],
+                _ => L["{0} doesn't apply to {1}.", header, row.Name],
+            };
+            State.Notify(why);
+            return;
+        }
+        if (!(Selected.Count == 1 && Selected.Contains(id))) State.SelectNode(id);
+        _anchor = id;
+        _editing = (id, col);
+        _draft = col == "tags" ? string.Join(", ", row.Node.Tags ?? []) : Inventory.Text(row, col);
+        _focusEditor = true;
+        StateHasChanged();
+    }
+
+    private void EditKey(KeyboardEventArgs e)
+    {
+        if (_editing is not { } ed) return;
+        switch (e.Key)
+        {
+            case "Escape":
+                _editing = null;
+                _focusCell = ed;
+                break;
+            case "Enter" when _shown.FirstOrDefault(r => r.Id == ed.Id) is { } row:
+                if (IsList(ed.Col))
+                {
+                    // the list's own Enter picks; it is taken on change. Here it just ends the edit
+                    _editing = null;
+                    _focusCell = ed;
+                    break;
+                }
+                CommitText(row, ed.Col, _draft);
+                break;
+        }
+    }
+
+    private void EndEdit()
+    {
+        if (_editing is null) return;
+        _editing = null;
+    }
+
+    private void CommitDraft()
+    {
+        if (_editing is not { } ed || _shown.FirstOrDefault(r => r.Id == ed.Id) is not { } row) return;
+        CommitText(row, ed.Col, _draft, refocus: false);
+    }
+
+    private void CommitText(InventoryRow row, string col, string? value, bool refocus = true)
+    {
+        _editing = null;
+        if (refocus) _focusCell = (row.Id, col);
+        var before = col == "tags" ? string.Join(", ", row.Node.Tags ?? []) : Inventory.Text(row, col);
+        var v = value?.Trim() ?? "";
+        if (v == before.Trim()) return;
+        var p = State.Project;
+        if (p.Find(row.Id) is not { } n) return;
+        var text = v.Length == 0 ? null : v;
+        if (col.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal))
+        {
+            if (BulkEdit.SetField(p, [n.Id], col[InventoryColumn.FieldPrefix.Length..], text) is { } fieldCmd) State.Dispatch(fieldCmd);
+            return;
+        }
+        if (col == "name" && text is null)
+        {
+            State.Fail(L["A name can't be empty."]);
+            return;
+        }
+        if (col == "url" && text is not null && !Command.IsWebUrl(text))
+        {
+            State.Fail(L["Start the link with http:// or https://"]);
+            return;
+        }
+        Node? after = (n, col) switch
+        {
+            (InternetNode i, "name") => i with { Name = text! },
+            (DeviceNode d, "name") => d with { Name = text! },
+            (ItemNode i, "name") => i with { Name = text! },
+            (DeviceNode d, "ip") => d with { Ip = text },
+            (ItemNode i, "ip") => i with { Ip = Inventory.IpToStore(p, i, text) },
+            (ItemNode i, "ref") => i with { Ref = text },
+            (DeviceNode d, "host") => d with { Host = text },
+            (ItemNode i, "host") => i with { Host = text },
+            (DeviceNode d, "internal") => d with { Internal = text },
+            (ItemNode i, "internal") => i with { Internal = text },
+            (DeviceNode d, "model") => d with { Model = text },
+            (DeviceNode d, "os") => d with { Os = text },
+            (_, "url") => n with { Url = text },
+            (_, "tags") => n with { Tags = Tags(text) },
+            _ => null,
+        };
+        if (after is not null && Edits.Node(n, after) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private static System.Collections.Immutable.ImmutableList<string>? Tags(string? text)
+    {
+        var tags = (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return tags.Count == 0 ? null : [.. tags];
+    }
+
+    private void CommitNetwork(InventoryRow row, string? vlan)
+    {
+        _editing = null;
+        _focusCell = (row.Id, "network");
+        if (BulkEdit.SetNetwork(State.Project, [row.Id], string.IsNullOrEmpty(vlan) ? null : vlan) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void CommitExposure(InventoryRow row, string? exposure)
+    {
+        _editing = null;
+        _focusCell = (row.Id, "exposure");
+        if (BulkEdit.SetExposure(State.Project, [row.Id], string.IsNullOrEmpty(exposure) ? null : exposure) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void CommitType(InventoryRow row, string? key)
+    {
+        _editing = null;
+        _focusCell = (row.Id, "type");
+        if (!string.IsNullOrEmpty(key) && BulkEdit.ApplyTemplate(State.Project, [row.Id], key) is { } cmd) State.Dispatch(cmd);
+    }
+}

@@ -1,0 +1,117 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Services
+@inject EditorState State
+@inject JsBridge Js
+
+@* Export the inventory as CSV (spreadsheets) or Markdown (a wiki page): the shown columns, in the shown order. *@
+@if (Open)
+{
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="inv-export-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="inv-export-title">@L["Export list"]</h2>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
+            </header>
+            <div class="modal-body">
+                <fieldset class="field">
+                    <legend class="label">@L["Format"]</legend>
+                    <div class="segmented">
+                        <button type="button" class="@(!_markdown ? "on" : null)" aria-pressed="@(!_markdown ? "true" : "false")" @onclick="() => Pick(false)">CSV</button>
+                        <button type="button" class="@(_markdown ? "on" : null)" aria-pressed="@(_markdown ? "true" : "false")" @onclick="() => Pick(true)">Markdown</button>
+                    </div>
+                    <p class="field-hint">@(_markdown ? L["A table to paste into a wiki or a README."] : L["For spreadsheets and scripts."])</p>
+                </fieldset>
+                @if (Shown.Count != All.Count)
+                {
+                    <fieldset class="field">
+                        <legend class="label">@L["Rows"]</legend>
+                        <div class="segmented">
+                            <button type="button" class="@(_onlyShown ? "on" : null)" aria-pressed="@(_onlyShown ? "true" : "false")" @onclick="() => _onlyShown = true">@L["The {0} shown", Shown.Count]</button>
+                            <button type="button" class="@(!_onlyShown ? "on" : null)" aria-pressed="@(!_onlyShown ? "true" : "false")" @onclick="() => _onlyShown = false">@L["All {0}", All.Count]</button>
+                        </div>
+                    </fieldset>
+                }
+                <p class="field-hint">@L["Columns: {0}.", string.Join(", ", Columns.Select(c => c.Translated ? L[c.Header].Value : c.Header))]</p>
+                <label class="check">
+                    <input type="checkbox" @bind="_redacted" />
+                    <span>
+                        <span class="check-label">@L["Redact private details"]</span>
+                        <span class="field-hint">@L["Replaces your domain and public IP addresses and leaves out notes, links and fields, as set in the Project tab. Keep this on for anything you share."]</span>
+                    </span>
+                </label>
+                @if (_error is not null)
+                {
+                    <p class="field-error" role="alert">@_error</p>
+                }
+                @if (_done is not null)
+                {
+                    <p class="field-ok" role="status">@_done</p>
+                }
+            </div>
+            <footer class="modal-foot">
+                <button type="button" class="btn ghost" @onclick="Close">@L["Cancel"]</button>
+                <button type="button" class="btn" @onclick="Copy">@L["Copy"]</button>
+                <button type="button" class="btn primary" @onclick="Save">@L["Save {0}", _markdown ? "Markdown" : "CSV"]</button>
+            </footer>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>The rows the table shows (filtered and sorted).</summary>
+    [Parameter] public IReadOnlyList<InventoryRow> Shown { get; set; } = [];
+    /// <summary>Every row, in the table's sort order.</summary>
+    [Parameter] public IReadOnlyList<InventoryRow> All { get; set; } = [];
+    [Parameter] public IReadOnlyList<InventoryColumn> Columns { get; set; } = [];
+
+    private bool _markdown, _redacted = true, _onlyShown = true;
+    private string? _error, _done;
+
+    private void Pick(bool markdown)
+    {
+        _markdown = markdown;
+        _done = _error = null;
+    }
+
+    private Task Close()
+    {
+        _error = _done = null;
+        return OpenChanged.InvokeAsync(false);
+    }
+
+    private string Text()
+    {
+        var rows = _onlyShown || Shown.Count == All.Count ? Shown : All;
+        var o = new InventoryExport { Redacted = _redacted, Localize = s => L[s] };
+        return _markdown ? Inventory.ToMarkdown(State.Project, rows, Columns, o) : Inventory.ToCsv(State.Project, rows, Columns, o);
+    }
+
+    private string FileName()
+    {
+        var stem = State.FileName is { } f ? f.Replace(".homelab.json", "").Replace(".json", "") : "homelab";
+        return $"{stem}-inventory{(_redacted ? "" : "-unredacted")}{(_markdown ? ".md" : ".csv")}";
+    }
+
+    private async Task Save()
+    {
+        _error = _done = null;
+        try
+        {
+            var name = await Js.Invoke<string?>("saveText", FileName(), Text(), _markdown ? "text/markdown" : "text/csv");
+            _done = name is null ? L["Export cancelled."] : L["Saved {0}.", name];
+        }
+        catch (Exception e)
+        {
+            _error = L["Export failed: {0}", e.Message];
+        }
+    }
+
+    private async Task Copy()
+    {
+        _error = _done = null;
+        if (await Js.Invoke<bool>("clipWrite", Text())) _done = _markdown ? L["Copied the table. Paste it into your wiki."] : L["Copied. Paste it into a spreadsheet."];
+        else _error = L["The browser blocked the clipboard."];
+    }
+}

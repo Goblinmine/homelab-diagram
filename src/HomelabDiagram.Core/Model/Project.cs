@@ -5,7 +5,7 @@ namespace HomelabDiagram.Core.Model;
 /// <summary>The whole diagram. Immutable: every edit goes through a <see cref="Commands.Command"/>.</summary>
 public sealed record Project
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 3;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public Meta Meta { get; init; } = new();
@@ -16,14 +16,20 @@ public sealed record Project
     public ImmutableList<Vlan> Vlans { get; init; } = [];
     /// <summary>All nodes, flat. Order among siblings (same <see cref="Node.Parent"/>) is the child order.</summary>
     public ImmutableList<Node> Nodes { get; init; } = [];
-    public ImmutableList<Cable> Cables { get; init; } = [];
+    /// <summary>Cables, power, Wi-Fi, tunnel and flow links (the key was "cables" before file format 3).</summary>
+    public ImmutableList<Link> Links { get; init; } = [];
+    /// <summary>Link kinds that are not drawn, on the canvas and in exports (and get no legend row). Null = all are drawn.</summary>
+    public ImmutableList<LinkKind>? HiddenLayers { get; init; }
     /// <summary>Embedded icon SVGs by name (downloaded icons), so a project file is self-contained.</summary>
     public ImmutableDictionary<string, string> Icons { get; init; } = ImmutableDictionary<string, string>.Empty;
 
     public Node? Find(string id) => Nodes.Find(n => n.Id == id);
     public T? Find<T>(string id) where T : Node => Find(id) as T;
     public Vlan? FindVlan(string id) => Vlans.Find(v => v.Id == id);
-    public Cable? FindCable(string id) => Cables.Find(c => c.Id == id);
+    public Link? FindLink(string id) => Links.Find(c => c.Id == id);
+
+    /// <summary>Is this kind of link drawn (not in <see cref="HiddenLayers"/>)?</summary>
+    public bool Shows(LinkKind kind) => HiddenLayers is null || !HiddenLayers.Contains(kind);
 
     public IEnumerable<Node> Children(string? parentId) => Nodes.Where(n => n.Parent == parentId);
     public IEnumerable<Node> TopLevel => Children(null);
@@ -37,12 +43,12 @@ public sealed record Project
         }
     }
 
-    /// <summary>The cable plugged into a port, if any.</summary>
-    public Cable? CableAt(string nodeId, string portId) =>
-        Cables.Find(c => c.A.Matches(nodeId, portId) || c.B.Matches(nodeId, portId));
+    /// <summary>The link plugged into a port, if any (a port takes one link).</summary>
+    public Link? LinkAt(string nodeId, string portId) =>
+        Links.Find(c => c.A.Matches(nodeId, portId) || c.B.Matches(nodeId, portId));
 
     public bool HasId(string id) =>
-        Nodes.Any(n => n.Id == id) || Cables.Any(c => c.Id == id) || Vlans.Any(v => v.Id == id);
+        Nodes.Any(n => n.Id == id) || Links.Any(c => c.Id == id) || Vlans.Any(v => v.Id == id);
 }
 
 public sealed record Meta
@@ -71,6 +77,11 @@ public sealed record Redaction
     public bool Domain { get; init; } = true;
     public string DomainPlaceholder { get; init; } = "redacted.com";
     public bool SsidNames { get; init; } = true;
+    /// <summary>Leave the fields shown on cards (serials, warranty dates…) out of redacted output.</summary>
+    public bool Fields { get; init; } = true;
+    /// <summary>Replace public IP addresses (a WAN address, a VPS) in redacted output; private, CGNAT and documentation
+    /// addresses stay.</summary>
+    public bool PublicIps { get; init; } = true;
 }
 
 /// <summary>
@@ -87,6 +98,10 @@ public sealed record Vlan
     public string? Subnet { get; init; }
     public string Color { get; init; } = "#58a6ff";
     public string? Note { get; init; }
+    /// <summary>An overlay network (Tailscale, ZeroTier, another mesh VPN): devices and items are its members (their
+    /// <c>overlays</c>) instead of reaching it by cable, and show a dot in its colour.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Overlay { get; init; }
 
     /// <summary>The 802.1Q VLAN ID when <see cref="Tag"/> is "VLAN n"; null for a plain network.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -20,6 +20,8 @@
             <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" />
         }
         <g class="cable-labels">@((MarkupString)LabelsMarkup())</g>
+        @* links to something inside a card (a container, a pool) are drawn over the cards *@
+        <g class="links-over">@((MarkupString)OverMarkup())</g>
         <g class="overlay">@((MarkupString)OverlayMarkup())</g>
     </g>
 </svg>
@@ -38,11 +40,21 @@
                @onfocusout="() => CommitRename(_renameValue ?? rn.Text)" />
     }
 }
+<div class="hint-layer" role="status" aria-live="polite">
+    @if (_hint is { } hint)
+    {
+        <div class="hint-pop below" style="left:@F(hint.Left)px;top:@F(hint.Top)px">@hint.Text</div>
+    }
+</div>
 @if (_menu is { } menu)
 {
     <div class="menu-backdrop" @onclick="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>
     <div class="context-menu" role="menu" tabindex="-1" @ref="_menuEl" style="left:@F(menu.X)px;top:@F(menu.Y)px"
-         @onkeydown="MenuKey">
+         aria-label="@menu.Head" @onkeydown="MenuKey">
+        @if (menu.Head is not null)
+        {
+            <div class="menu-head plain" role="presentation">@menu.Head</div>
+        }
         @foreach (var item in menu.Items)
         {
             if (item is null)
@@ -50,9 +62,13 @@
                 <div class="menu-sep" role="separator"></div>
                 continue;
             }
-            <button type="button" role="menuitem" class="menu-item @(item.Danger ? "danger" : null)" disabled="@item.Disabled" @onclick="() => RunMenu(item)">
+            <button type="button" role="menuitem" class="menu-item @(item.Danger ? "danger" : null) @(item.Default ? "default" : null)" disabled="@item.Disabled" @onclick="() => RunMenu(item)">
                 <span>@item.Label</span>
-                @if (item.Shortcut is not null)
+                @if (item.Default)
+                {
+                    <span class="menu-note">@L["default"]</span>
+                }
+                else if (item.Shortcut is not null)
                 {
                     <kbd>@item.Shortcut</kbd>
                 }
@@ -62,16 +78,17 @@
 }
 @if (!State.Project.Nodes.Any(n => n is DeviceNode or InternetNode))
 {
+    @* at the bottom of the canvas: a new diagram is framed from the top-left, so its title and network table stay visible *@
     <div class="canvas-empty">
         <div class="empty-state">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             <h2>@L["Start your homelab diagram"]</h2>
-            <p>@L["Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works."]</p>
+            <p>@L["Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network."]</p>
             <div class="row">
-                <button class="btn primary" @onclick="OnLoadExample">@L["Load example lab"]</button>
+                <button class="btn primary" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.Example)">@L["Load example lab"]</button>
+                <button class="btn" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.SmallLab)">@L["Load small lab"]</button>
                 <button class="btn" @onclick="OnOpen">@L["Open project…"]</button>
             </div>
-            <p class="muted">@L["Open also reads the inventory.yaml of the old Python tool."]</p>
         </div>
     </div>
 }

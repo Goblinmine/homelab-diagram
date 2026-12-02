@@ -1,0 +1,11 @@
+id,name,parent,medium,address,network,role,vendor,model,version,available_version,status
+sensor,Hall Sensor,hub,zigbee,,,Sensor,,,,,active
+laptop,Desk Laptop,wifi,wifi,10.9.0.40,,Laptop,,,,,
+hub,Home Hub,sw,ethernet,10.9.0.30,,Server,,,,,
+ha,Home Assistant,hub,virtual,10.9.0.31,,VM,,,,,
+wifi,Attic AP,sw,ethernet,10.9.0.3,,Access point,Acme,AP 7,4.0,4.1,
+sw,Core Switch,gw,ethernet,,,Switch,,,,,active
+remote,Remote Box,gw,wireguard,,,VPS,,,,,
+pocket,Pocket Phone,gw,vpn,,Tailscale,Phone,,,,,
+gw,Edge Gateway,,,10.9.0.1,,Router,Acme,Edge 1,2.0,2.0,
+spare,Spare Laptop,,,,,Laptop,,,,,unknown

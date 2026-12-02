@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using System.Net;
+using System.Text.RegularExpressions;
 using HomelabDiagram.Core.Model;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -17,58 +17,119 @@ public sealed record ImportResult(Project Project, ImmutableList<ImportWarning> 
 /// <summary>
 /// Converts the <c>inventory.yaml</c> of the old Python tool (legacy branch: build.py) into a project.
 /// The old file has a fixed shape (fritzbox, opnsense, switch, devices, terra) and no cables: build.py drew
-/// them by hand, so the cables are worked out from the switch port list. Sections the editor has no panel
-/// for yet become notes. Positions are left out; the editor arranges the nodes on open.
+/// them by hand, so the cables are worked out from the port lists and the internet → ISP box → firewall chain.
+/// Most people who used the old tool rewrote that shape, so anything else that looks like a device (a
+/// <c>name</c> plus an IP, model, OS or type), alone or in a list, becomes a device too, with its guests, apps and
+/// storage pools as items; those guesses are listed in the warnings. Cloud services become cloud hosts next to the
+/// internet. Port forwards, the media pipeline, backups, mounts and Wi-Fi or wired hosts become links where they name
+/// something in the file (LegacyInventory.Links.cs). What names nothing, and sections the editor has no panel for, become
+/// notes; details it has no place for become fields.
+/// Positions are left out; the editor arranges the nodes on open.
 /// </summary>
-public static class LegacyInventory
+public static partial class LegacyInventory
 {
-    /// <summary>True when the text looks like an old inventory (top-level keys of the old tool).</summary>
-    public static bool Looks(string text) =>
-        text.Contains("fritzbox:") || text.Contains("opnsense:") || text.Contains("terra:") || text.Contains("dmz_groups:");
+    /// <summary>Why <see cref="Import"/> refused a file (English; the editor shows its own localized text).</summary>
+    public const string NotAnInventory =
+        "this does not look like an inventory.yaml of the old tool: it has none of its sections (meta, vlans, devices, opnsense, terra …) " +
+        "and nothing with a name and an IP, model, OS or type";
 
+    /// <summary>
+    /// True when the text looks like an old inventory: a section of the old tool, or something device-like.
+    /// Broken YAML counts when it has an old section, so <see cref="Import"/> can say where it breaks.
+    /// </summary>
+    public static bool Looks(string text)
+    {
+        YamlMappingNode? root;
+        try
+        {
+            root = Parse(text);
+        }
+        catch (FormatException)
+        {
+            return OldSectionLine().IsMatch(text);
+        }
+        return root is not null && Recognised(root);
+    }
+
+    /// <summary>Converts the file. Throws <see cref="FormatException"/> for broken YAML or a file that isn't an inventory.</summary>
     public static ImportResult Import(string yaml) => new Importer().Run(yaml);
 
-    private sealed class Importer
+    private static YamlMappingNode? Parse(string yaml)
+    {
+        var stream = new YamlStream();
+        try
+        {
+            stream.Load(new StringReader(yaml));
+        }
+        catch (YamlException e)
+        {
+            throw new FormatException($"not valid YAML (line {e.Start.Line}): {e.InnerException?.Message ?? e.Message}", e);
+        }
+        catch (InvalidOperationException e)
+        {
+            throw new FormatException("not valid YAML: the file ends in the middle of a value", e);
+        }
+        return stream.Documents.Count > 0 ? stream.Documents[0].RootNode as YamlMappingNode : null;
+    }
+
+    /// <summary>Has a section of the old tool or anything the structural fallback would turn into a device.</summary>
+    private static bool Recognised(YamlMappingNode root)
+    {
+        foreach (var (key, value) in Entries(root))
+        {
+            switch (key)
+            {
+                case "fritzbox" or "opnsense" or "terra" or "switch" when value is YamlMappingNode:
+                case "devices" when value is YamlMappingNode or YamlSequenceNode:
+                case "meta" when value is YamlMappingNode m && (Str(m, "title") ?? Str(m, "domain")) is not null:
+                case "vlans" or "networks" when NetworkItems(value).Any(n => n.M.Children.Count > 0 && (Str(n.M, "subnet") ?? Str(n.M, "key")) is not null):
+                    return true;
+            }
+            if (HasDevices(value)) return true;
+        }
+        return false;
+    }
+
+    [GeneratedRegex(@"^(fritzbox|opnsense|terra|vlans|networks|devices|meta):", RegexOptions.Multiline)]
+    private static partial Regex OldSectionLine();
+
+    private sealed partial class Importer
     {
         private readonly List<ImportWarning> _warn = [];
         private readonly List<Node> _nodes = [];
-        private readonly List<Cable> _cables = [];
+        private readonly List<Link> _cables = [];
         private ImmutableList<Vlan> _vlans = [];
         private string _domain = "";
         private string? _nicNote;
+        private string? _fwId;
+        /// <summary>The YAML key each device came from (matching cable targets by key).</summary>
+        private readonly Dictionary<string, string> _keys = [];
+        /// <summary>Ports that name the device on their other end ("to"), cabled once every device exists.</summary>
+        private readonly List<Declared> _declared = [];
+        /// <summary>ISP box ports from the old fritzbox section: the coax uplink and the LAN port the firewall uses.</summary>
+        private (string Id, string Uplink, string? Lan, string? Speed)? _isp;
+        private readonly SortedSet<string> _unknownNets = new(StringComparer.Ordinal);
+
+        private sealed record Declared(string Node, string Port, string To, string? Speed, bool FromSwitch);
 
         private void Warn(string text, params string[] args) => _warn.Add(new ImportWarning(text, args));
 
+        /// <summary>Top-level sections of the old file read by name; everything else goes to the structural fallback.</summary>
         private static readonly HashSet<string> Known =
         [
-            "meta", "redact", "vlans", "internet", "fritzbox", "opnsense", "switch", "devices", "ssids", "remote",
-            "port_forwards", "terra",
+            "meta", "redact", "vlans", "networks", "internet", "fritzbox", "opnsense", "switch", "devices", "ssids", "remote",
+            "port_forwards", "public_routes", "terra",
         ];
 
         public ImportResult Run(string yaml)
         {
-            var stream = new YamlStream();
-            try
-            {
-                stream.Load(new StringReader(yaml));
-            }
-            catch (YamlException e)
-            {
-                throw new FormatException($"not valid YAML (line {e.Start.Line}): {e.InnerException?.Message ?? e.Message}", e);
-            }
-            catch (InvalidOperationException e)
-            {
-                throw new FormatException("not valid YAML: the file ends in the middle of a value", e);
-            }
-            if (stream.Documents.Count == 0 || stream.Documents[0].RootNode is not YamlMappingNode root)
-                throw new FormatException("the file is empty or not an inventory");
-
-            foreach (var key in root.Children.Keys.OfType<YamlScalarNode>().Select(k => k.Value ?? ""))
-                if (!Known.Contains(key)) Warn("Skipped the unknown section \"{0}\".", key);
+            var root = Parse(yaml) ?? throw new FormatException(string.IsNullOrWhiteSpace(yaml) ? "the file is empty" : NotAnInventory);
+            if (!Recognised(root)) throw new FormatException(NotAnInventory);
 
             var meta = Map(root, "meta");
             _domain = Str(meta, "domain") ?? "";
-            var labels = new[] { Str(meta, "date"), Str(meta, "watermark") }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!);
+            var labels = new[] { Str(meta, "subtitle"), Str(meta, "date"), Str(meta, "watermark") }
+                .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!);
             var redact = Map(root, "redact");
             var redaction = new Redaction();
             redaction = redaction with
@@ -78,77 +139,166 @@ public static class LegacyInventory
                 SsidNames = Bool(redact, "ssid_names") ?? redaction.SsidNames,
             };
 
-            _vlans = [.. Seq(root, "vlans").OfType<YamlMappingNode>().Select(v => new Vlan
-            {
-                Id = Str(v, "key") ?? Str(v, "id") ?? Str(v, "name") ?? "?",
-                Tag = Str(v, "tag"),
-                Name = Str(v, "name") ?? Str(v, "key") ?? "?",
-                Subnet = Str(v, "subnet"),
-                Color = Str(v, "color") ?? "#58a6ff",
-                Note = Str(v, "note"),
-            })];
+            _vlans = Networks(root);
 
             _nodes.Add(new TitleNode { Id = "title" });
             _nodes.Add(new VlanTableNode { Id = "networks" });
             _nodes.Add(new LegendNode { Id = "legend" });
 
-            var internet = Internet(Map(root, "internet"));
-            var fw = Firewall(Map(root, "opnsense"));
-            Isp(Map(root, "fritzbox"), fw);
-            var sw = Map(root, "switch");
-            var devices = Devices(Map(root, "devices"), Seq(root, "ssids"));
-            var server = Server(Map(root, "terra"));
-            if (server is not null) devices.Add((server.Value.Key, server.Value.Name, server.Value.Id));
-            Switch(sw, fw, devices);
+            var internet = Get(root, "internet") is { } inet ? Internet(inet as YamlMappingNode) : null;
+            Firewall(Map(root, "opnsense"));
+            Isp(Map(root, "fritzbox"));
+            Switch(Map(root, "switch"));
+            Devices(Get(root, "devices"));
+            Server(Map(root, "terra"));
+            Fallback(root);
+            Ssids(Seq(root, "ssids"));
+            OverlayNetworks();
+            Cabling(internet);
             Remote(Map(root, "remote"), internet);
-            PortForwards(Seq(root, "port_forwards"));
+            Later();
+            SpeedReport();
+            PortForwards(Seq(root, "port_forwards").Concat(Seq(root, "public_routes")), internet);
+            Chains();
+            Report();
 
             var p = new Project
             {
-                Meta = new Meta { Title = Str(meta, "title") ?? "My Homelab", Labels = [.. labels], Domain = Str(meta, "domain") },
+                Meta = new Meta
+                {
+                    Title = Str(meta, "title") ?? Str(root, "title") ?? "My Homelab",
+                    Labels = [.. labels],
+                    Domain = Str(meta, "domain"),
+                },
                 Redaction = redaction,
                 Vlans = _vlans,
                 Nodes = [.. _nodes],
-                Cables = [.. _cables],
+                Links = [.. _cables],
             };
-            if (_cables.Count > 0)
-                Warn("The old file has no link speeds: check the speed of each cable in the editor.");
             return new ImportResult(p, [.. _warn]);
         }
 
-        // ---------------------------------------------------------------- sections
+        // ---------------------------------------------------------------- networks
 
-        private InternetNode? Internet(YamlMappingNode? m)
+        private static readonly string[] Palette = ["#58a6ff", "#f0883e", "#bc8cff", "#3fb950", "#e3b341", "#39c5cf", "#f85149", "#f778ba"];
+
+        /// <summary><c>vlans:</c> or <c>networks:</c>, as a list or as a mapping by id; a single <c>network:</c> with a subnet.</summary>
+        private ImmutableList<Vlan> Networks(YamlMappingNode root)
+        {
+            var list = new List<Vlan>();
+            var section = Get(root, "vlans") is not null ? "vlans" : "networks";
+            var items = NetworkItems(Get(root, section)).ToList();
+            foreach (var (key, v) in items)
+            {
+                var vlanNo = Str(v, "vlan");
+                var id = Str(v, "key") ?? Str(v, "id") ?? key ?? vlanNo ?? Str(v, "name");
+                if (id is null) continue;
+                if (list.Any(x => x.Id == id)) id = $"{id}-{list.Count + 1}";
+                var tag = Str(v, "tag") ?? (int.TryParse(vlanNo ?? id, out var n) && n is > 0 and < 4095 ? $"VLAN {n}" : null);
+                list.Add(new Vlan
+                {
+                    Id = id,
+                    Tag = tag,
+                    Name = Str(v, "name") ?? key ?? id,
+                    Subnet = Str(v, "subnet") ?? Str(v, "cidr"),
+                    Color = Str(v, "color") ?? Palette[list.Count % Palette.Length],
+                    Note = Sub(Str(v, "note")),
+                });
+            }
+            if (items.Count > list.Count)
+                Warn("Skipped {0} networks without a key, id or name.", (items.Count - list.Count).ToString());
+            if (list.Count == 0 && Get(root, section) is YamlNode { } raw && raw is not YamlMappingNode { Children.Count: 0 } and not YamlSequenceNode { Children.Count: 0 })
+                Warn("Could not read the \"{0}\" section: expected a list of networks with key, name and subnet.", section);
+            if (list.Count == 0 && Map(root, "network") is { } one && (Str(one, "subnet") ?? Str(one, "cidr")) is { } subnet)
+                list.Add(new Vlan
+                {
+                    Id = "lan",
+                    Name = Str(one, "name") ?? "LAN",
+                    Tag = Str(one, "tag"),
+                    Subnet = subnet,
+                    Color = Palette[0],
+                    Note = Sub(Str(one, "note")),
+                });
+            return [.. list];
+        }
+
+        /// <summary>A network id from the file's text: its id, or a network's name or tag. Unknown ones are reported once.</summary>
+        private string? Net(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (_vlans.Any(v => v.Id == text)) return text;
+            var hit = _vlans.FirstOrDefault(v => v.Id.Equals(text, StringComparison.OrdinalIgnoreCase)
+                                                || v.Name.Equals(text, StringComparison.OrdinalIgnoreCase)
+                                                || (v.Tag is { } t && (t.Equals(text, StringComparison.OrdinalIgnoreCase) || t == $"VLAN {text}")));
+            if (hit is not null) return hit.Id;
+            _unknownNets.Add(text);
+            return null;
+        }
+
+        private string? FindVlan(string id) => _vlans.Any(v => v.Id == id) ? id : null;
+
+        // ---------------------------------------------------------------- old sections
+
+        private InternetNode Internet(YamlMappingNode? m)
         {
             var speed = Map(m, "speed");
-            var n = new InternetNode { Id = "internet", Down = Str(speed, "down"), Up = Str(speed, "up"), Ports = [new Port { Id = "wan" }] };
-            _nodes.Add(n);
-            var cloud = Seq(m, "cloud_services").OfType<YamlMappingNode>().ToList();
-            if (cloud.Count > 0)
+            var n = new InternetNode
             {
-                AddNote("cloud-services", "Cloud services", cloud.Select(c => Line(Str(c, "name"), Sub(Str(c, "note")))));
-                Warn("Imported the cloud services as a note; a dedicated panel is planned.");
-            }
+                Id = "internet",
+                Note = Sub(Str(m, "note")) ?? Str(m, "isp") ?? Str(m, "provider"),
+                Down = Str(speed, "down") ?? Str(m, "down"),
+                Up = Str(speed, "up") ?? Str(m, "up"),
+                Ports = [new Port { Id = "wan" }],
+            };
+            if (m is not null) n = Extras(n, m, InternetKeys);
+            _nodes.Add(n);
+            Cloud(Seq(m, "cloud_services"));
             return n;
         }
 
-        private string? Firewall(YamlMappingNode? m)
+        private static readonly HashSet<string> InternetKeys = ["speed", "note", "isp", "provider", "down", "up", "cloud_services"];
+
+        /// <summary>Cloud services (DNS provider, off-site backup, VPN coordination…): a cloud host each, placed next to the internet.</summary>
+        private void Cloud(IEnumerable<YamlNode> list)
         {
-            if (m is null) return null;
+            foreach (var c in list)
+            {
+                var m = c as YamlMappingNode;
+                var name = m is null ? Scalar(c) : Name(m) ?? Str(m, "service");
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                var d = new DeviceNode
+                {
+                    Id = Unique(Ident(name)),
+                    Role = "cloud",
+                    Name = name,
+                    Type = Str(m, "type") ?? "cloud",
+                    Ip = m is null ? null : Ip(m),
+                    Host = HostPart(Str(m, "host")),
+                    Config = Sub(Str(m, "note") ?? Str(m, "role") ?? Str(m, "description")),
+                    Icons = m is null ? [] : Icons(m),
+                };
+                _nodes.Add(m is null ? d : Extras(d, m, CloudKeys));
+            }
+        }
+
+        private static readonly HashSet<string> CloudKeys = ["name", "service", "type", "ip", "address", "host", "note", "role", "description", "icon", "icons"];
+
+        private void Firewall(YamlMappingNode? m)
+        {
+            if (m is null) return;
             var wanVlan = FindVlan("wan");
             var wanIp = Str(m, "wan_ip");
             _nicNote = Str(m, "nic_note");
             var d = Device(m, "firewall", "firewall") with
             {
-                Trunk = true,
+                Trunk = Bool(m, "trunk") ?? true,
                 Ports = [new Port { Id = "wan", Label = "WAN", Untagged = wanVlan, Short = wanIp }],
-                Services = [.. Seq(m, "services").OfType<YamlMappingNode>().Select(s => new Service { Icon = Str(s, "icon"), Name = Str(s, "name") ?? "", Note = Sub(Str(s, "note")) })],
             };
-            _nodes.Add(d);
-            return d.Id;
+            AddNode(d, "opnsense", m);
+            _fwId = d.Id;
         }
 
-        private void Isp(YamlMappingNode? m, string? fw)
+        private void Isp(YamlMappingNode? m)
         {
             if (m is null) return;
             var wanVlan = FindVlan("wan");
@@ -157,211 +307,168 @@ public static class LegacyInventory
             ports.Add(new Port { Id = "cable", Label = "Cable", Type = PortType.Coax });
             for (var i = 0; i < lanSpeeds.Count; i++)
                 ports.Add(new Port { Id = $"lan{i + 1}", Label = lanSpeeds[i], Untagged = wanVlan });
-            var d = Device(m, "isp", "isp") with { Ports = ports.ToImmutable(), ShowPortRow = lanSpeeds.Count > 0, Vlan = Str(m, "vlan") ?? wanVlan };
-            _nodes.Add(d);
-            Connect("internet", "wan", d.Id, "cable", null);
-            if (fw is not null && lanSpeeds.Count > 0)
+            var d = Device(m, "isp", "isp") with { Ports = ports.ToImmutable(), ShowPortRow = lanSpeeds.Count > 0, Vlan = Net(Str(m, "vlan")) ?? wanVlan };
+            AddNode(d, "fritzbox", m);
+            string? lan = null, speed = null;
+            if (lanSpeeds.Count > 0)
             {
                 var idx = int.TryParse(Str(m, "opnsense_port"), out var k) && k >= 0 && k < lanSpeeds.Count ? k : 0;
-                Connect(d.Id, $"lan{idx + 1}", fw, "wan", "1G");
+                lan = $"lan{idx + 1}";
+                speed = Speed(lanSpeeds[idx]);
             }
+            _isp = (d.Id, "cable", lan, speed);
         }
 
-        private List<(string Key, string Name, string Id)> Devices(YamlMappingNode? m, IEnumerable<YamlNode> ssids)
+        private void Switch(YamlMappingNode? m)
         {
-            var list = new List<(string, string, string)>();
-            if (m is null) return list;
-            var ssidList = ssids.OfType<YamlMappingNode>().Select(s => new Ssid
-            {
-                Name = Str(s, "name") ?? "",
-                RedactedName = Str(s, "redacted"),
-                Vlan = Str(s, "vlan"),
-            }).ToImmutableList();
-            var apDone = false;
-            foreach (var (key, node) in Entries(m))
-            {
-                if (node is not YamlMappingNode dm) continue;
-                var role = Role(Str(dm, "type"), key);
-                var d = Device(dm, Ident(key), role);
-                if (role == "ap" && !apDone && ssidList.Count > 0)
-                {
-                    d = d with { Ssids = ssidList };
-                    apDone = true;
-                }
-                _nodes.Add(d);
-                list.Add((key, d.Name, d.Id));
-            }
-            if (!apDone && ssidList.Count > 0)
-                Warn("Found {0} SSIDs but no access point to put them on.", ssidList.Count.ToString());
-            return list;
+            if (m is null) return;
+            var d = Device(m, "switch", "switch") with { Trunk = Bool(m, "trunk") ?? true, ShowPortRow = true };
+            var (ports, links) = PortList(Get(m, "ports"));
+            d = d with { Ports = ports };
+            AddNode(d, "switch", m);
+            foreach (var (port, to, speed) in links) _declared.Add(new Declared(d.Id, port, to, speed, true));
         }
 
-        private (string Key, string Name, string Id)? Server(YamlMappingNode? m)
+        /// <summary>The old <c>devices:</c> mapping (key → device), or a list of devices.</summary>
+        private void Devices(YamlNode? node)
         {
-            if (m is null) return null;
-            var d = Device(m, "server", "server") with { Trunk = true };
-            if (Bool(m, "trunk") is false) d = d with { Trunk = false };
-            _nodes.Add(d);
+            var items = node switch
+            {
+                YamlMappingNode m => Entries(m).Where(e => e.Value is YamlMappingNode).Select(e => (Key: e.Key, M: (YamlMappingNode)e.Value)).ToList(),
+                YamlSequenceNode s => s.Children.OfType<YamlMappingNode>().Where(x => Name(x) is not null).Select(x => (Key: ItemKey(x)!, M: x)).ToList(),
+                _ => [],
+            };
+            var total = node switch { YamlMappingNode m => m.Children.Count, YamlSequenceNode s => s.Children.Count, _ => 0 };
+            foreach (var (key, dm) in items) AddDevice(dm, key, "devices", null);
+            if (total > items.Count)
+                Warn("Skipped {0} entries under \"devices\" that are not devices (a device needs at least a name).", (total - items.Count).ToString());
+        }
+
+        private void Server(YamlMappingNode? m)
+        {
+            if (m is null) return;
+            var d = Device(m, "server", "server") with { Trunk = Bool(m, "trunk") ?? true };
+            AddNode(d, "terra", m);
 
             var groups = Seq(m, "dmz_groups").OfType<YamlMappingNode>().ToList();
             if (groups.Count > 0)
             {
-                var zoneVlan = _vlans.FirstOrDefault(v => v.Name.Equals("DMZ", StringComparison.OrdinalIgnoreCase))?.Id ?? FindVlan("20");
-                var zone = new ZoneNode
-                {
-                    Id = "dmz",
-                    Parent = d.Id,
-                    Vlan = zoneVlan,
-                    Columns = 4,
-                    Name = zoneVlan is not null ? _vlans.First(v => v.Id == zoneVlan).Name : "DMZ",
-                };
-                _nodes.Add(zone);
-                var columns = Columns(groups.Select(g => Seq(g, "guests").Count()).ToList(), zone.Columns);
-                for (var i = 0; i < groups.Count; i++)
-                {
-                    var name = Str(groups[i], "name") ?? $"Group {i + 1}";
-                    var gid = Unique("g-" + Ident(name));
-                    _nodes.Add(new GroupNode { Id = gid, Parent = zone.Id, Name = name, Column = columns[i] });
-                    foreach (var g in Seq(groups[i], "guests").OfType<YamlMappingNode>())
-                        _nodes.Add(Guest(g, gid, zoneVlan));
-                }
-                Warn("The DMZ groups were spread over {0} columns; drag them where you had them.", zone.Columns.ToString());
+                // the old tool always drew the DMZ in VLAN 20; use the network called DMZ instead of guessing by id
+                var dmz = _vlans.FirstOrDefault(v => v.Name.Contains("DMZ", StringComparison.OrdinalIgnoreCase) || v.Id.Equals("dmz", StringComparison.OrdinalIgnoreCase));
+                if (dmz is null)
+                    Warn("The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor.");
+                var (_, cols) = GuestZone(d.Id, "dmz", dmz?.Name ?? "DMZ", dmz?.Id, groups, 4);
+                Warn("The DMZ groups were spread over {0} columns; drag them where you had them.", cols.ToString());
             }
 
             foreach (var (key, node) in Entries(Map(m, "other_guests")))
             {
                 if (node is not YamlMappingNode g) continue;
-                _nodes.Add(Guest(g, d.Id, null));
-                var name = Str(g, "name") ?? key;
-                var pools = Seq(g, "pools").OfType<YamlMappingNode>().ToList();
-                if (pools.Count > 0)
-                {
-                    var lines = new List<string>();
-                    foreach (var pool in pools)
-                    {
-                        lines.Add(Line(Str(pool, "name"), Str(pool, "layout"), Str(pool, "used")));
-                        foreach (var grp in Seq(pool, "groups").OfType<YamlMappingNode>())
-                            lines.Add("  " + Line(Str(grp, "label"), Str(grp, "sub"), Str(grp, "sub2")));
-                    }
-                    if (Str(g, "footer") is { } f) lines.Add(Sub(f)!);
-                    AddNote("pools-" + Ident(key), $"Storage pools · {name}", lines);
-                    Warn("Imported the storage pools of {0} as a note; a dedicated panel is planned.", name);
-                }
-                if (Str(g, "badge") is not null) Warn("Dropped the badge of {0}: add it as an icon if you want it.", name);
+                var item = Item(g, d.Id, null);
+                _nodes.Add(item);
+                Pools(g, d.Id, item.Name);
             }
 
-            if (Map(m, "media_pipeline") is { } mp) MediaPipeline(mp);
-            return (Str(m, "name") ?? "terra", d.Name, d.Id);
+            if (Get(m, "media_pipeline") is { } mp) _chains.Add(("Media pipeline", mp));
+            Content(d.Id, m, skipGroups: true);
         }
 
-        private GuestNode Guest(YamlMappingNode g, string parent, string? zoneVlan)
+        /// <summary>A zone in a device with one group per entry (heading + item chips), spread over the columns by size.</summary>
+        private (int Guests, int Columns) GuestZone(string deviceId, string id, string name, string? vlan, List<YamlMappingNode> groups, int maxColumns, string? defaultKind = null)
         {
-            var name = Str(g, "name") ?? "Guest";
-            var vlan = Str(g, "vlan");
-            var note = Sub(Str(g, "note"));
-            if (Str(g, "addons_text") is { } add) note = note is null ? add : $"{note} · {add}";
-            var icons = Strs(g, "icons").ToList();
-            var exposure = Str(g, "exposure");
-            if (exposure is not null and not ("public" or "local"))
+            var cols = Math.Clamp(groups.Count, 1, maxColumns);
+            var zone = new ZoneNode { Id = Unique(id), Parent = deviceId, Vlan = vlan, Columns = cols, Name = name };
+            _nodes.Add(zone);
+            var columns = Columns(groups.Select(g => Seq(g, "guests").Count()).ToList(), cols);
+            var count = 0;
+            for (var i = 0; i < groups.Count; i++)
             {
-                Warn("{0}: unknown exposure \"{1}\", left out.", name, exposure);
-                exposure = null;
+                var gname = Name(groups[i]) ?? $"Group {i + 1}";
+                var gid = Unique("g-" + Ident(gname));
+                _nodes.Add(new GroupNode { Id = gid, Parent = zone.Id, Name = gname, Column = columns[i] });
+                foreach (var g in Seq(groups[i], "guests").OfType<YamlMappingNode>())
+                {
+                    var item = Item(g, gid, vlan, defaultKind: defaultKind);
+                    _nodes.Add(item);
+                    Pools(g, deviceId, item.Name);
+                    count++;
+                }
             }
-            return new GuestNode
+            return (count, cols);
+        }
+
+        /// <summary>
+        /// Storage pools or volumes (old: <c>pools</c> with disk groups; forks: <c>volumes</c> with shares) as POOL items in a
+        /// "Storage" zone of the device they are on: pools of a guest (a TrueNAS VM) go to its host. <paramref name="hostId"/>
+        /// null = the NAS (else the server). Without any, they become a note as before.
+        /// </summary>
+        private void Pools(YamlMappingNode g, string? hostId, string? from)
+        {
+            var pools = Seq(g, "pools").Concat(Seq(g, "volumes")).OfType<YamlMappingNode>().ToList();
+            if (pools.Count == 0) return;
+            var footer = Sub(Str(g, "footer"));
+            var devices = _nodes.OfType<DeviceNode>().ToList();
+            var guessed = hostId is null;
+            hostId ??= (devices.FirstOrDefault(d => d.Role == "nas") ?? devices.FirstOrDefault(d => d.Role == "server"))?.Id;
+            if (hostId is null)
             {
-                Id = Unique(Str(g, "id") is { } vmid ? $"ct-{vmid}" : Ident(name)),
+                var lines = pools.Select(pool => Line(Name(pool), Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"))).ToList();
+                if (footer is not null) lines.Add(footer);
+                AddNote("pools", $"Storage pools · {from ?? "storage"}", lines);
+                Warn("Imported the storage pools as a note: there is no NAS or server to put them in.");
+                return;
+            }
+            var host = devices.First(d => d.Id == hostId);
+            var name = guessed || from is null || from == host.Name ? "Storage" : $"Storage · {from}";
+            var cols = Math.Min(2, pools.Count);
+            var zone = new ZoneNode { Id = Unique($"{hostId}-storage"), Parent = hostId, Name = name, Columns = cols, Note = footer is null ? null : $"{name} · {footer}" };
+            _nodes.Add(zone);
+            for (var i = 0; i < pools.Count; i++)
+                _nodes.Add(Pool(pools[i], zone.Id) with { Column = i % cols });
+            if (guessed)
+                Warn("The storage pools under \"{0}\" are items in a Storage zone on {1}: move them if they belong elsewhere.", from ?? "storage", host.Name);
+            else if (from is not null && from != host.Name)
+                Warn("The storage pools of {0} are items in a Storage zone on {1}: move them if you like.", from, host.Name);
+        }
+
+        /// <summary>A pool or volume: its layout and use as the note, its disk groups, datasets or shares as rows.</summary>
+        private ItemNode Pool(YamlMappingNode pool, string parent)
+        {
+            var name = Name(pool) ?? "Pool";
+            var rows = new List<ItemRow>();
+            foreach (var grp in Seq(pool, "groups").OfType<YamlMappingNode>())
+                rows.Add(new ItemRow
+                {
+                    Icon = Icon(Str(grp, "icon")) ?? (Str(grp, "kind")?.ToLowerInvariant() is "ssd" or "nvme" ? "glyph-ssd" : "glyph-hdd"),
+                    Name = Str(grp, "label") ?? Name(grp) ?? "",
+                    Note = Line(Str(grp, "sub"), Str(grp, "sub2")) is { Length: > 0 } sub ? sub : null,
+                });
+            foreach (var s in Seq(pool, "datasets").Concat(Seq(pool, "shares")))
+                rows.Add(s is YamlMappingNode sm
+                    ? new ItemRow { Name = Name(sm) ?? Str(sm, "path") ?? "", Note = Sub(Str(sm, "note") ?? Str(sm, "protocol") ?? Str(sm, "export")) }
+                    : new ItemRow { Name = Scalar(s) });
+            var note = Line(Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"));
+            var item = new ItemNode
+            {
+                Id = Unique("pool-" + Ident(name)),
                 Parent = parent,
                 Name = name,
-                GuestKind = Str(g, "kind") ?? "CT",
-                Vmid = int.TryParse(Str(g, "id"), out var v) ? v : null,
-                Ip = Str(g, "ip"),
-                Vlan = vlan == zoneVlan ? null : vlan,
-                Icons = [.. icons],
-                Note = note,
-                Host = Str(g, "host"),
-                Internal = Str(g, "internal"),
-                Exposure = exposure,
-                Docker = Bool(g, "docker") ?? false,
-                Apps = [.. Seq(g, "apps").OfType<YamlMappingNode>().Select(a => new GuestApp
-                {
-                    Icon = Str(a, "icon"), Name = Str(a, "name") ?? "", Host = Str(a, "host"), Note = Sub(Str(a, "note")),
-                })],
+                Type = "POOL",
+                Icons = Icons(pool) is { Count: > 0 } icons ? icons : ["glyph-pool"],
+                Note = note.Length > 0 ? note : null,
+                Rows = [.. rows.Where(r => r.Name.Length > 0)],
             };
+            return Extras(item, pool, PoolKeys);
         }
 
-        private void MediaPipeline(YamlMappingNode mp)
-        {
-            var lines = new List<string>();
-            foreach (var (_, n) in Entries(Map(mp, "nodes")))
-                if (n is YamlMappingNode m) lines.Add(Line(Str(m, "name"), Str(m, "ip"), Str(m, "sub")));
-            foreach (var a in Seq(mp, "arrs").OfType<YamlMappingNode>())
-                lines.Add(Line(Str(a, "name"), Str(a, "ip")));
-            foreach (var (_, s) in Entries(Map(mp, "shares")))
-                if (s is YamlMappingNode m) lines.Add(Line(Str(m, "name"), Str(m, "pool"), Str(m, "mounts")));
-            AddNote("media-pipeline", "Media pipeline", lines);
-            Warn("Imported the media pipeline as a note; a dedicated panel is planned.");
-        }
-
-        private void Switch(YamlMappingNode? m, string? fw, List<(string Key, string Name, string Id)> devices)
-        {
-            if (m is null) return;
-            var ports = new List<Port>();
-            var links = new List<(string Port, string To, Port P)>();
-            foreach (var pm in Seq(m, "ports").OfType<YamlMappingNode>())
-            {
-                var id = Str(pm, "name") ?? $"port{ports.Count + 1}";
-                var p = new Port
-                {
-                    Id = id,
-                    Label = PortLabel(id),
-                    Type = id.StartsWith("sfp", StringComparison.OrdinalIgnoreCase) ? PortType.Sfp : PortType.Rj45,
-                    Untagged = Str(pm, "untagged"),
-                    Tagged = [.. Strs(pm, "tagged")],
-                };
-                ports.Add(p);
-                if (Str(pm, "to") is { } to) links.Add((id, to, p));
-            }
-            var sw = Device(m, "switch", "switch") with { Trunk = true, ShowPortRow = true, Ports = [.. ports] };
-            _nodes.Add(sw);
-
-            var fwName = fw is null ? null : ((DeviceNode)_nodes.First(n => n.Id == fw)).Name;
-            var lacp = 0;
-            var skipped = new List<string>();
-            foreach (var (port, to, p) in links)
-            {
-                if (fw is not null && to.Equals(fwName, StringComparison.OrdinalIgnoreCase))
-                {
-                    lacp++;
-                    var fwPort = AddPort(fw, "lacp", p, false);
-                    Connect(sw.Id, port, fw, fwPort, "2.5G");
-                    continue;
-                }
-                var target = devices.FirstOrDefault(d => d.Name.Equals(to, StringComparison.OrdinalIgnoreCase) || d.Key.Equals(to, StringComparison.OrdinalIgnoreCase));
-                if (target.Id is null)
-                {
-                    skipped.Add($"{port} → {to}");
-                    continue;
-                }
-                var sfp = p.Type == PortType.Sfp;
-                var tp = AddPort(target.Id, sfp ? "sfp" : "eth", p, sfp);
-                Connect(sw.Id, port, target.Id, tp, sfp ? "10G" : null);
-            }
-            if (lacp >= 2)
-            {
-                var label = _nicNote is { } nn && nn.Contains("LACP", StringComparison.OrdinalIgnoreCase) ? nn : "LACP";
-                var first = _cables.First(c => c.B.Node == fw && c.B.Port.StartsWith("lacp"));
-                _cables[_cables.IndexOf(first)] = first with { Label = label }; // one label for the bundle
-            }
-            if (skipped.Count > 0)
-                Warn("No device found for these switch ports, left them empty: {0}", string.Join(", ", skipped));
-        }
+        private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "groups", "datasets", "shares", "icon", "icons"];
 
         private void Remote(YamlMappingNode? m, InternetNode? internet)
         {
             if (m is null) return;
             var d = new DeviceNode
             {
-                Id = "remote",
+                Id = Unique("remote"),
                 Role = "other",
                 Name = Str(m, "name") ?? "Remote access",
                 Type = "remote",
@@ -371,47 +478,146 @@ public static class LegacyInventory
             };
             _nodes.Add(d);
             if (internet is null) return;
-            var i = _nodes.IndexOf(internet);
-            _nodes[i] = internet with { Ports = internet.Ports.Add(new Port { Id = "remote" }) };
-            _cables.Add(new Cable { Id = Unique("remote-internet"), A = new PortRef("remote", "vpn"), B = new PortRef("internet", "remote"), Style = CableStyle.Logical });
+            var i = _nodes.FindIndex(n => n.Id == internet.Id);
+            _nodes[i] = (InternetNode)_nodes[i] with { Ports = ((InternetNode)_nodes[i]).Ports.Add(new Port { Id = "remote" }) };
+            _cables.Add(new Link { Id = Unique("remote-internet"), Kind = LinkKind.Tunnel, A = new PortRef(d.Id, "vpn"), B = new PortRef(internet.Id, "remote"), Speed = "" });
         }
 
-        private void PortForwards(IEnumerable<YamlNode> list)
+        /// <summary>
+        /// SSIDs go to the device named in their <c>ap</c> field, else the first access point, else the device that
+        /// mentions Wi-Fi (router first, then the ISP box), else the router or the ISP box: any card can carry SSIDs.
+        /// </summary>
+        private void Ssids(IEnumerable<YamlNode> list)
         {
-            var rows = list.OfType<YamlMappingNode>()
-                .Select(f => $"{Str(f, "port")} {Str(f, "proto")} → {Str(f, "to")}" + (Str(f, "what") is { } w ? $" · {Sub(w)}" : ""))
-                .ToList();
-            if (rows.Count == 0) return;
-            AddNote("port-forwards", "Open to the internet", rows);
-            Warn("Imported the port forwards as a note; a dedicated panel is planned.");
-        }
-
-        // ---------------------------------------------------------------- helpers
-
-        private DeviceNode Device(YamlMappingNode m, string id, string role)
-        {
-            var icons = Strs(m, "icons").ToList();
-            var ip = Str(m, "ip");
-            return new DeviceNode
+            var ssids = list.OfType<YamlMappingNode>().ToList();
+            if (ssids.Count == 0) return;
+            var devices = RealDevices.ToList();
+            var wifi = devices.Where(d => WifiWords().IsMatch($"{d.Type} {d.Model} {d.Name}"))
+                .OrderBy(d => d.Role switch { "firewall" => 0, "isp" => 1, _ => 2 }).ToList();
+            var fallback = devices.FirstOrDefault(d => d.Role == "ap") ?? wifi.FirstOrDefault()
+                           ?? devices.FirstOrDefault(d => d.Role == "firewall") ?? devices.FirstOrDefault(d => d.Role == "isp");
+            if (fallback is { Role: not "ap" } && ssids.Any(s => Str(s, "ap") is null))
+                Warn("The file has no access point, so its SSIDs are on {0}: move them if another device sends them.", fallback.Name);
+            var homeless = 0;
+            foreach (var s in ssids)
             {
-                Id = Unique(id),
-                Role = role,
-                Name = Str(m, "name") ?? id,
-                Type = Str(m, "type") ?? role,
-                Model = Str(m, "model"),
-                Ip = ip,
-                Host = Str(m, "host"),
-                Internal = Str(m, "internal"),
-                Os = Str(m, "os"),
-                Config = Str(m, "config"),
-                Icons = [.. icons],
-                Vlan = Str(m, "vlan") ?? VlanForIp(ip),
-                Trunk = Bool(m, "trunk") ?? false,
-                Hardware = [.. Seq(m, "hw").OfType<YamlMappingNode>().Select(h => new HardwareItem
+                var ssid = new Ssid { Name = Str(s, "name") ?? "", RedactedName = Str(s, "redacted"), Vlan = Net(Str(s, "vlan")) };
+                var target = Str(s, "ap") is { } ap ? FindDevice(ap, null) : null;
+                target ??= fallback?.Id;
+                if (target is null)
                 {
-                    Icon = Str(h, "icon"), Label = Str(h, "label") ?? "", Value = Str(h, "value") ?? "", Sub = Str(h, "sub"),
-                })],
-            };
+                    homeless++;
+                    continue;
+                }
+                var i = _nodes.FindIndex(n => n.Id == target);
+                var d = (DeviceNode)_nodes[i];
+                _nodes[i] = d with { Ssids = d.Ssids.Add(ssid) };
+            }
+            if (homeless > 0)
+                Warn("Found {0} SSIDs but no device to put them on.", homeless.ToString());
+            if (ssids.Any(s => Get(s, "band") is not null || Get(s, "bands") is not null))
+                Warn("Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet.");
+        }
+
+        [GeneratedRegex(@"wi-?fi|wireless|wlan|802\.11|\bap\b|access point", RegexOptions.IgnoreCase)]
+        private static partial Regex WifiWords();
+
+        // ---------------------------------------------------------------- cables
+
+        /// <summary>
+        /// Cables from the port lists ("to" names a device, matched loosely), then the internet → ISP box → firewall
+        /// chain where the file doesn't cable it. Speeds only where the file gives one.
+        /// </summary>
+        private void Cabling(InternetNode? internet)
+        {
+            var resolved = _declared.Select(d => (D: d, Target: IsFree(d.To) ? null : FindDevice(d.To, d.Node))).ToList();
+            var unmatched = new List<string>();
+            var lacp = 0;
+            var bundle = resolved.Count(r => r.D.FromSwitch && r.Target is not null && r.Target == _fwId) >= 2; // LACP: two switch ports to the firewall
+            foreach (var (d, target) in resolved)
+            {
+                if (IsFree(d.To) || CableAt(d.Node, d.Port)) continue;
+                var port = PortOf(d.Node, d.Port);
+                if (target is null)
+                {
+                    SetPort(d.Node, port with { Short = d.To });
+                    unmatched.Add($"{port.Label ?? port.Id} → {d.To}");
+                    continue;
+                }
+                // a port on the target that names this device and is still free (both ends listed)
+                var back = resolved.FirstOrDefault(r => r.D.Node == target && r.Target == d.Node && !CableAt(target, r.D.Port)).D;
+                string tp;
+                if (back is not null) tp = back.Port;
+                else if (bundle && d.FromSwitch && target == _fwId)
+                {
+                    lacp++;
+                    tp = AddPort(target, "lacp", port, false);
+                }
+                else tp = AddPort(target, port.Type == PortType.Sfp ? "sfp" : "eth", port, port.Type == PortType.Sfp);
+                Connect(d.Node, d.Port, target, tp, d.Speed ?? back?.Speed);
+            }
+            if (lacp >= 2)
+            {
+                // one bond, drawn side by side with one label ("LACP · 2 × 2.5G"); the file's note on the NICs stays on the first
+                // cable (its panel shows it)
+                var firstOfBond = true;
+                for (var i = 0; i < _cables.Count; i++)
+                    if (_cables[i].B.Node == _fwId && _cables[i].B.Port?.StartsWith("lacp", StringComparison.Ordinal) == true)
+                    {
+                        var note = firstOfBond && _nicNote is { } nn && nn.Contains("LACP", StringComparison.OrdinalIgnoreCase) ? nn : null;
+                        _cables[i] = _cables[i] with { Bond = "LACP", Label = note ?? _cables[i].Label };
+                        firstOfBond = false;
+                    }
+            }
+            if (unmatched.Count > 0)
+                Warn("No device found for these ports, kept the text under the jack: {0}", string.Join(", ", unmatched));
+
+            var devices = _nodes.OfType<DeviceNode>().ToList();
+            var isp = _isp?.Id ?? devices.FirstOrDefault(d => d.Role == "isp")?.Id;
+            var fw = _fwId ?? devices.FirstOrDefault(d => d.Role == "firewall")?.Id;
+            var old = _isp is { } o && o.Id == isp ? o : ((string Id, string Uplink, string? Lan, string? Speed)?)null;
+            if (internet is not null && (isp ?? fw) is { } first && !Linked(internet.Id, first))
+                Connect(internet.Id, "wan", first, old is { } ob && ob.Id == first ? ob.Uplink : FreePort(first, "wan"), null);
+            if (isp is not null && fw is not null && !Linked(isp, fw))
+                Connect(isp, old?.Lan ?? FreePort(isp, "lan"), fw, FreePort(fw, "wan"), old?.Speed);
+        }
+
+        /// <summary>Cables (from the port lists, the chain and the hosts marked wired) the old file gives no speed for.</summary>
+        private void SpeedReport()
+        {
+            var noSpeed = _cables.Count(c => c.Kind == LinkKind.Cable && c.Speed.Length == 0 && c.A.Node != "internet" && c.B.Node != "internet");
+            if (noSpeed > 0)
+                Warn("{0} cables have no link speed because the old file gives none: set it on each cable in the editor.", noSpeed.ToString());
+        }
+
+        private static bool IsFree(string to) =>
+            to.Trim().ToLowerInvariant() is "" or "free" or "empty" or "unused" or "spare" or "none" or "-" or "—" or "n/a" or "reserved";
+
+        private bool CableAt(string node, string port) => _cables.Any(c => c.A.Matches(node, port) || c.B.Matches(node, port));
+
+        private bool Linked(string a, string b) => _cables.Any(c => (c.A.Node == a && c.B.Node == b) || (c.A.Node == b && c.B.Node == a));
+
+        private Port PortOf(string node, string port) => PortsOf(_nodes.First(n => n.Id == node)).First(p => p.Id == port);
+
+        private static ImmutableList<Port> PortsOf(Node n) => n switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
+
+        private void SetPort(string node, Port port)
+        {
+            var i = _nodes.FindIndex(n => n.Id == node);
+            var d = (DeviceNode)_nodes[i];
+            _nodes[i] = d with { Ports = d.Ports.Replace(d.Ports.First(p => p.Id == port.Id), port) };
+        }
+
+        /// <summary>A free port with this id, or a new one (wan, wan2…).</summary>
+        private string FreePort(string nodeId, string id)
+        {
+            var i = _nodes.FindIndex(n => n.Id == nodeId);
+            var d = (DeviceNode)_nodes[i];
+            if (d.Ports.Any(p => p.Id == id) && !CableAt(nodeId, id)) return id;
+            var pid = id;
+            for (var n = 2; d.Ports.Any(p => p.Id == pid); n++) pid = $"{id}{n}";
+            _nodes[i] = d with { Ports = d.Ports.Add(new Port { Id = pid, Label = id.ToUpperInvariant() }) };
+            return pid;
         }
 
         /// <summary>Adds a port mirroring the switch port's VLANs to a device; returns its id.</summary>
@@ -419,8 +625,7 @@ public static class LegacyInventory
         {
             var i = _nodes.FindIndex(n => n.Id == nodeId);
             var d = (DeviceNode)_nodes[i];
-            var start = prefix == "lacp" ? 1 : 0;
-            var n = start;
+            var n = prefix == "lacp" ? 1 : 0;
             while (d.Ports.Any(p => p.Id == $"{prefix}{n}")) n++;
             var id = $"{prefix}{n}";
             _nodes[i] = d with
@@ -432,14 +637,25 @@ public static class LegacyInventory
 
         private void Connect(string a, string ap, string b, string bp, string? speed)
         {
-            var c = new Cable { Id = Unique($"{a}-{b}"), A = new PortRef(a, ap), B = new PortRef(b, bp) };
-            _cables.Add(speed is null ? c : c with { Speed = speed });
+            // no invented speeds: the old file has none, so the cable says "not set" until the user picks one
+            _cables.Add(new Link { Id = Unique($"{a}-{b}"), A = new PortRef(a, ap), B = new PortRef(b, bp), Speed = speed ?? "" });
         }
 
-        private void AddNote(string id, string title, IEnumerable<string> lines)
+        /// <summary>"2.5G", "1 Gbit/s", "100M" → the editor's speed names; anything else → null (no invented speeds).</summary>
+        private static string? Speed(string? s)
         {
-            _nodes.Add(new NoteNode { Id = Unique(id), Text = string.Join("\n", new[] { title }.Concat(lines)), Size = 14 });
+            if (s is null) return null;
+            var m = SpeedText().Match(s);
+            if (!m.Success) return null;
+            var v = $"{m.Groups[1].Value}{char.ToUpperInvariant(m.Groups[2].Value[0])}";
+            return v is "10G" or "5G" or "2.5G" or "1G" or "100M" ? v : v == "1000M" ? "1G" : null;
         }
+
+        [GeneratedRegex(@"^\s*(\d+(?:\.\d+)?)\s*([GM])", RegexOptions.IgnoreCase)]
+        private static partial Regex SpeedText();
+
+        private void AddNote(string id, string title, IEnumerable<string> lines) =>
+            _nodes.Add(new NoteNode { Id = Unique(id), Text = string.Join("\n", new[] { title }.Concat(lines)), Size = 14 });
 
         private string Unique(string id)
         {
@@ -451,40 +667,7 @@ public static class LegacyInventory
             return $"{id}-{n}";
         }
 
-        private string? FindVlan(string id) => _vlans.Any(v => v.Id == id) ? id : null;
-
-        private string? VlanForIp(string? ip)
-        {
-            if (ip is null || !IPAddress.TryParse(ip.Split(' ', '/')[0], out var addr)) return null;
-            foreach (var v in _vlans)
-                if (v.Subnet is { } s && IPNetwork.TryParse(s, out var net) && net.Contains(addr)) return v.Id;
-            return null;
-        }
-
         private string? Sub(string? s) => s?.Replace("{domain}", string.IsNullOrEmpty(_domain) ? "example.com" : _domain);
-
-        private static string Line(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
-
-        private static string PortLabel(string id)
-        {
-            var digits = new string(id.SkipWhile(c => !char.IsDigit(c)).ToArray());
-            if (digits.Length == 0) return id;
-            return id.StartsWith("sfp", StringComparison.OrdinalIgnoreCase) ? $"SFP+{digits}" : digits;
-        }
-
-        private static string Role(string? type, string key)
-        {
-            var t = (type ?? key).ToLowerInvariant();
-            if (t.Contains("workstation") || t.Contains("desktop") || t.Contains("pc")) return "workstation";
-            if (t.Contains("kvm")) return "kvm";
-            if (t.Contains("access point") || t == "ap") return "ap";
-            if (t.Contains("coordinator") || t.Contains("iot") || t.Contains("zigbee")) return "iot";
-            if (t.Contains("nas")) return "nas";
-            if (t.Contains("server")) return "server";
-            if (t.Contains("switch")) return "switch";
-            if (t.Contains("firewall") || t.Contains("router")) return "firewall";
-            return "other";
-        }
 
         /// <summary>Spreads groups (by guest count, in order) over the zone columns.</summary>
         private static List<int> Columns(List<int> sizes, int columns)
@@ -505,42 +688,5 @@ public static class LegacyInventory
             }
             return result;
         }
-
-        private static string Ident(string s)
-        {
-            var chars = s.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray();
-            var id = string.Join("-", new string(chars).Split('-', StringSplitOptions.RemoveEmptyEntries));
-            return id.Length == 0 ? "node" : id;
-        }
-
-        private static YamlNode? Get(YamlMappingNode? m, string key) =>
-            m is not null && m.Children.TryGetValue(new YamlScalarNode(key), out var v) ? v : null;
-
-        private static YamlMappingNode? Map(YamlMappingNode? m, string key) => Get(m, key) as YamlMappingNode;
-
-        private static IEnumerable<YamlNode> Seq(YamlMappingNode? m, string key) =>
-            Get(m, key) is YamlSequenceNode s ? s.Children : [];
-
-        private static IEnumerable<(string, YamlNode)> Entries(YamlMappingNode? m) =>
-            m is null ? [] : m.Children.Select(kv => (((YamlScalarNode)kv.Key).Value ?? "", kv.Value));
-
-        private static string Scalar(YamlNode n) => n is YamlScalarNode s ? s.Value ?? "" : "";
-
-        private static string? Str(YamlMappingNode? m, string key) =>
-            Get(m, key) is YamlScalarNode { Value: { Length: > 0 } v } s && !(s.Style == ScalarStyle.Plain && v is "~" or "null") ? v : null;
-
-        private static IEnumerable<string> Strs(YamlMappingNode? m, string key) => Get(m, key) switch
-        {
-            YamlSequenceNode s => s.Children.Select(Scalar).Where(x => x.Length > 0),
-            YamlScalarNode { Value: { Length: > 0 } v } => [v],
-            _ => [],
-        };
-
-        private static bool? Bool(YamlMappingNode? m, string key) => Str(m, key)?.ToLowerInvariant() switch
-        {
-            "true" or "yes" or "on" => true,
-            "false" or "no" or "off" => false,
-            _ => null,
-        };
     }
 }

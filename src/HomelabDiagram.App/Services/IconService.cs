@@ -76,7 +76,7 @@ public sealed class IconService(HttpClient http, EditorState state)
     public static IEnumerable<string> Used(Project p) => p.Nodes.SelectMany(n => n switch
     {
         DeviceNode d => d.Icons.Concat(d.Hardware.Select(h => h.Icon)).Concat(d.Services.Select(s => s.Icon)),
-        GuestNode g => g.Icons.Concat(g.Apps.Select(a => a.Icon)),
+        ItemNode i => i.Icons.Concat(i.Rows.Select(r => r.Icon)),
         _ => [],
     }).OfType<string>().Distinct();
 

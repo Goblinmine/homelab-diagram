@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Goblinmine/homelab-diagram/web-editor/schema/homelab-diagram.schema.json",
   "title": "Homelab Diagram project",
-  "description": "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. Top-level nodes may omit x/y: the editor places them automatically. Cables connect two ports (node id + port id).",
+  "description": "A homelab network diagram (.homelab.json). Nodes are flat; nesting is expressed with 'parent'. Top-level nodes may omit x/y: the editor places them automatically. Links connect two nodes: a cable goes from port to port, power, Wi-Fi, tunnel and flow links may end on any device, zone or item.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -59,6 +59,14 @@
         },
         "ssidNames": {
           "type": "boolean"
+        },
+        "fields": {
+          "description": "Leave the fields shown on cards (serials, warranty dates…) out of redacted output.",
+          "type": "boolean"
+        },
+        "publicIps": {
+          "description": "Replace public IP addresses (a WAN address, a VPS) in redacted output; private, CGNAT and documentation addresses stay.",
+          "type": "boolean"
         }
       }
     },
@@ -106,6 +114,10 @@
               "string",
               "null"
             ]
+          },
+          "overlay": {
+            "description": "An overlay network (Tailscale, ZeroTier, another mesh VPN): devices and items are its members (their overlays) instead of reaching it by cable, and show a dot in its colour.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -226,6 +238,53 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "show": {
+                      "description": "Draw \"name: value\" on the device card (left out of redacted output when redaction.fields is on).",
+                      "type": "boolean"
+                    }
+                  }
+                }
               }
             },
             "required": [
@@ -239,7 +298,7 @@
                 "const": "device"
               },
               "role": {
-                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, other. Used by auto-place.",
+                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.",
                 "type": "string"
               },
               "name": {
@@ -395,6 +454,26 @@
                   }
                 }
               },
+              "overlays": {
+                "description": "Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "members": {
+                "description": "A cluster's nodes (role cluster): ids of the devices or items it runs on, e.g. the Proxmox hosts or the k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
               "id": {
                 "type": "string"
               },
@@ -423,6 +502,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -430,7 +544,7 @@
             ]
           },
           {
-            "description": "Bordered area inside a device, e.g. the DMZ. Holds groups and guests laid out in columns.",
+            "description": "Bordered area inside a device, e.g. the DMZ or \"Docker\". Holds groups and items laid out in columns.",
             "properties": {
               "kind": {
                 "const": "zone"
@@ -481,6 +595,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -488,7 +637,7 @@
             ]
           },
           {
-            "description": "Heading with guest chips below it, inside a zone.",
+            "description": "Heading with item chips below it, inside a zone.",
             "properties": {
               "kind": {
                 "const": "group"
@@ -528,6 +677,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -535,21 +719,22 @@
             ]
           },
           {
-            "description": "VM or container. A chip inside a zone or group, a wider card directly inside a device.",
+            "description": "Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.",
             "properties": {
               "kind": {
-                "const": "guest"
+                "const": "item"
               },
               "name": {
                 "type": "string"
               },
-              "guestKind": {
-                "description": "\"CT\", \"VM\" or any short kind (\"LXC\", \"Jail\", \"Pod\"…), shown before the ID.",
+              "type": {
+                "description": "Short kind text shown before the ref: \"CT\", \"VM\", \"DOCKER\", \"APP\", \"POD\", \"POOL\", \"SHARE\", \"ZB\"… (up to 16 characters; may be empty).",
                 "type": "string"
               },
-              "vmid": {
+              "ref": {
+                "description": "The item's ID where it runs: a Proxmox VMID (\"200\"), a pod or container name. Shown after the type, e.g. \"CT 200\".",
                 "type": [
-                  "integer",
+                  "string",
                   "null"
                 ]
               },
@@ -598,18 +783,21 @@
                 ]
               },
               "docker": {
+                "description": "Runs its apps as Docker containers (draws the Docker badge).",
                 "type": "boolean"
               },
               "clusterNode": {
-                "description": "Cluster member the guest runs on.",
+                "description": "Cluster member the item runs on.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "apps": {
+              "rows": {
+                "description": "One row per app, dataset or share inside the item.",
                 "type": "array",
                 "items": {
+                  "description": "A row inside an item: an app in a container, a dataset or share in a pool.",
                   "type": "object",
                   "properties": {
                     "icon": {
@@ -637,8 +825,18 @@
                 }
               },
               "column": {
-                "description": "Zone column (0-based) when the guest sits directly in a zone, without a group.",
+                "description": "Zone column (0-based) when the item sits directly in a zone, without a group.",
                 "type": "integer"
+              },
+              "overlays": {
+                "description": "Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
               },
               "id": {
                 "type": "string"
@@ -668,6 +866,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -707,6 +940,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -749,6 +1017,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -764,7 +1067,7 @@
                 "type": "string"
               },
               "rows": {
-                "description": "Rows to show, in order (trunk, access, console, logical, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
+                "description": "Rows to show, in order (trunk, access, console, logical (tunnels), wireless, power, flow, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
                 "type": [
                   "array",
                   "null"
@@ -808,6 +1111,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -859,6 +1197,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -921,6 +1294,41 @@
                   "number",
                   "null"
                 ]
+              },
+              "notes": {
+                "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fields": {
+                "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                  "$ref": "#/properties/nodes/items/anyOf/0/properties/fields/items"
+                }
               }
             },
             "required": [
@@ -930,14 +1338,25 @@
         ]
       }
     },
-    "cables": {
+    "links": {
+      "description": "Cables, power, Wi-Fi, tunnel and flow links (the key was \"cables\" before file format 3).",
       "type": "array",
       "items": {
-        "description": "Port-to-port connection. Colour and trunk look are derived from the end ports' VLANs; line width from Speed.",
+        "description": "A connection between two nodes: a network cable from port to port, or a console, tunnel, Wi-Fi, power or flow link whose ends may be any box (device, internet, zone, item), with or without a port. Direction is a → b (only a flow draws an arrow; power reads \"a feeds b\"). A cable's colour and trunk look come from its ports' networks, its width from Speed.",
         "type": "object",
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cable",
+              "console",
+              "tunnel",
+              "wireless",
+              "power",
+              "flow"
+            ]
           },
           "a": {
             "type": "object",
@@ -946,18 +1365,24 @@
                 "type": "string"
               },
               "port": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
               },
               "side": {
-                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "description": "Card edge the link leaves from, set when the route was edited by hand. Null = automatic.",
                 "enum": [
                   "top",
                   "bottom",
+                  "left",
+                  "right",
                   null
                 ]
               },
               "at": {
-                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "description": "Distance along that edge (from the card's left or top edge) where the link touches it; ports without a port row and ends without a port. Null = automatic.",
                 "type": [
                   "number",
                   "null"
@@ -965,8 +1390,7 @@
               }
             },
             "required": [
-              "node",
-              "port"
+              "node"
             ]
           },
           "b": {
@@ -976,18 +1400,24 @@
                 "type": "string"
               },
               "port": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
               },
               "side": {
-                "description": "Card edge the cable leaves from, set when the route was edited by hand. Null = automatic.",
+                "description": "Card edge the link leaves from, set when the route was edited by hand. Null = automatic.",
                 "enum": [
                   "top",
                   "bottom",
+                  "left",
+                  "right",
                   null
                 ]
               },
               "at": {
-                "description": "Ports without a port row: distance from the card's left edge where the cable touches it. Null = automatic.",
+                "description": "Distance along that edge (from the card's left or top edge) where the link touches it; ports without a port row and ends without a port. Null = automatic.",
                 "type": [
                   "number",
                   "null"
@@ -995,22 +1425,31 @@
               }
             },
             "required": [
-              "node",
-              "port"
+              "node"
             ]
           },
           "speed": {
-            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width).",
-            "type": "string"
-          },
-          "style": {
-            "enum": [
-              "physical",
-              "logical",
-              "console"
+            "description": "\"10G\", \"2.5G\", \"1G\", \"100M\"… (theme maps it to a width); cables only. Missing = 1G for a cable. Empty = not known (drawn at the 1G width, without a speed tag).",
+            "type": [
+              "string",
+              "null"
             ]
           },
           "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vlan": {
+            "description": "Network that gives the line its colour (tunnel and Wi-Fi links, where no port does).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bond": {
+            "description": "Link aggregation (LACP, a LAG, a bond): cables with the same text here between the same two cards form one bond, drawn side by side with a ring across them and one label (\"LACP · 2 × 10G\"). Each keeps its own ports. Cables only.",
             "type": [
               "string",
               "null"
@@ -1036,6 +1475,24 @@
           "id",
           "a",
           "b"
+        ]
+      }
+    },
+    "hiddenLayers": {
+      "description": "Link kinds that are not drawn, on the canvas and in exports (and get no legend row). Null = all are drawn.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "description": "What a link is. Only Cable needs a port at both ends.",
+        "enum": [
+          "cable",
+          "console",
+          "tunnel",
+          "wireless",
+          "power",
+          "flow"
         ]
       }
     },
