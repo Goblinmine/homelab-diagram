@@ -1,0 +1,198 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Import
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.Core.Templates
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+@inject JsBridge Js
+@implements IDisposable
+
+@* The inventory's add row (edit mode): a name and a type make a device, IP, network and what it is connected to are
+   optional. Enter adds it the way a device-list row does (the template with its ports, a cable on free ports or Wi-Fi
+   from an access point, placed near that card) and starts the next one with the same network and upstream. *@
+<div class="inv-add" role="group" aria-labelledby="inv-add-title">
+    <div class="inv-add-head">
+        <h3 id="inv-add-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            @L["Add a device"]
+        </h3>
+        <span class="muted">@L["Enter adds it and starts the next one; network and “connected to” stay for the next."]</span>
+    </div>
+    <div class="inv-add-fields">
+        <div class="field inv-add-name">
+            <label for="inv-add-name">@L["Name"]</label>
+            <input id="inv-add-name" type="text" value="@_name" placeholder="@L["e.g. {0}", "nas"]" spellcheck="false" autocomplete="off"
+                   aria-describedby="inv-add-note" aria-invalid="@(_nameError ? "true" : null)"
+                   @oninput="e => SetName(e.Value as string)" @onkeydown="Key" />
+        </div>
+        <div class="field inv-add-type">
+            <label for="inv-add-type">@L["Type"]</label>
+            <ComboBox @ref="_typeBox" Id="inv-add-type" Up="true" AriaLabel="@L["Type"]" Options="_types" Value="@_type"
+                      Placeholder="@TypePlaceholder" OnPick="o => _type = o?.Value" OnEnter="Add" />
+        </div>
+        <div class="field inv-add-ip">
+            <label for="inv-add-ip">@L["IP"] <span class="muted">@L["optional"]</span></label>
+            <input id="inv-add-ip" type="text" class="mono" value="@_ip" placeholder="@IpPlaceholder" spellcheck="false" autocomplete="off"
+                   aria-invalid="@(_ipError ? "true" : null)" @oninput="e => SetIp(e.Value as string)" @onkeydown="Key" />
+        </div>
+        <div class="field inv-add-net">
+            <label for="inv-add-net">@L["Network"] <span class="muted">@L["optional"]</span></label>
+            <ComboBox @ref="_netBox" Id="inv-add-net" Up="true" AriaLabel="@L["Network"]" Options="_networks" Value="@_network" NewOption="NewNetwork"
+                      Placeholder="@L["None"]" OnPick="o => _network = o?.Value" OnEnter="Add" />
+        </div>
+        <div class="field inv-add-up">
+            <label for="inv-add-up">@L["Connected to"] <span class="muted">@L["optional"]</span></label>
+            <ComboBox @ref="_upBox" Id="inv-add-up" Up="true" AriaLabel="@L["Connected to"]" Options="_upstreams" Value="@_upstream"
+                      Placeholder="@L["Nothing"]" OnPick="o => _upstream = o?.Value" OnEnter="Add" />
+        </div>
+        <div class="inv-add-go">
+            <button type="button" class="btn" @onclick="Add" title="@L["Add it (Enter in any field)"]">@L["Add device"]</button>
+        </div>
+    </div>
+    @* always one line high, so the form doesn't move when a hint or an error comes and goes *@
+    <p class="inv-add-note @(_error is not null ? "error" : null)" id="inv-add-note" role="status">@(_error ?? Hint())</p>
+</div>
+
+@code {
+    /// <summary>A device was added: its id.</summary>
+    [Parameter] public EventCallback<string> OnAdded { get; set; }
+
+    private string _name = "", _ip = "";
+    private string? _type, _network, _upstream;
+    /// <summary>Why the last Enter added nothing; null: the note says what Enter will do.</summary>
+    private string? _error;
+    private bool _nameError, _ipError;
+    private ComboBox? _typeBox, _netBox, _upBox;
+
+    private Project? _for;
+    private IReadOnlyList<ComboBox.Option> _types = [], _networks = [], _upstreams = [];
+
+    protected override void OnInitialized() => State.Changed += Changed;
+
+    public void Dispose() => State.Changed -= Changed;
+
+    private void Changed() => InvokeAsync(StateHasChanged);
+
+    protected override void OnParametersSet() => Options();
+
+    protected override bool ShouldRender()
+    {
+        Options();
+        return true;
+    }
+
+    /// <summary>The choices, worked out once per change of the project (an open list keeps its highlight).</summary>
+    private void Options()
+    {
+        var p = State.Project;
+        if (ReferenceEquals(_for, p)) return;
+        _for = p;
+        _types = [.. TemplateSet.BuiltIn.All.Where(t => t.Kind == "device")
+            .Select(t => new ComboBox.Option(t.Id, L[t.Name]) { Hint = L[t.Group], Icon = IconStore.DataUri(p, t.Icon) })];
+        _networks = [.. p.Vlans.Where(v => !v.Overlay).Select(v => new ComboBox.Option(v.Id, v.Name) { Color = v.Color, Hint = v.VlanId is { } n ? $"VLAN {n}" : v.Subnet })];
+        _upstreams =
+        [
+            .. State.InventoryRows.Where(r => r.Node is InternetNode or DeviceNode { IsCluster: false, Role: not ("ups" or "pdu") })
+                .Select(r => new ComboBox.Option(r.Id, r.Name) { Icon = Icon(r.Node), Hint = r.Ip ?? (r.TypeIsOwn ? r.Type : L[r.Type].Value) }),
+        ];
+        // a chosen card or network that went away (undo, deleted) is no choice any more
+        if (_upstream is not null && p.Find(_upstream) is null) _upstream = null;
+        if (_network is not null && !_network.StartsWith('\u0001') && p.FindVlan(_network) is null) _network = null;
+    }
+
+    private string Icon(Node n)
+    {
+        var name = n switch { DeviceNode d => d.Icons.FirstOrDefault(), _ => null };
+        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, NodeKinds.Glyph(n)) ?? "";
+    }
+
+    private ComboBox.Option? NewNetwork(string name) => new("\u0001new:" + name.Trim(), L["New network “{0}”", name.Trim()]);
+
+    /// <summary>The template the device will be made from: the chosen one, else what the name says, else "Other device".</summary>
+    private string TemplateId => _type ?? DeviceList.GuessTemplate(_name) ?? "device";
+
+    private string TypePlaceholder =>
+        _type is null && DeviceList.GuessTemplate(_name) is { } guess && TemplateSet.BuiltIn.Find(guess) is { } t
+            ? L["{0} (from the name)", L[t.Name].Value]
+            : L[TemplateSet.BuiltIn.Find("device")?.Name ?? "Other device"];
+
+    /// <summary>The chosen network's subnet as a reminder, else an example address.</summary>
+    private string IpPlaceholder => _network is { } id && State.Project.FindVlan(id)?.Subnet is { Length: > 0 } subnet ? L["in {0}", subnet] : L["e.g. {0}", "192.168.1.10"];
+
+    /// <summary>What Enter will do, under the form.</summary>
+    private string Hint()
+    {
+        if (_upstream is { } up && State.Project.Find(up) is { } card)
+        {
+            var probe = (TemplateSet.BuiltIn.Find(TemplateId) ?? TemplateSet.BuiltIn.Find("device"))!.Create();
+            var name = string.IsNullOrWhiteSpace(card.DisplayName) ? card.Id : card.DisplayName;
+            return DeviceList.UpstreamLink(card, probe) switch
+            {
+                LinkKind.Wireless => L["It gets Wi-Fi from {0}.", name],
+                LinkKind.Tunnel => L["It gets a tunnel to {0}.", name],
+                _ => L["It gets a cable to a free port of {0}.", name],
+            };
+        }
+        return L["It appears in the diagram too, arranged with the others; drag it from there."];
+    }
+
+    private void SetName(string? v)
+    {
+        _name = v ?? "";
+        if (_nameError && _name.Trim().Length > 0) (_nameError, _error) = (false, null);
+    }
+
+    private void SetIp(string? v)
+    {
+        _ip = v ?? "";
+        if (_ipError) (_ipError, _error) = (false, null);
+    }
+
+    private async Task Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.Repeat) await Add();
+    }
+
+    private async Task Add()
+    {
+        var name = _name.Trim();
+        if (name.Length == 0)
+        {
+            (_error, _nameError) = (L["Give it a name first."], true);
+            await FocusAsync();
+            return;
+        }
+        var ip = _ip.Trim();
+        if (ip.Length > 0 && Redactor.ParseIp(ip.Split('/')[0]) is null)
+        {
+            (_error, _ipError) = (L["“{0}” isn't an IP address.", ip], true);
+            await Js.InvokeVoid("focusId", "inv-add-ip", true);
+            return;
+        }
+        var network = _network is { } n && n.StartsWith("\u0001new:", StringComparison.Ordinal) ? n["\u0001new:".Length..] : _network;
+        var template = TemplateId;
+        var before = State.Project.Nodes.Select(x => x.Id).ToHashSet();
+        var result = DeviceList.AddDevice(State.Project, name, template, ip, network, _upstream);
+        if (result.Command is not { } cmd || !State.Dispatch(cmd).Ok)
+        {
+            _error = L["{0} couldn't be added.", name];
+            return;
+        }
+        var p = State.Project;
+        var added = p.Nodes.FirstOrDefault(x => !before.Contains(x.Id) && x is DeviceNode && x.Parent is null);
+        var kind = L[TemplateSet.BuiltIn.Find(template)?.Name ?? "Other device"].Value;
+        var line = result.Lines.FirstOrDefault();
+        State.Notify(line?.Via is { } via ? L["Added {0} ({1}): {2}.", name, kind, L[via.Text, via.Args].Value] : L["Added {0} ({1}).", name, kind], undoable: true);
+        // the next one: the same network (the new one by its id now) and upstream, a fresh name, type and address
+        if (network is not null && !ReferenceEquals(network, _network) && p.Vlans.FirstOrDefault(v => v.Name == network) is { } fresh) _network = fresh.Id;
+        (_name, _ip, _type, _error, _nameError, _ipError) = ("", "", null, null, false, false);
+        _typeBox?.Reset(null);
+        _netBox?.Reset(_network);
+        if (added is not null) await OnAdded.InvokeAsync(added.Id);
+        await FocusAsync();
+    }
+
+    /// <summary>The keyboard on the name field.</summary>
+    public async Task FocusAsync() => await Js.InvokeVoid("focusId", "inv-add-name", false);
+}

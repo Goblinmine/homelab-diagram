@@ -126,7 +126,9 @@
         </button>
         @if (State.InInventory)
         {
-            <button type="button" class="btn primary" @onclick="() => _inventory?.OpenExport()" title="@L["Save the list as CSV or Markdown (Ctrl+E)"]">@L["Export list"]</button>
+            @* the list's own primary action is Done while editing and Add devices while it is empty *@
+            <button type="button" class="btn @(State.InventoryEditing || State.InventoryRows.Count == 0 ? null : "primary")" disabled="@(State.InventoryRows.Count == 0)"
+                    @onclick="() => _inventory?.OpenExport()" title="@L["Save the list as CSV or Markdown (Ctrl+E)"]">@L["Export list"]</button>
         }
         else
         {
@@ -146,12 +148,13 @@
     @* both views stay on the page, so switching keeps the canvas's pan and zoom and the list's filter and sort *@
     <main class="canvas-wrap" hidden="@State.InInventory">
         <Canvas @ref="_canvas" Active="!State.InInventory" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }"
-                ReleaseCopy="@_releaseCopy?.Name" OnOpenReleaseCopy="OpenReleaseCopy" />
+                ReleaseCopy="@_releaseCopy?.Name" OnOpenReleaseCopy="OpenReleaseCopy" OnStartList="StartList" />
     </main>
     <main class="inventory-wrap" hidden="@(!State.InInventory)">
-        <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList" />
+        <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList"
+                       OnDetails="ShowDetails" OnAdded="id => _addedInInventory.Add(id)" />
     </main>
-    <PropertyPanel />
+    <PropertyPanel OnShow="ShowInDiagram" OnEdit="EditRow" />
 
     <footer class="statusbar" aria-live="polite">
         @if (State.LastError is { } err)
@@ -303,6 +306,8 @@
             Refresh();
             return true;
         }
+        // the inventory's own keys first: Esc leaves edit mode or closes the details, Delete and Ctrl+A act on its rows
+        if (State.InInventory && _inventory is not null && _inventory.ShellKey(key, ctrl, shift)) return true;
         if (key == "?" && !ctrl)
         {
             _keys = true;
@@ -318,7 +323,6 @@
             case "e" or "E": _export = true; Refresh(); return true;
             case "f" or "F" when State.InInventory && _inventory is not null: _inventory.FocusFilter(); return true;
             case "f" or "F" when _sidebar is not null: _ = InvokeAsync(_sidebar.FocusSearchAsync); return true;
-            case "a" or "A" when State.InInventory && _inventory is not null: _inventory.SelectAllShown(); return true;
         }
         return false;
     }
@@ -534,27 +538,66 @@
         if (_canvas is not null) await _canvas.FitAsync();
     }
 
+    /// <summary>Devices added in the inventory that the diagram hasn't shown yet: back on the canvas, the view fits once
+    /// when one of them is out of sight.</summary>
+    private readonly List<string> _addedInInventory = [];
+
     private async Task ShowDiagramView()
     {
         State.SetView("diagram");
-        if (!_fitPending) return;
-        _fitPending = false;
+        var added = TakeAdded();
+        if (!_fitPending && added.Count == 0) return;
         StateHasChanged();
         await Task.Delay(30);
-        await FitCanvas();
+        if (_fitPending)
+        {
+            _fitPending = false;
+            await FitCanvas();
+        }
+        else if (_canvas is not null) await _canvas.ShowAddedAsync(added);
     }
 
-    /// <summary>Show in diagram (a row, a problem): back to the canvas, the node selected and centred.</summary>
+    private List<string> TakeAdded()
+    {
+        var added = _addedInInventory.Where(id => State.Project.Find(id) is not null).ToList();
+        _addedInInventory.Clear();
+        return added;
+    }
+
+    /// <summary>Show in diagram (a row, a problem): back to the canvas, the node selected and centred (after adding devices
+    /// in the list, the view fits them all when one is out of sight).</summary>
     private async Task ShowInDiagram(string id)
     {
         if (State.Project.Find(id) is null) return;
         if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
         _fitPending = false;
+        var added = TakeAdded();
         State.SetView("diagram");
         StateHasChanged();
         // the canvas has to be on screen (and drawn) before it can centre anything
         await Task.Delay(30);
-        await ShowNode(id);
+        if (added.Count > 0 && _canvas is not null) await _canvas.ShowAddedAsync([.. added, id]);
+        else await ShowNode(id);
+    }
+
+    /// <summary>A row opened in the inventory's view mode: its details in the properties panel, shown if it was hidden.</summary>
+    private void ShowDetails()
+    {
+        if (!RightHidden) return;
+        if (_overlay) _overlayPick = true;
+        else _rightPick = false;
+    }
+
+    /// <summary>Edit in the details pane: the inventory's edit mode at that row.</summary>
+    private void EditRow(string id) => _inventory?.StartEditing(id);
+
+    /// <summary>"Start with a list of your devices": the inventory in edit mode, ready to add the first one.</summary>
+    private async Task StartList()
+    {
+        State.SetView("inventory");
+        // drawn with the list on screen first, so the add row exists to take the keyboard
+        await Task.Yield();
+        _inventory?.StartAdding();
     }
 
     /// <summary>Edit selected… in the inventory: the properties panel (opened if hidden) with its first field focused.</summary>

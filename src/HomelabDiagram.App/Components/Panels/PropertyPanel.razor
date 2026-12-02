@@ -14,7 +14,41 @@
     </div>
     @* a new key for another item: the panel starts at its top instead of keeping the last item's scroll position *@
     <div class="panel-scroll" role="tabpanel" @key="ScrollKey">
-        @if (Tab == "selection")
+        @if (Tab == "selection" && State.InInventory && !State.InventoryEditing)
+        {
+            @* the inventory's view mode: the selected row to read, not its form *@
+            @if (State.Selection.Single is { } rowId && State.InventoryRows.Any(r => r.Id == rowId))
+            {
+                <InventoryDetails @key="@("details:" + rowId)" Id="@rowId" OnShow="OnShow" OnEdit="OnEdit" OnPick="Pick" />
+            }
+            else if (State.Selection.Nodes.Count > 1)
+            {
+                <section class="panel-section">
+                    <h3>@L["{0} selected", State.Selection.Nodes.Count]</h3>
+                    <ul class="details-list">
+                        @foreach (var n in State.Selection.Nodes.Select(State.Project.Find).OfType<Node>())
+                        {
+                            var id = n.Id;
+                            <li>
+                                <button type="button" class="details-row" @onclick="() => Pick(id)">
+                                    <span class="details-row-name">@(string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName)</span>
+                                    <span class="muted">@L[KindName(n)]</span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+            else
+            {
+                <div class="empty-state compact">
+                    <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/></g></svg>
+                    <h4>@L["Nothing selected"]</h4>
+                    <p>@L["Click a row to see everything about it here: its addresses, ports, what runs on it and its links."]</p>
+                </div>
+            }
+        }
+        else if (Tab == "selection")
         {
             @if (State.Selection.Cable is { } cid && State.Project.FindLink(cid) is { } cable)
             {
@@ -86,7 +120,7 @@
                     <h4>@L["Nothing selected"]</h4>
                     @if (State.InInventory)
                     {
-                        <p>@L["Click a row to edit it here, or select several rows to change them together."]</p>
+                        <p>@L["Click a row to edit all of it here, or tick several rows to change them together."]</p>
                     }
                     else
                     {
@@ -107,6 +141,13 @@
 </aside>
 
 @code {
+    /// <summary>The details pane's Show in diagram.</summary>
+    [Parameter] public EventCallback<string> OnShow { get; set; }
+    /// <summary>The details pane's Edit: the inventory's edit mode at that row.</summary>
+    [Parameter] public EventCallback<string> OnEdit { get; set; }
+
+    private void Pick(string id) => State.SelectNode(id);
+
     private static readonly (string, string)[] Tabs = [("selection", N("Selection")), ("vlans", N("Networks")), ("project", N("Project"))];
     private string Tab { get; set; } = "selection";
     private string ScrollKey => Tab != "selection" ? Tab

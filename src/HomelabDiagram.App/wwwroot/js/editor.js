@@ -206,6 +206,10 @@ export function init(svgEl, viewportEl, dotnetRef) {
       else if (e.key === 'Tab') trapTab(modal, e);
       return;
     }
+    // an editor in an inventory cell: Tab goes on to the next cell (the editor does that), not to the next control on the page
+    if (e.key === 'Tab' && e.target.closest?.('.inv-table .inv-editor, .inv-table .combo')) e.preventDefault();
+    // a list to type into: the arrows and Enter move and pick in its list, not in its text
+    if (e.target.classList?.contains('combo-input') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Enter'].includes(e.key)) e.preventDefault();
     // the outline is a tree: arrows, Home/End, Enter and Space act on it, not on the canvas
     const tree = e.target.closest?.('.outline-tree');
     if (tree && outlineKey(tree, e)) return;
@@ -521,113 +525,244 @@ export function initOutline(el, dotnetRef) {
 
 // ---------------------------------------------------------------- inventory (a grid: one row per device and item)
 
-let inv = null;   // {table, dotnet, active: {id, col}}
+// {root (the scroll area), dotnet, active: {id, col}, pressed: the cell that had the keyboard when the pointer went down}
+let inv = null;
+let invRowTimer = 0;
 
-function invRows() { return inv ? [...inv.table.querySelectorAll('tbody tr[data-id]')] : []; }
+function invTable() { return inv?.root.querySelector('.inv-table') ?? null; }
+function invRows() { const t = invTable(); return t ? [...t.querySelectorAll('tbody tr[data-id]')] : []; }
 function invCells(tr) { return tr ? [...tr.querySelectorAll('td[data-col]')] : []; }
+function invEditing() { return invTable()?.dataset.mode === 'edit'; }
 
-/** Moves the keyboard to a cell: it becomes the grid's one tab stop. */
-function invFocus(td, scroll = true) {
-  if (!td || !inv) return;
-  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== td) c.tabIndex = -1;
-  td.tabIndex = 0;
-  td.focus({ preventScroll: true });
-  if (scroll) td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  inv.active = { id: td.parentElement.dataset.id, col: td.dataset.col };
+/** Makes a row (reading) or a cell (editing) the grid's one tab stop. */
+function invStop(el) {
+  const t = invTable();
+  if (!t || !el) return;
+  for (const c of t.querySelectorAll('tbody [tabindex="0"]')) if (c !== el) c.tabIndex = -1;
+  el.tabIndex = 0;
 }
 
-/** Keys on a focused inventory cell. Returns true when the key was handled here (the rest go to the editor's shortcuts). */
+/** Moves the keyboard to a row or a cell. */
+function invFocus(el, scroll = true) {
+  if (!el || !inv) return;
+  invStop(el);
+  el.focus({ preventScroll: true });
+  if (scroll) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const tr = el.closest('tr[data-id]');
+  inv.active = { id: tr?.dataset.id ?? null, col: el.dataset.col ?? inv.active?.col ?? null };
+}
+
+/** The keyboard moved to another row: select it once the keys rest (a held arrow key doesn't redraw for every row it passes). */
+function invRowMoved(id) {
+  clearTimeout(invRowTimer);
+  invRowTimer = setTimeout(() => inv?.dotnet.invokeMethodAsync('OnRowFocus', id), 60);
+}
+
+/** Keys on a focused row or cell of the inventory. Returns true when the key was handled here (the rest go to the editor's shortcuts). */
 function gridKey(table, e) {
+  if (!inv) return false;
+  return table.dataset.mode === 'edit' ? gridKeyEdit(table, e) : gridKeyView(e);
+}
+
+/** Reading: the rows are the stops. Arrows, Home/End and Page Up/Down move (the details follow), Enter opens the details. */
+function gridKeyView(e) {
+  const tr = e.target.closest?.('tbody tr[data-id]');
+  if (!tr || e.target !== tr || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const rows = invRows(), r = rows.indexOf(tr);
+  let next = null;
+  switch (e.key) {
+    case 'ArrowDown': next = rows[Math.min(rows.length - 1, r + 1)]; break;
+    case 'ArrowUp':
+      if (r === 0) { e.preventDefault(); document.getElementById('inv-filter')?.focus(); return true; }
+      next = rows[r - 1];
+      break;
+    case 'Home': next = rows[0]; break;
+    case 'End': next = rows[rows.length - 1]; break;
+    case 'PageDown': next = rows[Math.min(rows.length - 1, r + 10)]; break;
+    case 'PageUp': next = rows[Math.max(0, r - 10)]; break;
+    case 'Enter':
+      if (!e.repeat) inv.dotnet.invokeMethodAsync('OnRowOpen', tr.dataset.id);
+      e.preventDefault();
+      return true;
+    default: return false;
+  }
+  e.preventDefault();
+  if (next && next !== tr) {
+    invFocus(next);
+    invRowMoved(next.dataset.id);
+  }
+  return true;
+}
+
+/** Editing: the cells are the stops. Arrows move, Tab goes to the next cell that can be changed (then to the add row), Enter or
+ *  F2 edits, typing starts an edit with that character, Space ticks the row. */
+function gridKeyEdit(table, e) {
   const td = e.target.closest?.('td[data-col]');
-  if (!td || e.target !== td || !inv) return false;
+  if (!td || e.target !== td || e.altKey) return false;
   const tr = td.parentElement, rows = invRows(), r = rows.indexOf(tr);
   const cells = invCells(tr), c = cells.indexOf(td);
   const at = (row, col) => invCells(rows[Math.max(0, Math.min(rows.length - 1, row))])[col] ?? null;
+  const ctrl = e.ctrlKey || e.metaKey;
   let next = null;
   switch (e.key) {
     case 'ArrowDown': next = at(r + 1, c); break;
     case 'ArrowUp': next = at(r - 1, c); break;
     case 'ArrowRight': next = cells[c + 1] ?? null; break;
     case 'ArrowLeft': next = cells[c - 1] ?? null; break;
-    case 'Home': next = e.ctrlKey || e.metaKey ? at(0, c) : cells[0]; break;
-    case 'End': next = e.ctrlKey || e.metaKey ? at(rows.length - 1, c) : cells[cells.length - 1]; break;
+    case 'Home': next = ctrl ? at(0, c) : cells[0]; break;
+    case 'End': next = ctrl ? at(rows.length - 1, c) : cells[cells.length - 1]; break;
     case 'PageDown': next = at(r + 10, c); break;
     case 'PageUp': next = at(r - 10, c); break;
+    case 'Tab': {
+      if (ctrl) return false;
+      next = invNextEditable(table, td, e.shiftKey);
+      if (next) break;
+      const add = !e.shiftKey && document.getElementById('inv-add-name');
+      if (!add) return false;   // the browser moves on
+      e.preventDefault();
+      add.focus();
+      return true;
+    }
     case 'Enter': case 'F2':
       // only a fresh press on the cell itself: the Enter that ends an edit (in the editor) or a held key never opens the next one
-      if (!e.repeat) inv.dotnet.invokeMethodAsync('OnCellKey', tr.dataset.id, td.dataset.col, e.key);
+      if (!e.repeat && !ctrl) inv.dotnet.invokeMethodAsync('OnCellKey', tr.dataset.id, td.dataset.col, e.key);
       e.preventDefault();
       return true;
     case ' ':
       inv.dotnet.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
       e.preventDefault();
       return true;
-    default: return false;
+    default:
+      // a character typed on a cell that can be changed starts an edit with it, as in a spreadsheet
+      if (e.key.length === 1 && !ctrl && td.hasAttribute('data-edit') && !e.repeat) {
+        inv.dotnet.invokeMethodAsync('OnCellKey', tr.dataset.id, td.dataset.col, e.key);
+        e.preventDefault();
+        return true;
+      }
+      return false;
   }
   e.preventDefault();
   if (next && next !== td) {
+    const moved = next.parentElement !== tr;
     invFocus(next);
-    // Shift+Up/Down selects the rows passed over, like Shift+click
-    if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))
-      inv.dotnet.invokeMethodAsync('OnRowClick', next.parentElement.dataset.id, false, true);
+    // Shift+Up/Down ticks the rows passed over, like Shift+click; a plain move makes the row the current one
+    if (moved && e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) inv.dotnet.invokeMethodAsync('OnRowExtend', tr.dataset.id, next.parentElement.dataset.id);
+    else if (moved) invRowMoved(next.parentElement.dataset.id);
   }
   return true;
 }
 
-/** Clicks on rows (select), checkboxes (add to the selection), the Show button, and double-clicks (edit a cell). */
-export function initInventory(table, dotnetRef) {
+/** The next (or previous) cell that can be changed, in reading order; null at the end. */
+function invNextEditable(table, td, back) {
+  const all = [...table.querySelectorAll('tbody td[data-edit]')];
+  const i = all.indexOf(td);
+  if (i >= 0) return all[back ? i - 1 : i + 1] ?? null;
+  const after = all.filter(c => td.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return back ? all.filter(c => !after.includes(c)).pop() ?? null : after[0] ?? null;
+}
+
+/** Clicks on rows (the details, or the row to edit), checkboxes (tick), the Show button, and double-clicks (edit a cell). */
+export function initInventory(root, dotnetRef) {
   // called after every drawing: only an element it hasn't seen yet gets the listeners
-  if (inv?.table === table) return;
-  inv = { table, dotnet: dotnetRef, active: inv?.active ?? null };
-  // Shift-, Ctrl- and double-clicks select rows or open an editor, not the text in the cells (an open editor's text can be)
-  table.addEventListener('mousedown', e => {
+  if (inv?.root === root) return;
+  inv = { root, dotnet: dotnetRef, active: inv?.active ?? null, pressed: null };
+  root.addEventListener('mousedown', e => {
+    const td = e.target.closest('tbody td[data-col]');
+    // a second click on the cell that has the keyboard edits it
+    inv.pressed = td && document.activeElement === td ? td : null;
+    // Shift-, Ctrl- and double-clicks tick rows or open an editor, not select the text in the cells (an open editor's text can be)
     if (!(e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1)) return;
-    if (e.target.closest('tbody tr[data-id]') && !e.target.closest('.inv-editor')) e.preventDefault();
+    if (e.target.closest('tbody tr[data-id]') && !e.target.closest('.inv-editor, .combo')) e.preventDefault();
   });
-  table.addEventListener('click', e => {
+  root.addEventListener('click', e => {
     const tr = e.target.closest('tbody tr[data-id]');
-    if (!tr) return;
-    if (e.target.closest('.inv-editor')) return;   // the open editor in a cell
+    if (!tr || e.target.closest('.inv-editor, .combo')) return;   // the open editor in a cell
     const td = e.target.closest('td[data-col]');
-    if (e.target.closest('.inv-check')) {
-      e.preventDefault();   // the selection sets the box
+    const id = tr.dataset.id, ctrl = e.ctrlKey || e.metaKey;
+    if (e.target.closest('.inv-check') || (td?.dataset.col === '_check' && invEditing())) {
+      e.preventDefault();   // the ticks set the box
       invFocus(td, false);
-      dotnetRef.invokeMethodAsync('OnRowToggle', tr.dataset.id, e.shiftKey);
+      dotnetRef.invokeMethodAsync('OnRowToggle', id, e.shiftKey);
       return;
     }
     if (e.target.closest('.inv-show')) {
-      dotnetRef.invokeMethodAsync('OnShowRow', tr.dataset.id);
+      dotnetRef.invokeMethodAsync('OnShowRow', id);
+      return;
+    }
+    if (!invEditing()) {
+      invFocus(tr, false);
+      dotnetRef.invokeMethodAsync('OnRowClick', id, ctrl, e.shiftKey);
       return;
     }
     if (td) invFocus(td, false);
-    dotnetRef.invokeMethodAsync('OnRowClick', tr.dataset.id, e.ctrlKey || e.metaKey, e.shiftKey);
+    if (td && inv.pressed === td && !ctrl && !e.shiftKey && td.hasAttribute('data-edit')) {
+      dotnetRef.invokeMethodAsync('OnCellKey', id, td.dataset.col, 'click');
+      return;
+    }
+    dotnetRef.invokeMethodAsync('OnRowClick', id, ctrl, e.shiftKey);
   });
-  table.addEventListener('dblclick', e => {
+  root.addEventListener('dblclick', e => {
     const td = e.target.closest('tbody td[data-col]');
-    if (!td || e.target.closest('.inv-editor, .inv-check, .inv-show')) return;
+    if (!td || !invEditing() || e.target.closest('.inv-editor, .combo, .inv-check, .inv-show')) return;
     dotnetRef.invokeMethodAsync('OnCellKey', td.parentElement.dataset.id, td.dataset.col, 'dblclick');
   });
 }
 
-/** After the table was drawn: exactly one cell is the tab stop (the last active one, else the first). */
+/** After the table was drawn: exactly one row (reading) or cell (editing) is the tab stop: the last active one, else the first. */
 export function inventoryRendered() {
-  if (!inv) return;
-  const keep = inv.active && [...inv.table.querySelectorAll('tbody tr[data-id]')].find(tr => tr.dataset.id === inv.active.id)
-    ?.querySelector(`td[data-col="${CSS.escape(inv.active.col)}"]`);
-  const stop = keep ?? inv.table.querySelector('tbody td[data-col]');
-  for (const c of inv.table.querySelectorAll('td[tabindex="0"]')) if (c !== stop) c.tabIndex = -1;
-  if (stop) stop.tabIndex = 0;
+  const t = invTable();
+  if (!t) return;
+  const tr = inv.active?.id ? invRows().find(x => x.dataset.id === inv.active.id) : null;
+  const stop = t.dataset.mode === 'edit'
+    ? tr?.querySelector(`td[data-col="${CSS.escape(inv.active.col ?? 'name')}"]`) ?? tr?.querySelector('td[data-col="name"]') ?? t.querySelector('tbody td[data-col="name"]')
+    : tr ?? t.querySelector('tbody tr[data-id]');
+  invStop(stop);
 }
 
-/** Back on a cell after editing it (or on a row picked elsewhere). */
+/** The keyboard on a row (reading) or one of its cells (editing; the name without a column), e.g. back after an edit. */
 export function inventoryFocus(id, col) {
   if (!inv) return;
-  const tr = [...inv.table.querySelectorAll('tbody tr[data-id]')].find(t => t.dataset.id === id);
-  const td = tr?.querySelector(`td[data-col="${CSS.escape(col ?? '')}"]`) ?? invCells(tr)[1] ?? invCells(tr)[0];
-  invFocus(td);
+  const tr = invRows().find(t => t.dataset.id === id);
+  if (!tr) return;
+  const el = invEditing() ? tr.querySelector(`td[data-col="${CSS.escape(col ?? 'name')}"]`) ?? tr.querySelector('td[data-col="name"]') : tr;
+  invFocus(el);
 }
 
+/** A row picked elsewhere (the details pane, a problem, the canvas): scrolled into view and made the tab stop, without the keyboard. */
+export function inventoryReveal(id) {
+  if (!inv) return;
+  const tr = invRows().find(t => t.dataset.id === id);
+  if (!tr) return;
+  tr.scrollIntoView({ block: 'nearest' });
+  const el = invEditing() ? tr.querySelector(`td[data-col="${CSS.escape(inv.active?.col ?? 'name')}"]`) ?? tr.querySelector('td[data-col="name"]') : tr;
+  invStop(el);
+  inv.active = { id, col: el?.dataset.col ?? inv.active?.col ?? null };
+}
+
+
 export function disposeInventory() { inv = null; }
+
+/** Focus a cell editor: its text selected (typing replaces it), or the caret at the end (an edit started by typing). */
+export function focusEditor(id, selectAll) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  if (selectAll) el.select?.();
+  else { const n = el.value?.length ?? 0; el.setSelectionRange?.(n, n); }
+}
+
+/** An open list under a combobox: upwards when there is no room below, and its highlighted option in view. */
+export function comboShow(list) {
+  if (!list?.isConnected) return;
+  const anchor = list.parentElement.getBoundingClientRect();
+  const box = list.closest('.inv-scroll')?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight - 40 };
+  if (!list.classList.contains('up') && anchor.bottom + list.offsetHeight > box.bottom && anchor.top - box.top > box.bottom - anchor.bottom)
+    list.classList.add('up');
+  const a = list.querySelector('.active');
+  if (!a) return;
+  if (a.offsetTop < list.scrollTop) list.scrollTop = a.offsetTop;
+  else if (a.offsetTop + a.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = a.offsetTop + a.offsetHeight - list.clientHeight;
+}
 
 /** Shown columns and sort of the inventory (this browser only). */
 const INVENTORY_KEY = channel() === 'next' ? 'homelab-diagram-next.inventory' : 'inventory';

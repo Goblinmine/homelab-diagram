@@ -1,0 +1,314 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.App.Services
+@inject EditorState State
+@inject JsBridge Js
+
+@* The inventory's details pane (view mode): everything about the selected row, to read. Show in diagram, Edit and Copy IP
+   act on it; the names of what it is linked to, runs on or holds select that row. *@
+@if (Row is not { } r)
+{
+    return;
+}
+<section class="panel-section details-head" aria-label="@L["Details"]">
+    <div class="details-title">
+        <img class="details-icon" src="@Icon(r.Node)" alt="" />
+        <div class="details-name">
+            <h3>@r.Name</h3>
+            <p class="muted">@TypeText(r)@(Where(r) is { } where ? " · " + where : "")</p>
+        </div>
+    </div>
+    <div class="button-row">
+        <button type="button" class="btn small" @onclick="() => OnShow.InvokeAsync(r.Id)" title="@L["Switch to the diagram with it selected and in view"]">
+            <svg class="btn-icon shown" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></g></svg>
+            @L["Show in diagram"]
+        </button>
+        <button type="button" class="btn small" @onclick="() => OnEdit.InvokeAsync(r.Id)" title="@L["Edit the list, starting at this row"]">
+            <svg class="btn-icon shown" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h4l10-10-4-4-10 10zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            @L["Edit"]
+        </button>
+        <button type="button" class="btn small" disabled="@(r.Ip is null)" @onclick="CopyIp"
+                title="@(r.Ip is null ? L["It has no IP address"] : L["Copy {0}", r.Ip])">@L["Copy IP"]</button>
+    </div>
+</section>
+
+<section class="panel-section" aria-label="@L["Facts"]">
+    <dl class="facts">
+        @if (r.Ip is not null)
+        {
+            <dt>@L["IP"]</dt>
+            <dd class="mono">@r.Ip</dd>
+        }
+        @if (r.Hostname is not null)
+        {
+            <dt>@L["Hostname"]</dt>
+            <dd class="mono">@r.Hostname</dd>
+        }
+        @if (r.Network is not null || r.Overlays.Count > 0)
+        {
+            <dt>@L["Network"]</dt>
+            <dd>
+                @if (r.Network is not null)
+                {
+                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"] : null)">
+                        <span class="swatch dot" style="background:@(State.Project.FindVlan(r.Network)?.Color ?? State.Theme.Unknown)" aria-hidden="true"></span>@r.NetworkName
+                        @if (State.Project.FindVlan(r.Network) is { Subnet: { Length: > 0 } subnet })
+                        {
+                            <span class="muted mono">@subnet</span>
+                        }
+                    </span>
+                }
+                @foreach (var o in r.Overlays)
+                {
+                    <span class="inv-net overlay" title="@L["Member of {0}", o.Name]"><span class="swatch dot" style="background:@o.Color" aria-hidden="true"></span>@o.Name</span>
+                }
+            </dd>
+        }
+        @if (r.Ref is { Length: > 0 } id)
+        {
+            <dt>@L["ID"]</dt>
+            <dd class="mono">@id</dd>
+        }
+        @if (r.Node is DeviceNode { Model: { Length: > 0 } model })
+        {
+            <dt>@L["Model"]</dt>
+            <dd>@model</dd>
+        }
+        @if (r.Node is DeviceNode { Os: { Length: > 0 } os })
+        {
+            <dt>@L["OS"]</dt>
+            <dd>@os</dd>
+        }
+        @if (HomelabDiagram.Core.Model.Inventory.ExposureText(r.Node) is { } exposure)
+        {
+            <dt>@L["Exposure"]</dt>
+            <dd>@L[exposure]</dd>
+        }
+        @if (r.Node.Url is { } url && HomelabDiagram.Core.Commands.Command.IsWebUrl(url))
+        {
+            <dt>@L["Link"]</dt>
+            <dd><a class="details-link" href="@url" target="_blank" rel="noopener noreferrer" title="@L["Open {0} in a new tab", url]">@url</a></dd>
+        }
+        @if (r.RunsOn is { } host)
+        {
+            <dt>@L["Runs on"]</dt>
+            <dd><button type="button" class="details-ref" @onclick="() => OnPick.InvokeAsync(host)">@r.RunsOnName</button></dd>
+        }
+        else if (r.RunsOnName is { } nodes)
+        {
+            <dt>@L["Runs on"]</dt>
+            <dd>@nodes</dd>
+        }
+        @if (r.Location is { } location)
+        {
+            <dt>@L["Location"]</dt>
+            <dd>@location</dd>
+        }
+        @if (r.Clusters.Count > 0)
+        {
+            <dt>@L["Cluster"]</dt>
+            <dd>@string.Join(", ", r.Clusters)</dd>
+        }
+        @if (r.PoweredBy.Count > 0)
+        {
+            <dt>@L["Powered by"]</dt>
+            <dd>@string.Join(", ", r.PoweredBy)</dd>
+        }
+        @if (r.Node.Tags is { Count: > 0 } tags)
+        {
+            <dt>@L["Tags"]</dt>
+            <dd>
+                @foreach (var t in tags)
+                {
+                    <span class="inv-tag">@t</span>
+                }
+            </dd>
+        }
+        @foreach (var f in r.Node.Fields ?? [])
+        {
+            <dt>@f.Name</dt>
+            <dd>@f.Value</dd>
+        }
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(r.Node.Notes))
+    {
+        <div class="details-notes">
+            <span class="label">@L["Notes"]</span>
+            <p>@r.Node.Notes</p>
+        </div>
+    }
+</section>
+
+@if (Ports.Count > 0)
+{
+    <section class="panel-section" aria-label="@L["Ports"]">
+        <h3>@L["Ports"] <span class="count">@Ports.Count</span></h3>
+        <table class="details-table">
+            <thead>
+                <tr><th scope="col">@L["Port"]</th><th scope="col">@L["Network"]</th><th scope="col">@L["Connected to"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var (port, peer, peerPort) in Ports)
+                {
+                    var target = peer;
+                    <tr>
+                        <td class="mono">@(port.Label ?? port.Id)</td>
+                        <td>
+                            @if (port.Untagged is { } u)
+                            {
+                                <span class="inv-net"><span class="swatch dot" style="background:@(State.Project.FindVlan(u)?.Color ?? State.Theme.Unknown)" aria-hidden="true"></span>@(State.Project.FindVlan(u)?.Name ?? u)</span>
+                            }
+                            @if (port.Tagged.Count > 0)
+                            {
+                                <span class="muted" title="@string.Join(", ", port.Tagged.Select(t => State.Project.FindVlan(t)?.Name ?? t))">@L["+{0} tagged", port.Tagged.Count]</span>
+                            }
+                        </td>
+                        <td>
+                            @if (target is not null)
+                            {
+                                <button type="button" class="details-ref" @onclick="() => OnPick.InvokeAsync(target)">@NameOf(target)</button>
+                                @if (peerPort is not null)
+                                {
+                                    <span class="muted mono details-port">@peerPort</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">@L["free"]</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
+@if (Inside.Count > 0)
+{
+    <section class="panel-section" aria-label="@L["Runs here"]">
+        <h3>@L["Runs here"] <span class="count">@Inside.Count</span></h3>
+        <ul class="details-list">
+            @foreach (var item in Inside)
+            {
+                var target = item.Id;
+                <li>
+                    <button type="button" class="details-row" @onclick="() => OnPick.InvokeAsync(target)">
+                        <img class="ol-icon" src="@Icon(item.Node)" alt="" />
+                        <span class="details-row-name">@item.Name</span>
+                        <span class="muted">@TypeText(item)</span>
+                        @if (item.Ip is { } ip)
+                        {
+                            <span class="muted mono details-row-end">@ip</span>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Links.Count > 0)
+{
+    <section class="panel-section" aria-label="@L["Links"]">
+        <h3>@L["Links"] <span class="count">@Links.Count</span></h3>
+        <ul class="details-list">
+            @foreach (var (link, peer, outgoing) in Links)
+            {
+                var target = peer;
+                <li>
+                    <button type="button" class="details-row" @onclick="() => OnPick.InvokeAsync(target)">
+                        <span class="details-kind">@L[LinkKinds.Short(link.Kind)]</span>
+                        <span class="muted" aria-hidden="true">@(link.Kind is LinkKind.Flow or LinkKind.Power ? (outgoing ? "→" : "←") : "–")</span>
+                        <span class="details-row-name">@NameOf(target)</span>
+                        @if (!string.IsNullOrWhiteSpace(link.Label))
+                        {
+                            <span class="muted details-row-end">@link.Label</span>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    /// <summary>Show in diagram: switch to the canvas with the node selected and in view.</summary>
+    [Parameter] public EventCallback<string> OnShow { get; set; }
+    /// <summary>Edit: the inventory goes into edit mode at this row.</summary>
+    [Parameter] public EventCallback<string> OnEdit { get; set; }
+    /// <summary>A name in the pane was clicked: select that row instead.</summary>
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+
+    private InventoryRow? Row => State.InventoryRows.FirstOrDefault(x => x.Id == Id);
+
+    private string Icon(Node n)
+    {
+        var name = n switch { DeviceNode d => d.Icons.FirstOrDefault(), ItemNode i => i.Icons.FirstOrDefault(), _ => null };
+        return (name is null ? null : IconStore.DataUri(State.Project, name)) ?? IconStore.DataUri(State.Project, NodeKinds.Glyph(n)) ?? "";
+    }
+
+    private string TypeText(InventoryRow r) => r.TypeIsOwn ? r.Type : L[r.Type];
+
+    /// <summary>Where it is, for the line under the name: an item's host, a card's area.</summary>
+    private string? Where(InventoryRow r) => r.RunsOn is not null ? L["on {0}", r.RunsOnName ?? ""] : r.Location;
+
+    /// <summary>The row a link end stands for: the card itself, or (a zone, a group) the device around it.</summary>
+    private string RowFor(string id)
+    {
+        var rows = State.InventoryRows;
+        for (var n = State.Project.Find(id); n is not null; n = n.Parent is { } up ? State.Project.Find(up) : null)
+            if (rows.Any(x => x.Id == n.Id)) return n.Id;
+        return id;
+    }
+
+    private string NameOf(string id) => State.Project.Find(id) is { } n && !string.IsNullOrWhiteSpace(n.DisplayName) ? n.DisplayName : id;
+
+    /// <summary>Its ports with the card and port at the other end of each one's cable.</summary>
+    private List<(Port Port, string? Peer, string? PeerPort)> Ports
+    {
+        get
+        {
+            var p = State.Project;
+            var ports = p.Find(Id) switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
+            return
+            [
+                .. ports.Select(port =>
+                {
+                    var link = p.Links.FirstOrDefault(l => l.Kind == LinkKind.Cable && (l.A.Matches(Id, port.Id) || l.B.Matches(Id, port.Id)));
+                    var other = link?.Other(Id, port.Id);
+                    var peerPort = other?.Port is { } pid && p.Find(other.Node) is { } peer
+                        ? (peer switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] }).FirstOrDefault(x => x.Id == pid) is { } pp ? pp.Label ?? pp.Id : pid
+                        : null;
+                    return (port, other is null ? null : RowFor(other.Node), peerPort);
+                }),
+            ];
+        }
+    }
+
+    /// <summary>The items inside it (anywhere in its zones and groups), as rows.</summary>
+    private List<InventoryRow> Inside
+    {
+        get
+        {
+            var inside = State.Project.Descendants(Id).Select(n => n.Id).ToHashSet();
+            return [.. State.InventoryRows.Where(x => x.Node is ItemNode && inside.Contains(x.Id))];
+        }
+    }
+
+    /// <summary>Its links other than the cables in its port list: Wi-Fi, tunnels, flows, power, console, and cables without a port here.</summary>
+    private List<(Link Link, string Peer, bool Outgoing)> Links =>
+    [
+        .. State.Project.Links
+            .Where(l => l.Touches(Id) && l.A.Node != l.B.Node && !(l.Kind == LinkKind.Cable && (l.A.Node == Id ? l.A : l.B).Port is not null))
+            .Select(l => (l, RowFor(l.Other(Id)!.Node), l.A.Node == Id)),
+    ];
+
+    private async Task CopyIp()
+    {
+        if (Row?.Ip is not { } ip) return;
+        if (await Js.Invoke<bool>("clipWrite", ip)) State.Notify(L["Copied {0}.", ip]);
+        else State.Fail(L["The browser blocked the clipboard."]);
+    }
+}

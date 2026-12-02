@@ -84,6 +84,25 @@ public class DeviceListTests
     }
 
     [Fact]
+    public void A_device_added_in_the_inventory_leaves_a_card_with_its_name_and_ip_alone_and_one_undo_takes_it_back()
+    {
+        // the add row makes a new card even when one has the same name and address (unlike a device list, it never updates)
+        var h = new History(Example());
+        var before = h.Current;
+        var nas = before.Find<DeviceNode>("nas")!;
+        var r = DeviceList.AddDevice(before, nas.Name, "nas", nas.Ip, null, "switch");
+        Assert.Equal((1, 0), (r.Added, r.Updated));
+        Assert.True(h.Dispatch(r.Command!).Ok);
+        var p = h.Current;
+        Assert.Equal(nas, p.Find<DeviceNode>("nas")! with { X = null, Y = null });   // the fixture has no positions: placing gives it one
+        var added = Assert.Single(p.Nodes, n => before.Find(n.Id) is null);
+        Assert.Single(p.Links, l => l.Kind == LinkKind.Cable && l.Touches(added.Id) && l.Touches("switch"));
+
+        h.Undo();
+        Assert.Same(before, h.Current);
+    }
+
+    [Fact]
     public void A_row_finds_its_card_by_mac_when_name_and_ip_differ()
     {
         var p = Example();
