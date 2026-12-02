@@ -17,9 +17,10 @@ public sealed record InventoryRow
     public int Depth { get; init; }
     public required string Name { get; init; }
     /// <summary>What it is, as the editor calls it ("NAS", "Docker container"; English, translated where it is shown), or a
-    /// device's own tab text where that isn't its template's ("off-site backup", "IP-KVM"; see <see cref="TypeIsOwn"/>).</summary>
+    /// device's own tab text where that isn't its template's, with a capital first letter ("Off-site backup", "IP-KVM";
+    /// see <see cref="TypeIsOwn"/> and <see cref="Inventory.AsTypeName"/>).</summary>
     public required string Type { get; init; }
-    /// <summary><see cref="Type"/> is the card's own tab text: shown as it is, never translated.</summary>
+    /// <summary><see cref="Type"/> is the card's own tab text: never translated.</summary>
     public bool TypeIsOwn { get; init; }
     /// <summary>An item's ID where it runs (a VMID, a container name).</summary>
     public string? Ref { get; init; }
@@ -192,7 +193,7 @@ public static class Inventory
                 Node = n,
                 Depth = depth,
                 Name = Named(n),
-                Type = ownType ?? Template.KindName(n),
+                Type = ownType is { } own ? AsTypeName(own) : Template.KindName(n),
                 TypeIsOwn = ownType is not null,
                 Ref = (n as ItemNode)?.Ref,
                 Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
@@ -242,6 +243,19 @@ public static class Inventory
     /// </summary>
     public static string? OwnType(Node n) =>
         n is DeviceNode { Type: { } type } d && type.Trim().Length > 0 && !Template.For(d).Any(t => t.Matches(d)) ? type.Trim() : null;
+
+    /// <summary>
+    /// An own tab text as the inventory and its exports show it: with a capital first letter, like the editor's names beside
+    /// it ("fibre modem" → "Fibre modem"), unless its first word has capitals of its own ("iPhone dock", "IP-KVM"). The file
+    /// and the card's tab keep the text as typed.
+    /// </summary>
+    public static string AsTypeName(string type)
+    {
+        var first = type.Split(' ', 2)[0];
+        return type.Length == 0 || !char.IsLower(type[0]) || first.Any(char.IsUpper)
+            ? type
+            : char.ToUpperInvariant(type[0]) + type[1..];
+    }
 
     private static string? Hostname(string? host, string? @internal, string domain) =>
         !string.IsNullOrWhiteSpace(host) ? $"{host.Trim()}.{domain}"
