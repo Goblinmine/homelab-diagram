@@ -277,7 +277,8 @@ public static class CableRouter
         {
             var (a, b) = Shared(i);
             var len = Len(a, b);
-            var (nx, ny) = Normal(a, b);
+            // the lanes are to the right of the first cable's direction (Shared gives the ends in coordinate order)
+            var (nx, ny) = Normal(pts[i], pts[i + 1]);
             var center = new Pt((a.X + b.X) / 2 + nx * middle, (a.Y + b.Y) / 2 + ny * middle);
             foreach (var flip in new[] { false, true })
             {
