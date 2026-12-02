@@ -151,8 +151,14 @@ public sealed class EditorState
     }
 
     public CommandResult Preview(Command c) => History.Preview(c);
-    public CommandResult Commit(Command c)
+    /// <param name="makeRoom">
+    /// Also make room as <see cref="Dispatch"/> does (a card dropped into an area grows its frame), in the same step. The
+    /// cards' sizes are taken from the preview, so only for previews that move cards.
+    /// </param>
+    public CommandResult Commit(Command c, bool makeRoom = false)
     {
+        if (makeRoom)
+            c = MakeRoom.With(History.Base, c, Options, CardBounds());
         var r = History.Commit(c);
         LastError = r.Error;
         return r;

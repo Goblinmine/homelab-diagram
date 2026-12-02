@@ -72,6 +72,15 @@ public sealed class AreaMap
 /// <summary>Areas know their content by position: <see cref="Of(Project, IReadOnlyDictionary{string, Rect})"/>; dragging one moves it.</summary>
 public static class Areas
 {
+    /// <summary>Room at the top of a frame for its name and note: cards inside start below it.</summary>
+    public const double Head = 72;
+
+    /// <summary>Room left inside a frame around its content (left, right and below).</summary>
+    public const double Pad = 32;
+
+    /// <summary>The rectangle an area is drawn with (as the renderer sizes it), without laying it out.</summary>
+    public static Rect Frame(AreaNode a) => new(a.X ?? 0, a.Y ?? 0, Math.Max(a.W ?? 600, 120), Math.Max(a.H, 40));
+
     /// <summary>Which area each placed top-level node is in, from the rectangles the cards are drawn with.</summary>
     public static AreaMap Of(Project p, IReadOnlyDictionary<string, Rect> bounds)
     {

@@ -19,6 +19,9 @@ public sealed class History(Project initial, int limit = 200)
     public string? RedoLabel => _redo.Count > 0 ? _redo.Peek().Label : null;
     public bool InPreview => _previewBase is not null;
 
+    /// <summary>The project a preview started from (what <see cref="Commit"/> applies its command to); else the current one.</summary>
+    public Project Base => _previewBase ?? Current;
+
     public event Action? Changed;
 
     public CommandResult Dispatch(Command c)

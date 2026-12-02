@@ -109,7 +109,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         new("room", N("Room"), N("Places"), "glyph-area", N("A room or a floor: the cards inside move with it"),
             () => new AreaNode { Id = "", Name = "Room", W = 720, H = 480 }),
         new("rack", N("Rack"), N("Places"), "glyph-rack", N("A rack or a shelf, inside a room or on its own"),
-            () => new AreaNode { Id = "", Name = "Rack", W = 480, H = 720, Dashed = false }),
+            () => new AreaNode { Id = "", Name = "Rack", W = 640, H = 960, Dashed = false }),
         new("site", N("Site"), N("Places"), "glyph-site", N("Another place with its own internet: parents, office, holiday home"),
             () => new AreaNode { Id = "", Name = "Site", W = 1200, H = 800 }),
         new("provider", N("Cloud provider"), N("Places"), "glyph-cloud", N("Hosts rented from one provider, e.g. Hetzner or AWS"),

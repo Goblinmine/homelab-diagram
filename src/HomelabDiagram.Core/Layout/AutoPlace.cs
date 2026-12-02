@@ -178,7 +178,7 @@ public static class AutoPlace
     /// panels' column: a device on Wi-Fi only goes right of its access point; a device whose only tie is an overlay network
     /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; anything else at the end of
     /// its tier's row, as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is
-    /// arranged as on open (<see cref="Commands"/>).
+    /// arranged as on open (<see cref="Commands(Project)"/>).
     /// </summary>
     public static ImmutableList<Command> PlaceNew(Project p)
     {
@@ -273,9 +273,9 @@ public static class AutoPlace
             var size = NodeRenderer.Render(ctx, a);
             if (content.Count == 0) return ([], size.Width, size.Height);
             var (inside, w, h) = Block([.. content.Where(n => n is not AreaNode)], [.. content.OfType<AreaNode>()]);
-            var (fw, fh) = (Math.Max(Snap(w + 2 * AreaPad), 240), Snap(h + AreaHead + AreaPad));
+            var (fw, fh) = (Math.Max(Snap(w + 2 * Areas.Pad), 240), Snap(h + Areas.Head + Areas.Pad));
             cmds.Add(new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } });
-            return (inside.ToDictionary(kv => kv.Key, kv => new Pt(kv.Value.X + AreaPad, kv.Value.Y + AreaHead)), fw, fh);
+            return (inside.ToDictionary(kv => kv.Key, kv => new Pt(kv.Value.X + Areas.Pad, kv.Value.Y + Areas.Head)), fw, fh);
         }
 
         var outside = p.TopLevel.Where(n => n is not AreaNode && map.AreaOf(n.Id) is null).ToList();
@@ -304,8 +304,8 @@ public static class AutoPlace
         };
     }
 
-    /// <summary>Room inside an area's frame: its name and note above the content, padding around it; and between areas.</summary>
-    private const double AreaHead = 72, AreaPad = 32, AreaGap = 96;
+    /// <summary>Room between areas (inside a frame: <see cref="Areas.Head"/> and <see cref="Areas.Pad"/>).</summary>
+    private const double AreaGap = 96;
 
     public static Project Apply(Project p)
     {

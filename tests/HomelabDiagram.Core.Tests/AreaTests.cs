@@ -145,7 +145,6 @@ public class AreaTests
     [Fact]
     public void A_card_that_grows_in_an_area_pushes_within_it_the_frame_grows_and_the_area_moves_others_as_a_whole()
     {
-        Rect Box(Project q, string id) => NodeRenderer.Render(new RenderContext(q, Editor), q.Find(id)!).Bounds;
         var p = new Project().Run(new AddNode
         {
             Node = new DeviceNode { Id = "a", Name = "desktop", X = 40, Y = 80, Ports = [.. Enumerable.Range(1, 6).Select(i => new Port { Id = $"p{i}" })] },
@@ -164,10 +163,7 @@ public class AreaTests
         var map = Areas.Of(after, Editor);
         Assert.Equal(("home", "home", "parents"), (map.AreaOf("a"), map.AreaOf("b"), map.AreaOf("c")));
         foreach (var (card, area) in new[] { ("a", "home"), ("b", "home"), ("c", "parents") })
-        {
-            var (r, f) = (Box(after, card), Box(after, area));
-            Assert.True(r.X >= f.X && r.Y >= f.Y && r.Right <= f.Right && r.Bottom <= f.Bottom, $"{card} sticks out of {area}");
-        }
+            Assert.True(Holds(Box(after, area), Box(after, card)), $"{card} sticks out of {area}");
         Assert.False(Box(after, "a").Intersects(Box(after, "b")));
         Assert.False(Box(after, "home").Intersects(Box(after, "parents")));
         // the other site moved with its router, by the same distance
@@ -175,6 +171,59 @@ public class AreaTests
         Assert.True(moved > 0);
         Assert.Equal(moved, after.Find("c")!.X - p.Find("c")!.X);
         Assert.Equal(p.Find("home")!.X, after.Find("home")!.X);
+    }
+
+    private static Rect Box(Project q, string id) => NodeRenderer.Render(new RenderContext(q, Editor), q.Find(id)!).Bounds;
+
+    private static bool Holds(Rect frame, Rect r) => r.X >= frame.X && r.Y >= frame.Y && r.Right <= frame.Right && r.Bottom <= frame.Bottom;
+
+    /// <summary>A narrow rack with a desktop right beside it, and a NAS (wider than the rack: Docker in two columns) further down.</summary>
+    private static Project RackAndNas() => new Project().Run(
+        new AddNode { Node = new AreaNode { Id = "rack", Name = "Rack", X = 0, Y = 0, W = 480, H = 720, Dashed = false } },
+        new AddNode { Node = new DeviceNode { Id = "pc", Name = "desktop", X = 560, Y = 80 } },
+        new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "vault", X = 0, Y = 1600 } },
+        new AddNode { Node = new ZoneNode { Id = "docker", Parent = "nas", Name = "Docker", Columns = 2 } },
+        new AddNode { Node = new ItemNode { Id = "immich", Parent = "docker", Type = "DOCKER", Name = "immich", Column = 0 } },
+        new AddNode { Node = new ItemNode { Id = "paperless", Parent = "docker", Type = "DOCKER", Name = "paperless", Column = 1 } });
+
+    [Fact]
+    public void A_card_dropped_into_a_small_area_grows_the_frame_to_hold_it_and_pushes_what_is_beside_it_in_one_step()
+    {
+        var p = RackAndNas();
+        Assert.True(Box(p, "nas").W > 480 - 2 * Areas.Pad, $"{Box(p, "nas")}");
+        var drop = MakeRoom.With(p, new Batch { Commands = [new MoveNode { Id = "nas", X = 40, Y = 80 }], Name = "Move" }, Editor);
+        Assert.Equal("Move", drop.Label);
+        var after = p.Run(drop);
+
+        Assert.Equal("rack", Areas.Of(after, Editor).AreaOf("nas"));
+        var (rack, nas) = (Box(after, "rack"), Box(after, "nas"));
+        Assert.True(Holds(rack, nas), "the NAS sticks out of the rack");
+        Assert.InRange(rack.Right - nas.Right, Areas.Pad, Areas.Pad + 8);   // room to spare, on the grid
+        Assert.Equal((40, 80), (after.Find("nas")!.X, after.Find("nas")!.Y));   // where it was dropped
+        // the desktop beside the rack made room, and stays outside it
+        Assert.False(rack.Intersects(Box(after, "pc")));
+        Assert.Null(Areas.Of(after, Editor).AreaOf("pc"));
+    }
+
+    [Fact]
+    public void A_card_dropped_over_an_areas_top_or_left_edge_goes_inside_below_the_name()
+    {
+        var p = RackAndNas().Run(new SetNodeProps { Id = "rack", Props = new() { ["w"] = 1200 } }, new MoveNode { Id = "pc", X = 1400, Y = 80 });
+        var after = p.Run(MakeRoom.With(p, new MoveNode { Id = "nas", X = -120, Y = -40 }, Editor));
+        Assert.Equal((Areas.Pad, Areas.Head), (after.Find("nas")!.X!.Value, after.Find("nas")!.Y!.Value));
+        Assert.True(Holds(Box(after, "rack"), Box(after, "nas")));
+    }
+
+    [Fact]
+    public void Moving_a_card_outside_the_areas_or_an_area_with_its_content_changes_no_frame()
+    {
+        var p = RackAndNas();
+        var outside = new MoveNode { Id = "nas", X = 1200, Y = 1600 };
+        Assert.Same(outside, MakeRoom.With(p, outside, Editor));
+        // a card that sticks out of an area moved together with it: the frame stays as it is
+        p = p.Run(new MoveNode { Id = "nas", X = 40, Y = 80 });
+        var both = Areas.Move(p, Areas.Of(p, Editor), ["rack"], 0, 400);
+        Assert.Same(both, MakeRoom.With(p, both, Editor));
     }
 
     [Fact]
@@ -185,6 +234,9 @@ public class AreaTests
         Assert.All(places, t => Assert.IsType<AreaNode>(t.Create()));
         Assert.False(((AreaNode)Template.Find("rack")!.Create()).Dashed);
         Assert.True(((AreaNode)Template.Find("site")!.Create()).Dashed);
+        // a new rack holds a new server card
+        var server = NodeRenderer.Render(new RenderContext(new Project(), Editor), Template.Find("server")!.Create() with { Id = "s" });
+        Assert.True(((AreaNode)Template.Find("rack")!.Create()).W >= server.Width + 2 * Areas.Pad);
         // "Add area here" keeps its plain area
         Assert.Equal("Area", ((AreaNode)Template.Find("area")!.Create()).Name);
     }

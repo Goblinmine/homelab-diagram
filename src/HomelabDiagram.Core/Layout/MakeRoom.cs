@@ -11,7 +11,8 @@ namespace HomelabDiagram.Core.Layout;
 /// grew downward, right when it grew sideways, by the overlap plus <see cref="Gap"/>, and so on for whatever a moved card then
 /// runs into. Overlaps that were there before are left alone. Inside an area (a room, a rack, a site) a grown card pushes the
 /// cards of that area only and the frame grows around them; the area, frame and content together, then makes room outside
-/// like a card, and is pushed as a whole. Empty areas never move or push.
+/// like a card, and is pushed as a whole. Empty areas never move or push. A card moved or added into an area that stays put
+/// (dropped there, or added into it by a palette click) makes the frame grow to hold it, which pushes the same way.
 /// </summary>
 public static class MakeRoom
 {
@@ -33,12 +34,21 @@ public static class MakeRoom
         return moves.IsEmpty ? c : new Batch { Commands = [c, .. moves], Name = c.Label };
     }
 
-    /// <summary>The moves that push cards away from the cards that grew between <paramref name="before"/> and <paramref name="after"/>.</summary>
+    /// <summary>
+    /// The moves that push cards away from the cards that grew between <paramref name="before"/> and <paramref name="after"/>,
+    /// and the frames that grow to hold a card moved or added into an area.
+    /// </summary>
     public static ImmutableList<Command> Moves(Project before, Project after, RenderOptions? options = null, IReadOnlyDictionary<string, Rect>? beforeRects = null)
     {
         options ??= new RenderOptions { Editor = true };
         var grown = Grown(before, after);
-        if (grown.Count == 0) return [];
+        // cards the command moved or added: dropped into an area, the frame grows to hold them
+        var withAreas = after.TopLevel.Any(n => n is AreaNode { X: not null, Y: not null });
+        var arrived = withAreas
+            ? after.TopLevel.Where(n => n is not AreaNode && n.X is not null && n.Y is not null && (before.Find(n.Id) is not { } o || o.X != n.X || o.Y != n.Y))
+                .Select(n => n.Id).ToHashSet()
+            : [];
+        if (grown.Count == 0 && arrived.Count == 0) return [];
 
         var ctxBefore = new RenderContext(before, options);
         var ctxAfter = new RenderContext(after, options);
@@ -56,50 +66,79 @@ public static class MakeRoom
         }
 
         var grew = new List<Push>();
+        var member = new Dictionary<string, Rect>(rects);   // for which area a card is in: a grown card at its old size
         foreach (var id in grown)
         {
             if (before.Find(id) is not { X: not null, Y: not null } old || !rects.TryGetValue(id, out var now)) continue;
             var was = RectBefore(old) with { X = now.X, Y = now.Y };   // where the command left it, at its old size
+            member[id] = was;
             if (now.W > was.W || now.H > was.H) grew.Add(new(id, was, now, now.H > was.H, now.W > was.W));
         }
-        if (grew.Count == 0) return [];
+        if (grew.Count == 0 && arrived.Count == 0) return [];
         var start = rects.ToDictionary(kv => kv.Key, kv => kv.Value);
 
-        // the areas (rooms, racks, sites) and what was in them before the command
+        // the areas (rooms, racks, sites) and what is in them after the command (a grown card counts at its old size);
+        // each frame's size before the command, where the command left it
         var map = AreaMap.Empty;
         var frames = new Dictionary<string, Rect>();
-        if (after.TopLevel.Any(n => n is AreaNode { X: not null, Y: not null }))
+        var framesWere = new Dictionary<string, Rect>();
+        if (withAreas)
         {
-            var all = before.TopLevel.Where(n => n.X is not null && n.Y is not null).ToDictionary(n => n.Id, RectBefore);
-            map = Areas.Of(before, all);
             foreach (var a in after.TopLevel.OfType<AreaNode>().Where(a => a.X is not null && a.Y is not null))
-                frames[a.Id] = all.TryGetValue(a.Id, out var r) ? r with { X = a.X!.Value, Y = a.Y!.Value } : NodeRenderer.Render(ctxAfter, a).Bounds;
+            {
+                frames[a.Id] = member[a.Id] = Areas.Frame(a);
+                framesWere[a.Id] = before.Find(a.Id) is AreaNode old ? Areas.Frame(old) with { X = a.X!.Value, Y = a.Y!.Value } : frames[a.Id];
+            }
+            map = Areas.Of(after, member);
         }
         string? Outermost(string id) => map.IsEmpty ? null : map.Chain(id) is { Count: > 0 } chain ? chain[0].Id : null;
+
+        // cards moved or added into an area that stayed where it was: they go inside the frame (moved right or down
+        // together when they stick out left or above it), and the frames grow around them below
+        var entered = new HashSet<string>();
+        foreach (var group in arrived.Where(id => map.AreaOf(id) is not null).GroupBy(id => map.AreaOf(id)!))
+        {
+            var chain = map.Chain(group.First());
+            if (chain.Any(a => before.Find(a.Id) is not AreaNode { X: not null, Y: not null } was || was.X != a.X || was.Y != a.Y))
+                continue;
+            var f = frames[group.Key];
+            var dx = group.Max(id => rects[id].X < f.X ? f.X + Areas.Pad - rects[id].X : 0);
+            var dy = group.Max(id => rects[id].Y < f.Y ? f.Y + Areas.Head - rects[id].Y : 0);
+            foreach (var id in group) rects[id] = rects[id].Offset(dx, dy);
+            var framesGrew = chain.Any(a => frames[a.Id].W > framesWere[a.Id].W || frames[a.Id].H > framesWere[a.Id].H);
+            if (framesGrew || dx > 0 || dy > 0 || group.Any(id => rects[id].Right > f.Right || rects[id].Bottom > f.Bottom))
+                entered.Add(chain[0].Id);
+        }
+        if (grew.Count == 0 && entered.Count == 0) return [];
 
         // inside an area a grown card pushes the cards of that area only, and the frames grow around them; the area as a
         // whole (frame and content) then pushes what is outside it, like a card
         var outerPushes = grew.Where(g => Outermost(g.Id) is null).ToList();
         var resized = new HashSet<string>();
-        foreach (var scope in grew.Where(g => Outermost(g.Id) is not null).GroupBy(g => Outermost(g.Id)!))
+        var scopes = grew.Where(g => Outermost(g.Id) is not null).GroupBy(g => Outermost(g.Id)!).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var a in entered) scopes.TryAdd(a, []);
+        foreach (var (scope, pushes) in scopes)
         {
-            var inside = map.Inside(scope.Key);
-            var units = cards.Where(n => inside.Contains(n.Id)).ToDictionary(n => n.Id, n => rects[n.Id]);
-            foreach (var (id, r) in PushAll(units, [.. units.Keys], scope)) rects[id] = r;
-            var was = frames[scope.Key];
+            var inside = map.Inside(scope);
+            if (pushes.Count > 0)
+            {
+                var units = cards.Where(n => inside.Contains(n.Id)).ToDictionary(n => n.Id, n => rects[n.Id]);
+                foreach (var (id, r) in PushAll(units, [.. units.Keys], pushes)) rects[id] = r;
+            }
             // the innermost frames first, each around its content with room to spare
-            foreach (var a in inside.Append(scope.Key).Where(frames.ContainsKey).OrderBy(id => frames[id].W * frames[id].H))
+            foreach (var a in inside.Append(scope).Where(frames.ContainsKey).OrderBy(id => frames[id].W * frames[id].H))
             {
                 var content = map.Children(a).Select(id => rects.TryGetValue(id, out var r) ? r : frames.GetValueOrDefault(id)).Where(r => r.W > 0).ToList();
                 if (content.Count == 0) continue;
                 var f = frames[a];
-                var (w, h) = (Math.Max(f.W, Up(content.Max(r => r.Right) + Pad - f.X)), Math.Max(f.H, Up(content.Max(r => r.Bottom) + Pad - f.Y)));
+                var (w, h) = (Math.Max(f.W, Up(content.Max(r => r.Right) + Areas.Pad - f.X)), Math.Max(f.H, Up(content.Max(r => r.Bottom) + Areas.Pad - f.Y)));
                 if (w == f.W && h == f.H) continue;
                 frames[a] = f with { W = w, H = h };
                 resized.Add(a);
             }
-            var now = frames[scope.Key];
-            if (now.W > was.W || now.H > was.H) outerPushes.Add(new(scope.Key, was, now, now.H > was.H, now.W > was.W));
+            // the frame grown here or by the command (to hold a card added into it) pushes what is outside it
+            var (was, now) = (framesWere[scope], frames[scope]);
+            if (now.W > was.W || now.H > was.H) outerPushes.Add(new(scope, was, now, now.H > was.H, now.W > was.W));
         }
 
         // outside the areas: cards and whole areas with what is in them (empty areas never move or push)
@@ -142,9 +181,6 @@ public static class MakeRoom
 
     /// <summary>A card (or an area with its content) that grew or was pushed: where it was, where it is, which way it went.</summary>
     private readonly record struct Push(string Id, Rect Was, Rect Now, bool Down, bool Right);
-
-    /// <summary>Room left inside an area's frame around its content when the frame grows (as Arrange everything leaves).</summary>
-    private const double Pad = 32;
 
     /// <summary>
     /// Pushes <paramref name="units"/> (in <paramref name="order"/>) away from the pushes in <paramref name="start"/>, and on

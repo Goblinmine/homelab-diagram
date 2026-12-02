@@ -297,7 +297,7 @@ public partial class Canvas
         switch (g)
         {
             case Gesture.MoveNodes when moved:
-                State.Commit(MoveCommand(p, snap: true, guides: false));
+                State.Commit(MoveCommand(p, snap: true, guides: false), makeRoom: true);
                 break;
             case Gesture.MoveNodes or Gesture.None when !moved && _toggleOnClick && _pressedId is not null:
                 State.SelectNode(_pressedId, add: true);
