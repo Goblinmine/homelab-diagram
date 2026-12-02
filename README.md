@@ -38,8 +38,8 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
       <sub>An AI interviews you about your lab and writes the project file (<a href="CLAUDE.md"><code>CLAUDE.md</code></a> tells it how). Open the file and the editor arranges everything.</sub>
     </td>
     <td align="center" width="33%">
-      <b>From the old tool</b><br>
-      <sub>Coming from the original Python script? <b>Open</b> reads your old <code>inventory.yaml</code>.</sub>
+      <b>From what you have</b><br>
+      <sub><b>Open</b> reads an old <code>inventory.yaml</code> from the original script; <b>Import device list</b> takes a CSV or JSON from a scan, DHCP leases or a spreadsheet.</sub>
     </td>
   </tr>
 </table>
@@ -53,6 +53,14 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 <p align="center">
   <img src="docs/editor.png" alt="The editor: palette on the left, the diagram in the middle, a switch's port table on the right" width="100%">
+</p>
+
+<h3 align="center">Document the whole lab, not just the rack</h3>
+
+<p align="center">
+  Wi-Fi clients, WireGuard tunnels, Tailscale networks, UPS power, LACP bonds, port forwards and backup jobs each have their own kind of line.<br>
+  Clusters list their nodes; rooms, racks and sites hold what is drawn inside them. Every card keeps notes, links, tags, serials and warranty dates.<br>
+  The <b>Inventory</b> view lists every device and app with its IP, network and location, edits many at once, exports CSV or Markdown, and points out duplicate IPs and broken links.
 </p>
 
 <h3 align="center">Structure where it helps, freedom where you want it</h3>
@@ -107,7 +115,6 @@ How to work in the editor (adding devices, connecting ports, keyboard shortcuts)
 
 ## Roadmap
 
-- The panels the original diagram had: port forwards ("open to the internet"), cloud services, storage pools, a flow explainer
 - An MCP connection, so an AI assistant can edit the open diagram live
 - Ready-made downloads for Windows, Linux and macOS, a light theme, a hosted version
 
