@@ -351,8 +351,10 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
     border: none; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0;
 }
 .ol-lock svg { width: 16px; height: 16px; }
-.ol-row:hover .ol-lock, .ol-lock.on, .ol-lock:focus-visible { opacity: 1; }
-.ol-lock:hover { color: var(--text); background: var(--surface-3); }
+/* an offer on hover stays faint; a lock that is on is drawn in full text colour, so the two never look alike */
+.ol-row:hover .ol-lock { opacity: .55; }
+.ol-lock.on { opacity: 1; color: var(--text); }
+.ol-lock:hover, .ol-lock:focus-visible { opacity: 1; color: var(--text); background: var(--surface-3); }
 .ol-lock:active { background: var(--border); }
 .ol-lock:focus-visible { outline: none; box-shadow: var(--focus); }
 
