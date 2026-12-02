@@ -654,6 +654,12 @@
   <data name="Docker container" xml:space="preserve">
     <value>Docker container</value>
   </data>
+  <data name="Doesn't match the filter any more" xml:space="preserve">
+    <value>Doesn't match the filter any more</value>
+  </data>
+  <data name="Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory." xml:space="preserve">
+    <value>Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory.</value>
+  </data>
   <data name="Dot grid" xml:space="preserve">
     <value>Dot grid</value>
   </data>
@@ -2699,6 +2705,9 @@
   </data>
   <data name="{0} of {1} rows" xml:space="preserve">
     <value>{0} of {1} rows</value>
+  </data>
+  <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
+    <value>{0} of {1} rows · {2} kept while you edit</value>
   </data>
   <data name="{0} others" xml:space="preserve">
     <value>{0} others</value>

@@ -36,7 +36,9 @@
             </div>
         </div>
         <p class="inv-count muted" id="inv-count" role="status">
-            @(Filtering ? L["{0} of {1} rows", _shown.Count, _all.Count] : _all.Count == 1 ? L["1 row"] : L["{0} rows", _all.Count])
+            @(!Filtering ? (_all.Count == 1 ? L["1 row"] : L["{0} rows", _all.Count])
+              : _kept.Count > 0 ? L["{0} of {1} rows · {2} kept while you edit", _shown.Count - _kept.Count, _all.Count, _kept.Count]
+              : L["{0} of {1} rows", _shown.Count, _all.Count])
         </p>
         <span class="spacer"></span>
         <div class="menu-anchor">
@@ -166,9 +168,15 @@
                     {
                         var row = r;
                         var selected = Selected.Contains(row.Id);
-                        <tr @key="row.Id" data-id="@row.Id" class="@(selected ? "selected" : null)" aria-selected="@(selected ? "true" : "false")">
+                        var kept = _kept.Contains(row.Id);
+                        <tr @key="row.Id" data-id="@row.Id" class="@(selected ? "selected" : null) @(kept ? "kept" : null)" aria-selected="@(selected ? "true" : "false")"
+                            title="@(kept ? L["Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory."] : null)">
                             <td data-col="_check" class="inv-checkcell" tabindex="-1">
                                 <input type="checkbox" class="inv-check" tabindex="-1" checked="@selected" aria-label="@L["Select {0}", row.Name]" />
+                                @if (kept)
+                                {
+                                    <span class="sr-only">@L["Doesn't match the filter any more"]</span>
+                                }
                             </td>
                             @foreach (var c in _visible)
                             {
@@ -232,6 +240,10 @@
     private bool _forDesc;
     private IReadOnlyList<InventoryRow> _all = [];
     private List<InventoryRow> _shown = [];
+    // rows that stopped matching the filter because of an edit: shown, dimmed, until the filter or the order changes or the view is left
+    private readonly HashSet<string> _kept = [];
+    private History? _forHistory;
+    private bool _wasActive;
     private IReadOnlyList<InventoryColumn> _columns = [];
     private List<InventoryColumn> _visible = [];
     private int _columnsVersion, _forColumns = -1;
@@ -287,10 +299,20 @@
         if (Filtering)
         {
             var hits = Search.Find(p, _query, State.AreaTerms).ToHashSet();
-            _shown = [.. _all.Where(r => hits.Contains(r.Id))];
+            // a row that stops matching after an edit (or an undo) stays where it is, so nothing jumps away under the pointer
+            // and the selected row stays in sight; a new filter, a new order or another project starts from the matches
+            if (_forQuery != _query || _forSort != _sort || _forDesc != _desc || !ReferenceEquals(_forHistory, State.History)) _kept.Clear();
+            else _kept.UnionWith(_shown.Select(r => r.Id));
+            _kept.ExceptWith(hits);
+            _shown = [.. _all.Where(r => hits.Contains(r.Id) || _kept.Contains(r.Id))];
+            _kept.IntersectWith(_shown.Select(r => r.Id));
         }
-        else _shown = [.. _all];
-        (_for, _forQuery, _forSort, _forDesc, _forColumns) = (p, _query, _sort, _desc, _columnsVersion);
+        else
+        {
+            _kept.Clear();
+            _shown = [.. _all];
+        }
+        (_for, _forQuery, _forSort, _forDesc, _forColumns, _forHistory) = (p, _query, _sort, _desc, _columnsVersion, State.History);
         // an edit of a row that is gone (deleted, filtered out) ends
         if (_editing is { } ed && !_shown.Any(r => r.Id == ed.Id)) _editing = null;
     }
@@ -358,6 +380,13 @@
 
     /// <summary>Hidden behind the diagram it keeps its filter, sort and columns but draws nothing.</summary>
     protected override bool ShouldRender() => Active || _ref is null;
+
+    protected override void OnParametersSet()
+    {
+        // leaving the view lets go of the rows kept after an edit: back in it, the filter shows its matches only
+        if (_wasActive && !Active) _forQuery = null;
+        _wasActive = Active;
+    }
 
     // ---- filter
 

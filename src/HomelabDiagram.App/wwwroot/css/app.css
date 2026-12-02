@@ -751,6 +751,10 @@ a.btn { text-decoration: none; }
 }
 .inv-table tbody tr:hover td { background: var(--surface); }
 .inv-table tbody tr.selected td { background: #1d4ed833; }
+/* no longer matches the filter after an edit: dimmed, with a mark at its start; same size, so nothing moves */
+.inv-table tbody tr.kept td { color: var(--text-muted); }
+.inv-table tbody tr.kept td:not(.editing) > * { opacity: .6; }
+.inv-table tbody tr.kept td:first-child { box-shadow: inset 3px 0 0 var(--text-muted); }
 .inv-table td:focus { outline: none; }
 .inv-table td:focus-visible, body.kbd .inv-table td:focus { box-shadow: inset 0 0 0 2px var(--accent); }
 .inv-table td.editable { cursor: text; }
