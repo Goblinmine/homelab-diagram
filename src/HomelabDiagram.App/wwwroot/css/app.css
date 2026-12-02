@@ -794,3 +794,6 @@ a.btn { text-decoration: none; }
 .member-row > span { min-width: 0; }
 .member-row .check-label, .member-row .field-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .area-inside { margin: 0; overflow-wrap: anywhere; }
+.field .ol-search-box input[type=search] { padding-left: var(--s6); padding-right: var(--s6); }
+.field .ol-search-box .ol-search-icon { top: 50%; transform: translateY(-50%); }
+.field .ol-search-box .ol-clear { top: 50%; transform: translateY(-50%); }

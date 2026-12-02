@@ -219,8 +219,9 @@ public static class AutoPlace
     /// <summary>
     /// Moves for arranging every top-level node from scratch (as if the file had no positions). With areas (rooms, racks,
     /// sites), what is inside each area stays inside it: the nodes outside any area are arranged first, at the top left, then
-    /// each outermost area to their right, left to right. Inside an area its own cards are arranged in tiers as usual, the areas
-    /// inside it in a row below them, and the frame is resized around its content (an empty area keeps its size).
+    /// the outermost areas to their right, in columns about as tall as the rest. Inside an area its own cards are arranged in
+    /// tiers as usual, the areas inside it in a row below them, and the frame is resized around its content (an empty area
+    /// keeps its size).
     /// </summary>
     /// <param name="areas">Which area each node is in, from the editor's layout; null = worked out here.</param>
     public static Batch ArrangeAll(Project p, AreaMap? areas = null)
@@ -279,14 +280,18 @@ public static class AutoPlace
 
         var outside = p.TopLevel.Where(n => n is not AreaNode && map.AreaOf(n.Id) is null).ToList();
         var outer = p.TopLevel.OfType<AreaNode>().Where(a => map.AreaOf(a.Id) is null).ToList();
-        var (all, _, _) = Block(outside, []);
-        var x = outside.Count > 0 ? all.Keys.Max(id => all[id].X + NodeRenderer.Render(ctx, p.Find(id)!).Width) + AreaGap : 0;
+        var (all, outsideW, outsideH) = Block(outside, []);
+        // the areas right of the rest, top to bottom in columns about as tall as the rest (so the diagram stays roughly
+        // as wide as it is tall), the next column when one is full
+        var (x, y, colW) = (outside.Count > 0 ? outsideW + AreaGap : 0, 0.0, 0.0);
+        var limit = Math.Max(outsideH, 1200);
         foreach (var a in outer)
         {
-            var (inside, fw, _) = Frame(a);
-            all[a.Id] = new Pt(x, 0);
-            foreach (var (id, pt) in inside) all[id] = new Pt(x + pt.X, pt.Y);
-            x += fw + AreaGap;
+            var (inside, fw, fh) = Frame(a);
+            if (y > 0 && y + fh > limit) (x, y, colW) = (x + colW + AreaGap, 0, 0);
+            all[a.Id] = new Pt(x, y);
+            foreach (var (id, pt) in inside) all[id] = new Pt(x + pt.X, y + pt.Y);
+            (y, colW) = (y + fh + AreaGap, Math.Max(colW, fw));
         }
         foreach (var n in p.TopLevel)
             if (all.TryGetValue(n.Id, out var pt))

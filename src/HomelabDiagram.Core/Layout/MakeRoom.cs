@@ -9,7 +9,9 @@ namespace HomelabDiagram.Core.Layout;
 /// Keeps a growing card from covering its neighbours. When a command makes a top-level card bigger (Change type adds a port
 /// row, an item is dropped in, a part is added…), every card it now overlaps and didn't before moves away: down when the card
 /// grew downward, right when it grew sideways, by the overlap plus <see cref="Gap"/>, and so on for whatever a moved card then
-/// runs into. Overlaps that were there before are left alone, and areas (frames behind the cards) never move or push.
+/// runs into. Overlaps that were there before are left alone. Inside an area (a room, a rack, a site) a grown card pushes the
+/// cards of that area only and the frame grows around them; the area, frame and content together, then makes room outside
+/// like a card, and is pushed as a whole. Empty areas never move or push.
 /// </summary>
 public static class MakeRoom
 {
@@ -53,37 +55,127 @@ public static class MakeRoom
                 : RectBefore(old) with { X = n.X!.Value, Y = n.Y!.Value };
         }
 
-        var queue = new Queue<(string Id, Rect Was, Rect Now, bool Down, bool Right)>();
+        var grew = new List<Push>();
         foreach (var id in grown)
         {
             if (before.Find(id) is not { X: not null, Y: not null } old || !rects.TryGetValue(id, out var now)) continue;
             var was = RectBefore(old) with { X = now.X, Y = now.Y };   // where the command left it, at its old size
-            if (now.W > was.W || now.H > was.H) queue.Enqueue((id, was, now, now.H > was.H, now.W > was.W));
+            if (now.W > was.W || now.H > was.H) grew.Add(new(id, was, now, now.H > was.H, now.W > was.W));
+        }
+        if (grew.Count == 0) return [];
+        var start = rects.ToDictionary(kv => kv.Key, kv => kv.Value);
+
+        // the areas (rooms, racks, sites) and what was in them before the command
+        var map = AreaMap.Empty;
+        var frames = new Dictionary<string, Rect>();
+        if (after.TopLevel.Any(n => n is AreaNode { X: not null, Y: not null }))
+        {
+            var all = before.TopLevel.Where(n => n.X is not null && n.Y is not null).ToDictionary(n => n.Id, RectBefore);
+            map = Areas.Of(before, all);
+            foreach (var a in after.TopLevel.OfType<AreaNode>().Where(a => a.X is not null && a.Y is not null))
+                frames[a.Id] = all.TryGetValue(a.Id, out var r) ? r with { X = a.X!.Value, Y = a.Y!.Value } : NodeRenderer.Render(ctxAfter, a).Bounds;
+        }
+        string? Outermost(string id) => map.IsEmpty ? null : map.Chain(id) is { Count: > 0 } chain ? chain[0].Id : null;
+
+        // inside an area a grown card pushes the cards of that area only, and the frames grow around them; the area as a
+        // whole (frame and content) then pushes what is outside it, like a card
+        var outerPushes = grew.Where(g => Outermost(g.Id) is null).ToList();
+        var resized = new HashSet<string>();
+        foreach (var scope in grew.Where(g => Outermost(g.Id) is not null).GroupBy(g => Outermost(g.Id)!))
+        {
+            var inside = map.Inside(scope.Key);
+            var units = cards.Where(n => inside.Contains(n.Id)).ToDictionary(n => n.Id, n => rects[n.Id]);
+            foreach (var (id, r) in PushAll(units, [.. units.Keys], scope)) rects[id] = r;
+            var was = frames[scope.Key];
+            // the innermost frames first, each around its content with room to spare
+            foreach (var a in inside.Append(scope.Key).Where(frames.ContainsKey).OrderBy(id => frames[id].W * frames[id].H))
+            {
+                var content = map.Children(a).Select(id => rects.TryGetValue(id, out var r) ? r : frames.GetValueOrDefault(id)).Where(r => r.W > 0).ToList();
+                if (content.Count == 0) continue;
+                var f = frames[a];
+                var (w, h) = (Math.Max(f.W, Up(content.Max(r => r.Right) + Pad - f.X)), Math.Max(f.H, Up(content.Max(r => r.Bottom) + Pad - f.Y)));
+                if (w == f.W && h == f.H) continue;
+                frames[a] = f with { W = w, H = h };
+                resized.Add(a);
+            }
+            var now = frames[scope.Key];
+            if (now.W > was.W || now.H > was.H) outerPushes.Add(new(scope.Key, was, now, now.H > was.H, now.W > was.W));
         }
 
+        // outside the areas: cards and whole areas with what is in them (empty areas never move or push)
+        var outer = new Dictionary<string, Rect>();
+        var members = new Dictionary<string, IReadOnlyList<string>>();
+        foreach (var n in after.TopLevel)
+        {
+            if (n is AreaNode && frames.TryGetValue(n.Id, out var f) && Outermost(n.Id) is null && map.Inside(n.Id) is { Count: > 0 } held)
+                (outer[n.Id], members[n.Id]) = (f, held);
+            else if (n is not AreaNode && rects.TryGetValue(n.Id, out var r) && Outermost(n.Id) is null)
+                outer[n.Id] = r;
+        }
+        var outerStart = outer.ToDictionary(kv => kv.Key, kv => kv.Value);
+        foreach (var (id, to) in PushAll(outer, [.. outer.Keys], outerPushes))
+        {
+            var from = outerStart[id];
+            var (dx, dy) = (to.X - from.X, to.Y - from.Y);
+            if (members.TryGetValue(id, out var held))
+            {
+                frames[id] = frames[id].Offset(dx, dy);
+                foreach (var m in held)
+                    if (rects.TryGetValue(m, out var r)) rects[m] = r.Offset(dx, dy);
+                    else if (frames.TryGetValue(m, out var fr)) frames[m] = fr.Offset(dx, dy);
+            }
+            else rects[id] = to;
+        }
+
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        foreach (var id in resized)
+            cmds.Add(new SetNodeProps { Id = id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = frames[id].W, ["h"] = frames[id].H } });
+        foreach (var n in after.TopLevel)
+        {
+            if (rects.TryGetValue(n.Id, out var r) && start.TryGetValue(n.Id, out var s) && (r.X != s.X || r.Y != s.Y))
+                cmds.Add(new MoveNode { Id = n.Id, X = r.X, Y = r.Y });
+            else if (n is AreaNode && frames.TryGetValue(n.Id, out var f) && (f.X != n.X || f.Y != n.Y))
+                cmds.Add(new MoveNode { Id = n.Id, X = f.X, Y = f.Y });
+        }
+        return cmds.ToImmutable();
+    }
+
+    /// <summary>A card (or an area with its content) that grew or was pushed: where it was, where it is, which way it went.</summary>
+    private readonly record struct Push(string Id, Rect Was, Rect Now, bool Down, bool Right);
+
+    /// <summary>Room left inside an area's frame around its content when the frame grows (as Arrange everything leaves).</summary>
+    private const double Pad = 32;
+
+    /// <summary>
+    /// Pushes <paramref name="units"/> (in <paramref name="order"/>) away from the pushes in <paramref name="start"/>, and on
+    /// for whatever a pushed one runs into. Changes <paramref name="units"/>; returns the new rectangles of those that moved.
+    /// </summary>
+    private static Dictionary<string, Rect> PushAll(Dictionary<string, Rect> units, IReadOnlyList<string> order, IEnumerable<Push> start)
+    {
+        var queue = new Queue<Push>(start);
         var moved = new Dictionary<string, Rect>();
         for (var steps = 0; queue.Count > 0 && steps < 2000; steps++)
         {
             var (id, was, now, down, right) = queue.Dequeue();
-            foreach (var n in cards)
+            foreach (var other in order)
             {
-                if (n.Id == id) continue;
-                var other = rects[n.Id];
-                if (!now.Intersects(other) || was.Intersects(other)) continue;   // not hit, or covered already before
+                if (other == id) continue;
+                var r = units[other];
+                if (!now.Intersects(r) || was.Intersects(r)) continue;   // not hit, or covered already before
                 // which way: the way the pushing card grew or moved, and the shorter push when both fit
-                var dy = Up(now.Bottom + Gap - other.Y);
-                var dx = Up(now.Right + Gap - other.X);
-                var canDown = down && other.Y >= was.Bottom - 0.5;
-                var canRight = right && other.X >= was.Right - 0.5;
+                var dy = Up(now.Bottom + Gap - r.Y);
+                var dx = Up(now.Right + Gap - r.X);
+                var canDown = down && r.Y >= was.Bottom - 0.5;
+                var canRight = right && r.X >= was.Right - 0.5;
                 if (!canDown && !canRight) (canDown, canRight) = (down, right);
                 var goDown = canDown && (!canRight || dy <= dx);
-                var to = goDown ? other.Offset(0, dy) : other.Offset(dx, 0);
-                rects[n.Id] = to;
-                moved[n.Id] = to;
-                queue.Enqueue((n.Id, other, to, goDown, !goDown));
+                var to = goDown ? r.Offset(0, dy) : r.Offset(dx, 0);
+                units[other] = to;
+                moved[other] = to;
+                queue.Enqueue(new(other, r, to, goDown, !goDown));
             }
         }
-        return [.. moved.Select(kv => (Command)new MoveNode { Id = kv.Key, X = kv.Value.X, Y = kv.Value.Y })];
+        return moved;
     }
 
     /// <summary>A push rounded up to the 8 px grid, so cards that sat on it stay on it.</summary>

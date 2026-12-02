@@ -143,6 +143,41 @@ public class AreaTests
     }
 
     [Fact]
+    public void A_card_that_grows_in_an_area_pushes_within_it_the_frame_grows_and_the_area_moves_others_as_a_whole()
+    {
+        Rect Box(Project q, string id) => NodeRenderer.Render(new RenderContext(q, Editor), q.Find(id)!).Bounds;
+        var p = new Project().Run(new AddNode
+        {
+            Node = new DeviceNode { Id = "a", Name = "desktop", X = 40, Y = 80, Ports = [.. Enumerable.Range(1, 6).Select(i => new Port { Id = $"p{i}" })] },
+        });
+        var a = Box(p, "a");
+        p = p.Run(new AddNode { Node = new DeviceNode { Id = "b", Name = "laptop", X = a.Right + 16, Y = 80 } });
+        var b = Box(p, "b");
+        p = p.Run(
+            new AddNode { Node = new AreaNode { Id = "home", Name = "Home", X = 0, Y = 0, W = b.Right + 40, H = a.Bottom + 40 } },
+            new AddNode { Node = new AreaNode { Id = "parents", Name = "Parents", X = b.Right + 80, Y = 0, W = 480, H = 320 } },
+            new AddNode { Node = new DeviceNode { Id = "c", Name = "router", X = b.Right + 120, Y = 80 } });
+        var before = Areas.Of(p, Editor);
+        Assert.Equal(("home", "home", "parents"), (before.AreaOf("a"), before.AreaOf("b"), before.AreaOf("c")));
+
+        var after = p.Run(MakeRoom.With(p, new ApplyTemplate { Id = "a", Template = "switch" }, Editor));   // wider and taller
+        var map = Areas.Of(after, Editor);
+        Assert.Equal(("home", "home", "parents"), (map.AreaOf("a"), map.AreaOf("b"), map.AreaOf("c")));
+        foreach (var (card, area) in new[] { ("a", "home"), ("b", "home"), ("c", "parents") })
+        {
+            var (r, f) = (Box(after, card), Box(after, area));
+            Assert.True(r.X >= f.X && r.Y >= f.Y && r.Right <= f.Right && r.Bottom <= f.Bottom, $"{card} sticks out of {area}");
+        }
+        Assert.False(Box(after, "a").Intersects(Box(after, "b")));
+        Assert.False(Box(after, "home").Intersects(Box(after, "parents")));
+        // the other site moved with its router, by the same distance
+        var moved = after.Find("parents")!.X - p.Find("parents")!.X;
+        Assert.True(moved > 0);
+        Assert.Equal(moved, after.Find("c")!.X - p.Find("c")!.X);
+        Assert.Equal(p.Find("home")!.X, after.Find("home")!.X);
+    }
+
+    [Fact]
     public void Area_templates_are_places_with_their_own_names_and_borders()
     {
         var places = Template.All.Where(t => t.Group == "Places" && t.InPalette).ToList();
