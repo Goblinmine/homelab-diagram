@@ -176,9 +176,9 @@ public class ItemTests
     [Fact]
     public void Every_template_makes_a_valid_node_with_a_built_in_icon()
     {
-        Assert.Equal(Template.All.Count, Template.All.Select(t => t.Key).Distinct().Count());
+        Assert.Equal(TemplateSet.BuiltIn.All.Count, TemplateSet.BuiltIn.All.Select(t => t.Id).Distinct().Count());
         var p = TestData.Small();
-        foreach (var t in Template.All)
+        foreach (var t in TemplateSet.BuiltIn.All)
         {
             Assert.Contains(t.Icon, IconStore.BundledNames);
             var n = t.Create();
@@ -187,12 +187,12 @@ public class ItemTests
             var parent = t.Kind switch { "item" or "zone" => "srv", "group" => "dmz", _ => null };
             var node = parent is null ? n with { X = 0, Y = 0 } : n with { Parent = parent };
             var r = new AddNode { Node = node }.Apply(p);
-            Assert.True(r.Ok, $"{t.Key}: {r.Error}");
+            Assert.True(r.Ok, $"{t.Id}: {r.Error}");
         }
-        Assert.Equal(["ct", "vm", "docker", "app", "pod", "pool"], Template.For(TestData.Small().Find("ct1")!).Select(t => t.Key));
-        Assert.Empty(Template.For(TestData.Small().Find("dmz")!));
-        Assert.Equal("ct", Template.Current(TestData.Small().Find("ct1")!)!.Key);
-        Assert.Equal("server", Template.Current(TestData.Small().Find("srv")!)!.Key);
+        Assert.Equal(["ct", "vm", "docker", "app", "pod", "pool"], TemplateSet.BuiltIn.For(TestData.Small().Find("ct1")!).Select(t => t.Id));
+        Assert.Empty(TemplateSet.BuiltIn.For(TestData.Small().Find("dmz")!));
+        Assert.Equal("ct", TemplateSet.BuiltIn.Current(TestData.Small().Find("ct1")!)!.Id);
+        Assert.Equal("server", TemplateSet.BuiltIn.Current(TestData.Small().Find("srv")!)!.Id);
     }
 
     [Fact]
@@ -272,21 +272,21 @@ public class ItemTests
     public void A_single_board_pc_is_still_one_under_its_old_tab_text()
     {
         var pi = new DeviceNode { Id = "pi", Role = "server", Name = "pi", Type = "single-board computer" };
-        Assert.Equal("sbc", Template.Current(pi)!.Key);
-        Assert.Equal("Single-board PC", Template.Find("sbc")!.Label);
+        Assert.Equal("sbc", TemplateSet.BuiltIn.Current(pi)!.Id);
+        Assert.Equal("Single-board PC", TemplateSet.BuiltIn.Find("sbc")!.Name);
     }
 
     [Fact]
     public void Add_container_or_app_adds_a_ct_on_a_server_and_docker_elsewhere()
     {
         var p = TestData.Small().Run(
-            new AddNode { Node = Template.Find("sbc")!.Create() with { Id = "pi", X = 0, Y = 900 } },
+            new AddNode { Node = TemplateSet.BuiltIn.Find("sbc")!.Create() with { Id = "pi", X = 0, Y = 900 } },
             new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "nas", X = 600, Y = 900 } });
-        Assert.Equal("ct", Template.ContainerFor(p, "srv").Key);      // a hypervisor
-        Assert.Equal("ct", Template.ContainerFor(p, "g1").Key);       // a group in a zone on it
-        Assert.Equal("docker", Template.ContainerFor(p, "nas").Key);
-        Assert.Equal("docker", Template.ContainerFor(p, "pi").Key);   // a single-board PC runs Docker, not LXC
-        Assert.Equal("docker", Template.ContainerFor(p, "pc").Key);
+        Assert.Equal("ct", TemplateSet.BuiltIn.ContainerFor(p, "srv").Id);      // a hypervisor
+        Assert.Equal("ct", TemplateSet.BuiltIn.ContainerFor(p, "g1").Id);       // a group in a zone on it
+        Assert.Equal("docker", TemplateSet.BuiltIn.ContainerFor(p, "nas").Id);
+        Assert.Equal("docker", TemplateSet.BuiltIn.ContainerFor(p, "pi").Id);   // a single-board PC runs Docker, not LXC
+        Assert.Equal("docker", TemplateSet.BuiltIn.ContainerFor(p, "pc").Id);
     }
 
     [Fact]

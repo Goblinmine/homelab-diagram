@@ -638,15 +638,15 @@
                 break;
             case "type":
                 // a device's own tab text stays the choice until a template is picked (which sets the template's tab text)
-                var now = r.TypeIsOwn ? null : Template.Current(r.Node);
+                var now = r.TypeIsOwn ? null : TemplateSet.BuiltIn.Current(r.Node);
                 <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitType(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
                     @if (now is null)
                     {
                         <option value="" selected>@(r.TypeIsOwn ? r.Type : L[r.Type])</option>
                     }
-                    @foreach (var t in Template.For(r.Node))
+                    @foreach (var t in TemplateSet.BuiltIn.For(r.Node))
                     {
-                        <option value="@t.Key" selected="@(now?.Key == t.Key)">@L[t.Label]</option>
+                        <option value="@t.Id" selected="@(now?.Id == t.Id)">@L[t.Name]</option>
                     }
                 </select>
                 break;

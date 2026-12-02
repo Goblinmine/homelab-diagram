@@ -16,7 +16,7 @@ public class ClusterTests
         new AddNode { Node = new DeviceNode { Id = "pve2", Role = "server", Name = "pve2", Ip = "10.9.0.12", X = 700, Y = 0 } },
         new AddNode { Node = new ItemNode { Id = "k3s-a", Parent = "pve1", Name = "k3s-a", Type = "VM", Ref = "201" } },
         new AddNode { Node = new ItemNode { Id = "k3s-b", Parent = "pve2", Name = "k3s-b", Type = "VM", Ref = "202" } },
-        new AddNode { Node = (DeviceNode)Template.Find("cluster")!.Create() with { Id = "k3s", Name = "k3s", Type = "cluster", X = 0, Y = 600, Members = ["k3s-a", "k3s-b"] } },
+        new AddNode { Node = (DeviceNode)TemplateSet.BuiltIn.Find("cluster")!.Create() with { Id = "k3s", Name = "k3s", Type = "cluster", X = 0, Y = 600, Members = ["k3s-a", "k3s-b"] } },
         new AddNode { Node = new ZoneNode { Id = "ns-default", Parent = "k3s", Name = "default", Columns = 3 } },
         new AddNode { Node = new ItemNode { Id = "web", Parent = "ns-default", Name = "web", Type = "POD" } });
 
@@ -146,12 +146,12 @@ public class ClusterTests
     {
         var p = Lab();
         var k3s = p.Find("k3s")!;
-        Assert.Equal("Cluster", Template.KindName(k3s));
-        Assert.Equal("cluster", Template.Current(k3s)!.Key);
+        Assert.Equal("Cluster", TemplateSet.BuiltIn.KindName(k3s));
+        Assert.Equal("cluster", TemplateSet.BuiltIn.Current(k3s)!.Id);
         Assert.Equal(LinkKind.Flow, Template.DefaultLink(p, p.Find("pve1")!, k3s));
-        Assert.Equal("pod", Template.ContainerFor(p, "ns-default").Key);
+        Assert.Equal("pod", TemplateSet.BuiltIn.ContainerFor(p, "ns-default").Id);
         var pve = p.Run(new SetNodeProps { Id = "k3s", Props = new JsonObject { ["os"] = "Proxmox VE 9" } });
-        Assert.Equal("ct", Template.ContainerFor(pve, "k3s").Key);
+        Assert.Equal("ct", TemplateSet.BuiltIn.ContainerFor(pve, "k3s").Id);
         // a server changed to a cluster keeps its name and items, and gets the dashed card
         var changed = p.Run(new ApplyTemplate { Id = "pve1", Template = "cluster" });
         Assert.True(changed.Find<DeviceNode>("pve1")!.IsCluster);

@@ -795,6 +795,9 @@
   <data name="Ends" xml:space="preserve">
     <value>Ends</value>
   </data>
+  <data name="Entry {0} in the list is not a template." xml:space="preserve">
+    <value>Entry {0} in the list is not a template.</value>
+  </data>
   <data name="Every device and item" xml:space="preserve">
     <value>Every device and item</value>
   </data>
@@ -2286,6 +2289,30 @@
   <data name="Take them out of {0}" xml:space="preserve">
     <value>Take them out of {0}</value>
   </data>
+  <data name="Template “{0}” can't be read: {1}" xml:space="preserve">
+    <value>Template “{0}” can't be read: {1}</value>
+  </data>
+  <data name="Template “{0}” has contents (children), which need a newer version of the editor." xml:space="preserve">
+    <value>Template “{0}” has contents (children), which need a newer version of the editor.</value>
+  </data>
+  <data name="Template “{0}” has no name." xml:space="preserve">
+    <value>Template “{0}” has no name.</value>
+  </data>
+  <data name="Template “{0}” has no node (the card it makes)." xml:space="preserve">
+    <value>Template “{0}” has no node (the card it makes).</value>
+  </data>
+  <data name="Template “{0}” has the id “{1}” of a template before it; kept the first." xml:space="preserve">
+    <value>Template “{0}” has the id “{1}” of a template before it; kept the first.</value>
+  </data>
+  <data name="Template “{0}” is not valid: {1}" xml:space="preserve">
+    <value>Template “{0}” is not valid: {1}</value>
+  </data>
+  <data name="Template “{0}” makes a “{1}”; a template makes a device, an item or an area." xml:space="preserve">
+    <value>Template “{0}” makes a “{1}”; a template makes a device, an item or an area.</value>
+  </data>
+  <data name="Template “{0}” needs an id of letters, digits, - _ and . (at most 64)." xml:space="preserve">
+    <value>Template “{0}” needs an id of letters, digits, - _ and . (at most 64).</value>
+  </data>
   <data name="Text" xml:space="preserve">
     <value>Text</value>
   </data>
@@ -2336,6 +2363,15 @@
   </data>
   <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
     <value>The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor.</value>
+  </data>
+  <data name="The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it." xml:space="preserve">
+    <value>The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it.</value>
+  </data>
+  <data name="The file is not valid JSON (line {0})." xml:space="preserve">
+    <value>The file is not valid JSON (line {0}).</value>
+  </data>
+  <data name="The file is too big for a template file (more than {0} MB)." xml:space="preserve">
+    <value>The file is too big for a template file (more than {0} MB).</value>
   </data>
   <data name="The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names." xml:space="preserve">
     <value>The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names.</value>
@@ -2390,6 +2426,9 @@
   </data>
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.</value>
+  </data>
+  <data name="This is not a template file: it needs a schemaVersion and a list of templates." xml:space="preserve">
+    <value>This is not a template file: it needs a schemaVersion and a list of templates.</value>
   </data>
   <data name="This item needs a container." xml:space="preserve">
     <value>This item needs a container.</value>

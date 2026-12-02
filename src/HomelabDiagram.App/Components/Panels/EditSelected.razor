@@ -169,11 +169,11 @@
                 <select id="@(_id)-type" @onchange="e => SetType(e.Value as string)">
                     @if (common.Mixed || common.Value?.StartsWith("own:") == true)
                     {
-                        <option value="@Keep" selected disabled>@(common.Mixed ? L["Mixed"] : L["Own type ({0})", L[Template.KindName(Typed[0])]])</option>
+                        <option value="@Keep" selected disabled>@(common.Mixed ? L["Mixed"] : L["Own type ({0})", L[TemplateSet.BuiltIn.KindName(Typed[0])]])</option>
                     }
-                    @foreach (var t in Template.For(Typed[0]))
+                    @foreach (var t in TemplateSet.BuiltIn.For(Typed[0]))
                     {
-                        <option value="@t.Key" selected="@(!common.Mixed && common.Value == "t:" + t.Key)">@L[t.Label]</option>
+                        <option value="@t.Id" selected="@(!common.Mixed && common.Value == "t:" + t.Id)">@L[t.Name]</option>
                     }
                 </select>
                 <p class="field-hint">@L["Name, addresses, ports, links and what they hold stay."]</p>
@@ -252,9 +252,9 @@
 
     /// <summary>"t:nas" for a node made from a template (same role and tab text, or item type), else "own:printer".</summary>
     private static string TypeOf(Node n) =>
-        (n is DeviceNode d ? Template.For(d).FirstOrDefault(t => t.Matches(d)) : Template.Current(n)) is { } t
-            ? "t:" + t.Key
-            : "own:" + Template.KindName(n).ToLowerInvariant();
+        (n is DeviceNode d ? TemplateSet.BuiltIn.For(d).FirstOrDefault(t => t.Matches(d)) : TemplateSet.BuiltIn.Current(n)) is { } t
+            ? "t:" + t.Id
+            : "own:" + TemplateSet.BuiltIn.KindName(n).ToLowerInvariant();
 
     private static (bool Mixed, string? Value) Common(IEnumerable<Node> nodes, Func<Node, string?> of)
     {
@@ -326,7 +326,7 @@
 
     private void SetType(string? key)
     {
-        if (key is null or Keep || Template.Find(key) is not { } t) return;
-        Run(BulkEdit.ApplyTemplate(State.Project, Ids, key), L["Changed them to {0}.", L[t.Label]]);
+        if (key is null or Keep || TemplateSet.BuiltIn.Find(key) is not { } t) return;
+        Run(BulkEdit.ApplyTemplate(State.Project, Ids, key), L["Changed them to {0}.", L[t.Name]]);
     }
 }

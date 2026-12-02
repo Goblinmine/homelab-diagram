@@ -193,7 +193,7 @@ public static class Inventory
                 Node = n,
                 Depth = depth,
                 Name = Named(n),
-                Type = ownType is { } own ? AsTypeName(own) : Template.KindName(n),
+                Type = ownType is { } own ? AsTypeName(own) : TemplateSet.BuiltIn.KindName(n),
                 TypeIsOwn = ownType is not null,
                 Ref = (n as ItemNode)?.Ref,
                 Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
@@ -242,7 +242,7 @@ public static class Inventory
     /// (same role and tab text) and for other nodes.
     /// </summary>
     public static string? OwnType(Node n) =>
-        n is DeviceNode { Type: { } type } d && type.Trim().Length > 0 && !Template.For(d).Any(t => t.Matches(d)) ? type.Trim() : null;
+        n is DeviceNode { Type: { } type } d && type.Trim().Length > 0 && !TemplateSet.BuiltIn.For(d).Any(t => t.Matches(d)) ? type.Trim() : null;
 
     /// <summary>
     /// An own tab text as the inventory and its exports show it: with a capital first letter, like the editor's names beside

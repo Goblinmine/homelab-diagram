@@ -6,9 +6,9 @@
 @implements IDisposable
 
 @* Change type…: turns a device or item into another kind of the same (Other device → Single-board PC, CT → VM). *@
-@if (State.NodeDialog is ("type", var id) && State.Project.Find(id) is { } node && Template.For(node) is { Count: > 0 } options)
+@if (State.NodeDialog is ("type", var id) && State.Project.Find(id) is { } node && TemplateSet.BuiltIn.For(node) is { Count: > 0 } options)
 {
-    var current = Template.Current(node);
+    var current = TemplateSet.BuiltIn.Current(node);
     var shown = Shown(options);
     <div class="modal-backdrop" @onclick="Close">
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="type-title" aria-describedby="type-hint" @onclick:stopPropagation="true">
@@ -91,7 +91,7 @@
         <button type="button" class="choice @(now ? "current" : null)" aria-current="@(now ? "true" : null)" @onclick="() => Apply(node, t)">
             <img src="@IconStore.DataUri(State.Project, t.Icon)" alt="" />
             <span class="choice-text">
-                <span class="choice-title">@L[t.Label]</span>
+                <span class="choice-title">@L[t.Name]</span>
                 <span class="choice-sub">@L[t.Description]</span>
             </span>
             @if (now)
@@ -112,7 +112,7 @@
         var words = q.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         int Rank(Template t)
         {
-            var label = L[t.Label].Value;
+            var label = L[t.Name].Value;
             var all = label + " " + L[t.Description].Value;
             if (label.Equals(q, StringComparison.OrdinalIgnoreCase)) return 0;
             if (label.StartsWith(q, StringComparison.OrdinalIgnoreCase)) return 1;
@@ -132,8 +132,8 @@
     private void Apply(Node node, Template t)
     {
         State.CloseNodeDialog();
-        if (ReferenceEquals(t, Template.Current(node))) return;
-        if (State.Dispatch(new ApplyTemplate { Id = node.Id, Template = t.Key }).Ok)
-            State.Notify(L["Changed “{0}” to {1}.", node.DisplayName, L[t.Label]], undoable: true);
+        if (ReferenceEquals(t, TemplateSet.BuiltIn.Current(node))) return;
+        if (State.Dispatch(new ApplyTemplate { Id = node.Id, Template = t.Id }).Ok)
+            State.Notify(L["Changed “{0}” to {1}.", node.DisplayName, L[t.Name]], undoable: true);
     }
 }

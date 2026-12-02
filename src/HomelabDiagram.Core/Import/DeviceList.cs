@@ -546,7 +546,7 @@ public static class DeviceList
             if (kind is null) return false;
             var k = Key(kind);
             return ItemKinds.ContainsKey(k) || k is "share" or "zb" or "dataset"
-                   || Template.All.Any(t => t.Kind == "item" && (t.Key == k || Key(t.Label) == k));
+                   || TemplateSet.BuiltIn.All.Any(t => t.Kind == "item" && (t.Id == k || Key(t.Name) == k));
         }
 
         /// <summary>The medium as a link's label: "Bluetooth", "Zigbee", "Z-Wave"…, or as written.</summary>
@@ -859,10 +859,10 @@ public static class DeviceList
             if (row.Mac is { } mac) Note(N("MAC {0}"), mac.Trim());
             if (parent is not null && via != Via.Inside) LinkFromParent(parent, id, row, via);
             else if (row.Parent is null && OnWifi(row)) WifiLink(id, row);
-            var type = added is DeviceNode d && Template.KindName(d) == "Device" && d.Type is { Length: > 0 } t && t != "device" ? t : null;
+            var type = added is DeviceNode d && TemplateSet.BuiltIn.KindName(d) == "Device" && d.Type is { Length: > 0 } t && t != "device" ? t : null;
             return (id, new DeviceListLine(row.Line, name, DeviceListOutcome.Added)
             {
-                NewKind = Template.KindName(added),
+                NewKind = TemplateSet.BuiltIn.KindName(added),
                 NewType = type,
                 Place = added.Parent is { } ? PathOf(_p.Find(added.Parent)!) : null,
                 Via = _via,
@@ -977,14 +977,14 @@ public static class DeviceList
         {
             if (kind is null) return null;
             var k = Key(kind);
-            if (synonyms.TryGetValue(k, out var key)) return Template.Find(key);
-            return Template.All.FirstOrDefault(t => t.Kind == nodeKind && (t.Key == k || Key(t.Label) == k));
+            if (synonyms.TryGetValue(k, out var key)) return TemplateSet.BuiltIn.Find(key);
+            return TemplateSet.BuiltIn.All.FirstOrDefault(t => t.Kind == nodeKind && (t.Id == k || Key(t.Name) == k));
         }
 
         private static DeviceNode NewDevice(DeviceListRow row, string name)
         {
             var t = TemplateFor(row.Kind, "device", DeviceKinds);
-            var d = (DeviceNode)(t ?? Template.Find("device")!).Create();
+            var d = (DeviceNode)(t ?? TemplateSet.BuiltIn.Find("device")!).Create();
             d = d with { Name = name, Ip = row.Ip };
             // a kind without a template: the tab says what it is ("printer"), the role too where there is one ("iot", "kvm")
             if (t is null && row.Kind is { } kind)
@@ -994,8 +994,8 @@ public static class DeviceList
 
         private ItemNode NewItem(DeviceListRow row, string name, Node parent)
         {
-            var t = TemplateFor(row.Kind, "item", ItemKinds) ?? (row.Kind is null ? Template.ContainerFor(_p, parent.Id) : null);
-            var i = (ItemNode)(t ?? Template.Find("app")!).Create();
+            var t = TemplateFor(row.Kind, "item", ItemKinds) ?? (row.Kind is null ? TemplateSet.BuiltIn.ContainerFor(_p, parent.Id) : null);
+            var i = (ItemNode)(t ?? TemplateSet.BuiltIn.Find("app")!).Create();
             if (t is null && row.Kind is { } kind)
                 i = i with { Type = kind.Trim().ToUpperInvariant() is var ty && ty.Length <= Command.MaxTypeLength ? ty : ty[..Command.MaxTypeLength], Icons = [] };
             // into the device's zone for this type ("Docker" for a Docker container), last

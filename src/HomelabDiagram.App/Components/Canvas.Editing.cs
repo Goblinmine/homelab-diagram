@@ -186,8 +186,8 @@ public partial class Canvas
             // what suits the host: a container (CT) on a server, a Docker container on a NAS, a Pi, a router…
             if (!many && n is DeviceNode or ZoneNode or GroupNode)
                 items.Add(new(L["Add container or app"], null,
-                    () => AddChildAsync(n.Id, HomelabDiagram.Core.Templates.Template.ContainerFor(State.Project, n.Id).Create() with { Parent = n.Id })));
-            if (!many && HomelabDiagram.Core.Templates.Template.For(n).Count > 0)
+                    () => AddChildAsync(n.Id, HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.ContainerFor(State.Project, n.Id).Create() with { Parent = n.Id })));
+            if (!many && HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.For(n).Count > 0)
                 items.Add(new(L["Change type…"], null, () => { State.OpenNodeDialog("type", n.Id); return Task.CompletedTask; }));
             if (!many && n.Parent is not null)
                 items.Add(new(L["Move to…"], null, () => { State.OpenNodeDialog("move", n.Id); return Task.CompletedTask; }));

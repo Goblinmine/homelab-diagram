@@ -132,8 +132,8 @@ public static class BulkEdit
     /// <summary>Changes every device or item the template fits (devices for a device template, items for an item template).</summary>
     public static Batch? ApplyTemplate(Project p, IEnumerable<string> ids, string template)
     {
-        if (Templates.Template.Find(template) is not { } t) return null;
-        return OneStep(Nodes(p, ids).Where(HasType).Select(n => Templates.Template.Apply(n, t) is { } after && after != n
+        if (Templates.TemplateSet.BuiltIn.Find(template) is not { } t) return null;
+        return OneStep(Nodes(p, ids).Where(HasType).Select(n => t.Apply(n) is { } after && after != n
             ? new ApplyTemplate { Id = n.Id, Template = template }
             : null));
     }

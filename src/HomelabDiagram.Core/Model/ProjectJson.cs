@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Templates;
 
 namespace HomelabDiagram.Core.Model;
 
@@ -27,6 +28,8 @@ namespace HomelabDiagram.Core.Model;
 [JsonSerializable(typeof(ImmutableList<Command>))]
 [JsonSerializable(typeof(JsonObject))]
 [JsonSerializable(typeof(ClipData))]
+[JsonSerializable(typeof(TemplateFile))]
+[JsonSerializable(typeof(Template))]
 internal partial class ProjectJsonContext : JsonSerializerContext;
 
 /// <summary>Read/write the .homelab.json project file and commands.</summary>

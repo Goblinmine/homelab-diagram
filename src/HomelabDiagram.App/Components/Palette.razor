@@ -6,19 +6,19 @@
 @* The Add tab of the left sidebar: everything that can be put on the canvas. *@
 <div class="panel-scroll palette" role="tabpanel" aria-label="@L["Add"]">
     <p class="muted side-hint">@L["Drag onto the canvas, or click to add."]</p>
-    @foreach (var group in Template.All.Where(t => t.InPalette).GroupBy(t => t.Group))
+    @foreach (var group in TemplateSet.BuiltIn.All.Where(t => t.InPalette).GroupBy(t => t.Group))
     {
         <section class="palette-group">
             <h3>@L[group.Key]</h3>
             @foreach (var p in group)
             {
-                <button type="button" class="palette-item" draggable="true" title="@(Collapsed ? $"{L[p.Label]}: {L[p.Description]}" : L[p.Description])"
-                        @onclick="() => OnAdd.InvokeAsync(p.Key)"
+                <button type="button" class="palette-item" draggable="true" title="@(Collapsed ? $"{L[p.Name]}: {L[p.Description]}" : L[p.Description])"
+                        @onclick="() => OnAdd.InvokeAsync(p.Id)"
                         ondragstart="event.dataTransfer.setData('text/x-homelab-preset', this.dataset.key); event.dataTransfer.effectAllowed='copy'; window.homelabPreset = this.dataset.key;"
                         ondragend="window.homelabPreset = null; window.homelabDiagram?.dragEnded?.();"
-                        data-key="@p.Key">
+                        data-key="@p.Id">
                     <img src="@IconStore.DataUri(State.Project, p.Icon)" alt="" />
-                    <span>@L[p.Label]</span>
+                    <span>@L[p.Name]</span>
                 </button>
             }
         </section>

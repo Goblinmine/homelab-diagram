@@ -432,7 +432,7 @@
 
     /// <summary>Add container or app: a container (CT) on a server, a Docker container anywhere else.</summary>
     private void AddContainer(string parent) =>
-        AddChild(parent, HomelabDiagram.Core.Templates.Template.ContainerFor(State.Project, parent).Create() with { Parent = parent });
+        AddChild(parent, HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.ContainerFor(State.Project, parent).Create() with { Parent = parent });
 
     private string NotePlaceholder(ItemNode g) => g.Type switch
     {

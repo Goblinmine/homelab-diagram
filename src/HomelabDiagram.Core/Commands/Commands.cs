@@ -155,6 +155,23 @@ public abstract record Command
         }
     }
 
+    /// <summary>
+    /// Why a node can't be added as it is, by the checks every new node passes, against an empty project (a template's node
+    /// names no network or card); null when it can. The text is the command's English message.
+    /// </summary>
+    internal static string? NodeProblem(Node n)
+    {
+        try
+        {
+            CheckNode(new Project(), n);
+            return null;
+        }
+        catch (CommandException e)
+        {
+            return e.Message;
+        }
+    }
+
     /// <summary>A cluster's nodes: devices or items in the diagram, each once, not the cluster itself (messages name the cards).</summary>
     private static void CheckMembers(Project p, DeviceNode d)
     {
@@ -425,23 +442,23 @@ public sealed record ReorderNode : Command
 }
 
 /// <summary>
-/// Change what a device or item is, with a template from <see cref="Templates.Template.All"/>: a device takes the template's
+/// Change what a device or item is, with a built-in template (<see cref="Templates.TemplateSet.BuiltIn"/>): a device takes the template's
 /// role, type, port row and (unless the user picked their own) icons; an item its type and icons. Name, addresses, ports and
 /// their cables, children and notes stay. Refuses a template of another node kind.
 /// </summary>
 public sealed record ApplyTemplate : Command
 {
     public required string Id { get; init; }
-    /// <summary>Template key ("sbc", "nas", "docker", "pool"…).</summary>
+    /// <summary>Template id ("sbc", "nas", "docker", "pool"…).</summary>
     public required string Template { get; init; }
     protected override string Describe() => "Change type";
 
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Id);
-        var t = Templates.Template.Find(Template) ?? throw Err($"no template '{Template}'");
+        var t = Templates.TemplateSet.BuiltIn.Find(Template) ?? throw Err($"no template '{Template}'");
         if (n is not (DeviceNode or ItemNode)) throw Err($"a {n.Kind} has no type to change");
-        var updated = Templates.Template.Apply(n, t) ?? throw Err($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
+        var updated = t.Apply(n) ?? throw Err($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
         CheckNode(p, updated);
         return CommandResult.Success(Replace(p, n, updated));
     }

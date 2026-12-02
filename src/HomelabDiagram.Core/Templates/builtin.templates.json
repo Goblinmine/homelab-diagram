@@ -1,0 +1,255 @@
+{
+  "$schema": "../../../schema/homelab-templates.schema.json",
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "internet", "name": "Internet", "group": "Edge", "icon": "glyph-cloud",
+      "description": "The cloud your ISP connects you to",
+      "node": { "kind": "internet", "ports": [{ "id": "wan", "label": "WAN" }] }
+    },
+    {
+      "id": "isp", "name": "ISP router", "group": "Edge", "icon": "glyph-router",
+      "description": "Modem / ONT / ISP router with a port row",
+      "node": {
+        "kind": "device",
+        "role": "isp",
+        "name": "ISP router",
+        "type": "ISP router",
+        "icons": ["glyph-router"],
+        "showPortRow": true,
+        "ports": [
+          { "id": "wan", "label": "WAN" }, { "id": "lan1", "label": "1" }, { "id": "lan2", "label": "2" },
+          { "id": "lan3", "label": "3" }, { "id": "lan4", "label": "4" }
+        ]
+      }
+    },
+    {
+      "id": "firewall", "name": "Firewall", "group": "Edge", "icon": "glyph-shield",
+      "description": "Router / firewall with WAN and LAN ports",
+      "node": {
+        "kind": "device",
+        "role": "firewall",
+        "name": "Firewall",
+        "type": "router/firewall",
+        "icons": ["glyph-shield"],
+        "trunk": true,
+        "showPortRow": true,
+        "ports": [{ "id": "wan", "label": "WAN" }, { "id": "lan", "label": "LAN" }]
+      }
+    },
+    {
+      "id": "cloud", "name": "Cloud host / service", "group": "Edge", "icon": "glyph-cloud",
+      "description": "A VPS or an online service (DNS, VPN, backup), next to the internet",
+      "node": {
+        "kind": "device",
+        "role": "cloud",
+        "name": "VPS",
+        "type": "cloud",
+        "icons": ["glyph-cloud"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "switch", "name": "Switch", "group": "Network", "icon": "glyph-switch",
+      "description": "8 RJ45 + 2 SFP+ ports in a row",
+      "node": {
+        "kind": "device",
+        "role": "switch",
+        "name": "Switch",
+        "type": "switch",
+        "icons": ["glyph-switch"],
+        "trunk": true,
+        "showPortRow": true,
+        "ports": [
+          { "id": "ether1", "label": "1" }, { "id": "ether2", "label": "2" }, { "id": "ether3", "label": "3" },
+          { "id": "ether4", "label": "4" }, { "id": "ether5", "label": "5" }, { "id": "ether6", "label": "6" },
+          { "id": "ether7", "label": "7" }, { "id": "ether8", "label": "8" },
+          { "id": "sfpp1", "label": "SFP+1", "type": "sfp" }, { "id": "sfpp2", "label": "SFP+2", "type": "sfp" }
+        ]
+      }
+    },
+    {
+      "id": "ap", "name": "Access point", "group": "Network", "icon": "glyph-antenna",
+      "description": "Wi-Fi access point with SSIDs",
+      "node": {
+        "kind": "device",
+        "role": "ap",
+        "name": "Access point",
+        "type": "access point",
+        "icons": ["glyph-antenna"],
+        "trunk": true,
+        "ports": [{ "id": "eth0" }],
+        "ssids": [{ "name": "Home", "redactedName": "Home" }]
+      }
+    },
+    {
+      "id": "server", "name": "Server", "group": "Compute", "icon": "glyph-server",
+      "description": "Hypervisor host; holds VMs, containers and zones",
+      "node": {
+        "kind": "device",
+        "role": "server",
+        "name": "Server",
+        "type": "server",
+        "icons": ["glyph-server"],
+        "trunk": true,
+        "ports": [{ "id": "nic" }]
+      }
+    },
+    {
+      "id": "nas", "name": "NAS", "group": "Compute", "icon": "glyph-hdd",
+      "description": "Storage box; holds pools, shares and containers",
+      "node": { "kind": "device", "role": "nas", "name": "NAS", "type": "NAS", "icons": ["glyph-hdd"], "ports": [{ "id": "eth0" }] }
+    },
+    {
+      "id": "sbc", "name": "Single-board PC", "group": "Compute", "icon": "glyph-sbc",
+      "description": "Raspberry Pi and the like; holds apps and containers",
+      "alsoTypes": ["single-board computer", "SBC"],
+      "node": {
+        "kind": "device",
+        "role": "server",
+        "name": "Pi",
+        "type": "single-board PC",
+        "icons": ["glyph-sbc"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "cluster", "name": "Cluster", "group": "Compute", "icon": "glyph-cluster",
+      "description": "Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside",
+      "node": { "kind": "device", "role": "cluster", "name": "Cluster", "type": "cluster", "icons": ["glyph-cluster"] }
+    },
+    {
+      "id": "workstation", "name": "Workstation", "group": "Compute", "icon": "glyph-desktop",
+      "description": "Desktop or laptop",
+      "node": {
+        "kind": "device",
+        "role": "workstation",
+        "name": "Workstation",
+        "type": "workstation",
+        "icons": ["glyph-desktop"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "client", "name": "Phone / client", "group": "Compute", "icon": "glyph-phone",
+      "description": "Phone, tablet, TV or another end device",
+      "node": {
+        "kind": "device",
+        "role": "other",
+        "name": "Phone",
+        "type": "client",
+        "icons": ["glyph-phone"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "device", "name": "Other device", "group": "Compute", "icon": "glyph-nic",
+      "description": "KVM, IoT coordinator, printer, …",
+      "node": {
+        "kind": "device",
+        "role": "other",
+        "name": "Device",
+        "type": "device",
+        "icons": ["glyph-nic"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "ups", "name": "UPS", "group": "Power", "icon": "glyph-ups",
+      "description": "Battery backup for your gear",
+      "node": { "kind": "device", "role": "ups", "name": "UPS", "type": "UPS", "icons": ["glyph-ups"] }
+    },
+    {
+      "id": "pdu", "name": "PDU", "group": "Power", "icon": "glyph-pdu",
+      "description": "Power strip with switched or metered outlets",
+      "node": { "kind": "device", "role": "pdu", "name": "PDU", "type": "PDU", "icons": ["glyph-pdu"] }
+    },
+    {
+      "id": "ct", "name": "Container (CT)", "group": "Inside a device", "icon": "glyph-container",
+      "description": "LXC container; drop it on a device, a zone or a group",
+      "node": { "kind": "item", "name": "Container", "type": "CT" }
+    },
+    {
+      "id": "vm", "name": "Virtual machine (VM)", "group": "Inside a device", "icon": "glyph-desktop",
+      "description": "Drop it on a device, a zone or a group",
+      "node": { "kind": "item", "name": "VM", "type": "VM" }
+    },
+    {
+      "id": "docker", "name": "Docker container", "group": "Inside a device", "icon": "glyph-docker",
+      "description": "One container; drop it on a device, a zone or a group",
+      "node": { "kind": "item", "name": "Container", "type": "DOCKER", "icons": ["glyph-docker"] }
+    },
+    {
+      "id": "app", "name": "App", "group": "Inside a device", "icon": "glyph-app",
+      "description": "An app or package running on the device itself",
+      "node": { "kind": "item", "name": "App", "type": "APP", "icons": ["glyph-app"] }
+    },
+    {
+      "id": "pod", "name": "Pod", "group": "Inside a device", "icon": "glyph-container",
+      "description": "A Kubernetes pod or workload",
+      "inPalette": false,
+      "node": { "kind": "item", "name": "Pod", "type": "POD", "icons": ["glyph-container"] }
+    },
+    {
+      "id": "pool", "name": "Storage pool", "group": "Inside a device", "icon": "glyph-pool",
+      "description": "Pool or volume; add its datasets or shares as rows",
+      "node": { "kind": "item", "name": "Pool", "type": "POOL", "icons": ["glyph-pool"] }
+    },
+    {
+      "id": "zone", "name": "Zone", "group": "Inside a device", "icon": "glyph-zone",
+      "description": "Bordered area such as a DMZ, Docker or Storage; drop it on a device",
+      "node": { "kind": "zone", "name": "DMZ", "columns": 2 }
+    },
+    {
+      "id": "group", "name": "Group", "group": "Inside a device", "icon": "glyph-folder",
+      "description": "Optional heading for chips inside a zone",
+      "node": { "kind": "group", "name": "Services" }
+    },
+    {
+      "id": "note", "name": "Note", "group": "Generic", "icon": "glyph-note",
+      "description": "Free text anywhere",
+      "node": { "kind": "note", "text": "Note" }
+    },
+    {
+      "id": "room", "name": "Room", "group": "Places", "icon": "glyph-area",
+      "description": "A room or a floor: the cards inside move with it",
+      "node": { "kind": "area", "name": "Room", "w": 720, "h": 480 }
+    },
+    {
+      "id": "rack", "name": "Rack", "group": "Places", "icon": "glyph-rack",
+      "description": "A rack or a shelf, inside a room or on its own",
+      "node": { "kind": "area", "name": "Rack", "w": 640, "h": 960, "dashed": false }
+    },
+    {
+      "id": "site", "name": "Site", "group": "Places", "icon": "glyph-site",
+      "description": "Another place with its own internet: parents, office, holiday home",
+      "node": { "kind": "area", "name": "Site", "w": 1200, "h": 800 }
+    },
+    {
+      "id": "provider", "name": "Cloud provider", "group": "Places", "icon": "glyph-cloud",
+      "description": "Hosts rented from one provider, e.g. Hetzner or AWS",
+      "node": { "kind": "area", "name": "Cloud provider", "w": 720, "h": 400 }
+    },
+    {
+      "id": "area", "name": "Area", "group": "Places", "icon": "glyph-area",
+      "description": "Labelled frame behind cards, e.g. a rack or a room",
+      "inPalette": false,
+      "node": { "kind": "area", "name": "Area", "w": 600, "h": 400 }
+    },
+    {
+      "id": "vlanTable", "name": "Network table", "group": "Panels", "icon": "glyph-table",
+      "description": "Lists every network with subnet and policy",
+      "node": { "kind": "vlanTable" }
+    },
+    {
+      "id": "legend", "name": "Legend", "group": "Panels", "icon": "glyph-legend",
+      "description": "Explains line styles and colours",
+      "node": { "kind": "legend" }
+    },
+    {
+      "id": "title", "name": "Title", "group": "Panels", "icon": "glyph-title",
+      "description": "Project title, author and date",
+      "node": { "kind": "title" }
+    }
+  ]
+}

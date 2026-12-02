@@ -10,6 +10,7 @@
     <EmbeddedResource Include="Text/font-metrics.json" LogicalName="HomelabDiagram.Core.font-metrics.json" />
     <EmbeddedResource Include="Icons/*.svg" LogicalName="HomelabDiagram.Core.Icons.%(Filename).svg" />
     <EmbeddedResource Include="Themes/*.json" LogicalName="HomelabDiagram.Core.Themes.%(Filename).json" />
+    <EmbeddedResource Include="Templates/builtin.templates.json" LogicalName="HomelabDiagram.Core.Templates.builtin.templates.json" />
   </ItemGroup>
 
   <ItemGroup>

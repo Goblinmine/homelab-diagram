@@ -180,10 +180,10 @@ public class InventoryTests
     public void Type_is_the_template_name_or_the_cards_own_tab_text()
     {
         var p = Example().Run(
-            new AddNode { Node = (DeviceNode)Templates.Template.Find("cloud")!.Create() with { Id = "tailscale", Name = "Tailscale", X = 0, Y = 0 } },
+            new AddNode { Node = (DeviceNode)Templates.TemplateSet.BuiltIn.Find("cloud")!.Create() with { Id = "tailscale", Name = "Tailscale", X = 0, Y = 0 } },
             new AddNode { Node = new DeviceNode { Id = "b2", Role = "cloud", Name = "B2", Type = "off-site backup", X = 0, Y = 200 } });
         var rows = Inventory.Rows(p);
-        Assert.Equal("Cloud host / service", Templates.Template.Find("cloud")!.Label);
+        Assert.Equal("Cloud host / service", Templates.TemplateSet.BuiltIn.Find("cloud")!.Name);
         Assert.Equal(("Cloud host / service", false), (Row(rows, "tailscale").Type, Row(rows, "tailscale").TypeIsOwn));
         Assert.Equal(("Off-site backup", true), (Row(rows, "b2").Type, Row(rows, "b2").TypeIsOwn));
         // made from a template (same role and tab text): the template's name; another tab text with a capital first letter

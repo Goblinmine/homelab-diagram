@@ -23,7 +23,7 @@ public static class NodeKinds
     ];
 
     /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board PC", "VM", "Storage pool", "Zone"…</summary>
-    public static string Of(Node n) => Template.KindName(n);
+    public static string Of(Node n) => TemplateSet.BuiltIn.KindName(n);
 
     /// <summary>Built-in glyph for a node without an icon of its own (outline rows, dialogs).</summary>
     public static string Glyph(Node n) => n switch

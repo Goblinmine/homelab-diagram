@@ -34,7 +34,7 @@
                     <span class="kind-pill">@L[KindName(node)]</span>
                     @* what a thing is and where it lives can change: a NAS becomes a server, a container moves to the Pi *@
                     <span class="head-actions">
-                        @if (HomelabDiagram.Core.Templates.Template.For(node).Count > 0)
+                        @if (HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.For(node).Count > 0)
                         {
                             <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("type", node.Id)'>@L["Change type…"]</button>
                         }

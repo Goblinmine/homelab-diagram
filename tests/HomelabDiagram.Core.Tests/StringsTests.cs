@@ -1,12 +1,14 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using HomelabDiagram.Core.Templates;
 
 namespace HomelabDiagram.Core.Tests;
 
 /// <summary>
 /// Keeps src/HomelabDiagram.App/Resources/Strings.resx complete: every UI text used in the code (L["..."], N("..."),
-/// Ctx.L("..."), import warnings (Warn("...")), template texts (N("...") in Core), command labels, legend texts) must be a key there,
-/// so translators get the full list.
+/// Ctx.L("..."), import warnings (Warn("...")), texts marked with N("...") in Core, command labels, legend texts) and the
+/// names, groups and descriptions of the built-in templates (Templates/builtin.templates.json) must be a key there, so
+/// translators get the full list.
 /// Regenerate with: UPDATE_STRINGS=1 dotnet test
 /// </summary>
 public partial class StringsTests
@@ -38,12 +40,15 @@ public partial class StringsTests
             Add(CtxLCall().Matches(s));
             Add(BatchName().Matches(s));
             Add(WarnCall().Matches(s));
-            Add(MarkCall().Matches(s));   // template labels, groups and descriptions
+            Add(MarkCall().Matches(s));   // what the editor calls things, template file problems
             foreach (Match d in DescribeExpr().Matches(s)) Add(StringLiteral().Matches(d.Groups[1].Value));
             if (f.EndsWith("LegendInfo.cs")) Add(SwitchText().Matches(s));
         }
         foreach (var f in Files(Repo.Path_("src", "HomelabDiagram.App"), "*.cs"))
             Add(BatchName().Matches(File.ReadAllText(f)));
+        // the built-in templates are data: their names, groups and descriptions are English keys too
+        foreach (var t in TemplateSet.BuiltIn.All)
+            keys.UnionWith(new[] { t.Name, t.Group, t.Description }.Where(text => text.Length > 0));
         return keys;
     }
 

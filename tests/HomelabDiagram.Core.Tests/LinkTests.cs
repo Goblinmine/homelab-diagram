@@ -208,7 +208,7 @@ public class LinkTests
     public void The_default_kind_between_two_boxes_is_power_tunnel_wi_fi_or_a_cable()
     {
         var p = Lab().Run(
-            new AddNode { Node = Template.Find("ap")!.Create() with { Id = "ap", X = 0, Y = 0 } },
+            new AddNode { Node = TemplateSet.BuiltIn.Find("ap")!.Create() with { Id = "ap", X = 0, Y = 0 } },
             new AddNode { Node = new DeviceNode { Id = "isp", Role = "isp", Name = "ISP router", Type = "router", Os = "ISP-managed · DHCP + Wi-Fi", X = 0, Y = 0 } },
             new AddNode { Node = new DeviceNode { Id = "laptop", Role = "workstation", Name = "laptop", Type = "laptop", X = 0, Y = 0 } },
             new AddPort { Node = "srv", Port = new Port { Id = "eth1" } });

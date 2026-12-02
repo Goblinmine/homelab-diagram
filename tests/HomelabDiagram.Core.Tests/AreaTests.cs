@@ -248,7 +248,7 @@ public class AreaTests
     public void A_palette_click_puts_a_new_card_outside_every_area_and_a_new_area_off_the_cards()
     {
         var p = TestData.Small();
-        var ws = Template.Find("workstation")!.Create();
+        var ws = TemplateSet.BuiltIn.Find("workstation")!.Create();
         var free = AutoPlace.SpotFor(p, ws, new Pt(0, 0));
         // a rack right where the workstation would have gone
         p = p.Run(new AddNode { Node = new AreaNode { Id = "rack", Name = "Rack", X = free.X - 40, Y = free.Y - 40, W = 640, H = 960, Dashed = false } });
@@ -257,7 +257,7 @@ public class AreaTests
         Assert.Null(Areas.Of(placed, Editor).AreaOf("ws"));
         Assert.False(Box(placed, "rack").Intersects(Box(placed, "ws")));
 
-        var room = Template.Find("room")!.Create();
+        var room = TemplateSet.BuiltIn.Find("room")!.Create();
         var at = AutoPlace.SpotFor(placed, room, new Pt(Box(placed, "pc").Cx, Box(placed, "pc").Cy));
         var withRoom = placed.Run(new AddNode { Node = room with { Id = "room", X = at.X, Y = at.Y } });
         Assert.Empty(Areas.Of(withRoom, Editor).Inside("room"));
@@ -267,7 +267,7 @@ public class AreaTests
     public void A_palette_click_with_an_area_selected_puts_the_card_into_it_and_the_frame_grows_when_it_is_full()
     {
         var p = RackAndNas();
-        var server = Template.Find("server")!.Create();   // wider than the rack
+        var server = TemplateSet.BuiltIn.Find("server")!.Create();   // wider than the rack
         string Add(ref Project q)
         {
             var add = AutoPlace.AddInto(q, server, "rack");
@@ -294,16 +294,16 @@ public class AreaTests
     [Fact]
     public void Area_templates_are_places_with_their_own_names_and_borders()
     {
-        var places = Template.All.Where(t => t.Group == "Places" && t.InPalette).ToList();
-        Assert.Equal(["Room", "Rack", "Site", "Cloud provider"], places.Select(t => t.Label));
+        var places = TemplateSet.BuiltIn.All.Where(t => t.Group == "Places" && t.InPalette).ToList();
+        Assert.Equal(["Room", "Rack", "Site", "Cloud provider"], places.Select(t => t.Name));
         Assert.All(places, t => Assert.IsType<AreaNode>(t.Create()));
-        Assert.False(((AreaNode)Template.Find("rack")!.Create()).Dashed);
-        Assert.True(((AreaNode)Template.Find("site")!.Create()).Dashed);
+        Assert.False(((AreaNode)TemplateSet.BuiltIn.Find("rack")!.Create()).Dashed);
+        Assert.True(((AreaNode)TemplateSet.BuiltIn.Find("site")!.Create()).Dashed);
         // a new rack holds a new server card
-        var server = NodeRenderer.Render(new RenderContext(new Project(), Editor), Template.Find("server")!.Create() with { Id = "s" });
-        Assert.True(((AreaNode)Template.Find("rack")!.Create()).W >= server.Width + 2 * Areas.Pad);
+        var server = NodeRenderer.Render(new RenderContext(new Project(), Editor), TemplateSet.BuiltIn.Find("server")!.Create() with { Id = "s" });
+        Assert.True(((AreaNode)TemplateSet.BuiltIn.Find("rack")!.Create()).W >= server.Width + 2 * Areas.Pad);
         // "Add area here" keeps its plain area
-        Assert.Equal("Area", ((AreaNode)Template.Find("area")!.Create()).Name);
+        Assert.Equal("Area", ((AreaNode)TemplateSet.BuiltIn.Find("area")!.Create()).Name);
     }
 
     [Theory]
@@ -317,7 +317,7 @@ public class AreaTests
     [InlineData("Hetzner", true, "Area")]
     [InlineData("Roomba dock", true, "Area")]
     public void An_area_is_called_the_place_it_was_made_as_where_its_name_or_border_tells(string name, bool dashed, string kind) =>
-        Assert.Equal(kind, Template.KindName(new AreaNode { Id = "a", Name = name, Dashed = dashed }));
+        Assert.Equal(kind, TemplateSet.BuiltIn.KindName(new AreaNode { Id = "a", Name = name, Dashed = dashed }));
 
     [Fact]
     public void A_rack_drawn_inside_a_room_stays_on_top_of_it_whatever_the_file_order()

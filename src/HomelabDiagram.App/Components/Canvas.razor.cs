@@ -1236,7 +1236,7 @@ public partial class Canvas
     /// <summary>Drop preview: a ghost of a card where it will land, or the container a VM / zone / group goes into.</summary>
     private void AppendPalettePreview(StringBuilder sb, string sel)
     {
-        if (_paletteDrag is not { } pd || Template.Find(pd.Key) is not { } preset) return;
+        if (_paletteDrag is not { } pd || TemplateSet.BuiltIn.Find(pd.Key) is not { } preset) return;
         string F(double v) => SvgEl.F(v);
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
@@ -1273,7 +1273,7 @@ public partial class Canvas
     /// <returns>Null when it was added, else why not (the caller shows it next to the palette item or the drop point).</returns>
     public string? AddPreset(string key, Pt at, bool dropped)
     {
-        var preset = Template.Find(key);
+        var preset = TemplateSet.BuiltIn.Find(key);
         if (preset is null) return null;
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
