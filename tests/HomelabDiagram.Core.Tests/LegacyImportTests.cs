@@ -95,7 +95,7 @@ public class LegacyImportTests
         var ha = wide.Single(g => g.Ref == "106");
         Assert.Equal(["Z2M", "MQTT", "OTBR", "Matter", "ESPHome"], ha.Rows.Select(a => a.Name));
         Assert.Equal(["zigbee2mqtt", "mosquitto", "thread", "matter-light", "esphome"], ha.Rows.Select(a => a.Icon));
-        Assert.Equal(["home-assistant"], ha.Icons);
+        Assert.Equal(["home-assistant-alt"], ha.Icons);
     }
 
     [Fact]

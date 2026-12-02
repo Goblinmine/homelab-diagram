@@ -47,9 +47,10 @@ public class FormatThreeTests
     }
 
     [Fact]
-    public void The_example_file_is_the_format_2_example_upgraded()
+    public void The_format_2_example_upgrades_to_the_format_3_example()
     {
-        var text = File.ReadAllText(Repo.Path_("examples", "example.homelab.json"));
+        // the example as it was when format 3 came (examples/ has grown since)
+        var text = File.ReadAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "example.v3.homelab.json"));
         Assert.Contains("\"schemaVersion\": 3", text);
         Assert.Equal(ProjectJson.Serialize(ProjectJson.Deserialize(V2)), ProjectJson.Serialize(ProjectJson.Deserialize(text)));
     }

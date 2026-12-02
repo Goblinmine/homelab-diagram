@@ -8,7 +8,12 @@ namespace HomelabDiagram.Core.Tests;
 
 public class DeviceListTests
 {
-    private static Project Example() => ProjectJson.Deserialize(File.ReadAllText(Repo.Path_("examples", "example.homelab.json")));
+    /// <summary>The example without its positions and its area: imported rows are placed as on open.</summary>
+    private static Project Example()
+    {
+        var p = ProjectJson.Deserialize(File.ReadAllText(Repo.Path_("examples", "example.homelab.json")));
+        return p with { Nodes = [.. p.Nodes.Where(n => n is not AreaNode).Select(n => n with { X = null, Y = null })] };
+    }
 
     private static string Fixture(string name) => File.ReadAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", name));
 

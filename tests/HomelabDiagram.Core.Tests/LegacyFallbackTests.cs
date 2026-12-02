@@ -32,9 +32,9 @@ public class LegacyImportBugTests
                 ai: {id: 134, name: "Chat", icons: [openwebui-l, ollama-l], apps: [{icon: adguard, name: DNS}, {icon: someapp-l, name: X}]}
                 misc: {id: 135, name: "Misc", icons: [glyph-cpu, paperless, none]}
             """).Project;
-        Assert.Equal(["microsoft-windows", "cachyos-linux"], Dev(p, "Desk").Icons);
+        Assert.Equal(["windows-11", "cachyos-linux"], Dev(p, "Desk").Icons);
         var guests = p.Nodes.OfType<ItemNode>().ToDictionary(g => g.Name);
-        Assert.Equal(["home-assistant"], guests["HA"].Icons);
+        Assert.Equal(["home-assistant-alt"], guests["HA"].Icons);
         Assert.Equal(["open-webui-light", "ollama"], guests["Chat"].Icons);
         Assert.Equal(["adguard-home", "someapp-light"], guests["Chat"].Rows.Select(a => a.Icon));
         Assert.Equal(["glyph-cpu", "paperless-ngx"], guests["Misc"].Icons);

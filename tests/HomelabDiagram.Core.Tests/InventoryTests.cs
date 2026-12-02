@@ -17,7 +17,7 @@ public class InventoryTests
         var p = Example();
         var rows = Inventory.Rows(p);
         Assert.Equal(p.Nodes.Count(n => n is DeviceNode or InternetNode or ItemNode), rows.Count);
-        Assert.Equal(27, rows.Count);
+        Assert.Equal(29, rows.Count);
         // top of the diagram first: the internet, then the ONT, the firewall, the switch…
         Assert.Equal(["internet", "ont", "pfsense", "switch"], rows.Take(4).Select(r => r.Id));
         // each host is followed by its items

@@ -16,10 +16,16 @@ public class RoutingTests
     public void Example_cables_do_not_run_through_other_cards()
     {
         var layout = ExampleLayout();
+        var project = ProjectJson.Deserialize(File.ReadAllText(Repo.Path_("examples", "example.homelab.json")));
+        IEnumerable<string> Ancestry(string id)
+        {
+            for (var n = project.Find(id); n is not null; n = n.Parent is { } up ? project.Find(up) : null) yield return n.Id;
+        }
         var hits = new List<string>();
         foreach (var c in layout.Links)
         {
-            var ends = new[] { c.Link.A.Node, c.Link.B.Node };
+            // a link into an item or a zone is drawn over the card it is in
+            var ends = new[] { c.Link.A.Node, c.Link.B.Node }.SelectMany(Ancestry).ToHashSet();
             foreach (var n in layout.Nodes.Values.Where(n => !ends.Contains(n.Node.Id) && n.Node is not AreaNode))
             {
                 var r = n.Bounds;
