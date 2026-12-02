@@ -17,8 +17,16 @@ public readonly record struct LinkEnd(Pt Point, bool FromAbove, bool OnRow, stri
     public string CardId => Card ?? NodeId;
     /// <summary>The rectangle the end sits on, in diagram coordinates (links without a port; null for ports).</summary>
     public Rect? Box { get; init; }
+    /// <summary>Where the same port is entered from the other side (top or bottom edge), for a bond's cable that takes its
+    /// first cable's side; null when not known.</summary>
+    public Pt? Opposite { get; init; }
 
-    public LinkEnd Moved(double dx, double dy) => this with { Point = new Pt(Point.X + dx, Point.Y + dy), Box = Box?.Offset(dx, dy) };
+    public LinkEnd Moved(double dx, double dy) => this with
+    {
+        Point = new Pt(Point.X + dx, Point.Y + dy),
+        Box = Box?.Offset(dx, dy),
+        Opposite = Opposite is { } o ? new Pt(o.X + dx, o.Y + dy) : null,
+    };
 }
 
 /// <summary>
@@ -110,10 +118,10 @@ public static class CableRouter
         foreach (var c in p.Links.Where(l => l.PortToPort && p.Shows(l.Kind)))
         {
             if (!TryAnchor(layouts, c.A, out var la, out var pa) || !TryAnchor(layouts, c.B, out var lb, out var pb)) continue;
-            var aTop = new LinkEnd(la.Abs(pa.Top), true, pa.OnRow, c.A.Node);
-            var aBot = new LinkEnd(la.Abs(pa.Bottom), false, pa.OnRow, c.A.Node);
-            var bTop = new LinkEnd(lb.Abs(pb.Top), true, pb.OnRow, c.B.Node);
-            var bBot = new LinkEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node);
+            var aTop = new LinkEnd(la.Abs(pa.Top), true, pa.OnRow, c.A.Node) { Opposite = la.Abs(pa.Bottom) };
+            var aBot = new LinkEnd(la.Abs(pa.Bottom), false, pa.OnRow, c.A.Node) { Opposite = la.Abs(pa.Top) };
+            var bTop = new LinkEnd(lb.Abs(pb.Top), true, pb.OnRow, c.B.Node) { Opposite = lb.Abs(pb.Bottom) };
+            var bBot = new LinkEnd(lb.Abs(pb.Bottom), false, pb.OnRow, c.B.Node) { Opposite = lb.Abs(pb.Top) };
             Pending Make(LinkEnd up, LinkEnd low, bool swapped, bool u) => new()
             {
                 Cable = c,
@@ -149,6 +157,9 @@ public static class CableRouter
                 b = Placed(x.Cable.B, x.Swapped ? x.UpperNode : x.LowerNode, x.Swapped ? x.UpperAnchor : x.LowerAnchor, b);
                 var wps = followers.Contains(x.Cable.Id) ? [] : x.Cable.Waypoints;
                 pts = Clean(ThroughWaypoints(a.Point, b.Point, EffectiveWaypoints(a.Point, b.Point, wps)));
+                // a port reached from the far side of its card (the card moved since): around the card, not across it
+                var (na, nb) = x.Swapped ? (x.LowerNode, x.UpperNode) : (x.UpperNode, x.LowerNode);
+                if (!ReferenceEquals(na, nb)) pts = AroundCard(AroundCard(pts, true, a.FromAbove, na.Bounds), false, b.FromAbove, nb.Bounds);
             }
             else
             {
@@ -213,12 +224,19 @@ public static class CableRouter
     {
         var lead = result[at[0]];
         var n = at.Count;
+        // each cable enters its port on a card from the side the first one does (the side the bundle comes from)
+        LinkEnd Aligned(LinkEnd e)
+        {
+            var l = lead.A.NodeId == e.NodeId ? lead.A : lead.B;
+            return e.OnRow && l.FromAbove != e.FromAbove && e.Opposite is { } o ? e with { Point = o, FromAbove = l.FromAbove, Opposite = e.Point } : e;
+        }
         List<List<Pt>>? best = null;
         int[]? lanes = null;
         if (lead.Points.Count >= 2 && lead.A.NodeId != lead.B.NodeId)
         {
             var bestCost = double.MaxValue;
-            var members = at.Skip(1).Select(i => result[i]).ToList();
+            var members = at.Skip(1).Select(i => result[i] with { A = Aligned(result[i].A), B = Aligned(result[i].B) }).ToList();
+            foreach (var (i, m) in at.Skip(1).Zip(members)) result[i] = m;
             // the turns into the ports a little out from the card or close to it, a cable passing over its port dropping onto it
             // or turning back to it: whichever keeps the cables from crossing (the first of equals)
             foreach (var (choice, stub, drop) in LaneChoices(n - 1).SelectMany(c => new[] { (c, BondStub, true), (c, BondStub, false), (c, DropStub, true), (c, DropStub, false) }))
@@ -732,7 +750,25 @@ public static class CableRouter
         if (r.Side is null && r.At is null) pt = auto.Point;
         else if (r.At is { } at && (top ? anchor.SlideTop : anchor.SlideBottom) is { } range)
             pt = pt with { X = node.X + Math.Clamp(at, range.Min, range.Max) };
-        return new LinkEnd(pt, top, anchor.OnRow, r.Node);
+        return new LinkEnd(pt, top, anchor.OnRow, r.Node) { Opposite = node.Abs(top ? anchor.Bottom : anchor.Top) };
+    }
+
+    /// <summary>
+    /// A route whose first leg from a port (at the start, or at the end when <paramref name="atStart"/> is false) runs into the
+    /// port's own card (the port on its bottom edge and the route coming from above, or the other way round): it leaves the
+    /// port on its own side instead and goes around the card, past the side the route comes from.
+    /// </summary>
+    public static List<Pt> AroundCard(List<Pt> pts, bool atStart, bool up, Rect card)
+    {
+        if (pts.Count < 3) return pts;
+        var path = atStart ? pts : [.. Enumerable.Reverse(pts)];
+        var (e, next, beyond) = (path[0], path[1], path[2]);
+        if (Math.Abs(next.X - e.X) > 0.5 || (up ? next.Y <= e.Y + 0.5 : next.Y >= e.Y - 0.5)) return pts;
+        var yOut = up ? card.Y - RouteEdit.Stub : card.Y + card.H + RouteEdit.Stub;
+        var x = beyond.X < card.X + card.W / 2 ? card.X - RouteEdit.Stub : card.X + card.W + RouteEdit.Stub;
+        List<Pt> around = [e, new Pt(e.X, yOut), new Pt(x, yOut), new Pt(x, next.Y), .. path.Skip(2)];
+        if (!atStart) around.Reverse();
+        return Clean(around);
     }
 
     /// <summary>The waypoints a manual route uses: without any, one horizontal run halfway between the ends.</summary>

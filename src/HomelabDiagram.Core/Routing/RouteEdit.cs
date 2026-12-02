@@ -205,7 +205,11 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         var pt = node.Abs(up ? anchor.Top : anchor.Bottom);
         if ((up ? anchor.SlideTop : anchor.SlideBottom) is { } range)
             pt = pt with { X = node.X + Math.Clamp(Math.Round(p.X - node.X), range.Min, range.Max) };
-        return startEnd ? this with { A = pt, AUp = up } : this with { B = pt, BUp = up };
+        var moved = startEnd ? this with { A = pt, AUp = up } : this with { B = pt, BUp = up };
+        // on the other side of the card than the route comes from: around the card, not across it
+        var pts = moved.Points();
+        var around = CableRouter.AroundCard(pts, startEnd, up, node.Bounds);
+        return ReferenceEquals(around, pts) ? moved : moved with { Waypoints = [.. CableRouter.WaypointsOf(around)] };
     }
 
     /// <summary>The command that stores this route on the link.</summary>
