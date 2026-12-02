@@ -143,8 +143,32 @@
       }
     },
     {
+      "id": "kvm", "name": "KVM", "group": "Compute", "icon": "glyph-desktop",
+      "description": "PiKVM and the like: a server's screen and keyboard over the network",
+      "node": {
+        "kind": "device",
+        "role": "kvm",
+        "name": "KVM",
+        "type": "KVM",
+        "icons": ["glyph-desktop"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
+      "id": "iot", "name": "IoT device", "group": "Compute", "icon": "glyph-antenna",
+      "description": "Zigbee or Thread coordinator, hub or sensor with its own address",
+      "node": {
+        "kind": "device",
+        "role": "iot",
+        "name": "Coordinator",
+        "type": "IoT",
+        "icons": ["glyph-antenna"],
+        "ports": [{ "id": "eth0" }]
+      }
+    },
+    {
       "id": "device", "name": "Other device", "group": "Compute", "icon": "glyph-nic",
-      "description": "KVM, IoT coordinator, printer, …",
+      "description": "Printer, camera or any other box with a network port",
       "node": {
         "kind": "device",
         "role": "other",

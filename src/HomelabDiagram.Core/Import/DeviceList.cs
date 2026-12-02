@@ -986,9 +986,9 @@ public static class DeviceList
             var t = TemplateFor(row.Kind, "device", DeviceKinds);
             var d = (DeviceNode)(t ?? TemplateSet.BuiltIn.Find("device")!).Create();
             d = d with { Name = name, Ip = row.Ip };
-            // a kind without a template: the tab says what it is ("printer"), the role too where there is one ("iot", "kvm")
+            // a kind without a template: the tab says what it is ("printer"); every role has a template ("kvm", "iot")
             if (t is null && row.Kind is { } kind)
-                d = d with { Type = kind.Trim().ToLowerInvariant(), Role = Key(kind) is "iot" or "kvm" ? Key(kind) : d.Role };
+                d = d with { Type = kind.Trim().ToLowerInvariant() };
             return d;
         }
 
