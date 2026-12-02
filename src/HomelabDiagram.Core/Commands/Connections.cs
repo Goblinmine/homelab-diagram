@@ -88,6 +88,79 @@ public static class Connections
         return new Batch { Commands = cmds.ToImmutable(), Name = "Edit link" };
     }
 
+    /// <summary>
+    /// "Bond with another cable": one more cable between the cable's two cards, in one bond with it (LACP). At each end it takes
+    /// the free port of the same kind nearest the cable's own (not a WAN port), else a new one like it; that port gets the same
+    /// networks. The new
+    /// cable has the same speed. Both get the bond's name (<paramref name="name"/> when the cable is in none yet). One undo step.
+    /// </summary>
+    public static Batch BondWith(Project p, Link cable, string name = "LACP")
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var bond = string.IsNullOrWhiteSpace(cable.Bond) ? name : cable.Bond.Trim();
+        var a = BondEnd(p, cable.A, cmds);
+        var b = BondEnd(p, cable.B, cmds);
+        if (cable.Bond != bond) cmds.Add(new SetLink { Id = cable.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = bond } });
+        cmds.Add(new Connect { Link = new Link { Id = "", Kind = LinkKind.Cable, A = a, B = b, SpeedSet = cable.SpeedSet, Bond = bond } });
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Bond cables" };
+    }
+
+    /// <summary>The port for a bond's next cable at one end: free and nearest the cable's own port, else a new one like it.</summary>
+    private static PortRef BondEnd(Project p, PortRef own, ImmutableList<Command>.Builder cmds)
+    {
+        var n = p.Find(own.Node) ?? throw new InvalidOperationException($"no node '{own.Node}'");
+        var ports = Command.PortsOf(n) ?? [];
+        var mine = ports.FindIndex(x => x.Id == own.Port);
+        var model = mine >= 0 ? ports[mine] : new Port { Id = "" };
+        // a bond's cables run at one speed: only a free port of the same kind (RJ45, SFP…) will do
+        var free = ports.Select((x, i) => (x, i)).Where(t => t.i != mine && t.x.Type == model.Type && !IsWan(t.x) && p.LinkAt(own.Node, t.x.Id) is null)
+            .OrderBy(t => Math.Abs(t.i - mine)).ThenBy(t => t.i).Select(t => t.x).FirstOrDefault();
+        if (free is null)
+        {
+            var added = PortFor(n, ports) with { Type = model.Type, Untagged = model.Untagged, Tagged = model.Tagged };
+            cmds.Add(new AddPort { Node = own.Node, Port = added });
+            return own with { Port = added.Id, Side = null, At = null };
+        }
+        if (free.Untagged != model.Untagged || !free.Tagged.SequenceEqual(model.Tagged))
+            cmds.Add(new SetPort
+            {
+                Node = own.Node,
+                Port = free.Id,
+                Props = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["untagged"] = model.Untagged,
+                    ["tagged"] = new System.Text.Json.Nodes.JsonArray([.. model.Tagged.Select(t => (System.Text.Json.Nodes.JsonNode?)t)]),
+                },
+            });
+        return own with { Port = free.Id, Side = null, At = null };
+    }
+
+    /// <summary>
+    /// "Remove from bond": the cable is a cable of its own again; when that leaves one cable in the bond, that one is too.
+    /// One undo step (empty when the cable is in no bond).
+    /// </summary>
+    public static Batch Unbond(Project p, Link cable)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        static SetLink Clear(string id) => new() { Id = id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = null } };
+        if (cable.Bond is not null) cmds.Add(Clear(cable.Id));
+        if (Bonds.For(p, cable.Id) is { Members.Count: 2 } bond)
+            cmds.AddRange(bond.Members.Where(m => m.Id != cable.Id).Select(m => Clear(m.Id)));
+        return new Batch { Commands = cmds.ToImmutable(), Name = "Remove from bond" };
+    }
+
+    /// <summary>A new name for a bond: every cable in it gets it (an empty name takes them all out of it). One undo step.</summary>
+    public static Batch RenameBond(Project p, Link cable, string? name)
+    {
+        var members = Bonds.For(p, cable.Id)?.Members ?? [cable];
+        var value = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        return new Batch
+        {
+            Commands = [.. members.Select(m => (Command)new SetLink { Id = m.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = value } })],
+            Name = "Rename bond",
+        };
+    }
+
     /// <summary>Link speed for a new cable: 10G when either end is an SFP port, else 1G.</summary>
     public static string DefaultSpeed(Port? a, Port? b) => a?.Type == PortType.Sfp || b?.Type == PortType.Sfp ? "10G" : "1G";
 

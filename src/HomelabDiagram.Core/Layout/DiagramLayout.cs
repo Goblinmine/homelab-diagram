@@ -50,7 +50,7 @@ public sealed class LayoutCache
         var links = Moved(p, nodes);
         if (links is null)
         {
-            var cables = CableRouter.Route(p, nodes);
+            var cables = CableRouter.Route(p, nodes, l => Rendering.LinkRenderer.LookOf(ctx, l).Width);
             links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
             var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
             links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));

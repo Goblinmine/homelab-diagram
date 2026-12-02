@@ -558,9 +558,16 @@ public static partial class LegacyInventory
             }
             if (lacp >= 2)
             {
-                var label = _nicNote is { } nn && nn.Contains("LACP", StringComparison.OrdinalIgnoreCase) ? nn : "LACP";
-                var firstLink = _cables.First(c => c.B.Node == _fwId && c.B.Port.StartsWith("lacp", StringComparison.Ordinal));
-                _cables[_cables.IndexOf(firstLink)] = firstLink with { Label = label }; // one label for the bundle
+                // one bond, drawn side by side with one label ("LACP · 2 × 2.5G"); the file's note on the NICs stays on the first
+                // cable (its panel shows it)
+                var firstOfBond = true;
+                for (var i = 0; i < _cables.Count; i++)
+                    if (_cables[i].B.Node == _fwId && _cables[i].B.Port?.StartsWith("lacp", StringComparison.Ordinal) == true)
+                    {
+                        var note = firstOfBond && _nicNote is { } nn && nn.Contains("LACP", StringComparison.OrdinalIgnoreCase) ? nn : null;
+                        _cables[i] = _cables[i] with { Bond = "LACP", Label = note ?? _cables[i].Label };
+                        firstOfBond = false;
+                    }
             }
             if (unmatched.Count > 0)
                 Warn("No device found for these ports, kept the text under the jack: {0}", string.Join(", ", unmatched));

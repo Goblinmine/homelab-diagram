@@ -7,13 +7,14 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
 {
     /// <summary>Every row, in the standard order. "logical" is the tunnel row (its key from before links had kinds).</summary>
     public static readonly IReadOnlyList<string> AllKeys =
-        ["trunk", "access", "console", "logical", "wireless", "power", "flow", "speed", "public", "internal", "lan", "ticks", "overlay"];
+        ["trunk", "access", "bond", "console", "logical", "wireless", "power", "flow", "speed", "public", "internal", "lan", "ticks", "overlay"];
 
     /// <summary>English default text of a row (translate with RenderContext.L).</summary>
     public static string DefaultText(string key) => key switch
     {
         "trunk" => "802.1Q trunk (tagged VLANs)",
         "access" => "access link, coloured by network",
+        "bond" => "link aggregation (LACP): cables bonded into one link",
         "console" => "console (HDMI + USB)",
         "logical" => "over the internet (not a cable)",
         "wireless" => "Wi-Fi",
@@ -51,6 +52,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                     break;
             }
         }
+        if (p.Shows(LinkKind.Cable) && Bonds.Of(p).Count > 0) used.Add("bond");
         if (p.Nodes.Any(n => n.OverlayIds.Any(o => p.FindVlan(o) is not null))) used.Add("overlay");
         foreach (var n in p.Nodes)
         {

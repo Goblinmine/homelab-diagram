@@ -132,6 +132,7 @@ internal sealed class PanelRenderer(Draw d)
         {
             "trunk" => (d.Trunk([new Pt(22, y), new Pt(72, y)], T.TrunkWidth("2.5G"), 0), Text(key)),
             "access" => (Access(y), Text(key)),
+            "bond" => (BondSample(y), Text(key)),
             "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
             "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
             "wireless" => (d.Line([new Pt(22, y), new Pt(72, y)], WifiColor(), 3, "0.1 6.5", 0), Text(key)),
@@ -152,6 +153,15 @@ internal sealed class PanelRenderer(Draw d)
         // the overlay networks' own colours (up to three), or a sample
         IReadOnlyList<Vlan> OverlaySample() =>
             Ctx.Project.Vlans.Where(v => v.Overlay).Take(3).ToList() is { Count: > 0 } o ? o : [new Vlan { Id = "x", Name = "Tailscale", Color = "#39c5cf" }];
+
+        // two cables side by side with the ring across them, as a bond is drawn (without its label)
+        SvgEl BondSample(double y)
+        {
+            var g = d.Group();
+            foreach (var dy in new[] { -4.5, 4.5 }) g.Add(d.Line([new Pt(22, y + dy), new Pt(72, y + dy)], Vc(0), T.SpeedWidth("2.5G"), r: 0));
+            return g.Add(d.Rect(42, y - 11, 10, 22, rx: 5, fill: "none", stroke: T.Background, sw: 4.5))
+                .Add(d.Rect(42, y - 11, 10, 22, rx: 5, fill: "none", stroke: Vc(0), sw: 1.8));
+        }
 
         // a short power or flow link, drawn by the link renderer so the plug and the arrow look the same as on the canvas
         SvgEl LinkSample(string key, double y) =>

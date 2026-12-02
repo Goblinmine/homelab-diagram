@@ -7,7 +7,8 @@ namespace HomelabDiagram.Core.Rendering;
 /// Links. Cables: width = link speed; trunks (tagged VLANs) are light with a dark core; access links use the VLAN colour.
 /// Console: dashed grey. Tunnel: dotted, in its network's colour. Wi-Fi: round dots in its network's colour. Power: a thin line
 /// in the theme's power colour with a plug at the powered end. Flow: a thin line in the theme's flow colour with an arrow.
-/// Links with an end inside a card are drawn over the cards with an outline in the background colour.
+/// Links with an end inside a card are drawn over the cards with an outline in the background colour. The cables of a bond
+/// (LACP) run side by side with a ring across them and one label for all.
 /// </summary>
 public static class LinkRenderer
 {
@@ -151,7 +152,21 @@ public static class LinkRenderer
         return g;
     }
 
-    private const double TagSize = 11, TagGap = 5;
+    private const double TagSize = 11, TagGap = 5, RingAlong = 5;
+
+    /// <summary>The ring across a bond's cables and the bond's label beside it (below a horizontal stretch, right of a vertical one).</summary>
+    public static SvgEl BondRing(Draw d, BondMark b, string color)
+    {
+        var t = d.Ctx.Theme;
+        var (w, h) = b.Horizontal ? (RingAlong, b.Across) : (b.Across, RingAlong);
+        var g = d.Group("bond");
+        g.Add(d.Rect(b.Center.X - w, b.Center.Y - h, 2 * w, 2 * h, rx: Math.Min(w, h), fill: "none", stroke: t.Background, sw: 4.5));
+        g.Add(d.Rect(b.Center.X - w, b.Center.Y - h, 2 * w, 2 * h, rx: Math.Min(w, h), fill: "none", stroke: color, sw: 1.8));
+        g.Add(b.Horizontal
+            ? d.Label(b.Center.X, b.Center.Y + h + 15, b.Text, t.Muted, 11.5)
+            : d.Label(b.Center.X + w + 6, b.Center.Y + 4, b.Text, t.Muted, 11.5, "start"));
+        return g;
+    }
 
     /// <summary>
     /// How far a physical cable's speed tag reaches right of the cable's centre line (0 for other kinds and for an
@@ -160,13 +175,18 @@ public static class LinkRenderer
     public static double TagRoom(RenderContext ctx, Link c) =>
         c.Kind != LinkKind.Cable || string.IsNullOrEmpty(c.Speed) ? 0 : ctx.Theme.TrunkWidth(c.Speed) / 2 + TagGap + Draw.LabelWidth(ctx, c.Speed, TagSize, true);
 
-    /// <summary>Speed tags where a cable enters a device card, and the cable's own label (drawn over the nodes).</summary>
+    /// <summary>
+    /// Speed tags where a cable enters a device card, and the cable's own label (drawn over the nodes). A bond's cables have
+    /// neither: its first one carries the ring and the bond's label ("LACP · 2 × 10G").
+    /// </summary>
     public static SvgEl? Labels(RenderContext ctx, RoutedLink rc)
     {
         var d = new Draw(ctx);
         var c = rc.Link;
         var look = LookOf(ctx, c);
         var g = d.Group("cable-labels");
+        if (rc.Bond is { } bond) return g.Add(BondRing(d, bond, look.Trunk ? ctx.Theme.Trunk : look.Color));
+        if (rc.InBond) return null;
         var any = false;
         var label = ctx.LinkLabel(c);
         if (c.Kind == LinkKind.Cable)

@@ -73,6 +73,11 @@ public sealed record Link
     public string? Label { get; init; }
     /// <summary>Network that gives the line its colour (tunnel and Wi-Fi links, where no port does).</summary>
     public string? Vlan { get; init; }
+    /// <summary>
+    /// Link aggregation (LACP, a LAG, a bond): cables with the same text here between the same two cards form one bond, drawn
+    /// side by side with a ring across them and one label ("LACP · 2 × 10G"). Each keeps its own ports. Cables only.
+    /// </summary>
+    public string? Bond { get; init; }
     /// <summary>Manual route corners. Empty = routed automatically.</summary>
     public ImmutableList<Pt> Waypoints { get; init; } = [];
 

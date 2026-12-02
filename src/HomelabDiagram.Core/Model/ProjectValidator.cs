@@ -118,7 +118,16 @@ public static class Problems
     private static string N(string english) => english;
 
     public static IReadOnlyList<Problem> Check(Project p) =>
-        [.. ProjectValidator.Problems(p), .. DuplicateIps(p), .. OutsideSubnet(p)];
+        [.. ProjectValidator.Problems(p), .. DuplicateIps(p), .. OutsideSubnet(p), .. LoneBonds(p)];
+
+    /// <summary>A cable in a bond that no other cable between the same two devices is in: its partner joins other devices.</summary>
+    public static IEnumerable<Problem> LoneBonds(Project p)
+    {
+        string NameOf(string id) => p.Find(id) is { } n ? Named(n) : id;
+        foreach (var l in Bonds.Alone(p))
+            yield return new Problem(N("The cable between {0} and {1} is in the bond “{2}”, but no other cable between them is"),
+                [NameOf(l.A.Node), NameOf(l.B.Node), l.Bond!.Trim()], l.A.Node, l.Id);
+    }
 
     /// <summary>
     /// One problem per address that two or more devices or items use, naming them in file order (the first is the one to show).

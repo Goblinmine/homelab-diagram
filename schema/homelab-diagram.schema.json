@@ -1448,6 +1448,13 @@
               "null"
             ]
           },
+          "bond": {
+            "description": "Link aggregation (LACP, a LAG, a bond): cables with the same text here between the same two cards form one bond, drawn side by side with a ring across them and one label (\"LACP · 2 × 10G\"). Each keeps its own ports. Cables only.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "waypoints": {
             "description": "Manual route corners. Empty = routed automatically.",
             "type": "array",

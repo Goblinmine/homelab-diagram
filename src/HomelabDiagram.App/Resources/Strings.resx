@@ -150,6 +150,9 @@
   <data name="Add SSID" xml:space="preserve">
     <value>Add SSID</value>
   </data>
+  <data name="Add a cable to the bond" xml:space="preserve">
+    <value>Add a cable to the bond</value>
+  </data>
   <data name="Add a device first: VMs, containers, apps and pools go inside a device." xml:space="preserve">
     <value>Add a device first: VMs, containers, apps and pools go inside a device.</value>
   </data>
@@ -320,6 +323,24 @@
   </data>
   <data name="Battery backup for your gear" xml:space="preserve">
     <value>Battery backup for your gear</value>
+  </data>
+  <data name="Bond cables" xml:space="preserve">
+    <value>Bond cables</value>
+  </data>
+  <data name="Bond name" xml:space="preserve">
+    <value>Bond name</value>
+  </data>
+  <data name="Bond with another cable" xml:space="preserve">
+    <value>Bond with another cable</value>
+  </data>
+  <data name="Bonded cables (LACP)" xml:space="preserve">
+    <value>Bonded cables (LACP)</value>
+  </data>
+  <data name="Bonded with 1 other cable" xml:space="preserve">
+    <value>Bonded with 1 other cable</value>
+  </data>
+  <data name="Bonded with {0} other cables" xml:space="preserve">
+    <value>Bonded with {0} other cables</value>
   </data>
   <data name="Border" xml:space="preserve">
     <value>Border</value>
@@ -1119,9 +1140,6 @@
   <data name="Kind" xml:space="preserve">
     <value>Kind</value>
   </data>
-  <data name="LACP · dual 2.5G" xml:space="preserve">
-    <value>LACP · dual 2.5G</value>
-  </data>
   <data name="LAN / VPN" xml:space="preserve">
     <value>LAN / VPN</value>
   </data>
@@ -1202,6 +1220,9 @@
   </data>
   <data name="Link" xml:space="preserve">
     <value>Link</value>
+  </data>
+  <data name="Link aggregation" xml:space="preserve">
+    <value>Link aggregation</value>
   </data>
   <data name="Link deleted." xml:space="preserve">
     <value>Link deleted.</value>
@@ -1440,6 +1461,9 @@
   <data name="None" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="Not drawn: a bond shows one label for all its cables" xml:space="preserve">
+    <value>Not drawn: a bond shows one label for all its cables</value>
+  </data>
   <data name="Not set" xml:space="preserve">
     <value>Not set</value>
   </data>
@@ -1635,6 +1659,9 @@
   <data name="Plugged into {0}." xml:space="preserve">
     <value>Plugged into {0}.</value>
   </data>
+  <data name="PoE+" xml:space="preserve">
+    <value>PoE+</value>
+  </data>
   <data name="Pod" xml:space="preserve">
     <value>Pod</value>
   </data>
@@ -1784,6 +1811,9 @@
   </data>
   <data name="Remove from all" xml:space="preserve">
     <value>Remove from all</value>
+  </data>
+  <data name="Remove from bond" xml:space="preserve">
+    <value>Remove from bond</value>
   </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Remove label {0}</value>
@@ -2088,6 +2118,9 @@
   <data name="Shown when there is no public host" xml:space="preserve">
     <value>Shown when there is no public host</value>
   </data>
+  <data name="Shown with the number of cables and their speed: {0}" xml:space="preserve">
+    <value>Shown with the number of cables and their speed: {0}</value>
+  </data>
   <data name="Shows a row for every line style, speed and label the diagram uses" xml:space="preserve">
     <value>Shows a row for every line style, speed and label the diagram uses</value>
   </data>
@@ -2183,6 +2216,9 @@
   </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
+  </data>
+  <data name="The cable between {0} and {1} is in the bond “{2}”, but no other cable between them is" xml:space="preserve">
+    <value>The cable between {0} and {1} is in the bond “{2}”, but no other cable between them is</value>
   </data>
   <data name="The cable from {0} has no port on {1}" xml:space="preserve">
     <value>The cable from {0} has no port on {1}</value>
@@ -2315,6 +2351,9 @@
   </data>
   <data name="Two cards share the key “{0}”" xml:space="preserve">
     <value>Two cards share the key “{0}”</value>
+  </data>
+  <data name="Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label." xml:space="preserve">
+    <value>Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label.</value>
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>
@@ -2522,6 +2561,9 @@
   </data>
   <data name="line width = speed" xml:space="preserve">
     <value>line width = speed</value>
+  </data>
+  <data name="link aggregation (LACP): cables bonded into one link" xml:space="preserve">
+    <value>link aggregation (LACP): cables bonded into one link</value>
   </data>
   <data name="link {0}" xml:space="preserve">
     <value>link {0}</value>
