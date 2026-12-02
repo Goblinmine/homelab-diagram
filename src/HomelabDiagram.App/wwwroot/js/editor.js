@@ -231,8 +231,17 @@ export function init(svgEl, viewportEl, dotnetRef) {
     const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
     if (isTyping(e) && !(ctrl && 'sSfF'.includes(e.key))) return;
     if (isChoice(e) && !(ctrl && 'sSfFzZyY'.includes(e.key))) return;
+    // Ctrl+V is left to the browser: its paste event (below) brings the clipboard's text along
+    if (ctrl && (e.key === 'v' || e.key === 'V')) return;
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
     if (handled) e.preventDefault();
+  });
+  // Ctrl+V outside a field pastes onto the canvas. The text comes with the event, so the browser doesn't ask for permission
+  // (navigator.clipboard.readText() makes Firefox show a "Paste" button every time); a field with text pastes into itself.
+  document.addEventListener('paste', e => {
+    if (topModal() || isTyping(e) || isChoice(e)) return;
+    e.preventDefault();
+    dotnet.invokeMethodAsync('OnPaste', e.clipboardData?.getData('text/plain') ?? '');
   });
   document.addEventListener('keyup', e => {
     if (e.key === ' ') { spaceDown = false; svg.classList.remove('space'); }
@@ -354,7 +363,8 @@ function visibleWidth(r) {
   return Math.max(Math.min(r.width, 240), r.width - panel);
 }
 
-/** System clipboard (falls back silently when the browser refuses). */
+/** System clipboard (falls back silently when the browser refuses). Reading is for the menus' Paste only: Ctrl+V gets the
+ *  text from the paste event, without the browser's prompt. */
 export async function clipWrite(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }

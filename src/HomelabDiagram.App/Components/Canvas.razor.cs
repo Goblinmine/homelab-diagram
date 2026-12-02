@@ -426,6 +426,10 @@ public partial class Canvas
     [JSInvokable]
     public void OnUnload() { }
 
+    /// <summary>Ctrl+V on the canvas (the browser's paste event, not in a field): <paramref name="text"/> is the clipboard's text.</summary>
+    [JSInvokable]
+    public Task OnPaste(string? text) => Active ? InvokeAsync(() => PasteText(null, text)) : Task.CompletedTask;
+
     [JSInvokable]
     public bool OnKey(string key, bool ctrl, bool shift)
     {
@@ -458,9 +462,6 @@ public partial class Canvas
             case "x" or "X" when ctrl:
                 _ = InvokeAsync(CutAsync);
                 return State.Selection.Nodes.Count > 0;
-            case "v" or "V" when ctrl:
-                _ = InvokeAsync(() => PasteAsync(null));
-                return true;
             case "d" or "D" when ctrl:
                 Duplicate();
                 return true;

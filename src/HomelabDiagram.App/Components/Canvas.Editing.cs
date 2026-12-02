@@ -277,10 +277,13 @@ public partial class Canvas
         State.DeleteSelection();
     }
 
-    /// <summary>Paste from the system clipboard (another tab, an AI) or the last copy.</summary>
-    public async Task PasteAsync(Pt? at)
+    /// <summary>The menus' Paste: from the system clipboard (the browser may ask first), or the last copy when it refuses.</summary>
+    public async Task PasteAsync(Pt? at) => PasteText(at, await Js.Invoke<string?>("clipRead"));
+
+    /// <summary>Paste a clip from <paramref name="text"/> (copied in another tab, or written by an AI), or else the last copy.</summary>
+    private void PasteText(Pt? at, string? text)
     {
-        var clip = ClipboardOps.FromJson(await Js.Invoke<string?>("clipRead")) ?? _clip;
+        var clip = ClipboardOps.FromJson(text) ?? _clip;
         if (clip is null || clip.Nodes.IsEmpty) return;
         _pasteCount++;
         Pt? offset = null;
