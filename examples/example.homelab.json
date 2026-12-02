@@ -186,9 +186,15 @@
         },
         {
           "id": "igc2",
-          "label": "OPT1",
+          "label": "LAN2",
           "type": "rj45",
-          "short": "free"
+          "tagged": [
+            "10",
+            "20",
+            "30",
+            "40",
+            "50"
+          ]
         },
         {
           "id": "igc3",
@@ -219,7 +225,7 @@
           "icon": "glyph-nic",
           "label": "NETWORK",
           "value": "4× 2.5G Intel i225",
-          "sub": "router on a stick"
+          "sub": "LACP to the switch"
         }
       ],
       "services": [
@@ -286,13 +292,13 @@
           "id": "p2",
           "label": "2",
           "type": "rj45",
-          "untagged": "10",
           "tagged": [
+            "10",
             "20",
+            "30",
             "40",
             "50"
-          ],
-          "short": "AP"
+          ]
         },
         {
           "id": "p3",
@@ -322,7 +328,13 @@
           "id": "p7",
           "label": "7",
           "type": "rj45",
-          "short": "free"
+          "untagged": "10",
+          "tagged": [
+            "20",
+            "40",
+            "50"
+          ],
+          "short": "AP"
         },
         {
           "id": "p8",
@@ -1046,14 +1058,29 @@
         "node": "switch",
         "port": "p1"
       },
-      "speed": "2.5G"
+      "speed": "2.5G",
+      "bond": "LACP"
+    },
+    {
+      "id": "pfsense-switch-2",
+      "kind": "cable",
+      "a": {
+        "node": "pfsense",
+        "port": "igc2"
+      },
+      "b": {
+        "node": "switch",
+        "port": "p2"
+      },
+      "speed": "2.5G",
+      "bond": "LACP"
     },
     {
       "id": "switch-ap",
       "kind": "cable",
       "a": {
         "node": "switch",
-        "port": "p2"
+        "port": "p7"
       },
       "b": {
         "node": "ap",

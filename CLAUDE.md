@@ -118,7 +118,7 @@ Older files still open: the editor converts them and saves format 3 (format 1 ha
 
 | kind | ends | looks | use it for |
 |---|---|---|---|
-| `cable` (default) | a port at both ends (devices, internet); a port takes one link | width = `speed` (`10G`, `5G`, `2.5G`, `1G`, `100M`), trunk or network colour | network cables. VLANs are set on the ports: any tagged VLAN on either end makes it a trunk; otherwise it takes the untagged VLAN's colour |
+| `cable` (default) | a port at both ends (devices, internet); a port takes one link | width = `speed` (`10G`, `5G`, `2.5G`, `1G`, `100M`), trunk or network colour | network cables. VLANs are set on the ports: any tagged VLAN on either end makes it a trunk; otherwise it takes the untagged VLAN's colour. Link aggregation (LACP, a LAG, a bond): one cable per member port, each with the same `bond` (e.g. `"LACP"`, `"lagg0"`); drawn side by side with a ring across them and one label, `LACP · 2 × 2.5G` |
 | `console` | any card, port optional | dashed grey | KVM (HDMI + USB), serial, the USB signal cable from a UPS to the host it shuts down (`label`: `"USB"`) |
 | `tunnel` | any card or item, port optional | dotted, `vlan` gives the colour | WireGuard to a VPS, site-to-site VPN, and the line from the internet to the ISP box (from the internet's port to the box's DSL, fibre or cable port, `label`: `"VDSL"`) |
 | `wireless` | any card or item | round dots, `vlan` gives the colour | Wi-Fi clients and wireless uplinks, from the access point (or router with Wi-Fi); `label` = the SSID |
@@ -128,6 +128,8 @@ Older files still open: the editor converts them and saves format 3 (format 1 ha
 ```jsonc
 "links": [
   { "id": "sw-nas", "kind": "cable", "a": { "node": "switch", "port": "ether3" }, "b": { "node": "nas", "port": "eth0" }, "speed": "1G" },
+  { "id": "fw-sw-1", "kind": "cable", "a": { "node": "pfsense", "port": "igc1" }, "b": { "node": "switch", "port": "p1" }, "speed": "2.5G", "bond": "LACP" },
+  { "id": "fw-sw-2", "kind": "cable", "a": { "node": "pfsense", "port": "igc2" }, "b": { "node": "switch", "port": "p2" }, "speed": "2.5G", "bond": "LACP" },
   { "id": "ups-nas", "kind": "power", "a": { "node": "ups" }, "b": { "node": "nas" }, "label": "outlet 2" },
   { "id": "wg-vps", "kind": "tunnel", "a": { "node": "pi" }, "b": { "node": "vps" }, "label": "WireGuard", "vlan": "wg" },
   { "id": "phone", "kind": "wireless", "a": { "node": "ap" }, "b": { "node": "phone" }, "label": "Home", "vlan": "lan" },
@@ -158,7 +160,7 @@ Ask in rounds of 3–6 questions, grouped by topic, and offer defaults. If the u
 
 1. **Purpose & privacy:** who will see it? Real domain to hide? Real SSID names (and what to show instead)? Title, and any labels under it (location, version…)?
 2. **Internet edge:** connection type and speed (down/up), modem/router model and its ports, which port the firewall uses, bridge mode or double NAT.
-3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP.
+3. **Firewall/router:** hardware (CPU, RAM, NICs), OS + version, management IP/hostname, services (DNS, DHCP, VPN, IDS/IPS, …), LACP (which ports on both ends → one cable per pair with the same `bond`, see Links; give the member ports the same networks).
 4. **Switch(es):** model, OS, management IP, and per port: connected device, negotiated speed, untagged VLAN, tagged VLANs. (RouterOS: `/interface ethernet monitor [find] once`, `/interface bridge vlan print`.)
 5. **Networks:** name, subnet, one-line policy, and the VLAN ID if it is a VLAN (many labs have just one plain LAN). Colours: keep the example's unless they want others.
 6. **Other devices:** workstations, KVM, access points (SSIDs → VLANs), IoT coordinators, NAS boxes, Raspberry Pis, phones and clients worth showing, UPS, anything with a cable. Cloud and off-site services (VPS, DNS provider, off-site backup) become `cloud` devices.

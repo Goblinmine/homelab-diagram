@@ -39,13 +39,15 @@ public class ExampleTests
     }
 
     [Fact]
-    public void The_example_shows_power_storage_a_port_forward_and_an_area()
+    public void The_example_shows_power_storage_a_port_forward_a_bond_and_an_area()
     {
         var p = ProjectJson.Deserialize(Text("example.homelab.json"));
         Assert.Equal(2, p.Links.Count(l => l.Kind == LinkKind.Power && p.Find(l.A.Node) is DeviceNode { Role: "ups" }));
         var pool = Assert.Single(p.Nodes.OfType<ItemNode>(), i => i.Type == "POOL");
         Assert.Contains(p.Links, l => l.Kind == LinkKind.Flow && l.B.Node == pool.Id && p.Find(l.A.Node) is ItemNode);
         Assert.Contains(p.Links, l => l.Kind == LinkKind.Flow && l.A.Node == "internet" && l.Label == "443/tcp");
+        var bond = Assert.Single(Bonds.Of(p));
+        Assert.Equal(("pfsense", "switch", "LACP · 2 × 2.5G"), (bond.CardA, bond.CardB, bond.Text));
         var area = Assert.Single(p.Nodes.OfType<AreaNode>());
         Assert.Equal(["nas", "hydra", "ups"], Layout.Areas.Of(p).Children(area.Id));
     }
