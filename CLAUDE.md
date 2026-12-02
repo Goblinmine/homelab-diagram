@@ -27,7 +27,8 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 - Editor UI (not the diagram): 4/8 px spacing, type scale 12/14/16/20/32, one primary button per view, labels above inputs, hover/focus-visible/active states, helpful empty states.
 - Every visible text is localizable: `L["English text"]` in components (values as `L["{0} items", n]`), `N("…")` to mark texts in static lists, `Ctx.L("…")` for built-in diagram texts in Core. `Strings.resx` is generated: `UPDATE_STRINGS=1 dotnet test` (a test fails when it is out of date).
 - Project files carry `schemaVersion`. Adding optional fields needs no version change. When the structure changes incompatibly (rename, move, split a field), bump `Project.CurrentSchemaVersion` and add a step in `Model/ProjectMigrations.cs` that converts the previous version, with a test using an old file.
-- `dotnet test`; after model changes regenerate the schema: `UPDATE_SCHEMA=1 dotnet test`.
+- `dotnet test`; after model changes regenerate both schemas (project file and template file): `UPDATE_SCHEMA=1 dotnet test`.
+- The built-in templates (palette, Change type) are data: `src/HomelabDiagram.Core/Templates/builtin.templates.json`. Their names, groups and descriptions are English keys for `Strings.resx`; keep their ids.
 - Run locally: `dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser`.
 
 ## The project file
