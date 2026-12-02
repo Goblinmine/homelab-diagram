@@ -489,5 +489,7 @@ $RECYCLE.BIN/
 # ---- project
 # build output of scripts/publish.sh
 dist/
+# release notes (the Release workflow reads them), not build output like the [Rr]eleases/ above
+!docs/releases/
 # Rider (also covered above): per-user settings
 *.DotSettings.user

@@ -36,7 +36,8 @@ flowchart LR
 | `tests/` | xUnit tests for Core and the server. |
 | `schema/` | The JSON Schema of the project file (generated). |
 | `examples/` | The example lab. |
-| `tools/`, `scripts/` | Font subsetting and metrics (`tools/make-fonts.sh`), release zips (`scripts/publish.sh`). |
+| `tools/`, `scripts/` | Font subsetting and metrics (`tools/make-fonts.sh`), the static site (`scripts/build-pages.sh`, `scripts/web-zip.sh`), the server zips (`scripts/publish.sh`). |
+| `docs/releases/` | Release notes, one file per version (`vX.Y.Z.md`); the Release workflow publishes them. |
 
 ## Rules for changes
 
@@ -62,6 +63,22 @@ Untranslated entries fall back to English, so a partial translation works too. T
 
 In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, and use `Ctx.L("…")` for built-in texts in the diagram.
 
-## Releases
+## Releases and the preview
 
-`scripts/publish.sh [rid …]` builds self-contained zips (`linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64`, `osx-x64` by default) into `dist/`. Each zip holds the server as a single file, the editor, and a start script.
+The GitHub Pages site has two builds of the editor. The latest release is at the root, [goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/). The current `main` is under [`next/`](https://goblinmine.github.io/homelab-diagram/next/), rebuilt on every push to `main`, so anyone can try the current state. The preview shows a **Preview** pill in the top bar and keeps its autosave and settings apart from the release's, because both share one origin. The Pages workflow (`.github/workflows/pages.yml`) always builds both: `main`, and the latest release from its `-web.zip`.
+
+To release a version:
+
+1. Write the release notes in `docs/releases/vX.Y.Z.md`: what changed for users. Merge them into `main`. Without the file, GitHub generates the notes from the merged pull requests. A line that starts with `TODO` stops the release.
+2. **Actions → Release → Run workflow** on `main`. Enter the version without the v (`0.2.1`). Tick **dry run** first if you like: it runs every check and builds the zip, which you can download from the run, but makes no tag, release or deploy. A dry run works on any branch.
+
+The workflow checks that the version is `X.Y.Z`, that its tag doesn't exist and that it is higher than the latest tag. It then runs the format check and the tests. It builds `homelab-diagram-vX.Y.Z-web.zip` (the editor as a static site with the version baked in) and creates the GitHub release `vX.Y.Z` on the commit it ran on, with the zip attached. Finally it deploys Pages, so the new version is at the root a few minutes later.
+
+Locally:
+
+```bash
+scripts/web-zip.sh 0.2.1                                                   # → dist/homelab-diagram-v0.2.1-web.zip
+VERSION=0.2.0-next+abc1234 CHANNEL=next scripts/build-pages.sh /homelab-diagram/next/   # the preview, → dist/pages
+```
+
+`scripts/publish.sh [rid …]` builds self-contained zips (`linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64`, `osx-x64` by default) into `dist/`. Each zip holds the server as a single file, the editor, and a start script. The release workflow doesn't build them yet.

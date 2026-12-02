@@ -1,11 +1,16 @@
-# Builds the editor as a static site and publishes it on GitHub Pages
-# (https://<owner>.github.io/<repo>/). Everything runs in the visitor's browser.
+# Publishes the editor on GitHub Pages (https://<owner>.github.io/<repo>/), two builds on one site:
+#   /<repo>/       the latest release: its -web.zip, or built from its tag when it has none (v0.2.0)
+#   /<repo>/next/  the current main, the preview of the next version (own storage, a Preview pill)
+# Every run builds both from the newest state (main and the latest release), so whichever run finishes last is right.
+# Runs on every push to main, by hand, and from the Release workflow right after a release (a tag made with
+# GITHUB_TOKEN starts no workflow by itself).
 name: Pages
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,23 +19,92 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BASE: /${{ github.event.repository.name }}/
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: Test
+      - name: Test main
         run: dotnet test --nologo
-      - name: Build the static site
-        run: scripts/build-pages.sh "/${{ github.event.repository.name }}/"
+
+      - name: Find the latest release
+        id: release
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          zip=""
+          if [ -n "$tag" ]; then
+            zip=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '[.assets[].name | select(endswith("-web.zip"))][0] // ""')
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "Latest release: ${tag:-none}, web zip: ${zip:-none}"
+
+      - name: Build main as the preview (next/)
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          after=${TAG#v}
+          VERSION="${after:-0.0.0}-next+$(git rev-parse --short HEAD)" CHANNEL=next scripts/build-pages.sh "${BASE}next/"
+          mv dist/pages "$RUNNER_TEMP/next-site"
+
+      - name: The latest release from its web zip
+        if: steps.release.outputs.zip != ''
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          ZIP: ${{ steps.release.outputs.zip }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ZIP" --dir "$RUNNER_TEMP/release-zip"
+          unzip -q "$RUNNER_TEMP/release-zip/$ZIP" -d "$RUNNER_TEMP/release-unzipped"
+          index=$(find "$RUNNER_TEMP/release-unzipped" -maxdepth 2 -name index.html | head -n1)
+          [ -n "$index" ] || { echo "::error::$ZIP has no index.html"; exit 1; }
+          root=$(dirname "$index")
+          rm -f "$root/README.txt" "$root/LICENSE"   # for self-hosting; the site links to the repository
+          scripts/site-base.sh "$root" "$BASE"
+          mv "$root" "$RUNNER_TEMP/release-site"
+
+      # a release without a web zip (v0.2.0, made by hand) is built from its tag, with the tag's own script
+      - name: Check out the latest release's source
+        if: steps.release.outputs.tag != '' && steps.release.outputs.zip == ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: release-src
+      - name: The latest release built from its source
+        if: steps.release.outputs.tag != '' && steps.release.outputs.zip == ''
+        run: |
+          (cd release-src && scripts/build-pages.sh "$BASE")
+          mv release-src/dist/pages "$RUNNER_TEMP/release-site"
+
+      - name: No release yet, main at the root too
+        if: steps.release.outputs.tag == ''
+        run: |
+          echo "::notice::No release yet: the root shows main as well."
+          scripts/build-pages.sh "$BASE"
+          mv dist/pages "$RUNNER_TEMP/release-site"
+
+      - name: Put the release and the preview together
+        run: |
+          mkdir site
+          cp -a "$RUNNER_TEMP/release-site/." site/
+          rm -rf site/next
+          cp -a "$RUNNER_TEMP/next-site" site/next
+          grep -o '<base href="[^"]*"' site/index.html site/next/index.html
+          grep -o '<meta name="hd-channel" content="[^"]*"' site/index.html site/next/index.html || true
+          du -sh site site/next
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/pages
+          path: site
 
   deploy:
     needs: build

@@ -15,7 +15,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
+**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Preview of the next version](https://goblinmine.github.io/homelab-diagram/next/) · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
 
 <br>
 
@@ -88,9 +88,13 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 ## Get started
 
-**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**. Nothing to install; everything runs in your browser and your diagram is saved there.
+**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, the latest release. Nothing to install; everything runs in your browser and your diagram is saved there.
 
-**On your computer:** there is no ready-made download yet. Until the first release, run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
+**The preview of the next version:** [goblinmine.github.io/homelab-diagram/next](https://goblinmine.github.io/homelab-diagram/next/) is built from `main` after every change, so you can try what's coming. Things may break there. It keeps its diagrams apart from the release version and can open a copy of yours on its first start.
+
+**On your own web server:** every [release](https://github.com/Goblinmine/homelab-diagram/releases) has the editor as a static site, `homelab-diagram-vX.Y.Z-web.zip`. Any web server can host it; the `README.txt` inside says how to serve it under a sub-path.
+
+**On your computer:** there is no ready-made app download yet. Run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
 git clone https://github.com/Goblinmine/homelab-diagram.git
@@ -100,7 +104,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
 
-**Coming with the first release:** a zip per OS. Extract it and start `start.bat` (Windows), `start.sh` (Linux) or `start.command` (macOS); no .NET installation needed.
+**Planned:** a zip per OS. Extract it and start `start.bat` (Windows), `start.sh` (Linux) or `start.command` (macOS); no .NET installation needed.
 
 **Options:** `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser.
 
@@ -129,7 +133,7 @@ The original Python script (`build.py` + `inventory.yaml`) is still available on
 ```bash
 dotnet test                                        # all tests
 dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser
-scripts/publish.sh linux-x64                       # → dist/homelab-diagram-<version>-linux-x64.zip
+scripts/publish.sh linux-x64                       # → dist/homelab-diagram-v<version>-linux-x64.zip
 ```
 
 How the code is organised, the rules for changes, and how to add a translation: [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,107 @@
+# Makes a release: Actions → Release → Run workflow (on main), enter the version.
+# Checks the version, runs the format check and the tests, builds the editor as a static site with the version baked
+# in (homelab-diagram-vX.Y.Z-web.zip), creates the GitHub release vX.Y.Z on this commit with the zip attached (notes
+# from docs/releases/vX.Y.Z.md, else generated), then deploys GitHub Pages: the new release at the root, main under next/.
+# A dry run (any branch) only checks, tests and builds; the zip is kept as a workflow artifact. No tag, release or deploy.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v, e.g. 0.2.1"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: check, test and build the zip only (no tag, release or deploy)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the tag and the release
+    env:
+      VERSION: ${{ inputs.version }}
+      TAG: v${{ inputs.version }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Check the branch
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::A release is made from main only, and this run is on ${GITHUB_REF_NAME}. Run it on main, or tick dry run."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # every tag, for the version check
+      - name: Check the version
+        run: |
+          if ! [[ $VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::'$VERSION' is not a version like 0.2.1 (three numbers, no v)."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::The tag $TAG exists already. Pick a higher version."
+            exit 1
+          fi
+          latest=$(git tag -l 'v[0-9]*' | sort -V | tail -n1)
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$TAG" | sort -V | tail -n1)" != "$TAG" ]; then
+            echo "::error::$TAG is not higher than the latest tag $latest."
+            exit 1
+          fi
+          notes="docs/releases/$TAG.md"
+          if [ -f "$notes" ] && grep -q '^TODO' "$notes"; then
+            if [ "$DRY_RUN" = true ]; then
+              echo "::warning::$notes still has a TODO line; a real release stops here."
+            else
+              echo "::error::$notes still has a TODO line. Write the notes, merge them into main, then run the release again."
+              exit 1
+            fi
+          fi
+          echo "Releasing $TAG (latest tag: ${latest:-none}), notes: $([ -f "$notes" ] && echo "$notes" || echo generated)"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Restore
+        run: dotnet restore
+      - name: Lint (dotnet format)
+        run: dotnet format --no-restore --verify-no-changes --severity error
+      - name: Test
+        run: dotnet test --no-restore --nologo
+      - name: Build the web zip
+        run: scripts/web-zip.sh "$VERSION"
+
+      - name: Keep the zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-web
+          path: dist/homelab-diagram-v${{ inputs.version }}-web.zip
+          if-no-files-found: error
+      - name: Create the release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/$TAG.md"
+          if [ -f "$notes" ]; then from=(--notes-file "$notes"); else from=(--generate-notes); fi
+          gh release create "$TAG" "dist/homelab-diagram-$TAG-web.zip" \
+            --target "$GITHUB_SHA" --title "$TAG" --latest "${from[@]}"
+
+  pages:
+    needs: release
+    if: ${{ !inputs.dry_run }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
