@@ -170,6 +170,7 @@ The **legend** shows a row for everything your diagram uses, including only the 
 - **Replacing unsaved work:** New, Open and the examples ask before they replace changes that aren't saved to a file.
 - **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain, Wi-Fi names and public IP addresses (also in link labels: a Wi-Fi link labelled with an SSID shows its redacted name) and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
 - **More → Copy project as JSON / Open project from clipboard:** move a diagram to or from an AI chat.
+- **Version and preview:** the foot of **More** shows the editor's version and links to the [preview of the next version](https://goblinmine.github.io/homelab-diagram/next/), built from `main` after every change. The preview has a **Preview** pill in the top bar and keeps its diagrams apart from the release version: on its first start it offers **Open a copy of your diagram from the release version**, and the original stays as it is.
 
 ### Coming from the old Python tool
 

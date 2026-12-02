@@ -70,6 +70,44 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }
     }
 
+    /// <summary>A diagram autosaved by the release version, offered as a copy on the preview's first start.</summary>
+    public sealed record ReleaseCopy(Project Project, string? FileName, bool Dirty)
+    {
+        /// <summary>What the release's top bar shows for it: the file name, else the title.</summary>
+        public string Name => FileName ?? Project.Meta.Title;
+    }
+
+    /// <summary>The preview only: the release's autosave, read without changing it. Null when there is none, it is empty,
+    /// or it can't be read. Older formats are converted like any opened file.</summary>
+    public async Task<ReleaseCopy?> FindReleaseCopyAsync()
+    {
+        if (!BuildInfo.IsPreview) return null;
+        try
+        {
+            var raw = await js.Invoke<string?>("idbGetRelease", AutosaveKey);
+            if (raw is null || JsonSerializer.Deserialize<Autosave>(raw) is not { } a) return null;
+            var project = ProjectJson.Deserialize(a.Project);
+            var worthIt = project.Nodes.Any(n => n is not (TitleNode or VlanTableNode or LegendNode)) || project.Vlans.Count > 0;
+            return worthIt ? new ReleaseCopy(project, a.FileName, a.Dirty) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Open the copy and autosave it here at once, so the preview has its own from now on.</summary>
+    public async Task OpenReleaseCopyAsync(ReleaseCopy copy)
+    {
+        state.Load(copy.Project, copy.FileName);
+        ImportWarnings = [];
+        state.ClearError();
+        Dirty = false;
+        await icons.FetchMissingAsync();
+        Dirty = copy.Dirty;   // changes the release had not saved to a file are still not in one
+        await AutosaveAsync();
+    }
+
     public async Task<string?> OpenAsync()
     {
         var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json,.yaml,.yml");

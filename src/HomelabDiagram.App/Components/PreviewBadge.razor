@@ -1,0 +1,33 @@
+@* The preview of the next version (next/ on GitHub Pages): a pill in the top bar. Clicked, it says what that means
+   and links to the release version. *@
+<div class="menu-anchor" @onkeydown="Key">
+    <button type="button" class="preview-pill" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
+            title="@Built" @onclick="() => _open = !_open">@L["Preview"]</button>
+    @if (_open)
+    {
+        <div class="menu-backdrop fixed" @onclick="() => _open = false"></div>
+        <div class="popover" role="dialog" aria-labelledby="preview-title">
+            <h3 id="preview-title">@L["Preview of the next version"]</h3>
+            <p>@Built</p>
+            <div class="button-row">
+                <a class="btn small" href="@BuildInfo.ReleaseUrl" target="_blank" rel="noopener" @onclick="() => _open = false">
+                    @L["Open the release version"]
+                    <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    private string Built => BuildInfo.Commit is { } commit
+        ? L["Built from main ({0}). Things may break; your diagrams here are stored separately from the release version.", commit]
+        : L["Built from main. Things may break; your diagrams here are stored separately from the release version."];
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = false;
+    }
+}

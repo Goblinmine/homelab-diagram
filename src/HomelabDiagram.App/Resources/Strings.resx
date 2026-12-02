@@ -351,6 +351,12 @@
   <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
     <value>Broken references, duplicate IPs and IPs outside their subnet</value>
   </data>
+  <data name="Built from main ({0}). Things may break; your diagrams here are stored separately from the release version." xml:space="preserve">
+    <value>Built from main ({0}). Things may break; your diagrams here are stored separately from the release version.</value>
+  </data>
+  <data name="Built from main. Things may break; your diagrams here are stored separately from the release version." xml:space="preserve">
+    <value>Built from main. Things may break; your diagrams here are stored separately from the release version.</value>
+  </data>
   <data name="Built in" xml:space="preserve">
     <value>Built in</value>
   </data>
@@ -1548,6 +1554,9 @@
   <data name="Open a .homelab.json file (Ctrl+O)" xml:space="preserve">
     <value>Open a .homelab.json file (Ctrl+O)</value>
   </data>
+  <data name="Open a copy of your diagram from the release version" xml:space="preserve">
+    <value>Open a copy of your diagram from the release version</value>
+  </data>
   <data name="Open a project file" xml:space="preserve">
     <value>Open a project file</value>
   </data>
@@ -1563,14 +1572,23 @@
   <data name="Open the link" xml:space="preserve">
     <value>Open the link</value>
   </data>
+  <data name="Open the release version" xml:space="preserve">
+    <value>Open the release version</value>
+  </data>
   <data name="Open {0} in a new tab" xml:space="preserve">
     <value>Open {0} in a new tab</value>
+  </data>
+  <data name="Opened a copy of “{0}” from the release version. Changes here stay in the preview." xml:space="preserve">
+    <value>Opened a copy of “{0}” from the release version. Changes here stay in the preview.</value>
   </data>
   <data name="Opening a project from the clipboard" xml:space="preserve">
     <value>Opening a project from the clipboard</value>
   </data>
   <data name="Opening another file" xml:space="preserve">
     <value>Opening another file</value>
+  </data>
+  <data name="Opening the copy from the release version" xml:space="preserve">
+    <value>Opening the copy from the release version</value>
   </data>
   <data name="Operating system" xml:space="preserve">
     <value>Operating system</value>
@@ -1724,6 +1742,12 @@
   </data>
   <data name="Powered by" xml:space="preserve">
     <value>Powered by</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Preview of the next version" xml:space="preserve">
+    <value>Preview of the next version</value>
   </data>
   <data name="Privacy" xml:space="preserve">
     <value>Privacy</value>
@@ -2370,6 +2394,9 @@
   <data name="Trunk · untagged {0} · tagged {1}" xml:space="preserve">
     <value>Trunk · untagged {0} · tagged {1}</value>
   </data>
+  <data name="Try the preview of the next version" xml:space="preserve">
+    <value>Try the preview of the next version</value>
+  </data>
   <data name="Tunnel" xml:space="preserve">
     <value>Tunnel</value>
   </data>
@@ -2445,6 +2472,12 @@
   <data name="Value of {0}" xml:space="preserve">
     <value>Value of {0}</value>
   </data>
+  <data name="Version {0}" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="Version {0} ({1})" xml:space="preserve">
+    <value>Version {0} ({1})</value>
+  </data>
   <data name="View" xml:space="preserve">
     <value>View</value>
   </data>
@@ -2483,6 +2516,9 @@
   </data>
   <data name="Workstation" xml:space="preserve">
     <value>Workstation</value>
+  </data>
+  <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
+    <value>Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is.</value>
   </data>
   <data name="Your domain" xml:space="preserve">
     <value>Your domain</value>

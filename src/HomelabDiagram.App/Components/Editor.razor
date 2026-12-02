@@ -17,6 +17,10 @@
         <div class="brand" title="@L["Homelab Diagram"]">
             <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="15.5" width="7" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.2"/><path d="M7 8.5v7M7 12h10v3.5"/></g></svg>
             <span class="brand-name">@L["Homelab Diagram"]</span>
+            @if (BuildInfo.IsPreview)
+            {
+                <PreviewBadge />
+            }
             @* fixed width: a longer or shorter name never moves the buttons *@
             <span class="file-name" title="@(State.FileName ?? L["{0} · not saved to a file yet", State.Project.Meta.Title])">
                 <span class="file-text">@(State.FileName ?? State.Project.Meta.Title)</span>
@@ -77,6 +81,13 @@
                         <button type="button" role="menuitem" class="menu-item" disabled="@(!State.Project.Links.Any(c => c.Manual))" @onclick="() => More(ResetRoutes)"><span>@L["Reset all link routes"]</span></button>
                         <div class="menu-sep" role="separator"></div>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => { _keys = true; return Task.CompletedTask; })"><span>@L["Keyboard and mouse"]</span><kbd>?</kbd></button>
+                        @* about this build: its version, and the way to the other one (a new tab, so nothing here is left behind) *@
+                        <div class="menu-sep" role="separator"></div>
+                        <a role="menuitem" class="menu-item" href="@(BuildInfo.IsPreview ? BuildInfo.ReleaseUrl : BuildInfo.PreviewUrl)" target="_blank" rel="noopener" @onclick="() => _more = false">
+                            <span>@(BuildInfo.IsPreview ? L["Open the release version"] : L["Try the preview of the next version"])</span>
+                            <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </a>
+                        <p class="menu-version">@(BuildInfo.Commit is { } commit ? L["Version {0} ({1})", BuildInfo.Version, commit] : L["Version {0}", BuildInfo.Version])</p>
                     </div>
                 }
             </div>
@@ -134,7 +145,8 @@
     </div>
     @* both views stay on the page, so switching keeps the canvas's pan and zoom and the list's filter and sort *@
     <main class="canvas-wrap" hidden="@State.InInventory">
-        <Canvas @ref="_canvas" Active="!State.InInventory" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }" />
+        <Canvas @ref="_canvas" Active="!State.InInventory" OnLoadExample="LoadExample" OnOpen="Open" ShellKey="ShellKey" ZoomChanged="z => { _zoom = z; StateHasChanged(); }"
+                ReleaseCopy="@_releaseCopy?.Name" OnOpenReleaseCopy="OpenReleaseCopy" />
     </main>
     <main class="inventory-wrap" hidden="@(!State.InInventory)">
         <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList" />
@@ -215,8 +227,27 @@
         State.Changed += Refresh;
         Files.StatusChanged += Refresh;
         Files.Start();
-        if (!await Files.RestoreAsync()) Files.New();
+        if (!await Files.RestoreAsync())
+        {
+            Files.New();
+            // the preview's first start: the release's diagram can open here as a copy
+            _releaseCopy = await Files.FindReleaseCopyAsync();
+        }
         _ready = true;
+    }
+
+    /// <summary>The release's autosave, offered on the start screen of the preview until it is opened.</summary>
+    private ProjectFiles.ReleaseCopy? _releaseCopy;
+
+    private async Task OpenReleaseCopy()
+    {
+        if (_releaseCopy is not { } copy) return;
+        if (!await ConfirmDiscardAsync(N("Opening the copy from the release version"))) return;
+        await Files.OpenReleaseCopyAsync(copy);
+        _releaseCopy = null;
+        State.Notify(L["Opened a copy of “{0}” from the release version. Changes here stay in the preview.", copy.Name]);
+        await Task.Delay(30);
+        await FitCanvas();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

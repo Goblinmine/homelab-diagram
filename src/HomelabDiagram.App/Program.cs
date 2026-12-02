@@ -16,5 +16,7 @@ builder.Services.AddScoped<ExportService>();
 builder.Services.AddScoped<ProjectFiles>();
 
 var host = builder.Build();
-await Languages.ApplyStoredAsync(host.Services.GetRequiredService<Microsoft.JSInterop.IJSRuntime>());
+var js = host.Services.GetRequiredService<Microsoft.JSInterop.IJSRuntime>();
+await BuildInfo.InitAsync(js);   // the preview's storage names, before the language is read
+await Languages.ApplyStoredAsync(js);
 await host.RunAsync();

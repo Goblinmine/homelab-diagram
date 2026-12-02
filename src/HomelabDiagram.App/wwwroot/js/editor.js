@@ -615,12 +615,14 @@ export function inventoryFocus(id, col) {
 export function disposeInventory() { inv = null; }
 
 /** Shown columns and sort of the inventory (this browser only). */
+const INVENTORY_KEY = channel() === 'next' ? 'homelab-diagram-next.inventory' : 'inventory';
+
 export function loadInventoryPrefs() {
-  try { return JSON.parse(localStorage.getItem('inventory') ?? 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(INVENTORY_KEY) ?? 'null'); } catch { return null; }
 }
 
 export function saveInventoryPrefs(prefs) {
-  try { localStorage.setItem('inventory', JSON.stringify(prefs)); } catch { }
+  try { localStorage.setItem(INVENTORY_KEY, JSON.stringify(prefs)); } catch { }
 }
 
 /** Focus the first control of a form (Edit selected… in the panel). */
@@ -780,11 +782,23 @@ export async function fontsReady() {
   await document.fonts.ready;
 }
 
-// ---------------------------------------------------------------- IndexedDB (autosave)
+// ---------------------------------------------------------------- storage channel, IndexedDB (autosave)
+
+/** "next" in the preview of main (next/ on GitHub Pages), else "release"; scripts/build-pages.sh sets it in index.html.
+ *  The preview shares its origin with the release, so it keeps its autosave and settings under its own names
+ *  (the release keeps the names it always had) and only ever reads the release's autosave. */
+function channel() {
+  return document.querySelector('meta[name="hd-channel"]')?.content === 'next' ? 'next' : 'release';
+}
+
+export function buildChannel() { return channel(); }
+
+const RELEASE_DB = 'homelab-diagram';
+const DB_NAME = channel() === 'next' ? 'homelab-diagram-next' : RELEASE_DB;
 
 function db() {
   return new Promise((ok, fail) => {
-    const req = indexedDB.open('homelab-diagram', 1);
+    const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore('kv');
     req.onsuccess = () => ok(req.result);
     req.onerror = () => fail(req.error);
@@ -808,6 +822,29 @@ export async function idbSet(key, value) {
     tx.oncomplete = () => ok(true);
     tx.onerror = () => fail(tx.error);
   });
+}
+
+/** The preview only: a value from the release's database (its autosave, to open a copy). Read-only: a database
+ *  that does not exist is not created, and the connection is closed again. Null when there is nothing. */
+export async function idbGetRelease(key) {
+  if (DB_NAME === RELEASE_DB) return null;
+  const d = await new Promise(ok => {
+    const req = indexedDB.open(RELEASE_DB);
+    req.onupgradeneeded = () => req.transaction.abort();   // it did not exist: aborting leaves no database behind
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => ok(null);
+  });
+  if (!d) return null;
+  try {
+    if (!d.objectStoreNames.contains('kv')) return null;
+    return await new Promise(ok => {
+      const r = d.transaction('kv', 'readonly').objectStore('kv').get(key);
+      r.onsuccess = () => ok(r.result ?? null);
+      r.onerror = () => ok(null);
+    });
+  } finally {
+    d.close();
+  }
 }
 
 // ---------------------------------------------------------------- local server lifetime
@@ -837,7 +874,7 @@ export async function connectLifetime(dotnetRef) {
 
 // ---------------------------------------------------------------- side panels (resize + collapse, remembered)
 
-const PANEL_KEY = 'homelab-diagram.panels';
+const PANEL_KEY = channel() === 'next' ? 'homelab-diagram-next.panels' : 'homelab-diagram.panels';
 const LIMITS = { left: [180, 420, 232], right: [280, 680, 360] };
 
 function readPanels() {

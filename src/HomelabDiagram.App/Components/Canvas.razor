@@ -83,9 +83,17 @@
         <div class="empty-state">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             <h2>@L["Start your homelab diagram"]</h2>
+            @if (ReleaseCopy is not null)
+            {
+                @* the preview's first start: the release's own diagram is the likeliest start *@
+                <div class="release-copy">
+                    <p>@L["Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is.", ReleaseCopy]</p>
+                    <button class="btn primary" @onclick="OnOpenReleaseCopy">@L["Open a copy of your diagram from the release version"]</button>
+                </div>
+            }
             <p>@L["Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network."]</p>
             <div class="row">
-                <button class="btn primary" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.Example)">@L["Load example lab"]</button>
+                <button class="btn @(ReleaseCopy is null ? "primary" : null)" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.Example)">@L["Load example lab"]</button>
                 <button class="btn" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.SmallLab)">@L["Load small lab"]</button>
                 <button class="btn" @onclick="OnOpen">@L["Open project…"]</button>
             </div>
@@ -95,4 +103,8 @@
 
 @code {
     private static string F(double v) => HomelabDiagram.Core.Rendering.SvgEl.F(v);
+
+    /// <summary>The preview's first start: the name of the release's diagram, offered as a copy on the start screen.</summary>
+    [Parameter] public string? ReleaseCopy { get; set; }
+    [Parameter] public EventCallback OnOpenReleaseCopy { get; set; }
 }
