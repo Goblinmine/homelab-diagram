@@ -542,7 +542,7 @@
                 </span>
                 break;
             case "type":
-                @L[r.Type]
+                @(r.TypeIsOwn ? r.Type : L[r.Type])
                 break;
             case "ip":
                 <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@r.Ip</span>
@@ -598,11 +598,12 @@
                 </select>
                 break;
             case "type":
-                var now = Template.Current(r.Node);
+                // a device's own tab text stays the choice until a template is picked (which sets the template's tab text)
+                var now = r.TypeIsOwn ? null : Template.Current(r.Node);
                 <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitType(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
                     @if (now is null)
                     {
-                        <option value="" selected>@L[r.Type]</option>
+                        <option value="" selected>@(r.TypeIsOwn ? r.Type : L[r.Type])</option>
                     }
                     @foreach (var t in Template.For(r.Node))
                     {

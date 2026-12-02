@@ -81,6 +81,9 @@
   <data name="A VLAN ID is a number from 1 to 4094." xml:space="preserve">
     <value>A VLAN ID is a number from 1 to 4094.</value>
   </data>
+  <data name="A VPS or an online service (DNS, VPN, backup), next to the internet" xml:space="preserve">
+    <value>A VPS or an online service (DNS, VPN, backup), next to the internet</value>
+  </data>
   <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
     <value>A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay.</value>
   </data>
@@ -113,9 +116,6 @@
   </data>
   <data name="A network can be a VLAN (give it a VLAN ID) or a plain network without tagging." xml:space="preserve">
     <value>A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</value>
-  </data>
-  <data name="A rented server or off-site service; placed next to the internet" xml:space="preserve">
-    <value>A rented server or off-site service; placed next to the internet</value>
   </data>
   <data name="A table to paste into a wiki or a README." xml:space="preserve">
     <value>A table to paste into a wiki or a README.</value>
@@ -420,11 +420,8 @@
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
-  <data name="Cloud host" xml:space="preserve">
-    <value>Cloud host</value>
-  </data>
-  <data name="Cloud host / VPS" xml:space="preserve">
-    <value>Cloud host / VPS</value>
+  <data name="Cloud host / service" xml:space="preserve">
+    <value>Cloud host / service</value>
   </data>
   <data name="Cloud outline" xml:space="preserve">
     <value>Cloud outline</value>
@@ -2258,9 +2255,6 @@
   </data>
   <data name="VM, Docker, pool…" xml:space="preserve">
     <value>VM, Docker, pool…</value>
-  </data>
-  <data name="VPS / cloud host" xml:space="preserve">
-    <value>VPS / cloud host</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>Value</value>

@@ -177,6 +177,25 @@ public class InventoryTests
     }
 
     [Fact]
+    public void Type_is_the_template_name_or_the_cards_own_tab_text()
+    {
+        var p = Example().Run(
+            new AddNode { Node = (DeviceNode)Templates.Template.Find("cloud")!.Create() with { Id = "tailscale", Name = "Tailscale", X = 0, Y = 0 } },
+            new AddNode { Node = new DeviceNode { Id = "b2", Role = "cloud", Name = "B2", Type = "off-site backup", X = 0, Y = 200 } });
+        var rows = Inventory.Rows(p);
+        Assert.Equal("Cloud host / service", Templates.Template.Find("cloud")!.Label);
+        Assert.Equal(("Cloud host / service", false), (Row(rows, "tailscale").Type, Row(rows, "tailscale").TypeIsOwn));
+        Assert.Equal(("off-site backup", true), (Row(rows, "b2").Type, Row(rows, "b2").TypeIsOwn));
+        // made from a template (same role and tab text): the template's name; another tab text is shown as it is
+        Assert.Equal(("NAS", "Firewall", "Switch"), (Row(rows, "nas").Type, Row(rows, "pfsense").Type, Row(rows, "switch").Type));
+        Assert.Equal(("fibre modem", "IP-KVM", "dock"), (Row(rows, "ont").Type, Row(rows, "pikvm").Type, Row(rows, "laptop-dock").Type));
+        Assert.Equal("Container", Row(rows, "ct-200").Type);
+        // a translation applies to the editor's names only
+        string Upper(string s) => s.ToUpperInvariant();
+        Assert.Equal(("CLOUD HOST / SERVICE", "off-site backup"), (Inventory.Text(Row(rows, "tailscale"), "type", Upper), Inventory.Text(Row(rows, "b2"), "type", Upper)));
+    }
+
+    [Fact]
     public void Exposure_is_a_column_that_sorts_translates_and_is_found_by_its_words()
     {
         var p = Example();

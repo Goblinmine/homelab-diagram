@@ -50,7 +50,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
                 Id = "", Role = "firewall", Name = "Firewall", Type = "router/firewall", Icons = ["glyph-shield"], Trunk = true, ShowPortRow = true,
                 Ports = [new Port { Id = "wan", Label = "WAN" }, new Port { Id = "lan", Label = "LAN" }],
             }),
-        new("cloud", N("VPS / cloud host"), N("Edge"), "glyph-cloud", N("A rented server or off-site service; placed next to the internet"),
+        new("cloud", N("Cloud host / service"), N("Edge"), "glyph-cloud", N("A VPS or an online service (DNS, VPN, backup), next to the internet"),
             () => new DeviceNode { Id = "", Role = "cloud", Name = "VPS", Type = "cloud", Icons = ["glyph-cloud"], Ports = OnePort }),
         new("switch", N("Switch"), N("Network"), "glyph-switch", N("8 RJ45 + 2 SFP+ ports in a row"),
             () => new DeviceNode
@@ -187,7 +187,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
             "workstation" => N("Workstation"),
             "kvm" => N("KVM"),
             "iot" => N("IoT device"),
-            "cloud" => N("Cloud host"),
+            "cloud" => N("Cloud host / service"),
             "ups" => N("UPS"),
             "pdu" => N("PDU"),
             _ => N("Device"),

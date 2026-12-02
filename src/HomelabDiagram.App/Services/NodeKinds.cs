@@ -12,7 +12,7 @@ public static class NodeKinds
     [
         ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
         ("server", N("Server / hypervisor")), ("nas", N("NAS")), ("workstation", N("Workstation")), ("kvm", N("KVM")), ("iot", N("IoT")),
-        ("cloud", N("Cloud host / VPS")), ("ups", N("UPS")), ("pdu", N("PDU")), ("other", N("Other")),
+        ("cloud", N("Cloud host / service")), ("ups", N("UPS")), ("pdu", N("PDU")), ("other", N("Other")),
     ];
 
     /// <summary>Item types for the type list (any other text up to 16 characters is a custom type).</summary>

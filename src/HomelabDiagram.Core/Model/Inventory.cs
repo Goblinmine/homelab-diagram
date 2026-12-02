@@ -16,8 +16,11 @@ public sealed record InventoryRow
     /// <summary>0 for a top-level card, 1 for an item (whatever zone or group it sits in).</summary>
     public int Depth { get; init; }
     public required string Name { get; init; }
-    /// <summary>What it is, as the editor calls it ("NAS", "Docker container"). English; translated where it is shown.</summary>
+    /// <summary>What it is, as the editor calls it ("NAS", "Docker container"; English, translated where it is shown), or a
+    /// device's own tab text where that isn't its template's ("off-site backup", "IP-KVM"; see <see cref="TypeIsOwn"/>).</summary>
     public required string Type { get; init; }
+    /// <summary><see cref="Type"/> is the card's own tab text: shown as it is, never translated.</summary>
+    public bool TypeIsOwn { get; init; }
     /// <summary>An item's ID where it runs (a VMID, a container name).</summary>
     public string? Ref { get; init; }
     /// <summary>The IP as a full address where one is known: an item's ".49" completed with its network's subnet.</summary>
@@ -166,12 +169,14 @@ public static class Inventory
                     hostname = Hostname(i.Host, i.Internal, domain);
                     break;
             }
+            var ownType = OwnType(n);
             return new InventoryRow
             {
                 Node = n,
                 Depth = depth,
                 Name = Named(n),
-                Type = Template.KindName(n),
+                Type = ownType ?? Template.KindName(n),
+                TypeIsOwn = ownType is not null,
                 Ref = (n as ItemNode)?.Ref,
                 Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
                 IpFromSubnet = fromSubnet,
@@ -209,6 +214,14 @@ public static class Inventory
 
     private static string Named(Node n) => string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName;
 
+    /// <summary>
+    /// A device's own tab text where it isn't that of a template with the device's role (a cloud host typed "off-site backup",
+    /// a KVM typed "IP-KVM"): the Type column shows it instead of the general name. Null for a device made from a template
+    /// (same role and tab text) and for other nodes.
+    /// </summary>
+    public static string? OwnType(Node n) =>
+        n is DeviceNode { Type: { } type } d && type.Trim().Length > 0 && !Template.For(d).Any(t => t.Matches(d)) ? type.Trim() : null;
+
     private static string? Hostname(string? host, string? @internal, string domain) =>
         !string.IsNullOrWhiteSpace(host) ? $"{host.Trim()}.{domain}"
         : !string.IsNullOrWhiteSpace(@internal) ? $"{@internal.Trim()}.internal"
@@ -236,7 +249,7 @@ public static class Inventory
         return column switch
         {
             "name" => r.Name,
-            "type" => localize?.Invoke(r.Type) ?? r.Type,
+            "type" => r.TypeIsOwn ? r.Type : localize?.Invoke(r.Type) ?? r.Type,
             "ref" => r.Ref ?? "",
             "ip" => r.Ip ?? "",
             "hostname" => r.Hostname ?? "",
