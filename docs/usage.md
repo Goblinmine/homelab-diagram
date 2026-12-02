@@ -162,18 +162,27 @@ The **legend** shows a row for everything your diagram uses, including only the 
 ## Save, open, export
 
 - **Autosave:** your diagram is saved in the browser automatically. **Save file** writes a `.homelab.json` project file, which you can open again, keep in git, or give to an AI.
-- **Replacing unsaved work:** New, Open and Load example ask before they replace changes that aren't saved to a file.
-- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain, Wi-Fi names and public IP addresses and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
+- **Examples:** the empty canvas and **More** offer two: **Load example lab** (VLANs, pfSense, a managed switch, a NAS with a storage pool and a Proxmox host full of containers, a UPS, a port forward, a Basement area) and **Load small lab** (one network behind a FRITZ!Box, Wi-Fi clients, a Pi, a NAS with Docker, a UPS, a VPS reached over WireGuard and an off-site backup). Change them freely: they are copies.
+- **Replacing unsaved work:** New, Open and the examples ask before they replace changes that aren't saved to a file.
+- **Export image:** a PNG (1×, 1.6× or 2×) or an SVG, with the fonts embedded. **Redact private details** (on by default) replaces your domain, Wi-Fi names and public IP addresses (also in link labels: a Wi-Fi link labelled with an SSID shows its redacted name) and leaves out the fields shown on cards, so the image is safe to post. Notes, links and tags are never drawn. **Redacted preview** in the toolbar shows that on the canvas.
 - **More → Copy project as JSON / Open project from clipboard:** move a diagram to or from an AI chat.
 
 ### Coming from the old Python tool
 
-**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. Guests become items; apps listed on a Pi, a NAS or a laptop become an item each (in an "Apps" zone when there are many); storage pools and volumes become pool items in a "Storage" zone of the device they are on (a TrueNAS VM's pools go to its host); cloud services become cloud hosts next to the internet; a cluster section (a name with its own list of nodes) becomes a cluster card with those nodes. Containers listed under `stacks:`, or on a host whose type or OS names Docker, become Docker items. Hosts marked `tailscale: true` (or with a tailnet address), and devices listed under a tailnet section (`tailnet.devices`), become members of a Tailscale overlay network (the file's own Tailscale network when it has one). A short report lists what to check afterwards: link speeds (the old file has none), and the port forwards and media pipeline, which come in as notes: draw them as Flow links. Save the result as a `.homelab.json`.
+**Open** also reads the `inventory.yaml` of the original script (`legacy` branch). The cables are worked out from the switch port list, and the editor arranges everything. Guests become items; apps listed on a Pi, a NAS or a laptop become an item each (in an "Apps" zone when there are many); storage pools and volumes become pool items in a "Storage" zone of the device they are on (a TrueNAS VM's pools go to its host); cloud services become cloud hosts next to the internet; a cluster section (a name with its own list of nodes) becomes a cluster card with those nodes. Containers listed under `stacks:`, or on a host whose type or OS names Docker, become Docker items. Hosts marked `tailscale: true` (or with a tailnet address), and devices listed under a tailnet section (`tailnet.devices`), become members of a Tailscale overlay network (the file's own Tailscale network when it has one). What the old file describes in words becomes links where it names something in the file:
 
-**Older project files.** A `.homelab.json` saved by an earlier version (file format 1, with "guests") opens without a message and looks the same; saving writes format 2.
+- **port forwards** (and `public_routes`): a Flow from the internet to the container, app, service or device they point to (by name, an app's row, a host name, "CT 154" or an IP address), labelled with the ports (`80, 443/tcp`); what a forward is for goes into the target's notes
+- **the media pipeline**: Flows between its steps, in order (request → indexers → download → share → player); a share is the storage pool it lives on, and who mounts a share gets a Flow to it
+- **backups**: Flows from step to step, or from a job's source to its target
+- **mounts** of a host: a Flow from the host to the pool with the shares as its label
+- **`link: wifi`** (with an SSID): a Wi-Fi link from the access point or router that sends it; **`link: wired`** or **`connection: "router lan2"`**: a cable to that device and port (or the only switch or router); a mesh access point or a host whose uplink is wireless: a Wi-Fi link from the router
+
+What names nothing (or several things) stays in a note or a field. The report says how many links it made of each kind, which steps or forwards it kept and why, and what else to check: link speeds (the old file has none) and the ports of hosts it cabled. **Layers** hides a kind of link if the diagram gets busy. Save the result as a `.homelab.json`.
+
+**Older project files.** A `.homelab.json` saved by an earlier version (file format 1 with "guests", format 2 with "cables") opens without a message and looks the same; saving writes format 3.
 
 ## Working with an AI
 
 The project file is plain JSON, described by the [JSON Schema](../schema/homelab-diagram.schema.json). [`CLAUDE.md`](../CLAUDE.md) tells an AI agent how to interview you about your lab and write the file. Positions are optional: open the file and the editor arranges everything.
 
-With [Claude Code](https://claude.com/claude-code), open this repository and say *"help me make a diagram of my homelab"*. Other agents can use `CLAUDE.md` and the schema the same way. Icons named in the file are downloaded when you open it.
+With [Claude Code](https://claude.com/claude-code), open this repository and say *"help me make a diagram of my homelab"*. Other agents can use `CLAUDE.md` and the schema the same way. Icons named in the file are downloaded when you open it; a name the icon collection doesn't have shows the name's first letter on the card: click the card and pick another icon.
