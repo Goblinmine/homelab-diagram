@@ -82,6 +82,20 @@ public sealed class RenderContext
         return Vlan(s.Vlan)?.Name ?? $"Wi-Fi {index + 1}";
     }
 
+    /// <summary>
+    /// A link's label as drawn: in redacted output the domain and public IP addresses are hidden, and a Wi-Fi link labelled
+    /// with an SSID shows that SSID's redacted name, as the access point's card does.
+    /// </summary>
+    public string? LinkLabel(Link l)
+    {
+        if (string.IsNullOrWhiteSpace(l.Label) || !Options.Redacted) return l.Label;
+        if (l.Kind == LinkKind.Wireless && Project.Redaction.SsidNames)
+            foreach (var d in Project.Nodes.OfType<DeviceNode>())
+                for (var i = 0; i < d.Ssids.Count; i++)
+                    if (d.Ssids[i].Name == l.Label) return SsidName(d.Ssids[i], i);
+        return Sub(l.Label);
+    }
+
     /// <summary>(text, color) for a hostname line: public host.domain in blue, else name.internal.</summary>
     public (string? Text, string? Color) Hostname(string? host, string? @internal) =>
         !string.IsNullOrWhiteSpace(host) ? ((string?)Fqdn(host!), (string?)Theme.Link)

@@ -168,6 +168,7 @@ public static class LinkRenderer
         var look = LookOf(ctx, c);
         var g = d.Group("cable-labels");
         var any = false;
+        var label = ctx.LinkLabel(c);
         if (c.Kind == LinkKind.Cable)
             foreach (var end in new[] { rc.A, rc.B })
             {
@@ -181,13 +182,13 @@ public static class LinkRenderer
         if (rc.LabelPlaced)
         {
             // placed by the link router, clear of cards, chips and other labels (or left out)
-            if (rc.Label is { } spot && !string.IsNullOrWhiteSpace(c.Label))
+            if (rc.Label is { } spot && !string.IsNullOrWhiteSpace(label))
             {
-                g.Add(d.Label(spot.X, spot.Y, c.Label!, ctx.Theme.Muted, 11.5, spot.Anchor));
+                g.Add(d.Label(spot.X, spot.Y, label, ctx.Theme.Muted, 11.5, spot.Anchor));
                 any = true;
             }
         }
-        else if (!string.IsNullOrWhiteSpace(c.Label) && rc.Points.Count >= 2)
+        else if (!string.IsNullOrWhiteSpace(label) && rc.Points.Count >= 2)
         {
             var best = 0;
             var bestLen = -1.0;
@@ -201,9 +202,9 @@ public static class LinkRenderer
             var mx = (p0.X + p1.X) / 2;
             var my = (p0.Y + p1.Y) / 2;
             // a short line (two chips side by side) would vanish under its label: the label goes above it
-            var above = !vertical && c.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, c.Label, 11.5) + 2 * ArrowLen;
-            g.Add(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, c.Label!, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
-                           : d.Label(mx, above ? my - 9 : my + 4, c.Label!, ctx.Theme.Muted, 11.5));
+            var above = !vertical && c.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, label, 11.5) + 2 * ArrowLen;
+            g.Add(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, label, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
+                           : d.Label(mx, above ? my - 9 : my + 4, label, ctx.Theme.Muted, 11.5));
             any = true;
         }
         return any ? g : null;

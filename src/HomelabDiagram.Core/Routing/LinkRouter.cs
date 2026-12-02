@@ -795,7 +795,7 @@ public static class LinkRouter
     {
         if (string.IsNullOrWhiteSpace(x.Link.Label) || x.Path is not { Count: >= 2 } pts) return;
         if (x.Bundle is { } bundle && bundle[0] != x) return;
-        var w = Draw.LabelWidth(ctx, x.Link.Label, LabelSize);
+        var w = Draw.LabelWidth(ctx, ctx.LinkLabel(x.Link)!, LabelSize);
         var blockers = new List<Rect>();
         foreach (var (id, r) in s.Cards)
             if (!((x.A.Nested && x.A.Card == id) || (x.B.Nested && x.B.Card == id))) blockers.Add(r);

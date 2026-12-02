@@ -54,4 +54,30 @@ public class ShortDomainRedactionTests
         Assert.DoesNotContain("Predacted", svg);
         Assert.DoesNotContain("Vredacted", svg);
     }
+
+    [Fact]
+    public void A_redacted_export_hides_ssid_names_and_the_domain_in_link_labels()
+    {
+        var p = LegacyInventory.Import("""
+            meta: {title: "Flat", domain: "home.example"}
+            vlans:
+              - {key: lan, name: LAN, subnet: "192.168.9.0/24"}
+            internet: {}
+            router: {name: "edge", type: "router · Wi-Fi", ip: "192.168.9.1"}
+            ssids:
+              - {name: "Smith Family", redacted: "Home", ap: "edge"}
+            hosts:
+              - {name: "lap", type: "laptop", ip: "192.168.9.40", link: {kind: wifi, ssid: "Smith Family"}}
+              - {name: "web", type: "server", ip: "192.168.9.10", apps: [{name: "Proxy"}]}
+            port_forwards:
+              - {port: "443", proto: "TCP", to: "Proxy", what: "sites"}
+            """).Project;
+        p = p with { Links = [.. p.Links.Select(l => l.Kind == LinkKind.Flow ? l with { Label = "cloud.home.example" } : l)] };
+        var placed = AutoPlace.Apply(p);
+        Assert.Contains("Smith Family", SvgExporter.Export(placed, new ExportOptions { Redacted = false }));
+        var svg = SvgExporter.Export(placed, new ExportOptions { Redacted = true });
+        Assert.DoesNotContain("Smith Family", svg);
+        Assert.DoesNotContain("home.example", svg);
+        Assert.Contains("cloud.redacted.com", svg);
+    }
 }
