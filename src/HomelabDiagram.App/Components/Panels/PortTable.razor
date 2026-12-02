@@ -38,13 +38,17 @@
                 <span role="columnheader">@L["Connected to"]</span>
                 <span role="columnheader" class="sr-only">@L["Details"]</span>
             </div>
+            @{ var selected = State.SelectedPorts; }
             @foreach (var port in Device.Ports)
             {
                 var p = port;
                 var open = _open.Contains(p.Id);
                 var cable = State.Project.LinkAt(Device.Id, p.Id);
                 var peer = cable?.Other(Device.Id) is { } o ? State.Project.Find(o.Node)?.DisplayName : null;
-                <div class="port-row @(open ? "open" : null) @(State.FocusedPort == p.Id ? "focused" : null)" role="row" id="port-@Device.Id-@p.Id">
+                @* a click on the row selects the port (Shift or Ctrl: adds it), as a click on it on the canvas; Delete then deletes it *@
+                <div class="port-row @(open ? "open" : null) @(selected.Contains(p.Id) ? "focused" : null)" role="row" id="port-@Device.Id-@p.Id"
+                     aria-selected="@(selected.Contains(p.Id) ? "true" : "false")"
+                     @onclick="e => State.SelectPort(Device.Id, p.Id, add: e.ShiftKey || e.CtrlKey || e.MetaKey, reveal: false)">
                     <input type="text" value="@p.Label" placeholder="@p.Id" aria-label="@L["Label of port {0}", p.Label ?? p.Id]"
                            @onchange="e => SetPort(p, p with { Label = Clean(e.Value) })" />
                     @if (p.Tagged.Count > 0)
@@ -83,7 +87,7 @@
                             <span class="node-id" title="@L["Key in the project file: {0}", p.Id]">@L["Key"] <span class="mono">@p.Id</span></span>
                             <span class="button-row">
                                 <button type="button" class="btn ghost small" disabled="@(Device.Ports.IndexOf(p) == 0)" @onclick="() => MoveUp(p)">@L["Move up"]</button>
-                                <button type="button" class="btn danger-ghost small" @onclick="() => State.Dispatch(new RemovePort { Node = Device.Id, Port = p.Id })">@L["Delete port"]</button>
+                                <button type="button" class="btn danger-ghost small" @onclick="() => State.DeletePorts(Device.Id, [p.Id])" @onclick:stopPropagation="true">@L["Delete port"]</button>
                             </span>
                         </div>
                     </div>

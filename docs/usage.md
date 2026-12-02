@@ -12,7 +12,7 @@ The editor has three parts: the **sidebar** on the left, the **canvas** in the m
 
 **Set up your networks first.** In the **Networks** tab, add your LAN and any other networks. A network can be a VLAN (give it a VLAN ID) or a plain network without tagging. Networks give cables, ports and cards their colour. While there is only one network, the tab offers to use it for every port and card that has none yet (the internet side, ISP box and WAN ports, is left out). A cable or port without networks also has an **Add LAN and use it here** button.
 
-**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's edge (shown when you point at or select the card). You can also drop the cable anywhere on a card: it goes into the card's first free port, or a new port when all are taken. **Connect to…** in the panel does the same with lists, starting at the first free port. Clicking a jack (without dragging) opens that port in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
+**Connect ports.** Drag from a free port to another free port: a jack on a port row, or the dot on a card's edge (shown when you point at or select the card). You can also drop the cable anywhere on a card: it goes into the card's first free port, or a new port when all are taken. **Connect to…** in the panel does the same with lists, starting at the first free port. Clicking a jack (without dragging) selects the port: it is outlined on the card, and its row opens in the port table. Then set the cable's link speed in the panel, and the networks of both ends. If either end carries tagged VLANs, the cable becomes a trunk.
 
 **Link anything else.** Not every connection is a network cable. Select a card, zone or chip: a small dot appears on its right edge. Drag it onto another card or chip, and pick what it is in the short menu:
 
@@ -45,6 +45,8 @@ A bond is one link in the editor. Clicking any of its cables selects the bond: a
 **Move to another device.** Drag a chip, an item card or a zone onto another device (or into another zone or group) to move it there, or use **Move to…** (panel or right-click menu): a list of every place that can take it, with a search box; <kbd>Enter</kbd> picks the first match. The status bar says where it went and offers Undo.
 
 **Ports.** A device's ports are a table: label, network and what's connected. The arrow opens the details (type, tagged VLANs, text under the jack). **Add ports** adds several at once, for example 8 × RJ45 numbered 9–16.
+
+**Delete ports.** Click a port on the card (a jack, or the dot of a port on the card's edge) or its row in the port table to select it; <kbd>Shift</kbd>+ or <kbd>Ctrl</kbd>+click adds more ports of the same card, or takes one out. <kbd>Delete</kbd> then deletes the selected ports and the cables plugged into them, in one undo step, and the status bar says what went ("Deleted port 3 and its cable to atlas"); a cable that was in a bond leaves it, and the other ports keep their labels and order. Right-click a port for **Delete port** (or **Delete 3 ports** when it is one of several selected). <kbd>Esc</kbd> lets go of the ports and keeps the card selected (<kbd>Delete</kbd> then deletes the card), as does a click elsewhere on it. A locked card's ports can be selected and deleted too.
 
 **Wi-Fi.** Any device can list the Wi-Fi names (SSIDs) it broadcasts, each with its network: an access point, but also a router or ISP box with Wi-Fi built in. Open **Wi-Fi** in its panel (already open on an access point). The card lists them under its header; redacted exports show each SSID's redacted name, or its network's name.
 
@@ -143,8 +145,8 @@ What a row with a `parent` becomes:
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> | Copy, cut, paste (also between browser tabs) |
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Lock or unlock the selection |
-| <kbd>Delete</kbd> | Delete (the status bar offers Undo) |
-| <kbd>Esc</kbd> | Close a dialog or menu; otherwise clear the selection |
+| <kbd>Delete</kbd> | Delete (the status bar offers Undo); with ports selected, those ports and their cables |
+| <kbd>Esc</kbd> | Close a dialog or menu; otherwise let go of the selected ports, then clear the selection |
 | <kbd>F2</kbd> | Rename |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search the outline (in the inventory: filter it) |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>O</kbd> | Save / open a project file |

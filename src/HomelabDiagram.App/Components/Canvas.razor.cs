@@ -219,6 +219,8 @@ public partial class Canvas
         }
 
         _pressedPort = PortAt(p) is { } anyPort ? new PortRef(anyPort.Node.Node.Id, anyPort.Anchor.PortId) : null;
+        _portAdd = add;
+        if (_pressedPort is null && !add) State.ClearPorts();   // a press beside the selected ports lets go of them
         if (PortAt(p, onlyFree: true) is { } port)
         {
             _gesture = Gesture.Cable;
@@ -314,6 +316,9 @@ public partial class Canvas
             case Gesture.MoveNodes when moved:
                 State.Commit(MoveCommand(p, snap: true, guides: false), makeRoom: true);
                 break;
+            case Gesture.MoveNodes or Gesture.None when !moved && _pressedPort is { } clicked:
+                ClickPort(clicked);
+                break;
             case Gesture.MoveNodes or Gesture.None when !moved && _toggleOnClick && _pressedId is not null:
                 State.SelectNode(_pressedId, add: true);
                 break;
@@ -326,10 +331,7 @@ public partial class Canvas
             case Gesture.Cable:
                 if (_cableTarget is not null) Connect(_cableFrom!, _cableTarget);
                 else if (_cableCard is not null) ConnectToCard(_cableFrom!, _cableCard);
-                else if (!moved && _pressedPort is { } fp) State.FocusPort(fp.Node, fp.Port);
-                break;
-            case Gesture.MoveNodes when !moved && _pressedPort is { } up && !_toggleOnClick:
-                State.FocusPort(up.Node, up.Port);
+                else if (!moved && _pressedPort is { } fp) ClickPort(fp);
                 break;
             case Gesture.Segment when !moved && CornerHandle(_routePart) is { } corner && State.Selection.Cable is { } picked:
                 SelectCorner(picked, corner);
@@ -471,7 +473,7 @@ public partial class Canvas
             case "Escape":
                 if (_gesture != Gesture.None) OnPointerCancel(0, 0, false);
                 else if (SelectedCorner() is not null) { _corner = null; Rerender(); }
-                else State.ClearSelection();
+                else if (!State.ClearPorts()) State.ClearSelection();   // selected ports first, then the card
                 return true;
             case "Delete" or "Backspace" when !ctrl:
                 // a picked corner goes, not the cable
@@ -1089,6 +1091,7 @@ public partial class Canvas
             if (_hoverNode is not null) shown.Add(_hoverNode);
             foreach (var id in shown) AppendEdgePorts(sb, id, sel);
         }
+        AppendSelectedPorts(sb, sel);
         if (_hoverPort is not null && _gesture == Gesture.None && (!_hoverPortUsed || IsRowPort(_hoverPort)))
             AppendPortRing(sb, _hoverPort, sel, _hoverPortUsed ? 0.5 : 1);
         if (_gesture == Gesture.Cable && _cableFrom is not null)

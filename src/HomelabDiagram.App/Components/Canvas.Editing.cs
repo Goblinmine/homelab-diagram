@@ -151,6 +151,7 @@ public partial class Canvas
     {
         var p = new Pt(x, y);
         var items = new List<MenuItem?>();
+        string? head = null;
         if (CornerHandle(handle) is { } k && State.Selection.Cable is { } sel && State.Project.FindLink(sel) is { } routed)
         {
             // a corner of the selected cable: it gets selected, and the menu is about it
@@ -169,6 +170,8 @@ public partial class Canvas
             items.Add(null);
             items.Add(new(cable.Kind == LinkKind.Cable ? L["Delete cable"] : L["Delete link"], "Del", () => Run(new Disconnect { Id = cableId }), Danger: true));
         }
+        else if (PortAt(p) is { } port)
+            head = PortMenu(port, items);
         else if (NodeAt(p) is { } node)
         {
             var id = RegionAt(node, p)?.Id ?? node.Node.Id;
@@ -219,7 +222,7 @@ public partial class Canvas
             items.Add(null);
             items.Add(new(L["Unlock “{0}”", Locks.NameOf(State.Project, locked.Node)], null, () => { State.SetLocked([lockedId], false); return Task.CompletedTask; }));
         }
-        _menu = new MenuState(lx, ly, items);
+        _menu = new MenuState(lx, ly, items, head);
         _focusMenu = true;
         Rerender();
     }

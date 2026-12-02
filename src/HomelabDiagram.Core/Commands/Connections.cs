@@ -174,6 +174,36 @@ public static class Connections
         Name = "Delete bond",
     };
 
+    /// <summary>
+    /// "Delete port": ports of one card and the cables plugged into them. A bonded cable leaves its bond as with
+    /// <see cref="DeleteFromBond"/>; other links that end on one of the ports (a console cable, a tunnel) end on the card. The
+    /// other ports keep their labels and order. One undo step.
+    /// </summary>
+    public static Batch DeletePorts(Project p, string node, IReadOnlyList<string> ports)
+    {
+        var cmds = ImmutableList.CreateBuilder<Command>();
+        var work = p;
+        foreach (var cable in p.Links.Where(l => l.Kind == LinkKind.Cable && ports.Any(port => l.A.Matches(node, port) || l.B.Matches(node, port))))
+        {
+            // one after the other: a bond that loses two of its cables is worked out on what the first one left
+            if (work.FindLink(cable.Id) is not { } now) continue;
+            List<Command> step = [.. Leave(work, now), new Disconnect { Id = cable.Id }];
+            foreach (var c in step) work = c.Apply(work).Project ?? work;
+            cmds.AddRange(step);
+        }
+        cmds.AddRange(ports.Select(port => (Command)new RemovePort { Node = node, Port = port }));
+        var one = ports.Count == 1 && p.Find(node) is { } n && Command.PortsOf(n)?.Find(x => x.Id == ports[0]) is { } only ? only.Label ?? only.Id : null;
+        return new Batch
+        {
+            Commands = cmds.ToImmutable(),
+            Name = one is not null ? N("Delete port {0}") : N("Delete {0} ports"),
+            NameArgs = [one ?? ports.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)],
+        };
+    }
+
+    /// <summary>Marks an undo-step name for translation (the UI translates it).</summary>
+    private static string N(string english) => english;
+
     /// <summary>Deletes one cable of a bond; the others stay bonded (a last one left alone is a plain cable). One undo step.</summary>
     public static Batch DeleteFromBond(Project p, Link cable) => new()
     {

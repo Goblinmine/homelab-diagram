@@ -229,4 +229,26 @@ public class GenericTests
         Assert.Contains(">World<", svg);
         Assert.Contains("can't hold", p.Fails(new AddNode { Node = new NoteNode { Id = "n2", Parent = "srv" } }));
     }
+
+    [Fact]
+    public void Deleting_ports_takes_only_their_cables_and_leaves_the_bond_whole_or_plain()
+    {
+        // data safety: Delete on selected ports must not take other ports or cables, and must not leave half a bond
+        var p = ProjectJson.Deserialize(File.ReadAllText(Repo.Path_("examples", "example.homelab.json")));
+        var sw = (DeviceNode)p.Find("switch")!;
+        var cablesBefore = p.Links.Count;
+        var r = Connections.DeletePorts(p, "switch", ["p1", "p3"]).Apply(p);
+        Assert.True(r.Ok, r.Error);
+        var q = r.Project!;
+        var after = (DeviceNode)q.Find("switch")!;
+        Assert.Equal(sw.Ports.Where(x => x.Id is not "p1" and not "p3").ToList(), after.Ports);   // the rest keep labels and order
+        var gone = p.Links.Where(l => l.Kind == LinkKind.Cable && new[] { "p1", "p3" }.Any(x => l.A.Matches("switch", x) || l.B.Matches("switch", x))).Select(l => l.Id).ToList();
+        Assert.Equal(2, gone.Count);
+        Assert.Equal(cablesBefore - 2, q.Links.Count);
+        Assert.All(gone, id => Assert.Null(q.FindLink(id)));
+        // the other cable of the pfSense bond is a plain cable now
+        Assert.Null(q.FindLink("pfsense-switch-2")!.Bond);
+        Assert.Empty(Bonds.Alone(q));
+        Assert.Equal("Delete {0} ports", Connections.DeletePorts(p, "switch", ["p1", "p3"]).Label);
+    }
 }

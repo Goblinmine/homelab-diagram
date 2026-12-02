@@ -591,6 +591,9 @@
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
+  <data name="Delete (the selected ports, when a port is selected)" xml:space="preserve">
+    <value>Delete (the selected ports, when a port is selected)</value>
+  </data>
   <data name="Delete SSID" xml:space="preserve">
     <value>Delete SSID</value>
   </data>
@@ -615,6 +618,9 @@
   <data name="Delete port" xml:space="preserve">
     <value>Delete port</value>
   </data>
+  <data name="Delete port {0}" xml:space="preserve">
+    <value>Delete port {0}</value>
+  </data>
   <data name="Delete row" xml:space="preserve">
     <value>Delete row</value>
   </data>
@@ -633,8 +639,17 @@
   <data name="Delete {0} items" xml:space="preserve">
     <value>Delete {0} items</value>
   </data>
+  <data name="Delete {0} ports" xml:space="preserve">
+    <value>Delete {0} ports</value>
+  </data>
   <data name="Deleted 1 item." xml:space="preserve">
     <value>Deleted 1 item.</value>
+  </data>
+  <data name="Deleted port {0} and its cable to {1}." xml:space="preserve">
+    <value>Deleted port {0} and its cable to {1}.</value>
+  </data>
+  <data name="Deleted port {0}." xml:space="preserve">
+    <value>Deleted port {0}.</value>
   </data>
   <data name="Deleted the bond and its {0} cables." xml:space="preserve">
     <value>Deleted the bond and its {0} cables.</value>
@@ -644,6 +659,15 @@
   </data>
   <data name="Deleted {0} items." xml:space="preserve">
     <value>Deleted {0} items.</value>
+  </data>
+  <data name="Deleted {0} ports and 1 cable." xml:space="preserve">
+    <value>Deleted {0} ports and 1 cable.</value>
+  </data>
+  <data name="Deleted {0} ports and {1} cables." xml:space="preserve">
+    <value>Deleted {0} ports and {1} cables.</value>
+  </data>
+  <data name="Deleted {0} ports." xml:space="preserve">
+    <value>Deleted {0} ports.</value>
   </data>
   <data name="Deleted {0}." xml:space="preserve">
     <value>Deleted {0}.</value>
@@ -1221,6 +1245,9 @@
   <data name="Legend" xml:space="preserve">
     <value>Legend</value>
   </data>
+  <data name="Let go of the selected ports, then of the card" xml:space="preserve">
+    <value>Let go of the selected ports, then of the card</value>
+  </data>
   <data name="Like a switch: jacks with network ticks" xml:space="preserve">
     <value>Like a switch: jacks with network ticks</value>
   </data>
@@ -1764,6 +1791,9 @@
   <data name="Port opening" xml:space="preserve">
     <value>Port opening</value>
   </data>
+  <data name="Port {0} of {1}" xml:space="preserve">
+    <value>Port {0} of {1}</value>
+  </data>
   <data name="Port {1} on {0} has more than one link" xml:space="preserve">
     <value>Port {1} on {0} has more than one link</value>
   </data>
@@ -2060,6 +2090,9 @@
   </data>
   <data name="Select a device, zone or group first, or drag it onto one." xml:space="preserve">
     <value>Select a device, zone or group first, or drag it onto one.</value>
+  </data>
+  <data name="Select a port / add another port of the card" xml:space="preserve">
+    <value>Select a port / add another port of the card</value>
   </data>
   <data name="Select a range of rows" xml:space="preserve">
     <value>Select a range of rows</value>
@@ -2966,6 +2999,9 @@
   </data>
   <data name="{0} ports" xml:space="preserve">
     <value>{0} ports</value>
+  </data>
+  <data name="{0} ports of {1}" xml:space="preserve">
+    <value>{0} ports of {1}</value>
   </data>
   <data name="{0} problems" xml:space="preserve">
     <value>{0} problems</value>

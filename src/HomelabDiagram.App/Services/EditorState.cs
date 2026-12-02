@@ -241,7 +241,7 @@ public sealed class EditorState
 
     public void Select(Selection s)
     {
-        if (s.Single is null || s.Single != Selection.Single) (FocusedPort, ConnectFor) = (null, null);
+        if (s.Single is null || s.Single != Selection.Single) (FocusedPort, ConnectFor, _ports) = (null, null, new HashSet<string>());
         Selection = s;
         Changed?.Invoke();
     }
@@ -258,11 +258,56 @@ public sealed class EditorState
     /// <summary>Port clicked on the canvas: its row opens in the port table.</summary>
     public string? FocusedPort { get; private set; }
 
-    public void FocusPort(string node, string port)
+    private IReadOnlySet<string> _ports = new HashSet<string>();
+
+    /// <summary>
+    /// Ports of the selected card that are selected themselves (clicked on the canvas or in its port table): Delete deletes
+    /// them instead of the card, Esc lets go of them. Only those the card still has.
+    /// </summary>
+    public IReadOnlySet<string> SelectedPorts =>
+        _ports.Count > 0 && Selection.Single is { } id && PortsOf(Project.Find(id)) is { } ports
+            ? ports.Where(p => _ports.Contains(p.Id)).Select(p => p.Id).ToHashSet() : new HashSet<string>();
+
+    /// <summary>
+    /// Select a port (its card is selected with it). <paramref name="add"/> (Shift or Ctrl) adds it to the ports already
+    /// selected on that card, or takes it out. <paramref name="reveal"/>: its row opens in the port table (a click on the canvas).
+    /// </summary>
+    public void SelectPort(string node, string port, bool add = false, bool reveal = true)
     {
+        var set = add && Selection.Single == node ? new HashSet<string>(SelectedPorts) : [];
+        if (!set.Remove(port)) set.Add(port);
         Selection = new Selection(new HashSet<string> { node }, null);
-        FocusedPort = port;
+        _ports = set;
+        ConnectFor = null;
+        if (reveal && set.Contains(port)) FocusedPort = port;
         Changed?.Invoke();
+    }
+
+    private static IReadOnlyList<Port>? PortsOf(Node? n) => n switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => null };
+
+    /// <summary>Let go of the selected ports; the card stays selected. False when none were selected.</summary>
+    public bool ClearPorts()
+    {
+        if (_ports.Count == 0) return false;
+        _ports = new HashSet<string>();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Delete ports of a card and the cables plugged into them (one undo step), and say what went, with Undo.</summary>
+    public void DeletePorts(string node, IReadOnlyList<string> ports)
+    {
+        if (ports.Count == 0 || PortsOf(Project.Find(node)) is not { } all) return;
+        var cables = Project.Links.Where(l => l.Kind == LinkKind.Cable && ports.Any(port => l.A.Matches(node, port) || l.B.Matches(node, port))).ToList();
+        var label = ports.Count == 1 ? all.FirstOrDefault(x => x.Id == ports[0]) is { } one ? one.Label ?? one.Id : ports[0] : null;
+        var peer = cables.Count == 1 && cables[0].Other(node) is { } o ? Project.Find(o.Node)?.DisplayName ?? o.Node : null;
+        if (!Dispatch(Connections.DeletePorts(Project, node, ports)).Ok) return;
+        _ports = new HashSet<string>();
+        Notify(label is not null
+            ? peer is not null ? L["Deleted port {0} and its cable to {1}.", label, peer] : L["Deleted port {0}.", label]
+            : cables.Count == 0 ? L["Deleted {0} ports.", ports.Count]
+            : cables.Count == 1 ? L["Deleted {0} ports and 1 cable.", ports.Count]
+            : L["Deleted {0} ports and {1} cables.", ports.Count, cables.Count], undoable: true);
     }
     public void ClearSelection() => Select(Selection.Empty);
 
@@ -272,7 +317,7 @@ public sealed class EditorState
     public void StartConnect(string node)
     {
         Selection = new Selection(new HashSet<string> { node }, null);
-        (FocusedPort, ConnectFor) = (null, node);
+        (FocusedPort, ConnectFor, _ports) = (null, node, new HashSet<string>());
         Changed?.Invoke();
     }
 
@@ -313,6 +358,12 @@ public sealed class EditorState
 
     public void DeleteSelection()
     {
+        // ports picked on the selected card go, not the card
+        if (Selection.Single is { } owner && SelectedPorts is { Count: > 0 } picked)
+        {
+            DeletePorts(owner, [.. PortsOf(Project.Find(owner))!.Select(p => p.Id).Where(picked.Contains)]);
+            return;
+        }
         if (Selection.Cable is { } c)
         {
             // a cable of a bond stands for the bond: all its cables go

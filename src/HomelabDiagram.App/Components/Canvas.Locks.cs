@@ -94,14 +94,12 @@ public partial class Canvas
         _gesture = Gesture.None;
     }
 
-    /// <summary>Released after a press on a locked node: a click on one of its ports opens the port; a drag says why nothing moved.</summary>
+    /// <summary>Released after a press on a locked node's name or port: a drag says why nothing moved (a click on a port selects it).</summary>
     private void ReleaseLocked(bool moved)
     {
         var id = _lockedPress;
         _lockedPress = null;
-        if (id is null) return;
-        if (moved) SayLocked([id]);
-        else if (_pressedPort is { } port && !_toggleOnClick) State.FocusPort(port.Node, port.Port);
+        if (id is not null && moved) SayLocked([id]);
     }
 
     /// <summary>Something locked didn't move (a drag from its name, the arrow keys): say why, in the status bar.</summary>
