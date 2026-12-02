@@ -1107,6 +1107,12 @@
   <data name="IoT device" xml:space="preserve">
     <value>IoT device</value>
   </data>
+  <data name="It can't be moved, resized or box-selected on the canvas. Click its name to select it." xml:space="preserve">
+    <value>It can't be moved, resized or box-selected on the canvas. Click its name to select it.</value>
+  </data>
+  <data name="It can't be moved, resized or box-selected on the canvas. Click the lock beside it to select it." xml:space="preserve">
+    <value>It can't be moved, resized or box-selected on the canvas. Click the lock beside it to select it.</value>
+  </data>
   <data name="It goes last into the device, zone or group you pick." xml:space="preserve">
     <value>It goes last into the device, zone or group you pick.</value>
   </data>
@@ -1271,6 +1277,42 @@
   </data>
   <data name="Location" xml:space="preserve">
     <value>Location</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>Lock</value>
+  </data>
+  <data name="Lock it in place on the canvas (Ctrl+Shift+L)" xml:space="preserve">
+    <value>Lock it in place on the canvas (Ctrl+Shift+L)</value>
+  </data>
+  <data name="Lock or unlock (a locked one stays in place; click its name to select it)" xml:space="preserve">
+    <value>Lock or unlock (a locked one stays in place; click its name to select it)</value>
+  </data>
+  <data name="Lock them all in place" xml:space="preserve">
+    <value>Lock them all in place</value>
+  </data>
+  <data name="Lock {0}" xml:space="preserve">
+    <value>Lock {0}</value>
+  </data>
+  <data name="Lock {0} items" xml:space="preserve">
+    <value>Lock {0} items</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>Locked</value>
+  </data>
+  <data name="Locked ones stay where they are. For the {0} cards, areas, notes and panels among them." xml:space="preserve">
+    <value>Locked ones stay where they are. For the {0} cards, areas, notes and panels among them.</value>
+  </data>
+  <data name="Locked ones stay where they are: they can't be dragged, resized or box-selected." xml:space="preserve">
+    <value>Locked ones stay where they are: they can't be dragged, resized or box-selected.</value>
+  </data>
+  <data name="Locked {0} items: they stay where they are." xml:space="preserve">
+    <value>Locked {0} items: they stay where they are.</value>
+  </data>
+  <data name="Locked “{0}”: it stays where it is. Click its name to select it." xml:space="preserve">
+    <value>Locked “{0}”: it stays where it is. Click its name to select it.</value>
+  </data>
+  <data name="Locked: click to unlock (Ctrl+Shift+L)" xml:space="preserve">
+    <value>Locked: click to unlock (Ctrl+Shift+L)</value>
   </data>
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
@@ -1532,6 +1574,9 @@
   </data>
   <data name="On card" xml:space="preserve">
     <value>On card</value>
+  </data>
+  <data name="On the canvas" xml:space="preserve">
+    <value>On the canvas</value>
   </data>
   <data name="One container; drop it on a device, a zone or a group" xml:space="preserve">
     <value>One container; drop it on a device, a zone or a group</value>
@@ -2427,6 +2472,30 @@
   <data name="Unknown network" xml:space="preserve">
     <value>Unknown network</value>
   </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>Unlock</value>
+  </data>
+  <data name="Unlock it, so it can be moved on the canvas again (Ctrl+Shift+L)" xml:space="preserve">
+    <value>Unlock it, so it can be moved on the canvas again (Ctrl+Shift+L)</value>
+  </data>
+  <data name="Unlock them all" xml:space="preserve">
+    <value>Unlock them all</value>
+  </data>
+  <data name="Unlock {0}" xml:space="preserve">
+    <value>Unlock {0}</value>
+  </data>
+  <data name="Unlock {0} items" xml:space="preserve">
+    <value>Unlock {0} items</value>
+  </data>
+  <data name="Unlock “{0}”" xml:space="preserve">
+    <value>Unlock “{0}”</value>
+  </data>
+  <data name="Unlocked {0} items." xml:space="preserve">
+    <value>Unlocked {0} items.</value>
+  </data>
+  <data name="Unlocked “{0}”." xml:space="preserve">
+    <value>Unlocked “{0}”.</value>
+  </data>
   <data name="Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)" xml:space="preserve">
     <value>Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)</value>
   </data>
@@ -2885,5 +2954,8 @@
   </data>
   <data name="“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram.</value>
+  </data>
+  <data name="“{0}” is locked. Unlock it to move it (Ctrl+Shift+L)." xml:space="preserve">
+    <value>“{0}” is locked. Unlock it to move it (Ctrl+Shift+L).</value>
   </data>
 </root>

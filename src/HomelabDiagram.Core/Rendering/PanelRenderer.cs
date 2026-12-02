@@ -35,7 +35,8 @@ internal sealed class PanelRenderer(Draw d)
             var x = cx + (i - (n.Ports.Count - 1) / 2.0) * 54;
             ports[n.Ports[i].Id] = new PortAnchor(n.Ports[i].Id, new Pt(x, 4), new Pt(x, bottom), false);
         }
-        return new NodeLayout { Node = n, Width = w, Height = h, Element = g, Ports = ports };
+        var nameW = Math.Min(d.Width(n.Name, 26, 600), 280);
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g, Ports = ports, Name = new Rect(cx - nameW / 2 - 8, cy - 14, nameW + 16, 36) };
     }
 
     public NodeLayout Title(TitleNode n)
@@ -65,7 +66,9 @@ internal sealed class PanelRenderer(Draw d)
         else g.Add(d.Fill(0, 0, w, h, "transparent"));   // keeps the whole note clickable
         for (var i = 0; i < lines.Length; i++)
             g.Add(d.Text(pad, pad + size + i * lineH - size * 0.15, lines[i], size, n.Boxed ? T.Text : T.Muted, 500, maxWidth: w - pad * 2));
-        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+        // its name: the first line
+        var first = Math.Max(Math.Min(d.Width(lines[0], size, 500), w - pad * 2), 24);
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g, Name = new Rect(pad - 4, pad - 4, first + 8, size * 1.15 + 8) };
     }
 
     public NodeLayout Area(AreaNode n)
@@ -77,7 +80,8 @@ internal sealed class PanelRenderer(Draw d)
         g.Add(d.Rect(0, 0, w, h, rx: 16, fill: color + "0a", stroke: color + "99", sw: 1.6, dash: n.Dashed ? "8 6" : null));
         g.Add(d.Text(20, 32, n.Name, 18, T.Text, 600, maxWidth: w - 40));
         g.Add(d.Text(20, 54, n.Note, 13, T.Muted, maxWidth: w - 40));
-        return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
+        var nameW = Math.Max(Math.Min(d.Width(n.Name, 18, 600), w - 40), 24);
+        return new NodeLayout { Node = n, Width = w, Height = h, Element = g, Name = new Rect(12, 10, nameW + 16, 30) };
     }
 
     public NodeLayout VlanTable(VlanTableNode n)

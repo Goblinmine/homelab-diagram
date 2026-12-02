@@ -27,6 +27,13 @@ public abstract record Node
     public double? Y { get; init; }
     /// <summary>Width override for top-level nodes; null = the kind's default width.</summary>
     public double? W { get; init; }
+    /// <summary>
+    /// Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or
+    /// making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still
+    /// selects it; what is inside it stays editable. Never drawn in an export.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Locked { get; init; }
 
     /// <summary>Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.</summary>
     [JsonPropertyOrder(100)]

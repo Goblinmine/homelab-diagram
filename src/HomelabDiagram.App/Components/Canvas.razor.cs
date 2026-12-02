@@ -148,7 +148,8 @@ public partial class Canvas
 
     private IEnumerable<NodeLayout> TopDown => State.Layout.Nodes.Values.Reverse();
 
-    private NodeLayout? NodeAt(Pt p) => TopDown.FirstOrDefault(n => n.Bounds.Contains(p));
+    /// <summary>The topmost node that takes a press at the point (a locked one only on its name, content and ports).</summary>
+    private NodeLayout? NodeAt(Pt p) => TopDown.FirstOrDefault(n => Hits(n, p));
 
     /// <summary>Port under the point: a jack on a port row, or near an edge anchor.</summary>
     private (NodeLayout Node, PortAnchor Anchor)? PortAt(Pt p, bool onlyFree = false)
@@ -246,11 +247,16 @@ public partial class Canvas
             _gesture = Gesture.Reorder;
             return;
         }
+        if (IsLocked(node))
+        {
+            PressLocked(node);
+            return;
+        }
 
         _gesture = Gesture.MoveNodes;
         _primary = node.Node.Id;
         var ids = State.Selection.Nodes.Contains(id) && !add ? State.Selection.Nodes : new HashSet<string> { id };
-        _moveStart = ids.Select(i => State.Project.Find(i)).OfType<Node>().Where(n => n.Parent is null)
+        _moveStart = ids.Select(i => State.Project.Find(i)).OfType<Node>().Where(n => n.Parent is null && !Locks.IsPinned(n))
             .ToDictionary(n => n.Id, n => new Pt(n.X ?? 0, n.Y ?? 0));
         if (!_moveStart.ContainsKey(_primary)) _moveStart[_primary] = new Pt(node.X, node.Y);
         // an area takes the cards inside it along; with Alt only the frame moves
@@ -280,7 +286,7 @@ public partial class Canvas
                 var t = PortAt(p, onlyFree: true);
                 _cableTarget = t is { } hit && !(hit.Node.Node.Id == _cableFrom!.Node && hit.Anchor.PortId == _cableFrom.Port)
                     ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
-                _cableCard = _cableTarget is null && NodeAt(p) is { Node: DeviceNode or InternetNode } card && card.Node.Id != _cableFrom!.Node
+                _cableCard = _cableTarget is null && AnyNodeAt(p) is { Node: DeviceNode or InternetNode } card && card.Node.Id != _cableFrom!.Node
                     ? card.Node.Id : null;
                 Rerender();
                 break;
@@ -328,6 +334,9 @@ public partial class Canvas
             case Gesture.Segment when !moved && CornerHandle(_routePart) is { } corner && State.Selection.Cable is { } picked:
                 SelectCorner(picked, corner);
                 break;
+            case Gesture.None when _lockedPress is not null:
+                ReleaseLocked(moved);
+                break;
             case Gesture.Segment when moved:
                 DragRoute(p);
                 if (_replug is not null && _routePart is "end:a" or "end:b")
@@ -372,6 +381,7 @@ public partial class Canvas
         _linkFrom = null;
         _linkTarget = null;
         _replug = null;
+        _lockedPress = null;
         Rerender();
     }
 
@@ -424,6 +434,7 @@ public partial class Canvas
         {
             switch (key)
             {
+                case "l" or "L" when ctrl && shift: ToggleLock(); return true;
                 case "Escape": State.ClearSelection(); return true;
                 case "Delete" or "Backspace" when !ctrl: State.DeleteSelection(); return true;
                 case "z" or "Z" when ctrl && !shift: State.Undo(); return true;
@@ -452,6 +463,9 @@ public partial class Canvas
                 return true;
             case "d" or "D" when ctrl:
                 Duplicate();
+                return true;
+            case "l" or "L" when ctrl && shift:
+                ToggleLock();
                 return true;
             case "Escape":
                 if (_gesture != Gesture.None) OnPointerCancel(0, 0, false);
@@ -490,6 +504,7 @@ public partial class Canvas
         // a selected area takes the cards inside it along, as when it is dragged
         var move = Areas.Move(State.Project, State.Areas, State.Selection.Nodes, dx, dy);
         if (move.Commands.Count > 0) State.Dispatch(move);
+        else SayLocked(State.Selection.Nodes);
     }
 
     /// <summary>While cards are dragged they are only drawn offset (no relayout, no re-routing); the move is stored on release.</summary>

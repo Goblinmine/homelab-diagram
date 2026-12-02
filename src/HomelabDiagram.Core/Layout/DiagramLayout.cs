@@ -128,10 +128,11 @@ public sealed class LayoutCache
         && (ReferenceEquals(a.Ports, b.Ports) || (a.Ports.Count == 0 && b.Ports.Count == 0))
         && (ReferenceEquals(a.Regions, b.Regions) || (a.Regions.Count == 0 && b.Regions.Count == 0));
 
-    /// <summary>The node as far as the drawing goes: notes and tags are never drawn, the link only in an unredacted export, so
-    /// editing them (the inventory's tags, bulk edits) doesn't draw the card again.</summary>
+    /// <summary>The node as far as the drawing goes: notes, tags and the lock are never drawn (the canvas marks a locked card
+    /// itself), the link only in an unredacted export, so editing them (the inventory's tags, bulk edits, locking) doesn't draw
+    /// the card again.</summary>
     private static Node Drawn(Node n, RenderOptions o) =>
-        n with { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url };
+        n with { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url, Locked = false };
 
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {

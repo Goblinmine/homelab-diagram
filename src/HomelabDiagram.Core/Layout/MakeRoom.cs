@@ -13,6 +13,8 @@ namespace HomelabDiagram.Core.Layout;
 /// cards of that area only and the frame grows around them; the area, frame and content together, then makes room outside
 /// like a card, and is pushed as a whole. Empty areas never move or push. A card moved or added into an area that stays put
 /// (dropped there, or added into it by a palette click) makes the frame grow to hold it, which pushes the same way.
+/// Locked nodes are never moved or resized here: a locked card stays put (a card pushed onto it stays there too), a locked
+/// frame doesn't grow, and an area that holds a locked card isn't pushed.
 /// </summary>
 public static class MakeRoom
 {
@@ -45,7 +47,7 @@ public static class MakeRoom
         // cards the command moved or added: dropped into an area, the frame grows to hold them
         var withAreas = after.TopLevel.Any(n => n is AreaNode { X: not null, Y: not null });
         var arrived = withAreas
-            ? after.TopLevel.Where(n => n is not AreaNode && n.X is not null && n.Y is not null && (before.Find(n.Id) is not { } o || o.X != n.X || o.Y != n.Y))
+            ? after.TopLevel.Where(n => n is not AreaNode && n.X is not null && n.Y is not null && !Locks.IsPinned(n) && (before.Find(n.Id) is not { } o || o.X != n.X || o.Y != n.Y))
                 .Select(n => n.Id).ToHashSet()
             : [];
         if (grown.Count == 0 && arrived.Count == 0) return [];
@@ -76,6 +78,7 @@ public static class MakeRoom
         }
         if (grew.Count == 0 && arrived.Count == 0) return [];
         var start = rects.ToDictionary(kv => kv.Key, kv => kv.Value);
+        bool Pinned(string id) => Locks.IsPinned(after.Find(id));
 
         // the areas (rooms, racks, sites) and what is in them after the command (a grown card counts at its old size);
         // each frame's size before the command, where the command left it
@@ -123,10 +126,10 @@ public static class MakeRoom
             if (pushes.Count > 0)
             {
                 var units = cards.Where(n => inside.Contains(n.Id)).ToDictionary(n => n.Id, n => rects[n.Id]);
-                foreach (var (id, r) in PushAll(units, [.. units.Keys], pushes)) rects[id] = r;
+                foreach (var (id, r) in PushAll(units, [.. units.Keys.Where(id => !Pinned(id))], pushes)) rects[id] = r;
             }
             // the innermost frames first, each around its content with room to spare
-            foreach (var a in inside.Append(scope).Where(frames.ContainsKey).OrderBy(id => frames[id].W * frames[id].H))
+            foreach (var a in inside.Append(scope).Where(id => frames.ContainsKey(id) && !Pinned(id)).OrderBy(id => frames[id].W * frames[id].H))
             {
                 var content = map.Children(a).Select(id => rects.TryGetValue(id, out var r) ? r : frames.GetValueOrDefault(id)).Where(r => r.W > 0).ToList();
                 if (content.Count == 0) continue;
@@ -152,7 +155,8 @@ public static class MakeRoom
                 outer[n.Id] = r;
         }
         var outerStart = outer.ToDictionary(kv => kv.Key, kv => kv.Value);
-        foreach (var (id, to) in PushAll(outer, [.. outer.Keys], outerPushes))
+        var pushable = outer.Keys.Where(id => !Pinned(id) && !(members.TryGetValue(id, out var held) && held.Any(Pinned))).ToList();
+        foreach (var (id, to) in PushAll(outer, pushable, outerPushes))
         {
             var from = outerStart[id];
             var (dx, dy) = (to.X - from.X, to.Y - from.Y);

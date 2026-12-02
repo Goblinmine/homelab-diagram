@@ -135,16 +135,22 @@ public static class Areas
 
     /// <summary>
     /// The top-level nodes that move when <paramref name="ids"/> are dragged: those nodes, and with <paramref name="withContent"/>
-    /// everything inside the areas among them (also in areas inside those). Each once, in file order.
+    /// everything inside the areas among them (also in areas inside those). Each once, in file order. Locked nodes never move:
+    /// a locked card stays behind when its area moves, and a locked area inside it stays with what is in it.
     /// </summary>
     public static IReadOnlyList<string> Moving(Project p, AreaMap map, IEnumerable<string> ids, bool withContent = true)
     {
         var set = new HashSet<string>();
+        void Carry(string area)
+        {
+            foreach (var c in map.Children(area))
+                if (!Locks.IsPinned(p.Find(c)) && set.Add(c) && p.Find(c) is AreaNode) Carry(c);
+        }
         foreach (var id in ids)
         {
-            if (p.Find(id) is not { Parent: null } n) continue;
+            if (p.Find(id) is not { Parent: null } n || Locks.IsPinned(n)) continue;
             set.Add(id);
-            if (withContent && n is AreaNode) set.UnionWith(map.Inside(id));
+            if (withContent && n is AreaNode) Carry(id);
         }
         return [.. p.TopLevel.Where(n => set.Contains(n.Id)).Select(n => n.Id)];
     }

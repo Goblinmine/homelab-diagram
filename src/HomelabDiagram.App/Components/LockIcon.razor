@@ -1,0 +1,11 @@
+@* A padlock, closed (locked) or open (not locked), in the text colour. *@
+<svg viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="10.5" width="14" height="10" rx="2" />
+        <path d="@(Open ? "M8.5 10.5V7.5a3.5 3.5 0 0 1 6.8-1.2" : "M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3")" />
+    </g>
+</svg>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+}

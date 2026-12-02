@@ -180,6 +180,10 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .canvas .cable-hit { pointer-events: stroke; cursor: pointer; }
 .canvas .cables, .canvas .cable-labels, .canvas .overlay { pointer-events: none; }
 .canvas .cables .cable-hit { pointer-events: stroke; }
+/* a locked object: a press on its body passes through to what is behind it; its name, content and ports stay live */
+.canvas [data-locked] .locked-body { pointer-events: none; }
+.canvas [data-locked] .lock-live { pointer-events: all; }
+.canvas [data-locked] .lock-name { pointer-events: all; cursor: pointer; }
 .canvas-empty {
     position: absolute;
     inset: 0;
@@ -340,6 +344,17 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .ol-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .ol-sub { flex: 0 1 auto; max-width: 50%; min-width: 0; line-height: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-caption); color: var(--text-muted); }
 .outline mark { background: color-mix(in srgb, var(--warn) 30%, transparent); color: var(--text); border-radius: 2px; }
+/* lock toggle at the end of a row: its room is always kept (no shift on hover); shown on hover and while locked */
+.ol-row.has-lock { position: relative; padding-right: calc(var(--s2) + 28px); }
+.ol-lock {
+    position: absolute; right: var(--s1); top: 4px; width: 24px; height: 24px; display: grid; place-items: center;
+    border: none; border-radius: var(--r-sm); background: transparent; color: var(--text-muted); cursor: pointer; opacity: 0;
+}
+.ol-lock svg { width: 16px; height: 16px; }
+.ol-row:hover .ol-lock, .ol-lock.on, .ol-lock:focus-visible { opacity: 1; }
+.ol-lock:hover { color: var(--text); background: var(--surface-3); }
+.ol-lock:active { background: var(--border); }
+.ol-lock:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* ---------------------------------------------------------------- property panel */
 .tabs { display: flex; gap: var(--s1); padding: var(--s2) var(--s3) 0; border-bottom: 1px solid var(--border-subtle); }
@@ -366,6 +381,13 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .count { font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); background: var(--surface-2); padding: 0 var(--s2); border-radius: 999px; }
 .empty-inline { color: var(--text-muted); }
 .callout { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--r-md); background: var(--surface-2); }
+/* the lock toggle keeps its width, so Lock ↔ Unlock never moves the buttons beside it */
+.lock-toggle { min-width: 96px; }
+.lock-toggle svg, .chip-toggle svg { width: 16px; height: 16px; flex: none; }
+.lock-note { display: flex; align-items: flex-start; gap: var(--s2); margin: var(--s3) var(--s4) 0; padding: var(--s2) var(--s3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-small); line-height: 1.4; }
+.lock-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--text-muted); }
+.lock-note strong { font-weight: 600; }
+.lock-note span { color: var(--text-muted); }
 
 /* ---------------------------------------------------------------- forms */
 .field { display: grid; gap: var(--s1); border: none; padding: 0; margin: 0; min-width: 0; }

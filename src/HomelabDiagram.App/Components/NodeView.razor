@@ -1,20 +1,32 @@
 @using HomelabDiagram.Core.Layout
 @using HomelabDiagram.App.Services
-@* One top-level node. Re-renders only when its layout (drawing), position or drag offset changes. *@
-<g data-node="@Layout.Node.Id" transform="translate(@F(Layout.X + Offset.X),@F(Layout.Y + Offset.Y))">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>
+@* One top-level node. Re-renders only when its layout (drawing), position, drag offset or lock changes. A locked node's body
+   takes no pointer events (a press passes through to what is behind it); its name, content and ports stay live (Lock). *@
+@if (Lock is null)
+{
+    <g data-node="@Layout.Node.Id" transform="translate(@F(Layout.X + Offset.X),@F(Layout.Y + Offset.Y))">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>
+}
+else
+{
+    <g data-node="@Layout.Node.Id" data-locked="true" transform="translate(@F(Layout.X + Offset.X),@F(Layout.Y + Offset.Y))"><g class="locked-body">@((MarkupString)EditorState.MarkupOf(Layout.Element))</g>@((MarkupString)Lock)</g>
+}
 
 @code {
     [Parameter, EditorRequired] public NodeLayout Layout { get; set; } = null!;
     /// <summary>Shift while the card is being dragged (the layout is updated on release).</summary>
     [Parameter] public HomelabDiagram.Core.Model.Pt Offset { get; set; }
+    /// <summary>A locked node: the live parts and the lock mark drawn over it (editor only); null when it isn't locked.</summary>
+    [Parameter] public string? Lock { get; set; }
 
     private object? _lastElement;
+    private string? _lastLock;
     private double _lastX = double.NaN, _lastY = double.NaN;
 
     protected override bool ShouldRender()
     {
-        if (ReferenceEquals(_lastElement, Layout.Element) && _lastX == Layout.X + Offset.X && _lastY == Layout.Y + Offset.Y) return false;
+        if (ReferenceEquals(_lastElement, Layout.Element) && ReferenceEquals(_lastLock, Lock) && _lastX == Layout.X + Offset.X && _lastY == Layout.Y + Offset.Y) return false;
         _lastElement = Layout.Element;
+        _lastLock = Lock;
         _lastX = Layout.X + Offset.X;
         _lastY = Layout.Y + Offset.Y;
         return true;

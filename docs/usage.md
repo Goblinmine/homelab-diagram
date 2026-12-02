@@ -72,6 +72,7 @@ A bond is one link in the editor. Clicking any of its cables selects the bond: a
 - **Resize:** drag the handles of a selected card, area or zone. A zone's handle changes its number of columns.
 - **Cables and links** route themselves around cards. Drag a stretch or a corner of a selected one to give it your own route; right-click it to add a bend. While you drag, it snaps to a 4 px grid, and lines up exactly with the link's own ports, its other corners and the ports of cards nearby when it comes within a few pixels of one (a thin guide line shows it); hold <kbd>Alt</kbd> to drag without snapping. Dragging a corner in line with the next one merges them. To remove a corner, double-click it, click it (it fills in) and press <kbd>Delete</kbd>, or right-click it and choose **Remove corner**; the stretches beside it join up straight, in one undo step. A line keeps the corners it needs to get from one port to the other. **Reset route** in the link's panel, or **More → Reset all link routes**, goes back to the automatic route.
 - **More → Arrange everything automatically** lays out the whole diagram from scratch. What is in an area stays in it: the cards outside any area come first, then each area with its content arranged inside, the frame fitted around it.
+- **Lock** a card, area, note or panel when it is where you want it: right-click it → **Lock**, the **Lock** button in its panel, the lock at the end of its row in the outline, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> (with several selected, **Locked** under **Edit them together**). A locked one shows a small lock next to its name (in the editor only, never in an export) and can't be dragged, resized, nudged or caught by a box selection or <kbd>Ctrl</kbd>+<kbd>A</kbd>; arranging, making room and dragging an area leave it where it is (a locked card in a dragged area stays put, and a locked area keeps its size). A click on its body goes through to what is behind or on it: a cable, a card in a locked area, the empty canvas (so a box selection can start on a locked area). Its name still selects it (a card's tab, an area's or note's name, the lock of the title, network table and legend), and so do the outline and the inventory; its panel says it is locked and has **Unlock**. What is inside it stays editable: select and drag its items, zones and chips, draw cables from its ports and route its cables. Delete still deletes it. One <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a lock.
 
 ## Find things: the outline
 
@@ -141,6 +142,7 @@ What a row with a `parent` becomes:
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> | Copy, cut, paste (also between browser tabs) |
 | <kbd>Ctrl</kbd>+<kbd>D</kbd> | Duplicate |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Lock or unlock the selection |
 | <kbd>Delete</kbd> | Delete (the status bar offers Undo) |
 | <kbd>Esc</kbd> | Close a dialog or menu; otherwise clear the selection |
 | <kbd>F2</kbd> | Rename |

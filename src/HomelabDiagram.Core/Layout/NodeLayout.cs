@@ -46,6 +46,9 @@ public sealed class NodeLayout
     public double BodyTop { get; init; }
     /// <summary>Width of the folder tab on the top-left edge (devices; 0 = none): links without a port touch the top edge right of it.</summary>
     public double TabW { get; init; }
+    /// <summary>Where the node's name is drawn (local): a card's tab, an area's or a note's name, the internet's name. A click
+    /// there still selects a locked node. Null for the panels without one (title, network table, legend).</summary>
+    public Rect? Name { get; init; }
 
     public double X => Node.X ?? 0;
     public double Y => Node.Y ?? 0;
@@ -62,6 +65,7 @@ public sealed class NodeLayout
         Regions = Regions,
         BodyTop = BodyTop,
         TabW = TabW,
+        Name = Name,
     };
 
     public Pt Abs(Pt local) => new(local.X + X, local.Y + Y);

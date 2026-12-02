@@ -59,7 +59,7 @@
                     {
                         var n = row.Node;
                         var selected = State.Selection.Nodes.Contains(n.Id);
-                        <div role="treeitem" id="ol-@n.Id" class="ol-row @(selected ? "selected" : null) @(row.Context ? "context" : null)"
+                        <div role="treeitem" id="ol-@n.Id" class="ol-row @(selected ? "selected" : null) @(row.Context ? "context" : null) @(n.Parent is null ? "has-lock" : null)"
                              style="--depth: @row.Depth" aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
                              aria-expanded="@(row.HasChildren ? (row.Expanded ? "true" : "false") : null)"
                              tabindex="@(n.Id == focusable ? 0 : -1)" title="@L[KindName(n)]"
@@ -85,6 +85,18 @@
                             @if (SubOf(row) is { } sub)
                             {
                                 <span class="ol-sub @(row.Why is not null ? "why" : null)">@Marked(sub)</span>
+                            }
+                            @if (n.Parent is null)
+                            {
+                                @* cards, areas, notes and panels lock in place on the canvas; the row stays a way to select a locked one *@
+                                var locked = n.Locked;
+                                var id = n.Id;
+                                <button type="button" class="ol-lock @(locked ? "on" : null)" tabindex="-1" aria-pressed="@(locked ? "true" : "false")"
+                                        aria-label="@L["Lock {0}", NameOf(n)]"
+                                        title="@(locked ? L["Locked: click to unlock (Ctrl+Shift+L)"] : L["Lock it in place on the canvas (Ctrl+Shift+L)"])"
+                                        @onclick="() => State.SetLocked([id], !locked)" @onclick:stopPropagation="true">
+                                    <LockIcon Open="!locked" />
+                                </button>
                             }
                         </div>
                     }

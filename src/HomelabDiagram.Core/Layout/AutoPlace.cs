@@ -221,17 +221,23 @@ public static class AutoPlace
     /// sites), what is inside each area stays inside it: the nodes outside any area are arranged first, at the top left, then
     /// the outermost areas to their right, in columns about as tall as the rest. Inside an area its own cards are arranged in
     /// tiers as usual, the areas inside it in a row below them, and the frame is resized around its content (an empty area
-    /// keeps its size).
+    /// keeps its size). Locked nodes stay where they are, and so does what is in a locked area; the rest is arranged without
+    /// them and then moved down, as a whole, as far as it takes to keep clear of them.
     /// </summary>
     /// <param name="areas">Which area each node is in, from the editor's layout; null = worked out here.</param>
     public static Batch ArrangeAll(Project p, AreaMap? areas = null)
     {
-        if (!p.TopLevel.Any(n => n is AreaNode))
+        var withAreas = p.TopLevel.Any(n => n is AreaNode);
+        var map = withAreas ? areas ?? Areas.Of(p) : AreaMap.Empty;
+        var pinned = p.TopLevel.Where(Locks.IsPinned).Select(n => n.Id).ToHashSet();
+        foreach (var a in pinned.Where(id => p.Find(id) is AreaNode).ToList()) pinned.UnionWith(map.Inside(a));
+        if (!withAreas)
         {
+            if (pinned.Count > 0)
+                return new Batch { Commands = ClearOf(p, Commands(p, p.TopLevel.Where(n => !pinned.Contains(n.Id)).Select(n => n.Id).ToHashSet()), pinned), Name = "Arrange" };
             var cleared = p with { Nodes = [.. p.Nodes.Select(n => n.Parent is null ? n with { X = null, Y = null } : n)] };
             return new Batch { Commands = Commands(cleared), Name = "Arrange" };
         }
-        var map = areas ?? Areas.Of(p);
         var ctx = new RenderContext(p, new RenderOptions { Editor = true });
         var cmds = new List<Command>();
         var at = new Dictionary<string, Pt>();
@@ -269,7 +275,7 @@ public static class AutoPlace
         // an area with its content arranged inside: positions relative to the frame, and the frame's size
         (Dictionary<string, Pt> At, double W, double H) Frame(AreaNode a)
         {
-            var content = map.Children(a.Id).Select(p.Find).OfType<Node>().ToList();
+            var content = map.Children(a.Id).Where(id => !pinned.Contains(id)).Select(p.Find).OfType<Node>().ToList();
             var size = NodeRenderer.Render(ctx, a);
             if (content.Count == 0) return ([], size.Width, size.Height);
             var (inside, w, h) = Block([.. content.Where(n => n is not AreaNode)], [.. content.OfType<AreaNode>()]);
@@ -278,8 +284,8 @@ public static class AutoPlace
             return (inside.ToDictionary(kv => kv.Key, kv => new Pt(kv.Value.X + Areas.Pad, kv.Value.Y + Areas.Head)), fw, fh);
         }
 
-        var outside = p.TopLevel.Where(n => n is not AreaNode && map.AreaOf(n.Id) is null).ToList();
-        var outer = p.TopLevel.OfType<AreaNode>().Where(a => map.AreaOf(a.Id) is null).ToList();
+        var outside = p.TopLevel.Where(n => n is not AreaNode && map.AreaOf(n.Id) is null && !pinned.Contains(n.Id)).ToList();
+        var outer = p.TopLevel.OfType<AreaNode>().Where(a => map.AreaOf(a.Id) is null && !pinned.Contains(a.Id)).ToList();
         var (all, outsideW, outsideH) = Block(outside, []);
         // the areas right of the rest, top to bottom in columns about as tall as the rest (so the diagram stays roughly
         // as wide as it is tall), the next column when one is full
@@ -299,9 +305,31 @@ public static class AutoPlace
         // the frames' sizes first, then every move, in file order
         return new Batch
         {
-            Commands = [.. cmds, .. p.TopLevel.Where(n => at.ContainsKey(n.Id)).Select(n => (Command)new MoveNode { Id = n.Id, X = at[n.Id].X, Y = at[n.Id].Y })],
+            Commands = ClearOf(p, [.. cmds, .. p.TopLevel.Where(n => at.ContainsKey(n.Id)).Select(n => (Command)new MoveNode { Id = n.Id, X = at[n.Id].X, Y = at[n.Id].Y })], pinned),
             Name = "Arrange",
         };
+    }
+
+    /// <summary>
+    /// The arrangement <paramref name="cmds"/> (frame sizes and moves) moved down, all by the same amount, just far enough that
+    /// nothing it places lies on one of the <paramref name="pinned"/> nodes (locked, or in a locked area), which stay put.
+    /// </summary>
+    private static ImmutableList<Command> ClearOf(Project p, IReadOnlyList<Command> cmds, IReadOnlySet<string> pinned)
+    {
+        if (pinned.Count == 0) return [.. cmds];
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        Rect Box(Node n) => n is AreaNode a ? Areas.Frame(a) : NodeRenderer.Render(ctx, n).Bounds;
+        var sized = cmds.OfType<SetNodeProps>().ToDictionary(c => c.Id, c => c.Props);
+        var placed = cmds.OfType<MoveNode>().Select(m =>
+        {
+            var r = Box(p.Find(m.Id)!);
+            if (sized.TryGetValue(m.Id, out var size)) r = r with { W = (double?)size["w"] ?? r.W, H = (double?)size["h"] ?? r.H };
+            return r with { X = m.X, Y = m.Y };
+        }).ToList();
+        var fixedRects = pinned.Select(p.Find).OfType<Node>().Where(n => n.X is not null && n.Y is not null).Select(n => Box(n).Inflate(FreeGap)).ToList();
+        bool Clear(double dy) => !placed.Any(r => fixedRects.Any(f => f.Intersects(r.Offset(0, dy))));
+        var dy = fixedRects.SelectMany(f => placed.Select(r => Up(f.Bottom - r.Y))).Where(d => d > 0).Distinct().Order().Prepend(0).First(Clear);
+        return dy == 0 ? [.. cmds] : [.. cmds.Select(c => c is MoveNode m ? m with { Y = m.Y + dy } : c)];
     }
 
     /// <summary>Room between areas (inside a frame: <see cref="Areas.Head"/> and <see cref="Areas.Pad"/>).</summary>
@@ -395,7 +423,7 @@ public static class AutoPlace
 
         var (fw, fh) = (Math.Max(f.W, Up(at.X + w + Areas.Pad - f.X)), Math.Max(f.H, Up(at.Y + h + Areas.Pad - f.Y)));
         var cmds = ImmutableList.Create<Command>(new AddNode { Node = n with { X = at.X, Y = at.Y } });
-        if (fw > f.W || fh > f.H)
+        if ((fw > f.W || fh > f.H) && !Locks.IsLocked(a))   // a locked frame keeps its size
             cmds = cmds.Add(new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } });
         return new Batch { Commands = cmds, Name = "Add" };
     }

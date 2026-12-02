@@ -302,7 +302,7 @@ public sealed record AddNode : Command
         var parent = n.Parent is null ? null : Need(p, n.Parent);
         if (!Accepts(parent?.Kind, n.Kind))
             throw Err(parent is null ? $"a {n.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {n.Kind}");
-        if (parent is not null) n = n with { X = null, Y = null, W = null };
+        if (parent is not null) n = n with { X = null, Y = null, W = null, Locked = false };
         CheckNode(p, n);
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes, n, Index) }, n.Id);
     }
@@ -338,6 +338,7 @@ public sealed record MoveNode : Command
         var n = Need(p, Id);
         if (n.Parent is not null) throw Err($"'{Id}' is inside '{n.Parent}'; only top-level nodes have positions");
         if (!double.IsFinite(X) || !double.IsFinite(Y)) throw Err("position must be finite");
+        if (Locks.IsPinned(n) && (n.X != X || n.Y != Y)) throw Err($"{Locks.NameOf(p, n)} is locked; unlock it to move it");
         return CommandResult.Success(Replace(p, n, n with { X = X, Y = Y }));
     }
 }
@@ -350,8 +351,8 @@ public sealed record SetNodeProps : Command
     protected override string Describe() => "Edit properties";
 
     /// <summary>Properties that are never drawn: a patch of only these keeps the rest of the node as it is (same lists), so the
-    /// layout cache keeps the card's drawing and the routes (tags for many rows at once from the inventory).</summary>
-    private static readonly HashSet<string> InfoOnly = ["notes", "url", "tags"];
+    /// layout cache keeps the card's drawing and the routes (tags for many rows at once from the inventory, a lock).</summary>
+    private static readonly HashSet<string> InfoOnly = ["notes", "url", "tags", "locked"];
 
     private static Node WithInfo(Node n, JsonObject props)
     {
@@ -360,6 +361,7 @@ public sealed record SetNodeProps : Command
             {
                 "notes" => n with { Notes = v?.GetValue<string>() },
                 "url" => n with { Url = v?.GetValue<string>() },
+                "locked" => n with { Locked = v?.GetValue<bool>() ?? false },
                 _ => n with { Tags = v is null ? null : [.. v.AsArray().Select(t => t?.GetValue<string>() ?? throw Err("a tag can't be empty"))] },
             };
         return n;
@@ -369,8 +371,10 @@ public sealed record SetNodeProps : Command
     {
         var n = Need(p, Id);
         var updated = Props.Count > 0 && Props.All(kv => InfoOnly.Contains(kv.Key)) ? WithInfo(n, Props) : Patched(n, Props);
-        if (n.Parent is not null && (updated.X is not null || updated.Y is not null))
-            updated = updated with { X = null, Y = null };
+        if (n.Parent is not null && (updated.X is not null || updated.Y is not null || updated.Locked))
+            updated = updated with { X = null, Y = null, Locked = false };
+        if (Locks.IsPinned(n) && Locks.IsLocked(updated) && (updated.X != n.X || updated.Y != n.Y))
+            throw Err($"{Locks.NameOf(p, n)} is locked; unlock it to move it");
         CheckNode(p, updated);
         // ports removed by the patch take their cables with them (other links stay, on the card)
         var p2 = Replace(p, n, updated);
@@ -402,7 +406,7 @@ public sealed record ReparentNode : Command
         if (!Accepts(parent?.Kind, n.Kind))
             throw Err(parent is null ? $"a {n.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {n.Kind}");
         var moved = parent is null ? n with { Parent = null, X = X ?? n.X ?? 0, Y = Y ?? n.Y ?? 0 }
-                                   : n with { Parent = Parent, X = null, Y = null, W = null };
+                                   : n with { Parent = Parent, X = null, Y = null, W = null, Locked = false };
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes.Remove(n), moved, Index) });
     }
 }

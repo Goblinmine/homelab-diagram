@@ -19,9 +19,9 @@ public partial class Canvas
     public void OnBoxSelect(double x0, double y0, double x1, double y1, bool add)
     {
         var box = new Rect(x0, y0, x1 - x0, y1 - y0);
-        // areas only when fully inside the box (they are big and would always be hit)
+        // areas only when fully inside the box (they are big and would always be hit); never what is locked
         var hits = State.Layout.Nodes.Values
-            .Where(n => n.Node is AreaNode ? Contains(box, n.Bounds) : box.Intersects(n.Bounds))
+            .Where(n => !IsLocked(n) && (n.Node is AreaNode ? Contains(box, n.Bounds) : box.Intersects(n.Bounds)))
             .Select(n => n.Node.Id);
         var set = add ? new HashSet<string>(State.Selection.Nodes) : [];
         set.UnionWith(hits);
@@ -196,6 +196,8 @@ public partial class Canvas
                 items.Add(null);
                 items.Add(new(L["Bring to front"], null, () => Run(new ReorderNode { Id = id, Index = int.MaxValue })));
                 items.Add(new(L["Send to back"], null, () => Run(new ReorderNode { Id = id, Index = 0 })));
+                var lockAll = State.Selection.Nodes.Any(s => State.Project.Find(s) is { Parent: null } top && !top.Locked);
+                items.Add(new(lockAll ? L["Lock"] : L["Unlock"], "Ctrl+Shift+L", () => { ToggleLock(); return Task.CompletedTask; }));
             }
             items.Add(null);
             items.Add(new(many ? L["Delete {0} items", State.Selection.Nodes.Count] : L["Delete"], "Del",
@@ -209,6 +211,13 @@ public partial class Canvas
             items.Add(null);
             items.Add(new(L["Select all"], "Ctrl+A", () => { SelectAll(); return Task.CompletedTask; }));
             items.Add(new(L["Fit diagram"], "Ctrl+0", FitAsync));
+        }
+        // a press on a locked card's body passes through it: it can still be unlocked from here
+        if (cableId is null && LockedUnder(p) is { } locked && !State.Selection.Nodes.Contains(locked.Node.Id))
+        {
+            var lockedId = locked.Node.Id;
+            items.Add(null);
+            items.Add(new(L["Unlock “{0}”", Locks.NameOf(State.Project, locked.Node)], null, () => { State.SetLocked([lockedId], false); return Task.CompletedTask; }));
         }
         _menu = new MenuState(lx, ly, items);
         _focusMenu = true;
@@ -246,7 +255,8 @@ public partial class Canvas
         StateHasChanged();
     }
 
-    private void SelectAll() => State.Select(new Selection(State.Project.TopLevel.Select(n => n.Id).ToHashSet(), null));
+    /// <summary>Every card, area, note and panel that isn't locked.</summary>
+    private void SelectAll() => State.Select(new Selection(State.Project.TopLevel.Where(n => !Locks.IsLocked(n)).Select(n => n.Id).ToHashSet(), null));
 
     // ================================================================ clipboard
 
@@ -308,6 +318,7 @@ public partial class Canvas
     /// <summary>Which handles the single selected node gets: "w" (width), "wh" (width + height), "cols" (zone columns).</summary>
     private string[] HandlesFor(Node n) => n switch
     {
+        { Locked: true, Parent: null } => [],   // a locked node keeps its size
         AreaNode => ["w", "wh", "h"],
         ZoneNode => ["cols"],
         DeviceNode or NoteNode or VlanTableNode or LegendNode => ["w"],

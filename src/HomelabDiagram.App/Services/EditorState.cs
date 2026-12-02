@@ -339,6 +339,16 @@ public sealed class EditorState
             : L["Deleted {0}.", ids.Count], undoable: true);
     }
 
+    /// <summary>Lock or unlock the cards, areas, notes and panels among <paramref name="ids"/> (one undo step), and say so with Undo.</summary>
+    public void SetLocked(IEnumerable<string> ids, bool locked)
+    {
+        if (Locks.Set(Project, ids, locked) is not { } cmd || !Dispatch(cmd).Ok) return;
+        var one = cmd.Commands.Count == 1 ? cmd.NameArgs[0] : null;
+        Notify(locked
+            ? one is not null ? L["Locked “{0}”: it stays where it is. Click its name to select it.", one] : L["Locked {0} items: they stay where they are.", cmd.Commands.Count]
+            : one is not null ? L["Unlocked “{0}”.", one] : L["Unlocked {0} items.", cmd.Commands.Count], undoable: true);
+    }
+
     public IEnumerable<string> Ancestors(string id)
     {
         var n = Project.Find(id);

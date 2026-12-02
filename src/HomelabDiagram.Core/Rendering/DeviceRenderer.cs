@@ -370,7 +370,7 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
         if (overlays.Count > 0) g.Add(d.OverlayDots(TabTextEnd(n.Name, n.Type, glyph) + 10, B - Tab / 2, overlays));
         g.AddRange(body.OfType<SvgEl>());
-        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW };
+        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW, Name = new Rect(0, 0, tabW, B) };
     }
 
     // the name under a jack: its short text, else what the cable leads to, else "free"

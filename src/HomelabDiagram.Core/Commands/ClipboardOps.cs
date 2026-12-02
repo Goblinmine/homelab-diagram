@@ -79,7 +79,7 @@ public static class ClipboardOps
                 else if (n.Parent is { } op && p.Find(op) is not null) parent = op;
                 else if (Command.Accepts(null, n.Kind)) parent = null;
                 else { skipped.Add(n.Id); continue; }
-                copy = n with { Id = map[n.Id], Parent = parent };
+                copy = n with { Id = map[n.Id], Parent = parent, Locked = false };   // a copy is placed by hand
                 if (parent is null) copy = copy with { X = (n.X ?? 0) + dx, Y = (n.Y ?? 0) + dy };
                 newRoots.Add(copy.Id);
             }

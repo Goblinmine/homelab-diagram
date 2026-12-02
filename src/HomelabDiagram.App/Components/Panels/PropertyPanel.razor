@@ -42,8 +42,29 @@
                         {
                             <button type="button" class="btn ghost small" @onclick='() => State.OpenNodeDialog("move", node.Id)'>@L["Move to…"]</button>
                         }
+                        else
+                        {
+                            <button type="button" class="btn ghost small lock-toggle"
+                                    title="@(node.Locked ? L["Unlock it, so it can be moved on the canvas again (Ctrl+Shift+L)"] : L["Lock it in place on the canvas (Ctrl+Shift+L)"])"
+                                    @onclick="() => State.SetLocked([node.Id], !node.Locked)">
+                                <LockIcon Open="node.Locked" />
+                                <span>@(node.Locked ? L["Unlock"] : L["Lock"])</span>
+                            </button>
+                        }
                     </span>
                 </div>
+                @if (node.Parent is null && node.Locked)
+                {
+                    <div class="lock-note" role="status">
+                        <LockIcon />
+                        <p>
+                            <strong>@L["Locked"]</strong>
+                            <span>@(node is TitleNode or VlanTableNode or LegendNode
+                                ? L["It can't be moved, resized or box-selected on the canvas. Click the lock beside it to select it."]
+                                : L["It can't be moved, resized or box-selected on the canvas. Click its name to select it."])</span>
+                        </p>
+                    </div>
+                }
                 <NodeInfo @key="@("info:" + id)" Node="node" />
                 <NodeProps @key="id" Node="node" />
                 <section class="panel-section">

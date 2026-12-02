@@ -64,6 +64,28 @@
             <p class="field-hint">@L["For the devices and items among them."]</p>
         </fieldset>
     }
+    @if (Lockable.Count > 0)
+    {
+        var lockedCount = Lockable.Count(n => n.Locked);
+        var allLocked = lockedCount == Lockable.Count;
+        <fieldset class="vlan-picker">
+            <legend>@L["On the canvas"]</legend>
+            <div class="chips" role="group">
+                <button type="button" class="chip-toggle @(allLocked ? "on" : lockedCount > 0 ? "some" : null)" style="--vlan:var(--accent)"
+                        aria-pressed="@(allLocked ? "true" : lockedCount > 0 ? "mixed" : "false")"
+                        title="@(allLocked ? L["Unlock them all"] : L["Lock them all in place"])" @onclick="() => State.SetLocked(Lockable.Select(n => n.Id), !allLocked)">
+                    <LockIcon Open="!allLocked" />@L["Locked"]
+                    @if (lockedCount > 0 && !allLocked)
+                    {
+                        <span class="muted" aria-hidden="true">@lockedCount/@Lockable.Count</span>
+                    }
+                </button>
+            </div>
+            <p class="field-hint">@(Lockable.Count < Nodes.Count
+                ? L["Locked ones stay where they are. For the {0} cards, areas, notes and panels among them.", Lockable.Count]
+                : L["Locked ones stay where they are: they can't be dragged, resized or box-selected."])</p>
+        </fieldset>
+    }
     @if (Exposed.Count > 0)
     {
         var common = Common(Exposed, n => ((ItemNode)n).Exposure);
@@ -187,6 +209,8 @@
     private List<Node> Networked => [.. Nodes.Where(BulkEdit.HasNetwork)];
     private List<Node> Joinable => [.. Nodes.Where(BulkEdit.CanJoin)];
     private List<Node> Exposed => [.. Nodes.Where(BulkEdit.HasExposure)];
+    /// <summary>The cards, areas, notes and panels among them (only those lock on the canvas).</summary>
+    private List<Node> Lockable => [.. Nodes.Where(Locks.CanLock)];
 
     /// <summary>Reachable from, worded as in an item's panel.</summary>
     private static readonly (string Value, string Text)[] ExposureOptions = [("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))];
