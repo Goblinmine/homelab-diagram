@@ -39,7 +39,16 @@ public partial class Canvas
     private bool _focusRename;
 
     [JSInvokable]
-    public Task OnDoubleClick(double x, double y, string? cableId) => cableId is not null ? StartRenameCable(cableId) : StartRenameAt(new Pt(x, y));
+    public Task OnDoubleClick(double x, double y, string? cableId, string? handle)
+    {
+        // a double-click on a corner of the selected cable removes it
+        if (CornerHandle(handle) is { } k)
+        {
+            if (State.Selection.Cable is { } sel) RemoveCorner(sel, k);
+            return Task.CompletedTask;
+        }
+        return cableId is not null ? StartRenameCable(cableId) : StartRenameAt(new Pt(x, y));
+    }
 
     private async Task StartRenameAt(Pt p)
     {
@@ -138,16 +147,23 @@ public partial class Canvas
     private bool _focusMenu;
 
     [JSInvokable]
-    public void OnContextMenu(double x, double y, double lx, double ly, string? cableId)
+    public void OnContextMenu(double x, double y, double lx, double ly, string? cableId, string? handle)
     {
         var p = new Pt(x, y);
         var items = new List<MenuItem?>();
-        if (cableId is not null && State.Project.FindLink(cableId) is { } cable)
+        if (CornerHandle(handle) is { } k && State.Selection.Cable is { } sel && State.Project.FindLink(sel) is { } routed)
+        {
+            // a corner of the selected cable: it gets selected, and the menu is about it
+            SelectCorner(sel, k);
+            items.Add(new(L["Remove corner"], "Del", () => { RemoveCorner(sel, k); return Task.CompletedTask; }, Disabled: !CanRemoveCorner(sel, k)));
+            items.Add(new(L["Reset route"], null, () => Run(Connections.ResetRoute(State.Project, routed)), Disabled: !Connections.HasHandRoute(State.Project, routed)));
+        }
+        else if (cableId is not null && State.Project.FindLink(cableId) is { } cable)
         {
             State.SelectCable(cableId);
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
             items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
-            items.Add(new(L["Reset route"], null, () => Run(new SetLinkRoute { Id = cableId }), Disabled: !cable.Manual));
+            items.Add(new(L["Reset route"], null, () => Run(Connections.ResetRoute(State.Project, cable)), Disabled: !Connections.HasHandRoute(State.Project, cable)));
             if (cable.Kind is LinkKind.Flow or LinkKind.Power)
                 items.Add(new(L["Reverse direction"], null, () => Run(new ReverseLink { Id = cableId })));
             items.Add(null);

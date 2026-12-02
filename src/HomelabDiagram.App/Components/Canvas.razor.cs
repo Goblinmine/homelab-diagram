@@ -52,6 +52,8 @@ public partial class Canvas
     private string? _routePart;
     private bool _alt;
     private RouteEdit? _routeNow;   // the route while dragging: drawn on the canvas, stored on release
+    /// <summary>A corner of the selected cable picked with a click (Delete removes it); only for the layout it was picked in.</summary>
+    private (string Cable, int Index, DiagramLayout Layout)? _corner;
     private (HitRegion Region, NodeLayout Owner, Slot Slot)? _drop;
     private Rect? _ghost;
     private PortRef? _hoverPort;
@@ -186,6 +188,7 @@ public partial class Canvas
         _menu = null;
         _hint = null;
         _alt = alt;
+        _corner = null;
         if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:")) && State.Selection.Cable is { } selCable)
         {
             StartRoute(selCable, handle);
@@ -317,6 +320,9 @@ public partial class Canvas
             case Gesture.MoveNodes when !moved && _pressedPort is { } up && !_toggleOnClick:
                 State.FocusPort(up.Node, up.Port);
                 break;
+            case Gesture.Segment when !moved && CornerHandle(_routePart) is { } corner && _segmentCable is not null:
+                SelectCorner(_segmentCable, corner);
+                break;
             case Gesture.Segment when moved:
                 DragRoute(p);
                 if (_replug is not null && _routePart is "end:a" or "end:b")
@@ -437,10 +443,13 @@ public partial class Canvas
                 return true;
             case "Escape":
                 if (_gesture != Gesture.None) OnPointerCancel(0, 0, false);
+                else if (SelectedCorner() is not null) { _corner = null; Rerender(); }
                 else State.ClearSelection();
                 return true;
             case "Delete" or "Backspace" when !ctrl:
-                State.DeleteSelection();
+                // a picked corner goes, not the cable
+                if (SelectedCorner() is { } picked) RemoveCorner(picked.Cable, picked.Index);
+                else State.DeleteSelection();
                 return true;
             case "z" or "Z" when ctrl && !shift:
                 State.Undo();
@@ -806,6 +815,32 @@ public partial class Canvas
         return Task.CompletedTask;
     }
 
+    /// <summary>The corner index of a "corner:3" handle, or null for other handles.</summary>
+    private static int? CornerHandle(string? handle) =>
+        handle is not null && handle.StartsWith("corner:") && int.TryParse(handle[7..], out var k) ? k : null;
+
+    private void SelectCorner(string cableId, int index)
+    {
+        _corner = (cableId, index, State.Layout);
+        Rerender();
+    }
+
+    /// <summary>The picked corner, while its cable is selected and the route hasn't changed since.</summary>
+    private (string Cable, int Index)? SelectedCorner() =>
+        _corner is { } c && State.Selection.Cable == c.Cable && ReferenceEquals(c.Layout, State.Layout) ? (c.Cable, c.Index) : null;
+
+    private bool CanRemoveCorner(string cableId, int index) =>
+        State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is { } rc && RouteEdit.From(rc).WithoutCorner(index) is not null;
+
+    /// <summary>Removes a corner of a cable's route (one undo step), or says why it has to stay.</summary>
+    private void RemoveCorner(string cableId, int index)
+    {
+        _corner = null;
+        if (State.Project.FindLink(cableId) is not { } cable || State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is not { } rc) return;
+        if (RouteEdit.From(rc).WithoutCorner(index) is { } edit) State.Dispatch(edit.ToCommand(cable, State.Layout.Nodes));
+        else State.Fail(L["This corner has to stay: the cable needs it to get from one port to the other."]);
+    }
+
     // ================================================================ markup
 
     private string CablesMarkup()
@@ -872,11 +907,16 @@ public partial class Canvas
             if (_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true)
             {
                 // corners move both stretches, ends slide along the card (or to its other edge)
+                var picked = _gesture == Gesture.None ? SelectedCorner()?.Index : null;
                 foreach (var (k, pt) in RouteEdit.From(rc).Corners())
-                    sb.Append($"<g class=\"handle\" data-handle=\"corner:{k}\" style=\"cursor:move\">")
+                {
+                    // the picked one is filled and a little bigger (Delete removes it)
+                    var (r, fill) = k == picked ? (6.5, sel) : (4.5, "#0b0f15");
+                    sb.Append($"<g class=\"handle{(k == picked ? " picked" : null)}\" data-handle=\"corner:{k}\" style=\"cursor:move\">")
                       .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"10\" fill=\"transparent\"/>")
-                      .Append($"<rect x=\"{F(pt.X - 4.5)}\" y=\"{F(pt.Y - 4.5)}\" width=\"9\" height=\"9\" rx=\"2\" fill=\"#0b0f15\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
+                      .Append($"<rect x=\"{F(pt.X - r)}\" y=\"{F(pt.Y - r)}\" width=\"{F(2 * r)}\" height=\"{F(2 * r)}\" rx=\"2\" fill=\"{fill}\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
                       .Append("</g>");
+                }
             }
             foreach (var (end, name) in new[] { (rc.A, "a"), (rc.B, "b") })
                 sb.Append($"<g class=\"handle\" data-handle=\"end:{name}\" style=\"cursor:grab\">")

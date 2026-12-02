@@ -68,7 +68,7 @@ The menu starts on what fits: from or to a zone or chip a Flow; between two card
 - **Move:** drag cards. They snap to an 8 px grid and align with other cards. Hold <kbd>Alt</kbd> to drag without snapping. Arrow keys nudge the selection (<kbd>Shift</kbd> for bigger steps).
 - **Inside a device:** items flow into the zone's columns. Drag a chip to reorder it or move it to another column or group, or onto another device to move it there.
 - **Resize:** drag the handles of a selected card, area or zone. A zone's handle changes its number of columns.
-- **Cables and links** route themselves around cards. Drag a stretch or a corner of a selected one to give it your own route; right-click it to add a bend. **More → Reset all link routes** undoes that.
+- **Cables and links** route themselves around cards. Drag a stretch or a corner of a selected one to give it your own route; right-click it to add a bend. Dragging a corner in line with the next one merges them. To remove a corner, double-click it, click it (it fills in) and press <kbd>Delete</kbd>, or right-click it and choose **Remove corner**; the stretches beside it join up straight, in one undo step. A line keeps the corners it needs to get from one port to the other. **Reset route** in the link's panel, or **More → Reset all link routes**, goes back to the automatic route.
 - **More → Arrange everything automatically** lays out the whole diagram from scratch. What is in an area stays in it: the cards outside any area come first, then each area with its content arranged inside, the frame fitted around it.
 
 ## Find things: the outline

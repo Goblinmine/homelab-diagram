@@ -699,11 +699,11 @@
   <data name="Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
     <value>Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network.</value>
   </data>
-  <data name="Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
-    <value>Drag any stretch or corner of the link to route it by hand; right-click it to add a bend.</value>
+  <data name="Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete." xml:space="preserve">
+    <value>Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete.</value>
   </data>
-  <data name="Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
-    <value>Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network.</value>
+  <data name="Drag any stretch, corner or end of the cable to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
+    <value>Drag any stretch, corner or end of the cable to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network.</value>
   </data>
   <data name="Drag icons to change their order." xml:space="preserve">
     <value>Drag icons to change their order.</value>
@@ -1806,6 +1806,9 @@
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Remove corner" xml:space="preserve">
+    <value>Remove corner</value>
+  </data>
   <data name="Remove field {0}" xml:space="preserve">
     <value>Remove field {0}</value>
   </data>
@@ -2291,6 +2294,9 @@
   </data>
   <data name="There is nowhere else to put it yet" xml:space="preserve">
     <value>There is nowhere else to put it yet</value>
+  </data>
+  <data name="This corner has to stay: the cable needs it to get from one port to the other." xml:space="preserve">
+    <value>This corner has to stay: the cable needs it to get from one port to the other.</value>
   </data>
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.</value>

@@ -85,6 +85,46 @@ public class RouteEditTests
     }
 
     [Fact]
+    public void A_corner_can_be_removed_and_its_neighbours_join_up_straight()
+    {
+        var p = TestData.Small();
+        var seg = RouteEdit.From(Routed(p, "c2")).Segments().First(s => s.Length > 60);
+        var (bent, c) = Apply(p, "c2", e => e.AddBend(new Pt((seg.P.X + seg.Q.X) / 2, (seg.P.Y + seg.Q.Y) / 2)));
+        var corners = RouteEdit.From(c).Corners();
+        var removable = 0;
+        foreach (var (k, pt) in corners)
+        {
+            if (RouteEdit.From(c).WithoutCorner(k) is null) continue;
+            removable++;
+            var (_, after) = Apply(bent, "c2", e => e.WithoutCorner(k)!);
+            AssertOrthogonal(after);
+            // an orthogonal line loses its corners in pairs (a bend's corner takes the whole little detour along)
+            Assert.True(after.Points.Count <= c.Points.Count - 2 && (c.Points.Count - after.Points.Count) % 2 == 0);
+            Assert.DoesNotContain(pt, after.Points);
+            Assert.Equal(c.A.Point, after.A.Point);
+            Assert.Equal(c.B.Point, after.B.Point);
+        }
+        // the bend's four corners can go (and the route's own two, through the bend's stretches)
+        Assert.True(removable >= 4, $"{removable} of {corners.Count}");
+
+        // one undo step
+        var h = new History(bent);
+        var k0 = corners.First(x => RouteEdit.From(c).WithoutCorner(x.Index) is not null).Index;
+        Assert.True(h.Dispatch(RouteEdit.From(c).WithoutCorner(k0)!.ToCommand(bent.FindLink("c2")!, Layout(bent).Nodes)).Ok);
+        h.Undo();
+        Assert.Equal(bent.FindLink("c2")!.Waypoints, h.Current.FindLink("c2")!.Waypoints);
+    }
+
+    [Fact]
+    public void A_route_with_two_corners_keeps_them()
+    {
+        var c = Routed(TestData.Small(), "c2");
+        var edit = RouteEdit.From(c);
+        Assert.Equal(2, edit.Corners().Count);
+        Assert.All(edit.Corners(), x => Assert.Null(edit.WithoutCorner(x.Index)));
+    }
+
+    [Fact]
     public void An_end_can_move_to_the_other_edge_and_along_it()
     {
         var p = TestData.Small();

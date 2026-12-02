@@ -99,8 +99,11 @@ export function init(svgEl, viewportEl, dotnetRef) {
 
   svg.addEventListener('dblclick', e => {
     const p = toDiagram(e.clientX, e.clientY);
-    const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
-    dotnet.invokeMethodAsync('OnDoubleClick', p.x, p.y, cable);
+    // the canvas captures the pointer on press, so the event's target is the canvas: look at what is under the pointer
+    const at = document.elementFromPoint(e.clientX, e.clientY) ?? e.target;
+    const cable = at.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
+    const handle = at.closest?.('[data-handle]')?.getAttribute('data-handle') ?? null;
+    dotnet.invokeMethodAsync('OnDoubleClick', p.x, p.y, cable, handle);
   });
 
   svg.addEventListener('contextmenu', e => {
@@ -108,7 +111,8 @@ export function init(svgEl, viewportEl, dotnetRef) {
     const p = toDiagram(e.clientX, e.clientY);
     const r = svg.getBoundingClientRect();
     const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
-    dotnet.invokeMethodAsync('OnContextMenu', p.x, p.y, e.clientX - r.left, e.clientY - r.top, cable);
+    const handle = e.target.closest?.('[data-handle]')?.getAttribute('data-handle') ?? null;
+    dotnet.invokeMethodAsync('OnContextMenu', p.x, p.y, e.clientX - r.left, e.clientY - r.top, cable, handle);
   });
 
   svg.addEventListener('pointerleave', () => { if (!drag) dotnet.invokeMethodAsync('OnHoverEnd'); });

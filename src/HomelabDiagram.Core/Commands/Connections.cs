@@ -161,6 +161,18 @@ public static class Connections
         };
     }
 
+    /// <summary>The link's route was made by hand (for a bond: any of its cables), so it can go back to the automatic one.</summary>
+    public static bool HasHandRoute(Project p, Link link) => (Bonds.For(p, link.Id)?.Members ?? [link]).Any(m => m.Manual);
+
+    /// <summary>Back to the automatic route (for a bond: all its cables). One undo step.</summary>
+    public static Command ResetRoute(Project p, Link link)
+    {
+        var members = Bonds.For(p, link.Id)?.Members ?? [link];
+        return members.Count == 1
+            ? new SetLinkRoute { Id = link.Id }
+            : new Batch { Commands = [.. members.Where(m => m.Manual).Select(m => (Command)new SetLinkRoute { Id = m.Id })], Name = "Reset route" };
+    }
+
     /// <summary>Link speed for a new cable: 10G when either end is an SFP port, else 1G.</summary>
     public static string DefaultSpeed(Port? a, Port? b) => a?.Type == PortType.Sfp || b?.Type == PortType.Sfp ? "10G" : "1G";
 

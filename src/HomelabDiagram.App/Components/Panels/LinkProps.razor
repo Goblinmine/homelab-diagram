@@ -85,7 +85,7 @@
 }
 <section class="panel-section">
     <div class="button-row">
-        <button type="button" class="btn ghost" disabled="@(!Link.Manual)" @onclick="() => State.Dispatch(new SetLinkRoute { Id = Link.Id })">@L["Reset route"]</button>
+        <button type="button" class="btn ghost" disabled="@(!Connections.HasHandRoute(State.Project, Link))" @onclick="() => State.Dispatch(Connections.ResetRoute(State.Project, Link))">@L["Reset route"]</button>
         <button type="button" class="btn danger-ghost" @onclick="() => State.Dispatch(new Disconnect { Id = Link.Id })">@L[Link.Kind == LinkKind.Cable ? N("Delete cable") : N("Delete link")]</button>
     </div>
     <p class="field-hint">@L[Hint]</p>
@@ -132,10 +132,10 @@
 
     private string Hint => Link.Kind switch
     {
-        LinkKind.Cable => N("Drag any stretch, corner or end of the cable to route it by hand; right-click it to add a bend. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network."),
+        LinkKind.Cable => N("Drag any stretch, corner or end of the cable to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network."),
         LinkKind.Power => N("Power runs from the UPS or PDU to what it feeds; the plug marks the powered end."),
         LinkKind.Flow => N("A flow shows data moving or a dependency: a port forward, a backup job, an app using a database. The arrow points to where it goes."),
-        _ => N("Drag any stretch or corner of the link to route it by hand; right-click it to add a bend."),
+        _ => N("Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete."),
     };
 
     private static IReadOnlyList<Port> PortsOf(Node n) => n switch

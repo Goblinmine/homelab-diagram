@@ -108,6 +108,37 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         return Move(h, p.Y).Move(v, p.X);
     }
 
+    /// <summary>
+    /// Removes the corner that ends stretch <paramref name="index"/> (see <see cref="Corners"/>): one of its two stretches shrinks
+    /// to nothing, so the stretches on either side join up straight, as when a corner is dragged in line with its neighbour (an
+    /// orthogonal line loses corners in pairs). Of the ways that keep both ports' stubs, the one that moves the line least. Null
+    /// when the cable needs the corner: a route with two corners, or one next to a port's stub with no stretch beyond it to move.
+    /// </summary>
+    public RouteEdit? WithoutCorner(int index)
+    {
+        if (Corners().Where(c => c.Index == index).Select(c => (Pt?)c.Point).FirstOrDefault() is not { } corner) return null;
+        var pts = Points();
+        var j = pts.FindIndex(q => Math.Abs(q.X - corner.X) < 0.01 && Math.Abs(q.Y - corner.Y) < 0.01);
+        var last = pts.Count - 2;   // the last stretch, into the end port
+        if (j < 1 || j > last) return null;
+        List<Pt>? best = null;
+        var bestLen = double.MaxValue;
+        // stretch s (pts[s] → pts[s + 1]) shrinks to nothing when its neighbour t moves onto its far end; neither may be a
+        // port's stub. The first two give the same line (the corner's two neighbours meet), so they win a tie.
+        foreach (var (s, t) in new[] { (j - 1, j), (j, j - 1), (j - 1, j - 2), (j, j + 1) })
+        {
+            if (s < 1 || s >= last || t < 1 || t >= last) continue;
+            var len = Math.Abs(pts[s].X - pts[s + 1].X) + Math.Abs(pts[s].Y - pts[s + 1].Y);
+            if (len >= bestLen - 0.01) continue;
+            var far = t > s ? pts[s] : pts[s + 1];
+            var vertical = Math.Abs(pts[t].X - pts[t + 1].X) < 0.01;
+            var moved = new List<Pt>(pts);
+            for (var i = t; i <= t + 1; i++) moved[i] = vertical ? moved[i] with { X = far.X } : moved[i] with { Y = far.Y };
+            (best, bestLen) = (moved, len);
+        }
+        return best is null ? null : this with { Waypoints = [.. CableRouter.WaypointsOf(CableRouter.Clean(best))] };
+    }
+
     private RouteEdit Move(Seg s, double v)
     {
         var wps = Waypoints.ToBuilder();
