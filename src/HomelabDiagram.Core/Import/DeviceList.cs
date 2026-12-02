@@ -29,6 +29,8 @@ public sealed record DeviceListRow(int Line)
     public string? Network { get; init; }
     /// <summary>What it is: a device template or role (server, nas, ap, phone…) or an item type (vm, ct, docker, app…).</summary>
     public string? Kind { get; init; }
+    /// <summary>The id of the device template a new card is made from (the inventory's add row); wins over <see cref="Kind"/>.</summary>
+    public string? Template { get; init; }
     public string? Model { get; init; }
     /// <summary>The maker; joins the model ("Ubiquiti U6 Lite"), else becomes the field Vendor.</summary>
     public string? Vendor { get; init; }
@@ -280,10 +282,117 @@ public static class DeviceList
     /// </summary>
     public static DeviceListResult Plan(Project p, IReadOnlyList<DeviceListRow> rows) => new Planner(p).Run(rows);
 
+    /// <summary>
+    /// One new device, as the inventory's add row makes it: from the device template <paramref name="template"/> (null: Other
+    /// device), with its IP and network (a network's key, name or VLAN number; one the diagram doesn't have yet is added), and
+    /// linked from <paramref name="upstream"/> (a card's key) when given, by the link <see cref="UpstreamLink"/> picks (a cable
+    /// goes into a free port at each end). Unlike a device list's row it never updates a card with the same name, IP or MAC.
+    /// The new card is placed near its upstream (<see cref="AutoPlace.PlaceNew"/>). One batch, so one undo step.
+    /// </summary>
+    public static DeviceListResult AddDevice(Project p, string name, string? template, string? ip = null, string? network = null, string? upstream = null)
+    {
+        var row = new DeviceListRow(1)
+        {
+            Name = name.Trim(),
+            Template = template,
+            Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
+            Network = string.IsNullOrWhiteSpace(network) ? null : network.Trim(),
+        };
+        if (upstream is not null && p.Find(upstream) is { } up)
+        {
+            var probe = (TemplateSet.BuiltIn.Find(template ?? "device") ?? TemplateSet.BuiltIn.Find("device")!).Create();
+            row = row with { Parent = up.Id, Medium = MediumFor(UpstreamLink(up, probe)) };
+        }
+        return new Planner(p, addOnly: true).Run([row]);
+    }
+
+    /// <summary>
+    /// The inventory's Connected to (of a device) or Runs on (of an item) set to <paramref name="target"/>: a device gets a link
+    /// from it, as <see cref="AddDevice"/> links a new one (nothing when they are linked that way already; other links stay);
+    /// an item moves onto that host, into its zone for the item's type. One batch; no command when nothing changes.
+    /// </summary>
+    public static DeviceListResult Attach(Project p, string id, string target)
+    {
+        if (p.Find(id) is not { } n || p.Find(target) is not { } to) return new DeviceListResult(null, [], []);
+        var row = new DeviceListRow(1) { Name = Named(n), Parent = to.Id, Medium = n is ItemNode ? null : MediumFor(UpstreamLink(to, n)) };
+        return new Planner(p).Run([row], card: n);
+    }
+
+    /// <summary>
+    /// The link a device gets from the device it is connected to: Wi-Fi from an access point (a switch behind one is cabled) and
+    /// from a router that sends Wi-Fi to a phone or client; a tunnel to or from a cloud host; else a network cable.
+    /// </summary>
+    public static LinkKind UpstreamLink(Node upstream, Node device)
+    {
+        var (up, d) = (upstream as DeviceNode, device as DeviceNode);
+        if (up?.Role == "cloud" || d?.Role == "cloud") return LinkKind.Tunnel;
+        if (up?.Role == "ap" && d?.Role != "switch") return LinkKind.Wireless;
+        if (up is { Ssids.Count: > 0 } && d is not null && TemplateSet.BuiltIn.Find("client") is { } client && client.Matches(d)) return LinkKind.Wireless;
+        return LinkKind.Cable;
+    }
+
+    /// <summary>Words in a device's name that say what it is, beyond the device list's kinds ("fritzbox", "synology", "iphone").</summary>
+    private static readonly Dictionary<string, string> NameWords = new()
+    {
+        ["fritz"] = "isp",
+        ["fritzbox"] = "isp",
+        ["speedport"] = "isp",
+        ["pfsense"] = "firewall",
+        ["opnsense"] = "firewall",
+        ["openwrt"] = "firewall",
+        ["edgerouter"] = "firewall",
+        ["unifi"] = "ap",
+        ["uap"] = "ap",
+        ["wifi"] = "ap",
+        ["sw"] = "switch",
+        ["synology"] = "nas",
+        ["truenas"] = "nas",
+        ["qnap"] = "nas",
+        ["unraid"] = "nas",
+        ["pve"] = "server",
+        ["esxi"] = "server",
+        ["raspberry"] = "sbc",
+        ["rpi"] = "sbc",
+        ["iphone"] = "client",
+        ["ipad"] = "client",
+        ["pixel"] = "client",
+        ["android"] = "client",
+        ["printer"] = "client",
+        ["macbook"] = "workstation",
+        ["imac"] = "workstation",
+        ["kvm"] = "kvm",
+        ["pikvm"] = "kvm",
+        ["zigbee"] = "iot",
+        ["hue"] = "iot",
+    };
+
+    /// <summary>
+    /// The template a device's name suggests ("core-switch" → switch, "nas01" → nas, "Jonas iPhone" → client): a word of the
+    /// name (digits dropped) that is a device-list kind or a well-known product; null when no word says.
+    /// </summary>
+    public static string? GuessTemplate(string name)
+    {
+        var words = new string([.. name.ToLowerInvariant().Select(c => char.IsLetter(c) ? c : ' ')])
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var w in words)
+            if (Planner.DeviceKinds.TryGetValue(w, out var id) || NameWords.TryGetValue(w, out id)) return id;
+        return null;
+    }
+
+    private static string MediumFor(LinkKind kind) => kind switch
+    {
+        LinkKind.Wireless => "wifi",
+        LinkKind.Tunnel => "vpn",
+        _ => "ethernet",
+    };
+
+    private static string Named(Node n) => string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName;
+
     /// <summary>How a row with a parent relates to it, from its medium and kind.</summary>
     private enum Via { Inside, Cable, Wifi, Vpn, Console, Radio }
 
-    private sealed class Planner(Project start)
+    /// <param name="addOnly">Every row makes a new card, whatever cards share its name, IP or MAC (the inventory's add row).</param>
+    private sealed class Planner(Project start, bool addOnly = false)
     {
         private Project _p = start;
         private readonly List<Command> _cmds = [];
@@ -323,7 +432,8 @@ public static class DeviceList
 
         private bool Do(Command? c) => c is null || Do(c, out _);
 
-        public DeviceListResult Run(IReadOnlyList<DeviceListRow> rows)
+        /// <param name="card">The card the (one) row stands for, instead of finding it by name, IP or MAC.</param>
+        public DeviceListResult Run(IReadOnlyList<DeviceListRow> rows, Node? card = null)
         {
             var parents = ParentRows(rows);
             foreach (var index in ParentsFirst(parents))
@@ -336,7 +446,7 @@ public static class DeviceList
                     Skip(row, L(row.Line), N("no name, IP or MAC"));
                     continue;
                 }
-                var (match, how, why) = Match(row);
+                var (match, how, why) = card is not null ? (card, new ImportWarning(N("by name")), null) : addOnly ? (null, null, null) : Match(row);
                 if (match is null && why is not null)
                 {
                     _details.Add(why);
@@ -920,7 +1030,7 @@ public static class DeviceList
                 _ => 0,
             };
 
-        private static readonly Dictionary<string, string> DeviceKinds = new()
+        internal static readonly Dictionary<string, string> DeviceKinds = new()
         {
             ["router"] = "firewall",
             ["gateway"] = "firewall",
@@ -983,7 +1093,7 @@ public static class DeviceList
 
         private static DeviceNode NewDevice(DeviceListRow row, string name)
         {
-            var t = TemplateFor(row.Kind, "device", DeviceKinds);
+            var t = row.Template is { } id && TemplateSet.BuiltIn.Find(id) is { Kind: "device" } own ? own : TemplateFor(row.Kind, "device", DeviceKinds);
             var d = (DeviceNode)(t ?? TemplateSet.BuiltIn.Find("device")!).Create();
             d = d with { Name = name, Ip = row.Ip };
             // a kind without a template: the tab says what it is ("printer"); every role has a template ("kvm", "iot")

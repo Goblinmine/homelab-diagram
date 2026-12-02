@@ -54,7 +54,13 @@ public static class AutoPlace
 
         var placed = only is not null ? [] : p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToList();
         var startY = Margin;
-        if (placed.Count > 0)
+        double? besidePanels = null;
+        if (placed.Count > 0 && placed.All(n => n is TitleNode or VlanTableNode or LegendNode) && unplaced.All(n => Tier(n) >= 0))
+        {
+            // a new diagram's title and network table: the network goes to their right, from the top, as in a file laid out on open
+            besidePanels = placed.Max(n => n.X!.Value + NodeRenderer.Render(ctx, n).Width) + 80;
+        }
+        else if (placed.Count > 0)
         {
             var bottoms = placed.Select(n => n.Y!.Value + NodeRenderer.Render(ctx, n).Height);
             startY = bottoms.Max() + RowGap;
@@ -117,7 +123,7 @@ public static class AutoPlace
         var rows = unplaced.Where(n => rowOf[n.Id] >= 0).GroupBy(n => rowOf[n.Id]).OrderBy(g => g.Key)
             .Select(g => WithClients(g.Where(n => !clients.ContainsKey(n.Id) || !g.Any(m => m.Id == clients[n.Id])).ToList(), g.ToList(), clients)).ToList();
         if (rows.Count == 0) return cmds.ToImmutable();
-        var mainX = panels.Count > 0 ? Margin + leftW + 80 : Margin;
+        var mainX = besidePanels ?? (panels.Count > 0 ? Margin + leftW + 80 : Margin);
         // in the internet's row only the internet nodes are centred; cloud hosts hang off to their right
         List<Node> Centred(List<Node> r) => r.Any(n => !IsCloud(n)) ? [.. r.Where(n => !IsCloud(n))] : r;
         double RowWidth(List<Node> r) => r.Sum(n => size[n.Id].Width) + NodeGap * (r.Count - 1);
@@ -176,9 +182,10 @@ public static class AutoPlace
     /// <summary>
     /// Moves for cards added to a diagram that is laid out already (an imported device list), one by one and never into the
     /// panels' column: a device on Wi-Fi only goes right of its access point; a device whose only tie is an overlay network
-    /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; anything else at the end of
-    /// its tier's row, as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is
-    /// arranged as on open (<see cref="Commands(Project)"/>).
+    /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; a device cabled (or tunnelled)
+    /// to a placed card goes near that upstream card (<see cref="NearUpstream"/>); anything else at the end of its tier's row,
+    /// as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is arranged as on open
+    /// (<see cref="Commands(Project)"/>), right of a new diagram's title and network table.
     /// </summary>
     public static ImmutableList<Command> PlaceNew(Project p)
     {
@@ -206,14 +213,60 @@ public static class AutoPlace
                 beside = work.TopLevel.Where(m => m.Id != n.Id && m.OverlayIds.Intersect(n.OverlayIds).Any() && bounds.ContainsKey(m.Id))
                     .OrderBy(m => Math.Abs(Tier(m) - Tier(n))).ThenByDescending(m => bounds[m.Id].Right)
                     .Select(m => (Rect?)bounds[m.Id]).FirstOrDefault();
+            var up = beside is null ? Upstream(work, n, links, bounds) : null;
             var at = beside is { } b
                 ? FreeSpot(new Pt(Snap(b.Right + NodeGap), Snap(b.Y)), w, h, obstacles, rowFirst: true)
+                : up is not null ? NearUpstream(work, n, up, w, h, bounds, obstacles)
                 : SpotFor(work, n, middle, bounds);
             cmds.Add(new MoveNode { Id = n.Id, X = at.X, Y = at.Y });
             bounds[n.Id] = new Rect(at.X, at.Y, w, h);
             work = work with { Nodes = work.Nodes.Replace(n, n with { X = at.X, Y = at.Y }) };
         }
         return cmds.ToImmutable();
+    }
+
+    private static bool IsPanelOrPlace(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode;
+
+    /// <summary>
+    /// The placed card a new card hangs off: the other end of its first link (a cable, tunnel, Wi-Fi or console link; links
+    /// where the new card is the downstream end first), as a top-level card. Null when none of them is placed.
+    /// </summary>
+    private static string? Upstream(Project p, Node n, List<Link> links, Dictionary<string, Rect> bounds) =>
+        links.Where(l => l.Kind is LinkKind.Cable or LinkKind.Tunnel or LinkKind.Wireless or LinkKind.Console)
+            .OrderBy(l => l.B.Node == n.Id ? 0 : 1)
+            .Select(l => l.Other(n.Id) is { } end ? DiagramLayout.TopLevelOf(p, end.Node) : null)
+            .FirstOrDefault(id => id is not null && id != n.Id && bounds.ContainsKey(id) && p.Find(id) is { } c && !IsPanelOrPlace(c));
+
+    /// <summary>
+    /// Where a new card linked to a placed <paramref name="upstream"/> goes, so the cards behind one switch or router stay
+    /// together and the tiers stay in order: right of the last card of its tier behind the same upstream; else in its tier's
+    /// row, as near under the upstream as it is free; else in a new row below the upstream and the tiers before its own.
+    /// Cards inside areas don't count for the rows.
+    /// </summary>
+    private static Pt NearUpstream(Project p, Node n, string upstream, double w, double h, Dictionary<string, Rect> bounds, List<Rect> obstacles)
+    {
+        var up = bounds[upstream];
+        var frames = p.TopLevel.Where(x => x is AreaNode && bounds.ContainsKey(x.Id)).Select(x => bounds[x.Id]).ToList();
+        var cards = p.TopLevel
+            .Where(x => x.Id != n.Id && !IsPanelOrPlace(x) && bounds.TryGetValue(x.Id, out var r) && !frames.Any(f => f.Contains(new Pt(r.Cx, r.Cy))))
+            .Select(x => (Node: x, Rect: bounds[x.Id])).ToList();
+        var tier = Tier(n);
+        var same = cards.Where(c => Tier(c.Node) == tier).ToList();
+        var siblings = same.Where(c => c.Node.Id != upstream && p.Links.Any(l => l.Touches(c.Node.Id) && l.Touches(upstream))).ToList();
+        Pt want;
+        if (siblings.Count > 0)
+        {
+            var last = siblings.MaxBy(c => c.Rect.Right);
+            want = new Pt(last.Rect.Right + NodeGap, last.Rect.Y);
+        }
+        else if (same.Count > 0)
+            want = new Pt(up.Cx - w / 2, same.MinBy(c => Math.Abs(c.Rect.Cx - up.Cx)).Rect.Y);
+        else
+        {
+            var before = cards.Where(c => Tier(c.Node) >= 0 && Tier(c.Node) < tier).Select(c => c.Rect.Bottom).DefaultIfEmpty(up.Bottom).Max();
+            want = new Pt(up.Cx - w / 2, Math.Max(before, up.Bottom) + RowGap);
+        }
+        return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, obstacles, rowFirst: true);
     }
 
     /// <summary>
