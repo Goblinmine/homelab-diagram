@@ -784,3 +784,12 @@ a.btn { text-decoration: none; }
 .bulk-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
 .devlist-group { display: grid; gap: var(--s2); }
 .devlist-lines { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); font-size: var(--fs-small); }
+
+/* ---------------------------------------------------------------- a cluster's nodes (panel) */
+.member-list { display: grid; gap: var(--s1); max-height: 296px; overflow-y: auto; margin: 0 calc(var(--s2) * -1); padding: 0 var(--s2); }
+.member-row { align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s1) var(--s2); border-radius: var(--r-sm); }
+.member-row:hover { background: var(--surface-2); }
+.member-row.on { background: #1d4ed81f; }
+.member-row input { margin: 0; }
+.member-row > span { min-width: 0; }
+.member-row .check-label, .member-row .field-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

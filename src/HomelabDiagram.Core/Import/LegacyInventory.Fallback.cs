@@ -77,15 +77,19 @@ public static partial class LegacyInventory
                     case YamlMappingNode m:
                         var found = false;
                         var device = DeviceLike(m);
+                        var members = new List<string>();
                         foreach (var (ck, cv) in Entries(m))
                         {
                             if (cv is not YamlSequenceNode cs || NotDeviceList(ck) || (device && !MemberKeys.Contains(ck)) || !DeviceItems(cs)) continue;
                             // a tailnet's devices are on it: tailnet.devices, tailscale.hosts…
-                            Join(OverlayKey(key) ?? OverlayKey(ck), AddDevices(cs, ck, $"{key}.{ck}", Str(m, "os")));
+                            var ids = AddDevices(cs, ck, $"{key}.{ck}", Str(m, "os"));
+                            Join(OverlayKey(key) ?? OverlayKey(ck), ids);
+                            members.AddRange(ids);
                             found = true;
                         }
-                        if (found && device)
-                            Warn("\"{0}\" describes a group of devices (a cluster?): its members became devices, the group itself has no card yet.", key);
+                        // a group of devices with a name of its own (a Proxmox cluster): a cluster card with them as its nodes
+                        if (found && device && OverlayKey(key) is null && members.Count > 0)
+                            Cluster(m, key, members);
                         if (Seq(m, "pools").Any())
                         {
                             Pools(m, null, key);
@@ -218,6 +222,25 @@ public static partial class LegacyInventory
             return d.Id;
         }
 
+        /// <summary>
+        /// A cluster card for a group of devices (<c>cluster: { name, os, nodes: […] }</c>): its own details, the devices as its
+        /// nodes, and the apps and guests listed on the group itself inside it.
+        /// </summary>
+        private void Cluster(YamlMappingNode m, string key, List<string> members)
+        {
+            var d = Device(m, Ident(key), "cluster");
+            d = d with
+            {
+                Type = Str(m, "type") ?? Str(m, "kind") ?? "cluster",
+                Icons = d.Icons.IsEmpty ? ["glyph-cluster"] : d.Icons,
+                Members = [.. members.Distinct()],
+            };
+            AddNode(d, key, m);
+            Content(d.Id, m, skipGroups: false);
+            Warn("Read \"{0}\" as the cluster {1} with {2} nodes: {3}.", key, d.Name, d.Members.Count.ToString(),
+                string.Join(", ", d.Members.Select(id => _nodes.FirstOrDefault(n => n.Id == id)?.DisplayName ?? id)));
+        }
+
         private void AddNode(DeviceNode d, string key, YamlMappingNode m)
         {
             _nodes.Add(Extras(d, m, DeviceKeys));
@@ -346,7 +369,7 @@ public static partial class LegacyInventory
         }
 
         /// <summary>Devices that cabling, SSIDs and repeats can refer to: not the remote-access stand-in, not cloud hosts.</summary>
-        private IEnumerable<DeviceNode> RealDevices => _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote" && d.Role != "cloud");
+        private IEnumerable<DeviceNode> RealDevices => _nodes.OfType<DeviceNode>().Where(d => d.Type != "remote" && d.Role is not ("cloud" or "cluster"));
 
         private static IEnumerable<(YamlMappingNode M, string? Fallback)> GuestItems(YamlNode? node) => node switch
         {

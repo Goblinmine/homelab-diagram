@@ -7,7 +7,7 @@ namespace HomelabDiagram.Core.Layout;
 
 /// <summary>
 /// Places top-level nodes that have no position yet (e.g. in a file an AI wrote): panels in a left column,
-/// the network in tiers (internet → ISP box → firewall → switch → devices → servers → UPS / PDU), each tier centred.
+/// the network in tiers (internet → ISP box → firewall → switch → devices → servers → clusters → UPS / PDU), each tier centred.
 /// Cloud hosts (VPS, off-site services) sit right of the internet node. Nodes that already have a position are left
 /// alone; new ones go below them.
 /// </summary>
@@ -25,7 +25,8 @@ public static class AutoPlace
             "firewall" => 2,
             "switch" => 3,
             "server" or "nas" => 5,
-            "ups" or "pdu" => 6,
+            "cluster" => 6,   // below its nodes
+            "ups" or "pdu" => 7,
             _ => 4,
         },
         _ => -1,   // panels: left column
@@ -275,14 +276,14 @@ public static class AutoPlace
 
     /// <summary>
     /// The containers a nested node added by clicking the palette could go into when nothing that takes it is selected:
-    /// servers and NAS boxes for a zone or an item, zones for a group (in diagram order). Any device takes items and zones,
+    /// servers, NAS boxes and clusters for a zone or an item, zones for a group (in diagram order). Any device takes items and zones,
     /// but these are the obvious hosts. With exactly one, the node goes there; with none or several, the editor asks the user.
     /// </summary>
     public static IReadOnlyList<string> ContainersFor(Project p, string kind) =>
     [
         .. p.Nodes.Where(n => kind switch
         {
-            "zone" or "item" => n is DeviceNode { Role: "server" or "nas" },
+            "zone" or "item" => n is DeviceNode { Role: "server" or "nas" or "cluster" },
             "group" => n is ZoneNode,
             _ => false,
         }).Select(n => n.Id),

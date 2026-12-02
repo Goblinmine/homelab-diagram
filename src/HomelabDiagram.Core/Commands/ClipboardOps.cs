@@ -66,6 +66,7 @@ public static class ClipboardOps
         var cmds = new List<Command>();
         var newRoots = new List<string>();
         var skipped = new HashSet<string>();
+        var deferred = new List<(string Cluster, ImmutableList<string> Members)>();
         foreach (var n in clip.Nodes)
         {
             Node copy;
@@ -87,7 +88,21 @@ public static class ClipboardOps
                 if (n.Parent is null || skipped.Contains(n.Parent) || !map.ContainsKey(n.Parent)) { skipped.Add(n.Id); continue; }
                 copy = n with { Id = map[n.Id], Parent = map[n.Parent] };
             }
+            // a cluster's nodes: the copies of those copied with it (set once they exist), the same ones otherwise
+            if (copy is DeviceNode { Members: { Count: > 0 } members } cluster)
+            {
+                var copied = members.Where(m => map.ContainsKey(m)).ToList();
+                var kept = members.Where(m => !map.ContainsKey(m) && p.Find(m) is not null).ToImmutableList();
+                copy = cluster with { Members = kept.IsEmpty ? null : kept };
+                if (copied.Count > 0) deferred.Add((copy.Id, members));
+            }
             cmds.Add(new AddNode { Node = copy });
+        }
+        foreach (var (cluster, members) in deferred)
+        {
+            var now = members.Select(m => map.TryGetValue(m, out var c) && !skipped.Contains(m) ? c : p.Find(m) is not null ? m : null).OfType<string>().ToList();
+            var list = now.Count == 0 ? null : new JsonArray([.. now.Select(m => (JsonNode?)JsonValue.Create(m))]);
+            cmds.Add(new SetNodeProps { Id = cluster, Props = new JsonObject { ["members"] = list } });
         }
         foreach (var c in clip.Links)
         {

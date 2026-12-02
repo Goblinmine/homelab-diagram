@@ -38,8 +38,26 @@ internal sealed class DeviceRenderer(Draw d)
     /// <summary>Glyph drawn in the tab before the name: a cloud on cloud hosts (VPS, off-site services).</summary>
     public static string? TabGlyphOf(DeviceNode n) => n.Role == "cloud" ? "glyph-cloud" : null;
 
-    /// <summary>Card body with a folder tab on its top-left edge.</summary>
-    public SvgEl Folder(double x, double y, double w, double h, double tabW, string fill, string stroke, double sw)
+    /// <summary>A cluster's NODES line: chips wrap at the card's width, but not before this.</summary>
+    private const double NodesWrap = 560;
+    private const double NodeChipH = 26, NodeChipMax = 220;
+
+    /// <summary>A cluster's nodes that are in the diagram, in its order: name and icon (its own, else its kind's glyph).</summary>
+    private List<(string Name, string Icon)> MembersOf(DeviceNode n)
+    {
+        if (n.Members is not { Count: > 0 } ids) return [];
+        var list = new List<(string, string)>();
+        foreach (var id in ids)
+            switch (Ctx.Project.Find(id))
+            {
+                case DeviceNode m: list.Add((m.Name, m.Icons.FirstOrDefault() ?? "glyph-server")); break;
+                case ItemNode i: list.Add((i.Name, ZoneRenderer.IconOf(i))); break;
+            }
+        return list;
+    }
+
+    /// <summary>Card body with a folder tab on its top-left edge (a dashed border for a cluster).</summary>
+    public SvgEl Folder(double x, double y, double w, double h, double tabW, string fill, string stroke, double sw, string? dash = null)
     {
         var t = y - Tab;
         const double r = Corner, rt = 9, sl = 16;
@@ -48,7 +66,9 @@ internal sealed class DeviceRenderer(Draw d)
                    $"C{F(x + tabW - sl / 3)},{F(t)} {F(x + tabW - sl / 3)},{F(y)} {F(x + tabW + sl / 2)},{F(y)} " +
                    $"L{F(x + w - r)},{F(y)} Q{F(x + w)},{F(y)} {F(x + w)},{F(y + r)} L{F(x + w)},{F(y + h - r)} " +
                    $"Q{F(x + w)},{F(y + h)} {F(x + w - r)},{F(y + h)} L{F(x + r)},{F(y + h)} Q{F(x)},{F(y + h)} {F(x)},{F(y + h - r)} Z";
-        return d.Path(path, fill, stroke, sw);
+        var e = d.Path(path, fill, stroke, sw);
+        if (dash is not null) e.A("stroke-dasharray", dash);
+        return e;
     }
 
     public SvgEl TabTitle(double x, double y, string name, string type, string? glyph = null)
@@ -78,7 +98,8 @@ internal sealed class DeviceRenderer(Draw d)
         var tabW = TabWidth(n.Name, n.Type, glyph, overlays.Count);
 
         var color = Ctx.VlanColor(n.Vlan, T.TrunkBorder);
-        var stroke = n.Trunk || n.Vlan is null ? T.TrunkBorder : color + "aa";
+        // a cluster isn't a box of its own: its border is dashed, and lighter than a server's
+        var stroke = n.IsCluster ? (n.Vlan is null || n.Trunk ? T.Muted : color) : n.Trunk || n.Vlan is null ? T.TrunkBorder : color + "aa";
         var addrColor = n.Vlan is null ? T.Trunk : color;
         var fill = n.Role switch { "switch" => T.SwitchFill, "server" => "#0f151e", _ => T.Panel };
         var sw = n.Role == "server" ? 2 : 1.6;
@@ -164,8 +185,45 @@ internal sealed class DeviceRenderer(Draw d)
             regions.Add(Block(rowX - 8, B + 12, px - rowX + 6, 96));   // jacks, their labels and what they connect to
         }
 
-        // ---- SSIDs
         var y = B + band;
+
+        // ---- a cluster's nodes: a NODES heading and a chip per member (also on a card that keeps members after Change type)
+        var members = MembersOf(n);
+        if (members.Count > 0 || (n.IsCluster && Ctx.Options.Editor))
+        {
+            body.Add(d.Text(18, y + 10, Ctx.L("NODES"), 11, T.Faint, 600, ls: 1.2));
+            if (members.Count == 0)
+            {
+                body.Add(d.Text(18, y + 34, Ctx.L("no nodes yet: pick them in the panel"), 12, T.Faint));
+                minW = Math.Max(minW, 18 + d.Width(Ctx.L("no nodes yet: pick them in the panel"), 12) + 20);
+                y += 48;
+            }
+            else
+            {
+                // chips flow left to right and wrap at the card's width (at least NodesWrap)
+                var wrap = Math.Max(Math.Max(minW, NodesWrap), n.W ?? 0) - 18;
+                double cx = 18, cy = y + 20, right = 0;
+                foreach (var (name, icon) in members)
+                {
+                    var cw = Math.Min(NodeChipMax, 34 + d.Width(name, 12.5, 600) + 10);
+                    if (cx > 18 && cx + cw > wrap)
+                    {
+                        cx = 18;
+                        cy += NodeChipH + 6;
+                    }
+                    body.Add(d.Rect(cx, cy, cw, NodeChipH, rx: 7, fill: T.Chip, stroke: T.Border, sw: 1));
+                    body.Add(d.Icon(icon, cx + 8, cy + 5, 16));
+                    body.Add(d.Text(cx + 30, cy + 17, name, 12.5, T.Text, 600, maxWidth: cw - 40));
+                    right = Math.Max(right, cx + cw);
+                    cx += cw + 6;
+                }
+                regions.Add(Block(14, y, right - 10, cy + NodeChipH - y));
+                minW = Math.Max(minW, right + 18);
+                y = cy + NodeChipH + 12;
+            }
+        }
+
+        // ---- SSIDs
         if (n.Ssids.Count > 0)
         {
             body.Add(d.Text(18, y + 10, Ctx.L("SSIDs"), 11, T.Faint, 600, ls: 1.2));
@@ -200,7 +258,7 @@ internal sealed class DeviceRenderer(Draw d)
         var items = p.Children(n.Id).OfType<ItemNode>().ToList();
         var zones = p.Children(n.Id).OfType<ZoneNode>().ToList();
         var hasContent = n.Hardware.Count > 0 || n.Services.Count > 0 || items.Count > 0 || zones.Count > 0
-                         || (Ctx.Options.Editor && n.Role == "server");
+                         || (Ctx.Options.Editor && n.Role is "server" or "cluster");
         var contentBottom = y;
         if (hasContent)
         {
@@ -230,7 +288,7 @@ internal sealed class DeviceRenderer(Draw d)
                 x += cols * (SvcW + 9) - 9 + ColGap;
             }
             // a server without anything inside shows where VMs go (in the editor); other devices show it while an item is dragged
-            if (items.Count > 0 || (Ctx.Options.Editor && n.Role == "server" && zones.Count == 0))
+            if (items.Count > 0 || (Ctx.Options.Editor && n.Role is "server" or "cluster" && zones.Count == 0))
             {
                 var gy = y0;
                 var slots = new List<Slot>();
@@ -245,7 +303,7 @@ internal sealed class DeviceRenderer(Draw d)
                 }
                 var listBottom = items.Count > 0 ? gy - 14 : gy + 60;
                 if (items.Count == 0)
-                    body.Add(EmptyHint(x, gy, ItemW, 60, Ctx.L("drop VMs, containers or apps here")));
+                    body.Add(EmptyHint(x, gy, ItemW, 60, n.IsCluster ? Ctx.L("drop workloads or zones here") : Ctx.L("drop VMs, containers or apps here")));
                 slots.Add(new Slot(items.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
                 regions.Add(new HitRegion(n.Id + ":items", "itemList", new Rect(x, y0, ItemW, listBottom - y0 + 7))
                 { Slots = slots, Container = n.Id, Accepts = "item" });
@@ -304,7 +362,7 @@ internal sealed class DeviceRenderer(Draw d)
             ports[key] = a;
         }
 
-        g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw));
+        g.Add(Folder(0, B, width, bodyH, tabW, fill, stroke, sw, n.IsCluster ? "9 6" : null));
         if (glyph is not null) g.Add(d.Icon(glyph, 14, B - Tab + 8, 20));
         g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
         if (overlays.Count > 0) g.Add(d.OverlayDots(TabTextEnd(n.Name, n.Type, glyph) + 10, B - Tab / 2, overlays));

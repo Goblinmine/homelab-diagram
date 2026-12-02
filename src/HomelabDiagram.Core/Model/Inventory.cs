@@ -36,9 +36,11 @@ public sealed record InventoryRow
     public bool NetworkInherited { get; init; }
     /// <summary>Overlay networks the node is a member of (ids and names, those that exist).</summary>
     public IReadOnlyList<Vlan> Overlays { get; init; } = [];
-    /// <summary>The nearest device around an item (id and name).</summary>
+    /// <summary>The nearest device around an item (id and name). For a cluster: no id, and its nodes' names as the name.</summary>
     public string? RunsOn { get; init; }
     public string? RunsOnName { get; init; }
+    /// <summary>The clusters a device or an item is a node of (names).</summary>
+    public IReadOnlyList<string> Clusters { get; init; } = [];
     /// <summary>Names at the other end of its links (cables, Wi-Fi, tunnels, flows; not power).</summary>
     public IReadOnlyList<string> ConnectedTo { get; init; } = [];
     /// <summary>What feeds it, from power links: "UPS (outlet 2)".</summary>
@@ -87,6 +89,7 @@ public static class Inventory
         new("hostname", N("Hostname"), true),
         new("network", N("Network"), true),
         new("runsOn", N("Runs on"), true),
+        new("cluster", N("Cluster")),
         new("connected", N("Connected to")),
         new("power", N("Powered by")),
         new("tags", N("Tags"), true),
@@ -143,6 +146,12 @@ public static class Inventory
             Add(peers, l.B.Node, NameOf(l.A.Node));
         }
 
+        // the clusters each device or item is a node of
+        var clustersOf = new Dictionary<string, List<string>>();
+        foreach (var c in p.Nodes.OfType<DeviceNode>().Where(d => d.Members is { Count: > 0 }))
+            foreach (var m in c.Members!)
+                Add(clustersOf, m, Named(c));
+
         var domain = new Redactor(p, false).ShownDomain;
         var rows = new List<InventoryRow>();
         var done = new HashSet<string>();
@@ -186,7 +195,10 @@ public static class Inventory
                 NetworkInherited = inherited,
                 Overlays = [.. n.OverlayIds.Select(o => vlans.GetValueOrDefault(o)).OfType<Vlan>()],
                 RunsOn = n is ItemNode ? host?.Id : null,
-                RunsOnName = n is ItemNode && host is not null ? Named(host) : null,
+                // a cluster runs on its nodes
+                RunsOnName = n is ItemNode && host is not null ? Named(host)
+                    : n is DeviceNode { Members.Count: > 0 } cluster ? string.Join(", ", cluster.Members.Select(NameOf)) : null,
+                Clusters = clustersOf.TryGetValue(n.Id, out var cl) ? cl : [],
                 ConnectedTo = peers.TryGetValue(n.Id, out var c) ? c : [],
                 PoweredBy = power.TryGetValue(n.Id, out var pw) ? pw : [],
             };
@@ -255,6 +267,7 @@ public static class Inventory
             "hostname" => r.Hostname ?? "",
             "network" => string.Join(" + ", new[] { r.NetworkName }.Concat(r.Overlays.Select(o => o.Name)).Where(s => !string.IsNullOrEmpty(s))),
             "runsOn" => r.RunsOnName ?? "",
+            "cluster" => string.Join(", ", r.Clusters),
             "connected" => string.Join(", ", r.ConnectedTo),
             "power" => string.Join(", ", r.PoweredBy),
             "location" => r.Location ?? "",

@@ -646,7 +646,9 @@
             var header = _visible.FirstOrDefault(c => c.Key == col) is { } vc ? Header(vc) : col;
             var why = col switch
             {
+                "runsOn" when row.Node is DeviceNode { IsCluster: true } => L["A cluster runs on its nodes: pick them in its panel."],
                 "runsOn" => L["Runs on comes from where the item sits: use Move to… to change it."],
+                "cluster" => L["Pick a cluster's nodes in the cluster's panel."],
                 "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
                 "connected" or "power" => L["Links are drawn in the diagram: change them there."],
                 "notes" => L["Notes can have several lines: edit them in the panel."],

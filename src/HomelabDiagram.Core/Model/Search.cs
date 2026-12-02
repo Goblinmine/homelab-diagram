@@ -55,6 +55,9 @@ public static class Search
                 foreach (var s in d.Services) yield return s.Name;
                 foreach (var h in d.Hardware) yield return h.Value;
                 foreach (var s in d.Ssids) yield return s.Name;
+                // a cluster is found by its nodes' names
+                if (d.Members is { Count: > 0 } members)
+                    yield return string.Join(", ", members.Select(m => p.Find(m)?.DisplayName ?? m));
                 break;
             case ItemNode i:
                 yield return i.TypeAndRef ?? i.Type;
@@ -88,6 +91,9 @@ public static class Search
         }
         // devices and items are found by the name of their network ("SERVERS"), also one they get from their zone
         if (n is DeviceNode or ItemNode && NetworkOf(p, n) is { } net && p.FindVlan(net) is { } nv) yield return nv.Name;
+        // a cluster's nodes are found by the cluster's name
+        if (n is DeviceNode or ItemNode)
+            foreach (var c in ClustersOf(p, n.Id)) yield return c.Name;
         // members of an overlay network are found by its name and label ("Tailscale", "tailnet")
         foreach (var o in n.OverlayIds)
             if (p.FindVlan(o) is { } v)
@@ -141,6 +147,10 @@ public static class Search
             default: return null;
         }
     }
+
+    /// <summary>The clusters a device or an item is a node of, in file order.</summary>
+    public static IEnumerable<DeviceNode> ClustersOf(Project p, string id) =>
+        p.Nodes.OfType<DeviceNode>().Where(c => c.Members?.Contains(id) == true);
 
     /// <summary>Is the node inside a zone (directly or in one of its groups)?</summary>
     public static bool InZone(Project p, Node n)

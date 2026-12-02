@@ -136,6 +136,15 @@ public sealed class LayoutCache
             key.Add(p.HiddenLayers);
         }
         if (n is VlanTableNode) key.Add(p.Nodes);   // member counts of overlay networks
+        // a cluster's NODES line: the names and icons of its nodes
+        if (n is DeviceNode { Members: { Count: > 0 } members })
+            foreach (var m in members)
+                key.Add(p.Find(m) switch
+                {
+                    DeviceNode d => $"{d.Name}\u0001{d.Icons.FirstOrDefault()}",
+                    ItemNode i => $"{i.Name}\u0001{i.Icons.FirstOrDefault()}\u0001{i.Type}",
+                    _ => null,
+                });
         // links plugged into the card or into something inside it
         var inside = p.Descendants(n.Id).Select(d => d.Id).Append(n.Id).ToHashSet();
         foreach (var c in p.Links)

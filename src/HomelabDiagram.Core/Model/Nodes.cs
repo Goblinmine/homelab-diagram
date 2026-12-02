@@ -96,7 +96,7 @@ public sealed record InternetNode : Node
 /// </summary>
 public sealed record DeviceNode : Node
 {
-    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, ups, pdu, other. Used by auto-place.</summary>
+    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.</summary>
     public string Role { get; init; } = "other";
     public string Name { get; init; } = "Device";
     public string Type { get; init; } = "device";
@@ -123,6 +123,13 @@ public sealed record DeviceNode : Node
     public ImmutableList<Ssid> Ssids { get; init; } = [];
     /// <summary>Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.</summary>
     public ImmutableList<string>? Overlays { get; init; }
+    /// <summary>A cluster's nodes (role <c>cluster</c>): ids of the devices or items it runs on, e.g. the Proxmox hosts or the
+    /// k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.</summary>
+    public ImmutableList<string>? Members { get; init; }
+
+    /// <summary>A cluster card (Proxmox, k3s, Swarm, Ceph): dashed border, a NODES line, workloads inside.</summary>
+    [JsonIgnore]
+    public bool IsCluster => Role == "cluster";
 }
 
 /// <summary>Bordered area inside a device, e.g. the DMZ or "Docker". Holds groups and items laid out in columns.</summary>

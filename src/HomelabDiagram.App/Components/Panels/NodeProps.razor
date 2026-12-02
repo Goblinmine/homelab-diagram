@@ -9,15 +9,24 @@
 @switch (Node)
 {
     case DeviceNode d:
+        // a cluster is no box of its own: no model, port row, ports, Wi-Fi or hardware, unless it already has them
+        var cluster = d.IsCluster;
         <section class="panel-section">
             <h3>@L["Card"]</h3>
             <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
-            <TextField Label="@L["Type"]" Value="@d.Type" Hint="@L["Shown in the tab, e.g. switch, server"]" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
-            <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
+            <TextField Label="@L["Type"]" Value="@d.Type" Hint="@(cluster ? L["Shown in the tab, e.g. Proxmox cluster, k3s"] : L["Shown in the tab, e.g. switch, server"])" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
+            @if (!cluster || d.Model is not null)
+            {
+                <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
+            }
             <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(NodeKinds.Roles)" AllowCustom CustomPlaceholder="@L["e.g. printer, camera"]" Hint="@L["Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text."]"
                          ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
             <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
         </section>
+        @if (cluster || d.Members is { Count: > 0 })
+        {
+            <MemberPicker Cluster="d" />
+        }
         <section class="panel-section">
             <h3>@L["Address"]</h3>
             <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
@@ -31,14 +40,22 @@
             <SelectField Label="@L["Network"]" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Colours the border and the address"]"
                          ValueChanged="v => Set(d, d with { Vlan = v })" />
             <CheckField Label="@L["On a trunk"]" Value="d.Trunk" Hint="@L["Neutral border: the device carries several networks (tagged VLANs)"]" ValueChanged="v => Set(d, d with { Trunk = v })" />
-            <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+            @if (!cluster || d.ShowPortRow)
+            {
+                <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+            }
             <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
             <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
         </section>
         <ConnectForm NodeId="@d.Id" />
-        <PortTable Device="d" />
+        @if (!cluster || d.Ports.Count > 0)
+        {
+            <PortTable Device="d" />
+        }
         @* any device can have Wi-Fi (an access point, or a router with Wi-Fi built in): open on an access point or when
            there are SSIDs, a closed row otherwise *@
+        @if (!cluster || d.Ssids.Count > 0)
+        {
         <section class="panel-section info-section">
             <Disclosure Title="@L["Wi-Fi"]" Summary="@SsidSummary(d)" Open="_wifiOpen" OpenChanged="v => _wifiOpen = v">
                 @if (d.Ssids.Count == 0)
@@ -68,6 +85,9 @@
                 </div>
             </Disclosure>
         </section>
+        }
+        @if (!cluster || d.Hardware.Count > 0)
+        {
         <section class="panel-section">
             <div class="section-head">
                 <h3>@L["Hardware"] <span class="count">@d.Hardware.Count</span></h3>
@@ -92,6 +112,7 @@
                 </details>
             }
         </section>
+        }
         <section class="panel-section">
             <div class="section-head">
                 <h3>@L["Services"] <span class="count">@d.Services.Count</span></h3>
@@ -345,7 +366,7 @@
 
     private static string OsExample(string role) => role switch
     {
-        "isp" => "FRITZ!OS 8.0", "firewall" => "pfSense 2.8", "switch" => "RouterOS 7.16", "ap" => "UniFi 8.6", "server" => "Proxmox VE 9.2",
+        "isp" => "FRITZ!OS 8.0", "firewall" => "pfSense 2.8", "switch" => "RouterOS 7.16", "ap" => "UniFi 8.6", "server" or "cluster" => "Proxmox VE 9.2",
         "nas" => "DSM 7.2", "workstation" => "Fedora 43", "kvm" => "PiKVM OS", "ups" or "pdu" => "NMC firmware 7.1", _ => "Debian 13",
     };
 

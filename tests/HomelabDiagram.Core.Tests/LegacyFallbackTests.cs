@@ -350,10 +350,10 @@ public class LegacyFallbackTests
         Assert.Equal("Proxmox VE 9", Dev(p, "n1").Os);     // from the cluster
         Assert.Equal("lan", Dev(p, "pi-one").Vlan);       // from the IP
         Assert.Equal("pi1", p.Nodes.OfType<DeviceNode>().Single(d => d.Name == "pi-one").Id);
-        Assert.DoesNotContain(p.Nodes.OfType<DeviceNode>(), d => d.Name is "rack" or "ingress");
+        Assert.DoesNotContain(p.Nodes.OfType<DeviceNode>(), d => d.Name is "ingress");
         Assert.True(Says(r, "Read \"hosts\" as devices; check their role and type: pi-one (server), store (nas)"));
         Assert.True(Says(r, "Read \"cluster.nodes\" as devices"));
-        Assert.True(Says(r, "\"cluster\" describes a group of devices"));
+        Assert.True(Says(r, "Read \"cluster\" as the cluster rack with 2 nodes: n1, n2."));
         Assert.True(Says(r, "Skipped the unknown section \"why\""));
         Assert.True(Says(r, "Skipped the unknown section \"routing\""));   // VIPs have a name and an IP but are no devices
         Assert.Equal("Example Fibre", p.Nodes.OfType<InternetNode>().Single().Note);

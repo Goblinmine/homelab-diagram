@@ -130,6 +130,7 @@ public abstract record Command
                 CheckVlanRefs(p, [d.Vlan, .. d.Overlays ?? []]);
                 CheckPorts(p, d.Ports);
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
+                CheckMembers(p, d);
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;
             case ZoneNode z:
@@ -149,6 +150,33 @@ public abstract record Command
                 if (i.Column < 0) throw Err("item column must be ≥ 0");
                 break;
         }
+    }
+
+    /// <summary>A cluster's nodes: devices or items in the diagram, each once, not the cluster itself (messages name the cards).</summary>
+    private static void CheckMembers(Project p, DeviceNode d)
+    {
+        if (d.Members is not { } members) return;
+        var seen = new HashSet<string>();
+        foreach (var id in members)
+        {
+            if (id == d.Id) throw Err($"{d.Name} can't be a node of itself");
+            if (!seen.Add(id)) throw Err($"{p.Find(id)?.DisplayName ?? id} is a node of {d.Name} twice");
+            switch (p.Find(id))
+            {
+                case null: throw Err($"a node of {d.Name} (“{id}”) isn't in the diagram");
+                case DeviceNode or ItemNode: break;
+                case var other: throw Err($"a cluster's nodes are devices or items, not {A(other)} ({other.DisplayName})");
+            }
+        }
+    }
+
+    /// <summary>Every cluster without the ids in <paramref name="gone"/> among its nodes (they were deleted).</summary>
+    internal static ImmutableList<Node> WithoutMembers(ImmutableList<Node> nodes, IReadOnlySet<string> gone)
+    {
+        if (!nodes.Any(n => n is DeviceNode { Members: { } m } && m.Any(gone.Contains))) return nodes;
+        return [.. nodes.Select(n => n is DeviceNode { Members: { } m } d && m.Any(gone.Contains)
+            ? d with { Members = m.RemoveAll(gone.Contains) is { Count: > 0 } rest ? rest : null }
+            : n)];
     }
 
     protected static void CheckPorts(Project p, IReadOnlyList<Port> ports)
@@ -288,7 +316,8 @@ public sealed record RemoveNode : Command
         var gone = p.Descendants(Id).Select(d => d.Id).Append(Id).ToHashSet();
         return CommandResult.Success(p with
         {
-            Nodes = p.Nodes.RemoveAll(n => gone.Contains(n.Id)),
+            // a deleted node is no longer a node of any cluster
+            Nodes = WithoutMembers(p.Nodes.RemoveAll(n => gone.Contains(n.Id)), gone),
             Links = p.Links.RemoveAll(c => gone.Contains(c.A.Node) || gone.Contains(c.B.Node)),
         });
     }

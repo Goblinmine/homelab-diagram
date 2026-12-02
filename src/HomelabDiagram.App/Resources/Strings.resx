@@ -12,9 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="&quot;{0}&quot; describes a group of devices (a cluster?): its members became devices, the group itself has no card yet." xml:space="preserve">
-    <value>"{0}" describes a group of devices (a cluster?): its members became devices, the group itself has no card yet.</value>
-  </data>
   <data name="1 SSID" xml:space="preserve">
     <value>1 SSID</value>
   </data>
@@ -89,6 +86,9 @@
   </data>
   <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
     <value>A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip.</value>
+  </data>
+  <data name="A cluster runs on its nodes: pick them in its panel." xml:space="preserve">
+    <value>A cluster runs on its nodes: pick them in its panel.</value>
   </data>
   <data name="A field needs a name." xml:space="preserve">
     <value>A field needs a name.</value>
@@ -227,6 +227,9 @@
   </data>
   <data name="Add something" xml:space="preserve">
     <value>Add something</value>
+  </data>
+  <data name="Add the hosts first: a cluster's nodes are devices or VMs in the diagram." xml:space="preserve">
+    <value>Add the hosts first: a cluster's nodes are devices or VMs in the diagram.</value>
   </data>
   <data name="Add the row to the selection" xml:space="preserve">
     <value>Add the row to the selection</value>
@@ -425,6 +428,9 @@
   </data>
   <data name="Cloud outline" xml:space="preserve">
     <value>Cloud outline</value>
+  </data>
+  <data name="Cluster" xml:space="preserve">
+    <value>Cluster</value>
   </data>
   <data name="Cluster node" xml:space="preserve">
     <value>Cluster node</value>
@@ -818,6 +824,9 @@
   </data>
   <data name="Find" xml:space="preserve">
     <value>Find</value>
+  </data>
+  <data name="Find a device or VM" xml:space="preserve">
+    <value>Find a device or VM</value>
   </data>
   <data name="Find a place" xml:space="preserve">
     <value>Find a place</value>
@@ -1269,6 +1278,9 @@
   <data name="NAS, switch, single-board…" xml:space="preserve">
     <value>NAS, switch, single-board…</value>
   </data>
+  <data name="NODES" xml:space="preserve">
+    <value>NODES</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>
@@ -1283,6 +1295,9 @@
   </data>
   <data name="Name, IP, tag…" xml:space="preserve">
     <value>Name, IP, tag…</value>
+  </data>
+  <data name="Name, IP, type…" xml:space="preserve">
+    <value>Name, IP, type…</value>
   </data>
   <data name="Name, addresses, ports, links and what they hold stay." xml:space="preserve">
     <value>Name, addresses, ports, links and what they hold stay.</value>
@@ -1332,6 +1347,9 @@
   <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
     <value>No device found for these ports, kept the text under the jack: {0}</value>
   </data>
+  <data name="No devices to pick yet" xml:space="preserve">
+    <value>No devices to pick yet</value>
+  </data>
   <data name="No icon matches “{0}”." xml:space="preserve">
     <value>No icon matches “{0}”.</value>
   </data>
@@ -1358,6 +1376,12 @@
   </data>
   <data name="No ports yet. Add one to plug a cable in." xml:space="preserve">
     <value>No ports yet. Add one to plug a cable in.</value>
+  </data>
+  <data name="Nodes" xml:space="preserve">
+    <value>Nodes</value>
+  </data>
+  <data name="Nodes of {0}" xml:space="preserve">
+    <value>Nodes of {0}</value>
   </data>
   <data name="None" xml:space="preserve">
     <value>None</value>
@@ -1542,6 +1566,9 @@
   <data name="Phone, tablet, TV or another end device" xml:space="preserve">
     <value>Phone, tablet, TV or another end device</value>
   </data>
+  <data name="Pick a cluster's nodes in the cluster's panel." xml:space="preserve">
+    <value>Pick a cluster's nodes in the cluster's panel.</value>
+  </data>
   <data name="Plug it into another port, card or chip" xml:space="preserve">
     <value>Plug it into another port, card or chip</value>
   </data>
@@ -1617,6 +1644,9 @@
   <data name="Proxmox VMID, pod or container name; shown after the type" xml:space="preserve">
     <value>Proxmox VMID, pod or container name; shown after the type</value>
   </data>
+  <data name="Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside" xml:space="preserve">
+    <value>Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside</value>
+  </data>
   <data name="Public" xml:space="preserve">
     <value>Public</value>
   </data>
@@ -1655,6 +1685,9 @@
   </data>
   <data name="Read &quot;{0}&quot; as devices; check their role and type: {1}." xml:space="preserve">
     <value>Read "{0}" as devices; check their role and type: {1}.</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as the cluster {1} with {2} nodes: {3}." xml:space="preserve">
+    <value>Read "{0}" as the cluster {1} with {2} nodes: {3}.</value>
   </data>
   <data name="Read &quot;{0}&quot; as {1} items in {2}: check that they run there." xml:space="preserve">
     <value>Read "{0}" as {1} items in {2}: check that they run there.</value>
@@ -1815,6 +1848,9 @@
   <data name="Search icons" xml:space="preserve">
     <value>Search icons</value>
   </data>
+  <data name="Search looks at names, IP addresses and types." xml:space="preserve">
+    <value>Search looks at names, IP addresses and types.</value>
+  </data>
   <data name="Search looks at names, IP addresses, hostnames, types, tags, field values and app names." xml:space="preserve">
     <value>Search looks at names, IP addresses, hostnames, types, tags, field values and app names.</value>
   </data>
@@ -1973,6 +2009,9 @@
   </data>
   <data name="Shown in redacted exports instead of the real name" xml:space="preserve">
     <value>Shown in redacted exports instead of the real name</value>
+  </data>
+  <data name="Shown in the tab, e.g. Proxmox cluster, k3s" xml:space="preserve">
+    <value>Shown in the tab, e.g. Proxmox cluster, k3s</value>
   </data>
   <data name="Shown in the tab, e.g. switch, server" xml:space="preserve">
     <value>Shown in the tab, e.g. switch, server</value>
@@ -2147,6 +2186,9 @@
   </data>
   <data name="This item needs a container." xml:space="preserve">
     <value>This item needs a container.</value>
+  </data>
+  <data name="Tick the hosts or VMs the cluster runs on: they show as its NODES line. Enter adds the first match." xml:space="preserve">
+    <value>Tick the hosts or VMs the cluster runs on: they show as its NODES line. Enter adds the first match.</value>
   </data>
   <data name="Title" xml:space="preserve">
     <value>Title</value>
@@ -2364,6 +2406,9 @@
   <data name="drop VMs, containers, apps or groups here" xml:space="preserve">
     <value>drop VMs, containers, apps or groups here</value>
   </data>
+  <data name="drop workloads or zones here" xml:space="preserve">
+    <value>drop workloads or zones here</value>
+  </data>
   <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
     <value>e.g. 25G, 40G, 500M</value>
   </data>
@@ -2430,6 +2475,9 @@
   <data name="no name, IP or MAC" xml:space="preserve">
     <value>no name, IP or MAC</value>
   </data>
+  <data name="no nodes yet: pick them in the panel" xml:space="preserve">
+    <value>no nodes yet: pick them in the panel</value>
+  </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
   </data>
@@ -2450,6 +2498,9 @@
   </data>
   <data name="on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram" xml:space="preserve">
     <value>on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram</value>
+  </data>
+  <data name="on {0}" xml:space="preserve">
+    <value>on {0}</value>
   </data>
   <data name="only from LAN / VPN" xml:space="preserve">
     <value>only from LAN / VPN</value>
@@ -2594,6 +2645,12 @@
   </data>
   <data name="{0} items" xml:space="preserve">
     <value>{0} items</value>
+  </data>
+  <data name="{0} lists {1} as a node; a cluster's nodes are devices or items" xml:space="preserve">
+    <value>{0} lists {1} as a node; a cluster's nodes are devices or items</value>
+  </data>
+  <data name="{0} lists “{1}” as a node, which isn't in the diagram" xml:space="preserve">
+    <value>{0} lists “{1}” as a node, which isn't in the diagram</value>
   </data>
   <data name="{0} matches" xml:space="preserve">
     <value>{0} matches</value>

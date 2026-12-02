@@ -55,6 +55,14 @@ public static class ProjectValidator
                 else if (!ov.Overlay)
                     yield return new Problem(N("{0} is a member of {1}, which is not an overlay network"), [Name(n), ov.Name], n.Id);
             }
+            if (n is DeviceNode { Members: { } members })
+                foreach (var m in members)
+                {
+                    if (!byId.TryGetValue(m, out var member))
+                        yield return new Problem(N("{0} lists “{1}” as a node, which isn't in the diagram"), [Name(n), m], n.Id);
+                    else if (member is not (DeviceNode or ItemNode))
+                        yield return new Problem(N("{0} lists {1} as a node; a cluster's nodes are devices or items"), [Name(n), Name(member)], n.Id);
+                }
         }
 
         var used = new HashSet<string>();

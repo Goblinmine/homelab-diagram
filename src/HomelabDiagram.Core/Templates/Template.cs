@@ -75,6 +75,8 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         new("sbc", N("Single-board PC"), N("Compute"), "glyph-sbc", N("Raspberry Pi and the like; holds apps and containers"),
             () => new DeviceNode { Id = "", Role = "server", Name = "Pi", Type = "single-board PC", Icons = ["glyph-sbc"], Ports = OnePort })
         { AlsoTypes = ["single-board computer", "SBC"] },
+        new("cluster", N("Cluster"), N("Compute"), "glyph-cluster", N("Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside"),
+            () => new DeviceNode { Id = "", Role = "cluster", Name = "Cluster", Type = "cluster", Icons = ["glyph-cluster"] }),
         new("workstation", N("Workstation"), N("Compute"), "glyph-desktop", N("Desktop or laptop"),
             () => new DeviceNode { Id = "", Role = "workstation", Name = "Workstation", Type = "workstation", Icons = ["glyph-desktop"], Ports = OnePort }),
         new("client", N("Phone / client"), N("Compute"), "glyph-phone", N("Phone, tablet, TV or another end device"),
@@ -117,7 +119,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
 
     /// <summary>
     /// The kind a new link from <paramref name="from"/> to <paramref name="to"/> starts as (the link handle's menu offers it
-    /// first). From or to a zone or an item: a flow, data between apps. Between two boxes, the first that fits: power when one
+    /// first). From or to a zone, an item or a cluster: a flow, data between apps. Between two boxes, the first that fits: power when one
     /// is a UPS or PDU; a tunnel when one is a cloud host; Wi-Fi when one is an access point, or a router (ISP box, firewall)
     /// and the other device has no free port; else a network cable (it takes free ports, or new ones).
     /// </summary>
@@ -126,6 +128,8 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         if (from is ItemNode or ZoneNode || to is ItemNode or ZoneNode) return LinkKind.Flow;
         Node[] ends = to is null ? [from] : [from, to];
         bool Any(Func<Node, bool> test) => ends.Any(test);
+        // a cluster has no cable of its own (its nodes do): what goes to it is data, as to the workloads in it
+        if (Any(n => n is DeviceNode { IsCluster: true })) return LinkKind.Flow;
         if (Any(n => n is DeviceNode { Role: "ups" or "pdu" }) && ends.All(n => n is DeviceNode)) return LinkKind.Power;
         if (Any(n => n is DeviceNode { Role: "cloud" })) return LinkKind.Tunnel;
         if (Any(n => n is DeviceNode { Role: "ap" })) return LinkKind.Wireless;
@@ -143,6 +147,13 @@ public sealed record Template(string Key, string Label, string Group, string Ico
     {
         var n = p.Find(containerId);
         while (n is not null and not DeviceNode) n = n.Parent is { } up ? p.Find(up) : null;
+        // a cluster runs pods (k3s), unless it is a Proxmox cluster (containers) or Docker Swarm
+        if (n is DeviceNode { IsCluster: true } c)
+        {
+            var what = $"{c.Name} {c.Type} {c.Os}";
+            bool Says(string w) => what.Contains(w, StringComparison.OrdinalIgnoreCase);
+            return Find(Says("proxmox") || Says("pve") ? "ct" : Says("swarm") || Says("docker") ? "docker" : "pod")!;
+        }
         return Find(n is DeviceNode { Role: "server" } && !(Find("sbc")!.Matches((DeviceNode)n)) ? "ct" : "docker")!;
     }
 
@@ -188,6 +199,7 @@ public sealed record Template(string Key, string Label, string Group, string Ico
             "kvm" => N("KVM"),
             "iot" => N("IoT device"),
             "cloud" => N("Cloud host / service"),
+            "cluster" => N("Cluster"),
             "ups" => N("UPS"),
             "pdu" => N("PDU"),
             _ => N("Device"),

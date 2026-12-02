@@ -298,7 +298,7 @@
                 "const": "device"
               },
               "role": {
-                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, ups, pdu, other. Used by auto-place.",
+                "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.",
                 "type": "string"
               },
               "name": {
@@ -456,6 +456,16 @@
               },
               "overlays": {
                 "description": "Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "members": {
+                "description": "A cluster's nodes (role cluster): ids of the devices or items it runs on, e.g. the Proxmox hosts or the k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.",
                 "type": [
                   "array",
                   "null"
