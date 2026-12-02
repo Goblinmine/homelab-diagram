@@ -75,7 +75,15 @@ public partial class Canvas
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await AfterRenderEditingAsync();
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            if (Active && _addedWhileHidden is { } added)
+            {
+                _addedWhileHidden = null;
+                await ShowAddedAsync(added);
+            }
+            return;
+        }
         _ref = DotNetObjectReference.Create(this);
         await Js.InvokeVoid("init", _svg, _viewport, _ref);
         await FitAsync();
@@ -86,6 +94,24 @@ public partial class Canvas
         if (!State.Layout.Nodes.Any()) return;
         var b = State.Layout.Bounds;
         await Js.InvokeVoid("fit", b.X, b.Y, b.W, b.H, IsEmptyDiagram);
+    }
+
+    // cards added while the inventory was shown: checked when the diagram is shown again
+    private IReadOnlyList<string>? _addedWhileHidden;
+
+    /// <summary>After an import: when a card it added is outside the view, fit the diagram (as after New and Open), so
+    /// the result is in sight. Cards that were only updated don't move the view.</summary>
+    public async Task ShowAddedAsync(IReadOnlyList<string> ids)
+    {
+        Rect? all = null;
+        foreach (var id in ids)
+            if (State.RectOf(id) is { } r) all = all is { } a ? Rect.Union(a, r) : r;
+        if (all is not { } b) return;
+        switch (await Js.Invoke<bool?>("inView", b.X, b.Y, b.W, b.H))
+        {
+            case null: _addedWhileHidden = ids; break;
+            case false: await FitAsync(); break;
+        }
     }
 
     /// <summary>Only panels (title, network table…): the empty state shows, the diagram is framed from the top-left.</summary>

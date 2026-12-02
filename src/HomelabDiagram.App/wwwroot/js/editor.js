@@ -649,6 +649,14 @@ export function fit(x, y, w, h, topLeft) {
   reportView();
 }
 
+/** Whether a diagram rectangle is fully in view; null while the canvas is hidden (the inventory is shown). */
+export function inView(x, y, w, h) {
+  const r = svg.getBoundingClientRect();
+  if (!r.width) return null;
+  const sx = view.x + x * view.k, sy = view.y + y * view.k;
+  return sx >= 0 && sy >= 0 && sx + w * view.k <= visibleWidth(r) && sy + h * view.k <= r.height;
+}
+
 /** Pan just enough that a diagram rectangle is fully visible; zoom out only when it can't fit. */
 export function reveal(x, y, w, h) {
   const r = svg.getBoundingClientRect();

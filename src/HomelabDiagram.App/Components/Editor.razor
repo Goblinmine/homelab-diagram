@@ -556,12 +556,18 @@
         }
     }
 
-    private void ApplyDeviceList()
+    private async Task ApplyDeviceList()
     {
         if (_deviceListResult?.Command is not { } cmd) return;
+        var before = State.Project.Nodes.Select(n => n.Id).ToHashSet();
         if (!State.Dispatch(cmd).Ok) return;
         State.Notify(L["Imported {0}: {1} updated, {2} added.", _deviceListFile ?? "", _deviceListResult.Updated, _deviceListResult.Added], undoable: true);
         _deviceListResult = null;
+        // the result in sight: when an added card is outside the view, the diagram is fitted
+        var added = State.Project.Nodes.Where(n => !before.Contains(n.Id)).Select(n => n.Id).ToList();
+        if (added.Count == 0 || _canvas is null) return;
+        await Task.Delay(30);
+        await _canvas.ShowAddedAsync(added);
     }
 
     private sealed record OpenedFile(string Name, string Text);
