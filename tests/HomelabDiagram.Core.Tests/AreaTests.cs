@@ -227,6 +227,53 @@ public class AreaTests
     }
 
     [Fact]
+    public void A_palette_click_puts_a_new_card_outside_every_area_and_a_new_area_off_the_cards()
+    {
+        var p = TestData.Small();
+        var ws = Template.Find("workstation")!.Create();
+        var free = AutoPlace.SpotFor(p, ws, new Pt(0, 0));
+        // a rack right where the workstation would have gone
+        p = p.Run(new AddNode { Node = new AreaNode { Id = "rack", Name = "Rack", X = free.X - 40, Y = free.Y - 40, W = 640, H = 960, Dashed = false } });
+        var spot = AutoPlace.SpotFor(p, ws, new Pt(0, 0));
+        var placed = p.Run(new AddNode { Node = ws with { Id = "ws", X = spot.X, Y = spot.Y } });
+        Assert.Null(Areas.Of(placed, Editor).AreaOf("ws"));
+        Assert.False(Box(placed, "rack").Intersects(Box(placed, "ws")));
+
+        var room = Template.Find("room")!.Create();
+        var at = AutoPlace.SpotFor(placed, room, new Pt(Box(placed, "pc").Cx, Box(placed, "pc").Cy));
+        var withRoom = placed.Run(new AddNode { Node = room with { Id = "room", X = at.X, Y = at.Y } });
+        Assert.Empty(Areas.Of(withRoom, Editor).Inside("room"));
+    }
+
+    [Fact]
+    public void A_palette_click_with_an_area_selected_puts_the_card_into_it_and_the_frame_grows_when_it_is_full()
+    {
+        var p = RackAndNas();
+        var server = Template.Find("server")!.Create();   // wider than the rack
+        string Add(ref Project q)
+        {
+            var add = AutoPlace.AddInto(q, server, "rack");
+            Assert.Equal("Add", add.Label);
+            var r = MakeRoom.With(q, add, Editor).Apply(q);
+            Assert.True(r.Ok, r.Error);
+            q = r.Project!;
+            return r.Created[0];
+        }
+
+        var first = Add(ref p);
+        Assert.Equal((Areas.Pad, Areas.Head), (p.Find(first)!.X!.Value, p.Find(first)!.Y!.Value));
+        var second = Add(ref p);
+        var map = Areas.Of(p, Editor);
+        Assert.Equal(("rack", "rack"), (map.AreaOf(first), map.AreaOf(second)));
+        var rack = Box(p, "rack");
+        Assert.True(Holds(rack, Box(p, first)) && Holds(rack, Box(p, second)), "a server sticks out of the rack");
+        Assert.True(Box(p, second).Y >= Box(p, first).Bottom);
+        // the desktop beside the rack made room
+        Assert.False(rack.Intersects(Box(p, "pc")));
+        Assert.Null(map.AreaOf("pc"));
+    }
+
+    [Fact]
     public void Area_templates_are_places_with_their_own_names_and_borders()
     {
         var places = Template.All.Where(t => t.Group == "Places" && t.InPalette).ToList();

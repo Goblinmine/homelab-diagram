@@ -1075,9 +1075,9 @@ public partial class Canvas
 
     /// <summary>
     /// Add a palette item: dropped = at the point (into the container under it, or top-level);
-    /// clicked = on a free spot (next in the internet → ISP → firewall → switch → devices → servers order, or near
-    /// <paramref name="at"/>, the middle of the view), scrolled into view; a nested item goes into the selection,
-    /// or into the only container that takes it. The new item is selected and its name is ready to type over.
+    /// clicked = on a free spot outside the areas (next in the internet → ISP → firewall → switch → devices → servers order,
+    /// or near <paramref name="at"/>, the middle of the view), or into the selected area, scrolled into view; a nested item
+    /// goes into the selection, or into the only container that takes it. The new item is selected and its name is ready to type over.
     /// </summary>
     /// <returns>Null when it was added, else why not (the caller shows it next to the palette item or the drop point).</returns>
     public string? AddPreset(string key, Pt at, bool dropped)
@@ -1087,6 +1087,14 @@ public partial class Canvas
         var node = preset.Create();
         if (Command.Accepts(null, node.Kind))
         {
+            // a click with an area selected puts the card into it (a quick way to fill a rack); not the panels
+            if (!dropped && node is not (TitleNode or VlanTableNode or LegendNode)
+                && State.Selection.Single is { } area && State.Project.Find(area) is AreaNode { X: not null, Y: not null })
+            {
+                var into = State.Dispatch(AutoPlace.AddInto(State.Project, node, area, State.Layout.Nodes.ToDictionary(kv => kv.Key, kv => kv.Value.Bounds)));
+                if (into.Ok) Added(into.Created[0], node, reveal: true);
+                return null;
+            }
             Pt spot;
             if (dropped)
                 spot = new Pt(Math.Round((at.X - 24) / Grid) * Grid, Math.Round((at.Y - 16) / Grid) * Grid);

@@ -197,7 +197,7 @@ public static class AutoPlace
         {
             var size = NodeRenderer.Render(ctx, n with { X = 0, Y = 0 });
             var (w, h) = (size.Width, size.Height);
-            var obstacles = bounds.Where(kv => work.Find(kv.Key) is not AreaNode).Select(kv => kv.Value.Inflate(FreeGap)).ToList();
+            var obstacles = bounds.Values.Select(r => r.Inflate(FreeGap)).ToList();   // frames too: a card on one would be in that area
             Rect? beside = null;
             var links = work.Links.Where(l => l.Touches(n.Id)).ToList();
             if (links.Count > 0 && links.All(l => l.Kind == LinkKind.Wireless) && links[0].Other(n.Id) is { } ap && bounds.TryGetValue(ap.Node, out var apRect))
@@ -321,7 +321,8 @@ public static class AutoPlace
     /// Where a node added by clicking the palette goes (its top-left corner, on the 8 px grid), always on a free spot:
     /// a network card next to the last card of its tier, or below the lowest card of an earlier tier
     /// (internet → ISP box → firewall → switch → devices → servers); a panel below the other panels;
-    /// anything else around <paramref name="center"/> (the middle of the view).
+    /// anything else around <paramref name="center"/> (the middle of the view). Areas (rooms, racks, sites) are taken space:
+    /// the new node lands outside every frame, and the cards inside them don't count for where its row is.
     /// </summary>
     /// <param name="bounds">Rectangles of the top-level nodes as drawn (null = laid out here).</param>
     public static Pt SpotFor(Project p, Node n, Pt center, IReadOnlyDictionary<string, Rect>? bounds = null)
@@ -329,16 +330,16 @@ public static class AutoPlace
         var ctx = new RenderContext(p, new RenderOptions { Editor = true });
         var size = NodeRenderer.Render(ctx, n with { Id = "\u0001new", X = 0, Y = 0 });
         var (w, h) = (size.Width, size.Height);
-        var placed = p.TopLevel.Where(x => x.X is not null && x.Y is not null)
-            .Select(x => (Node: x, Rect: bounds is not null && bounds.TryGetValue(x.Id, out var r) ? r : NodeRenderer.Render(ctx, x).Bounds))
-            .ToList();
+        var placed = Placed(p, ctx, bounds);
+        var frames = placed.Where(x => x.Node is AreaNode).Select(x => x.Rect).ToList();
+        var outside = placed.Where(x => x.Node is not AreaNode && !frames.Any(f => f.Contains(new Pt(x.Rect.Cx, x.Rect.Cy)))).ToList();
 
         Pt want;
         var tier = Tier(n);
-        var same = placed.Where(x => tier >= 0 && Tier(x.Node) == tier).ToList();
-        var before = placed.Where(x => tier >= 0 && Tier(x.Node) >= 0 && Tier(x.Node) < tier).ToList();
+        var same = outside.Where(x => tier >= 0 && Tier(x.Node) == tier).ToList();
+        var before = outside.Where(x => tier >= 0 && Tier(x.Node) >= 0 && Tier(x.Node) < tier).ToList();
         bool IsPanel(Node x) => x is TitleNode or VlanTableNode or LegendNode;
-        var panels = placed.Where(x => IsPanel(n) && IsPanel(x.Node)).ToList();
+        var panels = outside.Where(x => IsPanel(n) && IsPanel(x.Node)).ToList();
         if (same.Count > 0)
         {
             var last = same.MaxBy(x => (x.Rect.Bottom, x.Rect.Right));
@@ -356,13 +357,55 @@ public static class AutoPlace
         }
         else want = new Pt(center.X - w / 2, center.Y - h / 2);
 
-        // areas sit behind cards: they only avoid other areas, cards only avoid cards
-        var obstacles = placed.Where(x => x.Node is AreaNode == n is AreaNode).Select(x => x.Rect.Inflate(FreeGap)).ToList();
+        // a card on a frame would be in that area, and an area on cards would hold them: both avoid everything
+        var obstacles = placed.Select(x => x.Rect.Inflate(FreeGap)).ToList();
         // network cards keep to their row when the spot is taken (a device goes beside a server, not below it)
         return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, obstacles, rowFirst: same.Count + before.Count > 0);
     }
 
+    /// <summary>
+    /// Adding a node into an area (a palette click while the area is selected): the first free spot inside the frame below
+    /// its name, row by row, or else below what is in it; the frame grows to hold the node, in the same step.
+    /// </summary>
+    /// <param name="bounds">Rectangles of the top-level nodes as drawn (null = laid out here).</param>
+    public static Batch AddInto(Project p, Node n, string area, IReadOnlyDictionary<string, Rect>? bounds = null)
+    {
+        if (p.Find(area) is not AreaNode { X: not null, Y: not null } a) throw new ArgumentException($"{area} is not a placed area", nameof(area));
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        var size = NodeRenderer.Render(ctx, n with { Id = "\u0001new", X = 0, Y = 0 });
+        var (w, h) = (size.Width, size.Height);
+        var f = Areas.Frame(a);
+        // what is in the frame (cards and smaller areas); the area itself and those around it are not in the way
+        var inside = Placed(p, ctx, bounds)
+            .Where(x => x.Node.Id != a.Id && !(x.Node is AreaNode && x.Rect.W * x.Rect.H >= f.W * f.H) && f.Contains(new Pt(x.Rect.Cx, x.Rect.Cy)))
+            .Select(x => x.Rect).ToList();
+        var obstacles = inside.Select(r => r.Inflate(FreeGap)).ToList();
+        bool Free(double x, double y) => !obstacles.Any(o => o.Intersects(new Rect(x, y, w, h)));
+
+        var (x0, y0) = (Snap(f.X + Areas.Pad), Snap(f.Y + Areas.Head));
+        Pt? spot = null;
+        for (var y = y0; spot is null && y + h <= f.Bottom - Areas.Pad; y += SearchStep)
+            for (var x = x0; x + w <= f.Right - Areas.Pad; x += SearchStep)
+                if (Free(x, y))
+                {
+                    spot = new Pt(x, y);
+                    break;
+                }
+        var at = spot ?? new Pt(x0, inside.Count == 0 ? y0 : Up(inside.Max(r => r.Bottom) + NodeGap));
+
+        var (fw, fh) = (Math.Max(f.W, Up(at.X + w + Areas.Pad - f.X)), Math.Max(f.H, Up(at.Y + h + Areas.Pad - f.Y)));
+        var cmds = ImmutableList.Create<Command>(new AddNode { Node = n with { X = at.X, Y = at.Y } });
+        if (fw > f.W || fh > f.H)
+            cmds = cmds.Add(new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } });
+        return new Batch { Commands = cmds, Name = "Add" };
+    }
+
+    private static List<(Node Node, Rect Rect)> Placed(Project p, RenderContext ctx, IReadOnlyDictionary<string, Rect>? bounds) =>
+        [.. p.TopLevel.Where(x => x.X is not null && x.Y is not null)
+            .Select(x => (Node: x, Rect: bounds is not null && bounds.TryGetValue(x.Id, out var r) ? r : NodeRenderer.Render(ctx, x).Bounds))];
+
     private static double Snap(double v) => Math.Round(v / Grid) * Grid;
+    private static double Up(double v) => Math.Ceiling(v / Grid) * Grid;
 
     /// <summary>
     /// The containers a nested node added by clicking the palette could go into when nothing that takes it is selected:
