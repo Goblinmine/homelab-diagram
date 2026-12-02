@@ -155,12 +155,18 @@ internal sealed class PanelRenderer(Draw d)
             Ctx.Project.Vlans.Where(v => v.Overlay).Take(3).ToList() is { Count: > 0 } o ? o : [new Vlan { Id = "x", Name = "Tailscale", Color = "#39c5cf" }];
 
         // two cables side by side with the ring across them, as a bond is drawn (without its label)
+        // in the look of the diagram's first bond (a trunk, or its network's colour)
         SvgEl BondSample(double y)
         {
             var g = d.Group();
-            foreach (var dy in new[] { -4.5, 4.5 }) g.Add(d.Line([new Pt(22, y + dy), new Pt(72, y + dy)], Vc(0), T.SpeedWidth("2.5G"), r: 0));
-            return g.Add(d.Rect(42, y - 11, 10, 22, rx: 5, fill: "none", stroke: T.Background, sw: 4.5))
-                .Add(d.Rect(42, y - 11, 10, 22, rx: 5, fill: "none", stroke: Vc(0), sw: 1.8));
+            var trunk = Bonds.Of(Ctx.Project).FirstOrDefault() is { } b && LinkRenderer.LookOf(Ctx, b.Members[0]).Trunk;
+            var color = trunk ? T.Trunk : Vc(0);
+            foreach (var dy in new[] { -5.0, 5.0 })
+                g.Add(trunk
+                    ? d.Trunk([new Pt(22, y + dy), new Pt(72, y + dy)], T.TrunkWidth("1G"), 0)
+                    : d.Line([new Pt(22, y + dy), new Pt(72, y + dy)], color, T.SpeedWidth("2.5G"), r: 0));
+            return g.Add(d.Rect(42, y - 12, 10, 24, rx: 5, fill: "none", stroke: T.Background, sw: 4.5))
+                .Add(d.Rect(42, y - 12, 10, 24, rx: 5, fill: "none", stroke: color, sw: 1.8));
         }
 
         // a short power or flow link, drawn by the link renderer so the plug and the arrow look the same as on the canvas
