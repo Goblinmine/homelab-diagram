@@ -118,6 +118,24 @@ public class BondTests
     }
 
     [Fact]
+    public void Cards_side_by_side_get_their_bond_parallel_too()
+    {
+        var p = Pair().Run(new MoveNode { Id = "sw", X = 900, Y = 0 });
+        p = p.Run(Connections.BondWith(p, p.FindLink("c1")!));
+        var routes = new LayoutCache().Build(p, new RenderOptions()).Links.Where(l => l.Link.Kind == LinkKind.Cable).ToList();
+        var lead = Assert.Single(routes, r => r.Bond is not null);
+        var other = Assert.Single(routes, r => r.Bond is null);
+        var (a, b) = Longest(lead.Points);
+        var (u, v) = Longest(other.Points);
+        var horizontal = Math.Abs(a.Y - b.Y) < 0.5;
+        Assert.Equal(horizontal, Math.Abs(u.Y - v.Y) < 0.5);
+        Assert.InRange(horizontal ? Math.Abs(u.Y - a.Y) : Math.Abs(u.X - a.X), 8, 16);
+        // both rows of ports on top, in the same order: over the top, one cable is inside the other at one end and outside it at
+        // the other, so they cross once whichever side the second one takes (the fewest the router can do)
+        Assert.Equal(1, Segments(lead.Points).Sum(s => Segments(other.Points).Count(t => Cross(s, t))));
+    }
+
+    [Fact]
     public void Removing_a_cable_from_a_two_cable_bond_leaves_two_normal_cables()
     {
         var p = Bonded();
