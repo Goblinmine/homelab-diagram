@@ -35,9 +35,15 @@ public static class AutoPlace
     private static bool IsCloud(Node n) => n is DeviceNode { Role: "cloud" };
 
     /// <summary>Move commands for every unplaced top-level node (empty when all have positions).</summary>
-    public static ImmutableList<Command> Commands(Project p)
+    public static ImmutableList<Command> Commands(Project p) => Commands(p, null);
+
+    /// <summary>
+    /// With <paramref name="only"/>: moves that arrange just those top-level nodes as if nothing else were in the diagram
+    /// (the content of one area), starting at the top left margin. Without: every unplaced node, below the placed ones.
+    /// </summary>
+    private static ImmutableList<Command> Commands(Project p, IReadOnlySet<string>? only)
     {
-        var unplaced = p.TopLevel.Where(n => n.X is null || n.Y is null).ToList();
+        var unplaced = p.TopLevel.Where(n => only?.Contains(n.Id) ?? (n.X is null || n.Y is null)).ToList();
         if (unplaced.Count == 0) return [];
         var ctx = new RenderContext(p, new RenderOptions { Editor = true });
         var size = unplaced.ToDictionary(n => n.Id, n =>
@@ -46,7 +52,7 @@ public static class AutoPlace
             return (l.Width, l.Height);
         });
 
-        var placed = p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToList();
+        var placed = only is not null ? [] : p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToList();
         var startY = Margin;
         if (placed.Count > 0)
         {
@@ -88,7 +94,7 @@ public static class AutoPlace
 
         // devices on Wi-Fi only go in their access point's row, right of it, so their links stay short
         var clients = WirelessClients(p, unplaced);
-        var placedAps = clients.Where(c => p.Find(c.Value) is { X: not null, Y: not null }).GroupBy(c => c.Value).ToList();
+        var placedAps = clients.Where(c => only is null && p.Find(c.Value) is { X: not null, Y: not null }).GroupBy(c => c.Value).ToList();
         if (placedAps.Count > 0)
         {
             var obstacles = p.TopLevel.Where(n => n.X is not null && n.Y is not null).Select(n => NodeRenderer.Render(ctx, n).Bounds.Inflate(FreeGap)).ToList();
@@ -210,12 +216,91 @@ public static class AutoPlace
         return cmds.ToImmutable();
     }
 
-    /// <summary>Moves for arranging every top-level node from scratch (as if the file had no positions).</summary>
-    public static Batch ArrangeAll(Project p)
+    /// <summary>
+    /// Moves for arranging every top-level node from scratch (as if the file had no positions). With areas (rooms, racks,
+    /// sites), what is inside each area stays inside it: the nodes outside any area are arranged first, at the top left, then
+    /// each outermost area to their right, left to right. Inside an area its own cards are arranged in tiers as usual, the areas
+    /// inside it in a row below them, and the frame is resized around its content (an empty area keeps its size).
+    /// </summary>
+    /// <param name="areas">Which area each node is in, from the editor's layout; null = worked out here.</param>
+    public static Batch ArrangeAll(Project p, AreaMap? areas = null)
     {
-        var cleared = p with { Nodes = [.. p.Nodes.Select(n => n.Parent is null ? n with { X = null, Y = null } : n)] };
-        return new Batch { Commands = Commands(cleared), Name = "Arrange" };
+        if (!p.TopLevel.Any(n => n is AreaNode))
+        {
+            var cleared = p with { Nodes = [.. p.Nodes.Select(n => n.Parent is null ? n with { X = null, Y = null } : n)] };
+            return new Batch { Commands = Commands(cleared), Name = "Arrange" };
+        }
+        var map = areas ?? Areas.Of(p);
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        var cmds = new List<Command>();
+        var at = new Dictionary<string, Pt>();
+
+        // a block: positions relative to its top left corner, and its size
+        (Dictionary<string, Pt> At, double W, double H) Block(List<Node> cards, List<AreaNode> inner)
+        {
+            var pos = new Dictionary<string, Pt>();
+            double w = 0, h = 0;
+            if (cards.Count > 0)
+            {
+                var moves = Commands(p, cards.Select(n => n.Id).ToHashSet()).OfType<MoveNode>().ToList();
+                var (x0, y0) = (moves.Min(m => m.X), moves.Min(m => m.Y));
+                foreach (var m in moves)
+                {
+                    pos[m.Id] = new Pt(m.X - x0, m.Y - y0);
+                    var l = NodeRenderer.Render(ctx, p.Find(m.Id)!);
+                    (w, h) = (Math.Max(w, m.X - x0 + l.Width), Math.Max(h, m.Y - y0 + l.Height));
+                }
+            }
+            // the areas inside, in a row below the cards
+            var (ax, ay, rowH) = (0.0, cards.Count > 0 ? h + RowGap : 0, 0.0);
+            foreach (var a in inner)
+            {
+                var (inside, fw, fh) = Frame(a);
+                pos[a.Id] = new Pt(ax, ay);
+                foreach (var (id, pt) in inside) pos[id] = new Pt(ax + pt.X, ay + pt.Y);
+                ax += fw + NodeGap;
+                rowH = Math.Max(rowH, fh);
+            }
+            if (inner.Count > 0) (w, h) = (Math.Max(w, ax - NodeGap), ay + rowH);
+            return (pos, w, h);
+        }
+
+        // an area with its content arranged inside: positions relative to the frame, and the frame's size
+        (Dictionary<string, Pt> At, double W, double H) Frame(AreaNode a)
+        {
+            var content = map.Children(a.Id).Select(p.Find).OfType<Node>().ToList();
+            var size = NodeRenderer.Render(ctx, a);
+            if (content.Count == 0) return ([], size.Width, size.Height);
+            var (inside, w, h) = Block([.. content.Where(n => n is not AreaNode)], [.. content.OfType<AreaNode>()]);
+            var (fw, fh) = (Math.Max(Snap(w + 2 * AreaPad), 240), Snap(h + AreaHead + AreaPad));
+            cmds.Add(new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } });
+            return (inside.ToDictionary(kv => kv.Key, kv => new Pt(kv.Value.X + AreaPad, kv.Value.Y + AreaHead)), fw, fh);
+        }
+
+        var outside = p.TopLevel.Where(n => n is not AreaNode && map.AreaOf(n.Id) is null).ToList();
+        var outer = p.TopLevel.OfType<AreaNode>().Where(a => map.AreaOf(a.Id) is null).ToList();
+        var (all, _, _) = Block(outside, []);
+        var x = outside.Count > 0 ? all.Keys.Max(id => all[id].X + NodeRenderer.Render(ctx, p.Find(id)!).Width) + AreaGap : 0;
+        foreach (var a in outer)
+        {
+            var (inside, fw, _) = Frame(a);
+            all[a.Id] = new Pt(x, 0);
+            foreach (var (id, pt) in inside) all[id] = new Pt(x + pt.X, pt.Y);
+            x += fw + AreaGap;
+        }
+        foreach (var n in p.TopLevel)
+            if (all.TryGetValue(n.Id, out var pt))
+                at[n.Id] = new Pt(Math.Round(Margin + pt.X), Math.Round(Margin + pt.Y));
+        // the frames' sizes first, then every move, in file order
+        return new Batch
+        {
+            Commands = [.. cmds, .. p.TopLevel.Where(n => at.ContainsKey(n.Id)).Select(n => (Command)new MoveNode { Id = n.Id, X = at[n.Id].X, Y = at[n.Id].Y })],
+            Name = "Arrange",
+        };
     }
+
+    /// <summary>Room inside an area's frame: its name and note above the content, padding around it; and between areas.</summary>
+    private const double AreaHead = 72, AreaPad = 32, AreaGap = 96;
 
     public static Project Apply(Project p)
     {

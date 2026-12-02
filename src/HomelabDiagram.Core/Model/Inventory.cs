@@ -45,7 +45,7 @@ public sealed record InventoryRow
     public IReadOnlyList<string> ConnectedTo { get; init; } = [];
     /// <summary>What feeds it, from power links: "UPS (outlet 2)".</summary>
     public IReadOnlyList<string> PoweredBy { get; init; } = [];
-    /// <summary>The area it is in (filled from phase 5 on).</summary>
+    /// <summary>The areas it is in, outermost first: "Basement / Rack 1" (an item: its device's).</summary>
     public string? Location { get; init; }
 }
 
@@ -78,8 +78,7 @@ public static class Inventory
 {
     private static string N(string english) => english;
 
-    /// <summary>The built-in columns in their default order; <see cref="InventoryColumn.Default"/> ones are shown at first.
-    /// (Location joins them once areas know what they hold, phase 5.)</summary>
+    /// <summary>The built-in columns in their default order; <see cref="InventoryColumn.Default"/> ones are shown at first.</summary>
     public static IReadOnlyList<InventoryColumn> Builtin { get; } =
     [
         new("name", N("Name"), true),
@@ -89,6 +88,7 @@ public static class Inventory
         new("hostname", N("Hostname"), true),
         new("network", N("Network"), true),
         new("runsOn", N("Runs on"), true),
+        new("location", N("Location"), true),
         new("cluster", N("Cluster")),
         new("connected", N("Connected to")),
         new("power", N("Powered by")),
@@ -102,7 +102,8 @@ public static class Inventory
         new("notes", N("Notes")),
     ];
 
-    /// <summary>The built-in columns plus one per field name in use (first spelling wins; names differing only in case are one column).</summary>
+    /// <summary>The built-in columns plus one per field name in use (first spelling wins; names differing only in case are one column).
+    /// Location only when the diagram has areas (rooms, racks, sites) to be in.</summary>
     public static IReadOnlyList<InventoryColumn> Columns(Project p)
     {
         var names = new List<string>();
@@ -110,15 +111,16 @@ public static class Inventory
         foreach (var n in p.Nodes)
             foreach (var f in n.Fields ?? [])
                 if (!string.IsNullOrWhiteSpace(f.Name) && seen.Add(f.Name.Trim())) names.Add(f.Name.Trim());
-        return [.. Builtin, .. names.Select(n => new InventoryColumn(InventoryColumn.FieldPrefix + n, n))];
+        var areas = p.Nodes.Any(n => n is AreaNode { Parent: null });
+        return [.. Builtin.Where(c => areas || c.Key != "location"), .. names.Select(n => new InventoryColumn(InventoryColumn.FieldPrefix + n, n))];
     }
 
     /// <summary>
     /// One row per device, internet node and item, top-level cards from the top of the diagram down (internet, routers,
     /// switches, devices, servers, power), each followed by the items it holds in file order. Nodes whose parent is missing
-    /// come last.
+    /// come last. <paramref name="areas"/> fills the Location column (where each card is, from the editor's layout).
     /// </summary>
-    public static IReadOnlyList<InventoryRow> Rows(Project p)
+    public static IReadOnlyList<InventoryRow> Rows(Project p, Layout.AreaMap? areas = null)
     {
         var byId = new Dictionary<string, Node>();
         foreach (var n in p.Nodes) byId.TryAdd(n.Id, n);
@@ -126,6 +128,12 @@ public static class Inventory
         foreach (var v in p.Vlans) vlans.TryAdd(v.Id, v);
         var children = p.Nodes.Where(n => n.Parent is not null).ToLookup(n => n.Parent!);
         string NameOf(string id) => byId.TryGetValue(id, out var n) ? Named(n) : id;
+        // the top-level card around a node (an item's location is its device's)
+        string TopOf(Node n)
+        {
+            for (var guard = 0; n.Parent is { } up && byId.TryGetValue(up, out var parent) && guard < 16; guard++) n = parent;
+            return n.Id;
+        }
 
         var peers = new Dictionary<string, List<string>>();
         var power = new Dictionary<string, List<string>>();
@@ -201,6 +209,7 @@ public static class Inventory
                 Clusters = clustersOf.TryGetValue(n.Id, out var cl) ? cl : [],
                 ConnectedTo = peers.TryGetValue(n.Id, out var c) ? c : [],
                 PoweredBy = power.TryGetValue(n.Id, out var pw) ? pw : [],
+                Location = areas is null || areas.IsEmpty ? null : areas.Location(TopOf(n)),
             };
         }
 

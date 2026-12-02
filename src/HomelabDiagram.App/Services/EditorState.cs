@@ -71,19 +71,39 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
-    private Project? _rowsFor, _problemsFor;
+    private Project? _rowsFor, _problemsFor, _areasFor;
     private IReadOnlyList<InventoryRow> _rows = [];
     private IReadOnlyList<Problem> _problems = [];
+    private AreaMap _areas = AreaMap.Empty;
 
     /// <summary>The inventory's rows for the current project (worked out once per change).</summary>
     public IReadOnlyList<InventoryRow> InventoryRows
     {
         get
         {
-            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project), Project);
+            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project, Areas), Project);
             return _rows;
         }
     }
+
+    /// <summary>Which area (room, rack, site) each card is in, by where it is drawn (worked out once per change).</summary>
+    public AreaMap Areas
+    {
+        get
+        {
+            if (!ReferenceEquals(_areasFor, Project))
+                (_areas, _areasFor) = (Project.TopLevel.Any(n => n is AreaNode) ? HomelabDiagram.Core.Layout.Areas.Of(Project, CardBounds()) : AreaMap.Empty, Project);
+            return _areas;
+        }
+    }
+
+    /// <summary>What search finds a node by besides its own texts: the names of the areas it is in ("Rack 1").</summary>
+    public IEnumerable<string?> AreaTerms(Node n) =>
+        Areas.IsEmpty ? [] : Areas.Chain(DiagramLayout.TopLevelOf(Project, n.Id)).Select(a => a.Name);
+
+    /// <summary>Ids of the areas a node is drawn in (its card's), innermost last; empty when there are none.</summary>
+    public IEnumerable<string> AreasAround(string id) =>
+        Areas.IsEmpty ? [] : Areas.Chain(DiagramLayout.TopLevelOf(Project, id)).Select(a => a.Id);
 
     /// <summary>Broken references, duplicate IPs and IPs outside their subnet in the current project (worked out once per change).</summary>
     public IReadOnlyList<Problem> Problems

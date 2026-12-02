@@ -339,7 +339,7 @@
 
     private Task ArrangeAll()
     {
-        State.Dispatch(HomelabDiagram.Core.Layout.AutoPlace.ArrangeAll(State.Project));
+        State.Dispatch(HomelabDiagram.Core.Layout.AutoPlace.ArrangeAll(State.Project, State.Areas));
         return _canvas?.FitAsync() ?? Task.CompletedTask;
     }
 

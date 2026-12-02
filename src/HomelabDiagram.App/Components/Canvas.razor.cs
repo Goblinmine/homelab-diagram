@@ -218,6 +218,11 @@ public partial class Canvas
         _moveStart = ids.Select(i => State.Project.Find(i)).OfType<Node>().Where(n => n.Parent is null)
             .ToDictionary(n => n.Id, n => new Pt(n.X ?? 0, n.Y ?? 0));
         if (!_moveStart.ContainsKey(_primary)) _moveStart[_primary] = new Pt(node.X, node.Y);
+        // an area takes the cards inside it along; with Alt only the frame moves
+        if (!alt && _moveStart.Keys.Any(k => State.Project.Find(k) is AreaNode))
+            foreach (var inside in Areas.Moving(State.Project, State.Areas, [.. _moveStart.Keys]))
+                if (!_moveStart.ContainsKey(inside) && State.Project.Find(inside) is { } n)
+                    _moveStart[inside] = new Pt(n.X ?? 0, n.Y ?? 0);
     }
 
     private static Pt Nearest(NodeLayout n, PortAnchor a, Pt p)
@@ -434,9 +439,9 @@ public partial class Canvas
     private void Nudge(string key, double step)
     {
         var (dx, dy) = key switch { "ArrowLeft" => (-step, 0.0), "ArrowRight" => (step, 0.0), "ArrowUp" => (0.0, -step), _ => (0.0, step) };
-        var cmds = State.Selection.Nodes.Select(id => State.Project.Find(id)).OfType<Node>().Where(n => n.Parent is null)
-            .Select(n => (Command)new MoveNode { Id = n.Id, X = (n.X ?? 0) + dx, Y = (n.Y ?? 0) + dy }).ToList();
-        if (cmds.Count > 0) State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move" });
+        // a selected area takes the cards inside it along, as when it is dragged
+        var move = Areas.Move(State.Project, State.Areas, State.Selection.Nodes, dx, dy);
+        if (move.Commands.Count > 0) State.Dispatch(move);
     }
 
     /// <summary>While cards are dragged they are only drawn offset (no relayout, no re-routing); the move is stored on release.</summary>
@@ -449,6 +454,32 @@ public partial class Canvas
     }
 
     private Pt? _moveOffset;
+
+    /// <summary>
+    /// While cards are dragged: the frame of the area the dragged card's centre is over, when that is another area than the
+    /// one it started in (dropping it there moves it into that room, rack or site). Null otherwise.
+    /// </summary>
+    private Rect? AreaUnderMove()
+    {
+        if (_primary is null || _moveOffset is not { } o || !State.Layout.Nodes.TryGetValue(_primary, out var moved)) return null;
+        if (State.Project.TopLevel.All(n => n is not AreaNode)) return null;
+        var r = moved.Bounds.Offset(o.X, o.Y);
+        return AreaAt(new Pt(r.Cx, r.Cy), moved.Node is AreaNode ? r.W * r.H : 0, State.Areas.AreaOf(_primary));
+    }
+
+    /// <summary>The frame of the innermost area (not being moved, bigger than <paramref name="minSize"/>) that holds
+    /// <paramref name="at"/>; null when there is none or it is <paramref name="current"/>.</summary>
+    private Rect? AreaAt(Pt at, double minSize, string? current)
+    {
+        NodeLayout? best = null;
+        foreach (var l in State.Layout.Nodes.Values)
+        {
+            if (l.Node is not AreaNode || (_gesture == Gesture.MoveNodes && _moveStart.ContainsKey(l.Node.Id)) || !l.Bounds.Contains(at)) continue;
+            var size = l.Bounds.W * l.Bounds.H;
+            if (size > minSize && (best is null || size < best.Bounds.W * best.Bounds.H)) best = l;
+        }
+        return best is null || best.Node.Id == current ? null : best.Bounds;
+    }
 
     private string TopOf(string id)
     {
@@ -826,6 +857,12 @@ public partial class Canvas
                   .Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"6\" fill=\"{sel}\" stroke=\"#0b0f15\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
                   .Append("</g>");
         }
+        if (_gesture == Gesture.MoveNodes && AreaUnderMove() is { } into)
+        {
+            // dropping a card into an area (a room, a rack, a site): its frame lights up
+            var ar = into.Inflate(4);
+            sb.Append($"<rect x=\"{F(ar.X)}\" y=\"{F(ar.Y)}\" width=\"{F(ar.W)}\" height=\"{F(ar.H)}\" rx=\"20\" fill=\"#3fb950\" fill-opacity=\"0.05\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+        }
         foreach (var (a, b) in _guides)
             sb.Append($"<line x1=\"{F(a.X)}\" y1=\"{F(a.Y)}\" x2=\"{F(b.X)}\" y2=\"{F(b.Y)}\" stroke=\"#f778ba\" stroke-width=\"1\" stroke-dasharray=\"4 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
         // free ports of cards without a port row sit on the card's edge: show them on hover and selection
@@ -993,6 +1030,12 @@ public partial class Canvas
                 _presetSize[pd.Key] = size = (l.Width, l.Height);
             }
             var (x, y) = (Math.Round((pd.At.X - 24) / Grid) * Grid, Math.Round((pd.At.Y - 16) / Grid) * Grid);
+            if (AreaAt(new Pt(x + size.W / 2, y + size.H / 2), node is AreaNode ? size.W * size.H : 0, null) is { } into)
+            {
+                // a new card dropped into an area (a room, a rack, a site): the frame lights up
+                var ar = into.Inflate(4);
+                sb.Append($"<rect x=\"{F(ar.X)}\" y=\"{F(ar.Y)}\" width=\"{F(ar.W)}\" height=\"{F(ar.H)}\" rx=\"20\" fill=\"#3fb950\" fill-opacity=\"0.05\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+            }
             sb.Append($"<rect x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(size.W)}\" height=\"{F(size.H)}\" rx=\"12\" fill=\"{sel}\" fill-opacity=\"0.08\" stroke=\"{sel}\" stroke-width=\"2\" stroke-dasharray=\"6 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
             return;
         }

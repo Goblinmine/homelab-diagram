@@ -10,18 +10,20 @@ public sealed record SearchHit(string Id, string? Matched);
 /// </summary>
 public static class Search
 {
-    /// <summary>Ids of the nodes that match every word of <paramref name="text"/> (case-insensitive), in file order.</summary>
-    public static IReadOnlyList<string> Find(Project p, string? text) => [.. Hits(p, text).Select(h => h.Id)];
+    /// <summary>Ids of the nodes that match every word of <paramref name="text"/> (case-insensitive), in file order.
+    /// <paramref name="extra"/> adds texts to find a node by that the project alone doesn't know (the areas it is drawn in).</summary>
+    public static IReadOnlyList<string> Find(Project p, string? text, Func<Node, IEnumerable<string?>>? extra = null) =>
+        [.. Hits(p, text, extra).Select(h => h.Id)];
 
     /// <summary>Like <see cref="Find"/>, with the matching text for each node. Empty text finds nothing.</summary>
-    public static IReadOnlyList<SearchHit> Hits(Project p, string? text)
+    public static IReadOnlyList<SearchHit> Hits(Project p, string? text, Func<Node, IEnumerable<string?>>? extra = null)
     {
         var words = Words(text);
         if (words.Length == 0) return [];
         var hits = new List<SearchHit>();
         foreach (var n in p.Nodes)
         {
-            var terms = Terms(p, n).OfType<string>().Where(t => t.Trim().Length > 0).ToList();
+            var terms = (extra is null ? Terms(p, n) : Terms(p, n).Concat(extra(n))).OfType<string>().Where(t => t.Trim().Length > 0).ToList();
             if (!words.All(w => terms.Any(t => t.Contains(w, StringComparison.OrdinalIgnoreCase)))) continue;
             // the first term that isn't the name and holds a word explains the hit ("10.20.30.201", "#critical")
             var name = n.DisplayName;

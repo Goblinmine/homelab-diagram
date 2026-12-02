@@ -117,6 +117,12 @@
   <data name="A network can be a VLAN (give it a VLAN ID) or a plain network without tagging." xml:space="preserve">
     <value>A network can be a VLAN (give it a VLAN ID) or a plain network without tagging.</value>
   </data>
+  <data name="A rack or a shelf, inside a room or on its own" xml:space="preserve">
+    <value>A rack or a shelf, inside a room or on its own</value>
+  </data>
+  <data name="A room or a floor: the cards inside move with it" xml:space="preserve">
+    <value>A room or a floor: the cards inside move with it</value>
+  </data>
   <data name="A table to paste into a wiki or a README." xml:space="preserve">
     <value>A table to paste into a wiki or a README.</value>
   </data>
@@ -276,6 +282,9 @@
   <data name="An item on its zone's network keeps none of its own." xml:space="preserve">
     <value>An item on its zone's network keeps none of its own.</value>
   </data>
+  <data name="Another place with its own internet: parents, office, holiday home" xml:space="preserve">
+    <value>Another place with its own internet: parents, office, holiday home</value>
+  </data>
   <data name="Any device can hold it. Add another device first." xml:space="preserve">
     <value>Any device can hold it. Add another device first.</value>
   </data>
@@ -287,9 +296,6 @@
   </data>
   <data name="Area" xml:space="preserve">
     <value>Area</value>
-  </data>
-  <data name="Areas are drawn behind other cards. Move cards onto an area to group them visually." xml:space="preserve">
-    <value>Areas are drawn behind other cards. Move cards onto an area to group them visually.</value>
   </data>
   <data name="Arrange" xml:space="preserve">
     <value>Arrange</value>
@@ -428,6 +434,9 @@
   </data>
   <data name="Cloud outline" xml:space="preserve">
     <value>Cloud outline</value>
+  </data>
+  <data name="Cloud provider" xml:space="preserve">
+    <value>Cloud provider</value>
   </data>
   <data name="Cluster" xml:space="preserve">
     <value>Cluster</value>
@@ -674,6 +683,9 @@
   </data>
   <data name="Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)" xml:space="preserve">
     <value>Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)</value>
+  </data>
+  <data name="Dragging the area moves the cards inside it. Hold Alt to move the frame alone." xml:space="preserve">
+    <value>Dragging the area moves the cards inside it. Hold Alt to move the frame alone.</value>
   </data>
   <data name="Drop a group onto a zone." xml:space="preserve">
     <value>Drop a group onto a zone.</value>
@@ -960,6 +972,9 @@
   <data name="Hostname" xml:space="preserve">
     <value>Hostname</value>
   </data>
+  <data name="Hosts rented from one provider, e.g. Hetzner or AWS" xml:space="preserve">
+    <value>Hosts rented from one provider, e.g. Hetzner or AWS</value>
+  </data>
   <data name="How many" xml:space="preserve">
     <value>How many</value>
   </data>
@@ -1016,6 +1031,9 @@
   </data>
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>Imported {0}: {1} updated, {2} added.</value>
+  </data>
+  <data name="Inside" xml:space="preserve">
+    <value>Inside</value>
   </data>
   <data name="Inside a device" xml:space="preserve">
     <value>Inside a device</value>
@@ -1190,6 +1208,9 @@
   </data>
   <data name="Local name" xml:space="preserve">
     <value>Local name</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Location</value>
   </data>
   <data name="MAC" xml:space="preserve">
     <value>MAC</value>
@@ -1398,9 +1419,6 @@
   <data name="Notes" xml:space="preserve">
     <value>Notes</value>
   </data>
-  <data name="Notes and areas" xml:space="preserve">
-    <value>Notes and areas</value>
-  </data>
   <data name="Notes and details" xml:space="preserve">
     <value>Notes and details</value>
   </data>
@@ -1409,6 +1427,9 @@
   </data>
   <data name="Nothing in this diagram yet" xml:space="preserve">
     <value>Nothing in this diagram yet</value>
+  </data>
+  <data name="Nothing inside yet. Drag cards onto the area, or make it bigger around them: a card is inside when its middle is." xml:space="preserve">
+    <value>Nothing inside yet. Drag cards onto the area, or make it bigger around them: a card is inside when its middle is.</value>
   </data>
   <data name="Nothing matches “{0}”" xml:space="preserve">
     <value>Nothing matches “{0}”</value>
@@ -1569,6 +1590,9 @@
   <data name="Pick a cluster's nodes in the cluster's panel." xml:space="preserve">
     <value>Pick a cluster's nodes in the cluster's panel.</value>
   </data>
+  <data name="Places" xml:space="preserve">
+    <value>Places</value>
+  </data>
   <data name="Plug it into another port, card or chip" xml:space="preserve">
     <value>Plug it into another port, card or chip</value>
   </data>
@@ -1664,6 +1688,9 @@
   </data>
   <data name="Put them on {0}." xml:space="preserve">
     <value>Put them on {0}.</value>
+  </data>
+  <data name="Rack" xml:space="preserve">
+    <value>Rack</value>
   </data>
   <data name="Rack 1" xml:space="preserve">
     <value>Rack 1</value>
@@ -1787,6 +1814,9 @@
   </data>
   <data name="Role" xml:space="preserve">
     <value>Role</value>
+  </data>
+  <data name="Room" xml:space="preserve">
+    <value>Room</value>
   </data>
   <data name="Route link" xml:space="preserve">
     <value>Route link</value>
@@ -2025,6 +2055,9 @@
   <data name="Single-board PC" xml:space="preserve">
     <value>Single-board PC</value>
   </data>
+  <data name="Site" xml:space="preserve">
+    <value>Site</value>
+  </data>
   <data name="Skipped" xml:space="preserve">
     <value>Skipped</value>
   </data>
@@ -2153,6 +2186,9 @@
   </data>
   <data name="The local server stopped. The editor keeps working; saving and exporting still work." xml:space="preserve">
     <value>The local server stopped. The editor keeps working; saving and exporting still work.</value>
+  </data>
+  <data name="The location is the area the card is drawn in: drag the card into another area in the diagram." xml:space="preserve">
+    <value>The location is the area the card is drawn in: drag the card into another area in the diagram.</value>
   </data>
   <data name="The network devices on this port are in (untagged / access)." xml:space="preserve">
     <value>The network devices on this port are in (untagged / access).</value>

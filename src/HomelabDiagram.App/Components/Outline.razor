@@ -117,7 +117,7 @@
 
     private bool Searching => !string.IsNullOrWhiteSpace(Query);
 
-    private static readonly string[] GroupOrder = [N("Edge"), N("Network"), N("Devices"), N("Servers and storage"), N("Notes and areas"), N("Panels")];
+    private static readonly string[] GroupOrder = [N("Places"), N("Edge"), N("Network"), N("Devices"), N("Servers and storage"), N("Notes"), N("Panels")];
 
     private static string GroupOf(Node n) => n switch
     {
@@ -129,7 +129,8 @@
             "server" or "nas" or "cluster" => N("Servers and storage"),
             _ => N("Devices"),
         },
-        NoteNode or AreaNode => N("Notes and areas"),
+        AreaNode => N("Places"),
+        NoteNode => N("Notes"),
         _ => N("Panels"),
     };
 
@@ -152,7 +153,7 @@
             _lastSelection = State.Selection;
             // a node picked on the canvas: unfold its containers and scroll its row into view
             foreach (var id in State.Selection.Nodes)
-                foreach (var a in State.Ancestors(id))
+                foreach (var a in State.Ancestors(id).Concat(State.AreasAround(id)))
                 {
                     CollapsedNodes.Remove(a);
                     _searchFolded.Remove(a);
@@ -195,28 +196,39 @@
         var p = State.Project;
         var words = Query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         _words = words;
-        _hits = Searching ? Search.Hits(p, Query).ToDictionary(h => h.Id) : [];
+        _hits = Searching ? Search.Hits(p, Query, State.AreaTerms).ToDictionary(h => h.Id) : [];
         HashSet<string>? visible = null;
         if (Searching)
         {
             visible = [.. _hits.Keys];
             foreach (var id in _hits.Keys) visible.UnionWith(State.Ancestors(id));
         }
+        // top-level cards inside an area (a room, a rack, a site) are listed under it, as drawn
+        var areas = State.Areas;
+        if (visible is not null && !areas.IsEmpty)
+            foreach (var id in visible.ToList())
+                visible.UnionWith(areas.Chain(HomelabDiagram.Core.Layout.DiagramLayout.TopLevelOf(p, id)).Select(a => a.Id));
         var children = p.Nodes.Where(n => n.Parent is not null).ToLookup(n => n.Parent!);
         var groups = new Dictionary<string, List<Row>>();
 
         void Walk(Node n, int depth, string? parentKind, List<Row> rows)
         {
             var kids = children[n.Id].Where(c => visible is null || visible.Contains(c.Id)).ToList();
+            List<Node> inside = n is AreaNode && !areas.IsEmpty
+                ? [.. areas.Children(n.Id).Select(p.Find).OfType<Node>().Where(c => visible is null || visible.Contains(c.Id))]
+                : [];
             var expanded = !(Searching ? _searchFolded : CollapsedNodes).Contains(n.Id);
             _hits.TryGetValue(n.Id, out var hit);
-            rows.Add(new Row(n, depth, kids.Count > 0, expanded, parentKind, Searching && hit is null, hit?.Matched));
+            rows.Add(new Row(n, depth, kids.Count + inside.Count > 0, expanded, parentKind, Searching && hit is null, hit?.Matched));
             if (!expanded) return;
+            foreach (var c in inside) Walk(c, depth + 1, null, rows);
             foreach (var c in kids) Walk(c, depth + 1, n.Kind, rows);
         }
 
         foreach (var top in p.Nodes.Where(n => n.Parent is null && (visible is null || visible.Contains(n.Id))))
         {
+            if (areas.AreaOf(top.Id) is not null) continue;   // under its area
+
             var g = GroupOf(top);
             if (!groups.TryGetValue(g, out var rows)) groups[g] = rows = [];
             Walk(top, 0, null, rows);

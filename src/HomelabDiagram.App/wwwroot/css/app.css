@@ -793,3 +793,4 @@ a.btn { text-decoration: none; }
 .member-row input { margin: 0; }
 .member-row > span { min-width: 0; }
 .member-row .check-label, .member-row .field-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.area-inside { margin: 0; overflow-wrap: anywhere; }

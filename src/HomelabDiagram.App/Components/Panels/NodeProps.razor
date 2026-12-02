@@ -311,7 +311,19 @@
             <NumberField Label="@L["Width"]" Value="ar.W ?? 600" Min="120" Step="8" ValueChanged="v => Set(ar, ar with { W = Math.Max(120, v ?? 600) })" />
             <NumberField Label="@L["Height"]" Value="ar.H" Min="40" Step="8" ValueChanged="v => Set(ar, ar with { H = Math.Max(40, v ?? 400) })" />
             <CheckField Label="@L["Dashed border"]" Value="ar.Dashed" ValueChanged="v => Set(ar, ar with { Dashed = v })" />
-            <p class="field-hint">@L["Areas are drawn behind other cards. Move cards onto an area to group them visually."]</p>
+        </section>
+        <section class="panel-section">
+            @{ var inside = State.Areas.Children(ar.Id).Select(id => State.Project.Find(id)).OfType<Node>().ToList(); }
+            <h3>@L["Inside"] <span class="count">@inside.Count</span></h3>
+            @if (inside.Count == 0)
+            {
+                <p class="field-hint">@L["Nothing inside yet. Drag cards onto the area, or make it bigger around them: a card is inside when its middle is."]</p>
+            }
+            else
+            {
+                <p class="area-inside">@string.Join(", ", inside.Select(n => n.DisplayName))</p>
+                <p class="field-hint">@L["Dragging the area moves the cards inside it. Hold Alt to move the frame alone."]</p>
+            }
         </section>
         break;
 

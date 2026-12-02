@@ -240,7 +240,11 @@
     private IReadOnlySet<string> Selected => State.Selection.Nodes;
     private bool AllSelected => _shown.Count > 0 && _shown.All(r => Selected.Contains(r.Id));
 
-    private sealed record Prefs(List<string>? Columns, string? Sort, bool Desc);
+    /// <param name="Known">The built-in columns there were when the choice was saved: a default column added since shows up.</param>
+    private sealed record Prefs(List<string>? Columns, string? Sort, bool Desc, List<string>? Known = null);
+
+    /// <summary>Default columns added after the first saves, which carried no list of known columns.</summary>
+    private static readonly string[] AddedLater = ["location"];
 
     protected override void OnInitialized() => State.Changed += Changed;
 
@@ -282,7 +286,7 @@
         }
         if (Filtering)
         {
-            var hits = Search.Find(p, _query).ToHashSet();
+            var hits = Search.Find(p, _query, State.AreaTerms).ToHashSet();
             _shown = [.. _all.Where(r => hits.Contains(r.Id))];
         }
         else _shown = [.. _all];
@@ -296,7 +300,13 @@
         if (firstRender)
         {
             var prefs = await Js.Invoke<Prefs?>("loadInventoryPrefs");
-            if (prefs?.Columns is { Count: > 0 } cols) _shownKeys = [.. cols];
+            if (prefs?.Columns is { Count: > 0 } cols)
+            {
+                _shownKeys = [.. cols];
+                var known = prefs.Known?.ToHashSet() ?? [.. Inventory.Builtin.Select(c => c.Key).Except(AddedLater)];
+                foreach (var c in Inventory.Builtin)
+                    if (c.Default && !known.Contains(c.Key)) _shownKeys.Add(c.Key);
+            }
             if (prefs?.Sort is { } s && (Inventory.Builtin.Any(c => c.Key == s) || s.StartsWith(InventoryColumn.FieldPrefix, StringComparison.Ordinal)))
                 (_sort, _desc) = (s, prefs.Desc);
             _columnsVersion++;
@@ -436,7 +446,7 @@
     }
 
     private Task SavePrefs() =>
-        Js.InvokeVoid("saveInventoryPrefs", new Prefs([.. _shownKeys], _sort, _desc)).AsTask();
+        Js.InvokeVoid("saveInventoryPrefs", new Prefs([.. _shownKeys], _sort, _desc, [.. Inventory.Builtin.Select(c => c.Key)])).AsTask();
 
     // ---- selection
 
@@ -649,6 +659,7 @@
                 "runsOn" when row.Node is DeviceNode { IsCluster: true } => L["A cluster runs on its nodes: pick them in its panel."],
                 "runsOn" => L["Runs on comes from where the item sits: use Move to… to change it."],
                 "cluster" => L["Pick a cluster's nodes in the cluster's panel."],
+                "location" => L["The location is the area the card is drawn in: drag the card into another area in the diagram."],
                 "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
                 "connected" or "power" => L["Links are drawn in the diagram: change them there."],
                 "notes" => L["Notes can have several lines: edit them in the panel."],
