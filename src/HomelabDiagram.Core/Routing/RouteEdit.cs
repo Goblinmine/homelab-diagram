@@ -147,16 +147,26 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         if (s.Vertical)
         {
             if (s.Target == -1)
-                wps.Insert(0, new Pt(v, A.Y + (AUp ? -Stub : Stub)));               // leave the start port straight, then turn
+                wps.Insert(0, new Pt(v, Out(A, AUp, n > 0 ? wps[0].Y : null)));   // leave the start port straight, then turn
             else if (s.Target >= n)
             {
                 if (n > 0) wps[n - 1] = wps[n - 1] with { X = v };
-                wps.Add(new Pt(B.X, B.Y + (BUp ? -Stub : Stub)));                 // turn back above/below the end port
+                wps.Add(new Pt(B.X, Out(B, BUp, n > 0 ? wps[n - 1].Y : null)));    // turn back above/below the end port
             }
             else wps[s.Target] = wps[s.Target] with { X = v };
         }
         else if (s.Target >= 0 && s.Target < n) wps[s.Target] = wps[s.Target] with { Y = v };
         return this with { Waypoints = wps.ToImmutable() };
+    }
+
+    /// <summary>
+    /// The height of the turn just outside a port: <see cref="Stub"/> px out, or halfway to the stretch beside it when that runs
+    /// closer to the port (else the route would double back in a hairpin).
+    /// </summary>
+    private static double Out(Pt port, bool up, double? beside)
+    {
+        var o = up ? -1 : 1;
+        return beside is { } y && (y - port.Y) * o is var d && d > 0 && d < Stub ? port.Y + o * d / 2 : port.Y + o * Stub;
     }
 
     /// <summary>Adds a small detour (four new corners) in the stretch at <paramref name="p"/>, to drag from there.</summary>
