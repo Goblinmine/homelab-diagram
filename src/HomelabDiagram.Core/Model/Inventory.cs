@@ -90,6 +90,7 @@ public static class Inventory
         new("model", N("Model")),
         new("os", N("OS")),
         new("host", N("Public host")),
+        new("exposure", N("Exposure")),
         new("internal", N("Local name")),
         new("url", N("Link")),
         new("notes", N("Notes")),
@@ -213,7 +214,17 @@ public static class Inventory
         : !string.IsNullOrWhiteSpace(@internal) ? $"{@internal.Trim()}.internal"
         : null;
 
-    /// <summary>The text of one cell, as the table and the exports show it (type names translated with <paramref name="localize"/>).</summary>
+    /// <summary>The Exposure column of an item: "Public" (reachable from the internet), "LAN / VPN" (local only), else null.
+    /// English; translated where it is shown.</summary>
+    public static string? ExposureText(Node n) => (n as ItemNode)?.Exposure switch
+    {
+        "public" => N("Public"),
+        "local" => N("LAN / VPN"),
+        _ => null,
+    };
+
+    /// <summary>The text of one cell, as the table and the exports show it (type names and exposure translated with
+    /// <paramref name="localize"/>).</summary>
     public static string Text(InventoryRow r, string column, Func<string, string>? localize = null)
     {
         var n = r.Node;
@@ -238,6 +249,7 @@ public static class Inventory
             "model" => (n as DeviceNode)?.Model ?? "",
             "os" => (n as DeviceNode)?.Os ?? "",
             "host" => n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null } ?? "",
+            "exposure" => ExposureText(n) is { } e ? localize?.Invoke(e) ?? e : "",
             "internal" => n switch { DeviceNode d => d.Internal, ItemNode i => i.Internal, _ => null } ?? "",
             "url" => n.Url ?? "",
             "notes" => n.Notes ?? "",

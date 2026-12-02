@@ -402,6 +402,9 @@
   <data name="Clear the selection" xml:space="preserve">
     <value>Clear the selection</value>
   </data>
+  <data name="Cleared Reachable from." xml:space="preserve">
+    <value>Cleared Reachable from.</value>
+  </data>
   <data name="Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way." xml:space="preserve">
     <value>Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way.</value>
   </data>
@@ -777,6 +780,12 @@
   <data name="Export {0}" xml:space="preserve">
     <value>Export {0}</value>
   </data>
+  <data name="Exposure" xml:space="preserve">
+    <value>Exposure</value>
+  </data>
+  <data name="Exposure is set on items (apps, containers, VMs), not on devices." xml:space="preserve">
+    <value>Exposure is set on items (apps, containers, VMs), not on devices.</value>
+  </data>
   <data name="Extra line" xml:space="preserve">
     <value>Extra line</value>
   </data>
@@ -1064,6 +1073,9 @@
   </data>
   <data name="LACP · dual 2.5G" xml:space="preserve">
     <value>LACP · dual 2.5G</value>
+  </data>
+  <data name="LAN / VPN" xml:space="preserve">
+    <value>LAN / VPN</value>
   </data>
   <data name="LAN / VPN only" xml:space="preserve">
     <value>LAN / VPN only</value>
@@ -1608,6 +1620,9 @@
   <data name="Proxmox VMID, pod or container name; shown after the type" xml:space="preserve">
     <value>Proxmox VMID, pod or container name; shown after the type</value>
   </data>
+  <data name="Public" xml:space="preserve">
+    <value>Public</value>
+  </data>
   <data name="Public host" xml:space="preserve">
     <value>Public host</value>
   </data>
@@ -1875,6 +1890,9 @@
   <data name="Services" xml:space="preserve">
     <value>Services</value>
   </data>
+  <data name="Set Reachable from to {0}." xml:space="preserve">
+    <value>Set Reachable from to {0}.</value>
+  </data>
   <data name="Set a field" xml:space="preserve">
     <value>Set a field</value>
   </data>
@@ -1886,6 +1904,9 @@
   </data>
   <data name="Sets it for the {0} devices, items, zones and areas among them." xml:space="preserve">
     <value>Sets it for the {0} devices, items, zones and areas among them.</value>
+  </data>
+  <data name="Sets it for the {0} items among them." xml:space="preserve">
+    <value>Sets it for the {0} items among them.</value>
   </data>
   <data name="Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay." xml:space="preserve">
     <value>Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay.</value>
@@ -2079,8 +2100,8 @@
   <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
     <value>The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor.</value>
   </data>
-  <data name="The filter looks at names, IP addresses, hostnames, networks, types, tags, field values and app names." xml:space="preserve">
-    <value>The filter looks at names, IP addresses, hostnames, networks, types, tags, field values and app names.</value>
+  <data name="The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names." xml:space="preserve">
+    <value>The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names.</value>
   </data>
   <data name="The hostname comes from Public host and Local name: show those columns to change it." xml:space="preserve">
     <value>The hostname comes from Public host and Local name: show those columns to change it.</value>

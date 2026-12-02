@@ -6,7 +6,7 @@ namespace HomelabDiagram.Core.Commands;
 
 /// <summary>
 /// Changes to several selected nodes at once (Edit selected… in the inventory and on the canvas): network, overlay
-/// membership, tags, one field, type. Each returns one <see cref="Batch"/> of <see cref="SetNodeProps"/> or
+/// membership, Reachable from, tags, one field, type. Each returns one <see cref="Batch"/> of <see cref="SetNodeProps"/> or
 /// <see cref="ApplyTemplate"/> commands, so it is one undo step; null when nothing would change. Nodes a change doesn't apply
 /// to (a type for a zone, a network for a panel) are left alone.
 /// </summary>
@@ -97,6 +97,17 @@ public static class BulkEdit
             return Edits.Node(n, n with { Fields = after.IsEmpty ? null : after });
         }));
     }
+
+    /// <summary>Has Reachable from (exposure): an item.</summary>
+    public static bool HasExposure(Node n) => n is ItemNode;
+
+    /// <summary>Sets Reachable from on every item: "public" (from the internet), "local" (LAN / VPN only) or null (not set).</summary>
+    public static Batch? SetExposure(Project p, IEnumerable<string> ids, string? exposure) =>
+        OneStep(Nodes(p, ids).OfType<ItemNode>().Where(i => i.Exposure != exposure).Select(i => new SetNodeProps
+        {
+            Id = i.Id,
+            Props = new JsonObject { ["exposure"] = exposure },
+        }));
 
     /// <summary>Makes every device and item a member of the overlay network, or takes them out of it.</summary>
     public static Batch? SetMember(Project p, IEnumerable<string> ids, string overlay, bool member)

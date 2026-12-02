@@ -177,6 +177,34 @@ public class InventoryTests
     }
 
     [Fact]
+    public void Exposure_is_a_column_that_sorts_translates_and_is_found_by_its_words()
+    {
+        var p = Example();
+        var rows = Inventory.Rows(p);
+        Assert.Contains(Inventory.Builtin, c => c.Key == "exposure" && !c.Default);
+        Assert.Equal("Public", Inventory.Text(Row(rows, "ct-210"), "exposure"));
+        Assert.Equal("LAN / VPN", Inventory.Text(Row(rows, "vm-100"), "exposure"));
+        Assert.Equal("", Inventory.Text(Row(rows, "ct-200"), "exposure"));
+        Assert.Equal("", Inventory.Text(Row(rows, "nas"), "exposure"));
+        Assert.Equal("Öffentlich", Inventory.Text(Row(rows, "ct-210"), "exposure", s => s == "Public" ? "Öffentlich" : s));
+        // sorted: LAN / VPN, then Public, then the rest
+        var sorted = rows.ToList();
+        sorted.Sort((a, b) => Inventory.Compare(a, b, "exposure"));
+        Assert.Equal(["LAN / VPN", "Public"], sorted.Select(r => Inventory.Text(r, "exposure")).Where(t => t.Length > 0).Distinct());
+        Assert.Equal("", Inventory.Text(sorted[^1], "exposure"));
+
+        // the filter (and the outline) find them by public, local, LAN and VPN
+        var exposed = p.Nodes.OfType<ItemNode>().Where(i => i.Exposure is not null).ToList();
+        var pub = Search.Find(p, "public");
+        Assert.All(exposed.Where(i => i.Exposure == "public"), i => Assert.Contains(i.Id, pub));
+        Assert.DoesNotContain("ct-222", pub);
+        foreach (var word in new[] { "local", "LAN", "vpn" })
+            Assert.All(exposed.Where(i => i.Exposure == "local"), i => Assert.Contains(i.Id, Search.Find(p, word)));
+        Assert.Equal("local · LAN / VPN", Search.Hits(p, "local").Single(h => h.Id == "ct-222").Matched);
+        Assert.Equal("public", Search.Hits(p, "public").Single(h => h.Id == "ct-210").Matched);
+    }
+
+    [Fact]
     public void A_network_name_finds_its_devices_and_the_items_in_its_zones()
     {
         var p = Example();

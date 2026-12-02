@@ -67,6 +67,21 @@ public class BulkEditTests
     }
 
     [Fact]
+    public void Reachable_from_is_set_on_the_items_among_them_in_one_step()
+    {
+        var h = new History(Example());
+        var cmd = BulkEdit.SetExposure(h.Current, ["ct-210", "ct-222", "ct-200", "nas"], "local")!;
+        Assert.True(h.Dispatch(cmd).Ok);
+        Assert.All(new[] { "ct-210", "ct-222", "ct-200" }, id => Assert.Equal("local", h.Current.Find<ItemNode>(id)!.Exposure));
+        Assert.Equal(2, cmd.Commands.Count);   // ct-222 was local already; the NAS has no exposure
+        Assert.Null(BulkEdit.SetExposure(h.Current, ["ct-210", "nas"], "local"));
+        var cleared = h.Current.Run(BulkEdit.SetExposure(h.Current, ["ct-210", "ct-200"], null)!);
+        Assert.Null(cleared.Find<ItemNode>("ct-210")!.Exposure);
+        h.Undo();
+        Assert.Equal("public", h.Current.Find<ItemNode>("ct-210")!.Exposure);
+    }
+
+    [Fact]
     public void A_type_changes_only_the_nodes_it_fits()
     {
         var p = Example();

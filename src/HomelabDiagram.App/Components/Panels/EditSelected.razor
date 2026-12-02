@@ -4,8 +4,8 @@
 @using HomelabDiagram.App.Services
 @inject EditorState State
 
-@* Several nodes selected (on the canvas, in the outline or the inventory): change their network, overlay membership, tags,
-   one field or type together. Each change is one batch, so one undo step. *@
+@* Several nodes selected (on the canvas, in the outline or the inventory): change their network, overlay membership,
+   Reachable from (items), tags, one field or type together. Each change is one batch, so one undo step. *@
 <section class="panel-section">
     <h3>@L["{0} selected", Nodes.Count]</h3>
     <p class="muted">@Summary</p>
@@ -63,6 +63,28 @@
             </div>
             <p class="field-hint">@L["For the devices and items among them."]</p>
         </fieldset>
+    }
+    @if (Exposed.Count > 0)
+    {
+        var common = Common(Exposed, n => ((ItemNode)n).Exposure);
+        <div class="field">
+            <label for="@(_id)-exp">@L["Reachable from"]</label>
+            <select id="@(_id)-exp" @onchange="e => SetExposure(e.Value as string)">
+                @if (common.Mixed)
+                {
+                    <option value="@Keep" selected disabled>@L["Mixed"]</option>
+                }
+                <option value="" selected="@(!common.Mixed && common.Value is null)">@L["Not set"]</option>
+                @foreach (var (value, text) in ExposureOptions)
+                {
+                    <option value="@value" selected="@(!common.Mixed && common.Value == value)">@L[text]</option>
+                }
+            </select>
+            @if (Exposed.Count < Nodes.Count)
+            {
+                <p class="field-hint">@L["Sets it for the {0} items among them.", Exposed.Count]</p>
+            }
+        </div>
     }
     <div class="field">
         <label for="@(_id)-tag">@L["Tags"]</label>
@@ -164,6 +186,10 @@
     private IReadOnlyList<string> Ids => [.. Nodes.Select(n => n.Id)];
     private List<Node> Networked => [.. Nodes.Where(BulkEdit.HasNetwork)];
     private List<Node> Joinable => [.. Nodes.Where(BulkEdit.CanJoin)];
+    private List<Node> Exposed => [.. Nodes.Where(BulkEdit.HasExposure)];
+
+    /// <summary>Reachable from, worded as in an item's panel.</summary>
+    private static readonly (string Value, string Text)[] ExposureOptions = [("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))];
     private List<Node> Typed => [.. Nodes.Where(BulkEdit.HasType)];
     private List<Vlan> Networks => [.. State.Project.Vlans.Where(v => !v.Overlay)];
     private List<Vlan> Overlays => [.. State.Project.Vlans.Where(v => v.Overlay)];
@@ -239,6 +265,15 @@
     private void SetMember(Vlan overlay, bool member) =>
         Run(BulkEdit.SetMember(State.Project, Ids, overlay.Id, member),
             member ? L["Made them members of {0}.", overlay.Name] : L["Took them out of {0}.", overlay.Name]);
+
+    private void SetExposure(string? exposure)
+    {
+        if (exposure == Keep) return;
+        var value = string.IsNullOrEmpty(exposure) ? null : exposure;
+        var text = ExposureOptions.FirstOrDefault(o => o.Value == value).Text;
+        Run(BulkEdit.SetExposure(State.Project, Ids, value),
+            text is null ? L["Cleared Reachable from."] : L["Set Reachable from to {0}.", L[text]]);
+    }
 
     private void TagKey(KeyboardEventArgs e)
     {

@@ -134,7 +134,7 @@
             <div class="empty-state">
                 <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8.5 10.5h4"/></g></svg>
                 <h2 role="status">@L["Nothing matches “{0}”", _query.Trim()]</h2>
-                <p>@L["The filter looks at names, IP addresses, hostnames, networks, types, tags, field values and app names."]</p>
+                <p>@L["The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names."]</p>
                 <div class="row"><button type="button" class="btn" @onclick="ClearFilter">@L["Clear the filter"]</button></div>
             </div>
         }
@@ -511,7 +511,10 @@
     // ---- cells
 
     private static readonly HashSet<string> DeviceColumns = ["name", "ip", "network", "type", "tags", "model", "os", "host", "internal", "url"];
-    private static readonly HashSet<string> ItemColumns = ["name", "ref", "ip", "network", "type", "tags", "host", "internal", "url"];
+    private static readonly HashSet<string> ItemColumns = ["name", "ref", "ip", "network", "type", "tags", "host", "exposure", "internal", "url"];
+
+    /// <summary>Cells edited with a list (the choice is taken on change; Enter only ends the edit).</summary>
+    private static bool IsList(string col) => col is "network" or "type" or "exposure";
 
     private static bool CanEdit(InventoryRow r, string col) => r.Node switch
     {
@@ -566,13 +569,19 @@
             case "hostname":
                 <span class="mono">@r.Hostname</span>
                 break;
+            case "exposure":
+                @if (Inventory.ExposureText(r.Node) is { } exposure)
+                {
+                    @L[exposure]
+                }
+                break;
             default:
                 @Inventory.Text(r, c.Key)
                 break;
         }
     };
 
-    /// <summary>The editor in a cell: a list for the network and the type, a text box for the rest.</summary>
+    /// <summary>The editor in a cell: a list for the network, the type and the exposure, a text box for the rest.</summary>
     private RenderFragment Editor(InventoryRow r, InventoryColumn c) => __builder =>
     {
         var label = L["{0} of {1}", Header(c), r.Name];
@@ -599,6 +608,14 @@
                     {
                         <option value="@t.Key" selected="@(now?.Key == t.Key)">@L[t.Label]</option>
                     }
+                </select>
+                break;
+            case "exposure":
+                var exposure = (r.Node as ItemNode)?.Exposure ?? "";
+                <select id="inv-edit" class="inv-editor" aria-label="@label" @onchange="e => CommitExposure(r, e.Value as string)" @onkeydown="EditKey" @onfocusout="EndEdit">
+                    <option value="" selected="@(exposure == "")">@L["Not set"]</option>
+                    <option value="public" selected="@(exposure == "public")">@L["Public"]</option>
+                    <option value="local" selected="@(exposure == "local")">@L["LAN / VPN"]</option>
                 </select>
                 break;
             default:
@@ -632,6 +649,7 @@
                 "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
                 "connected" or "power" => L["Links are drawn in the diagram: change them there."],
                 "notes" => L["Notes can have several lines: edit them in the panel."],
+                "exposure" => L["Exposure is set on items (apps, containers, VMs), not on devices."],
                 _ => L["{0} doesn't apply to {1}.", header, row.Name],
             };
             State.Notify(why);
@@ -655,7 +673,7 @@
                 _focusCell = ed;
                 break;
             case "Enter" when _shown.FirstOrDefault(r => r.Id == ed.Id) is { } row:
-                if (ed.Col is "network" or "type")
+                if (IsList(ed.Col))
                 {
                     // the list's own Enter picks; it is taken on change. Here it just ends the edit
                     _editing = null;
@@ -737,6 +755,13 @@
         _editing = null;
         _focusCell = (row.Id, "network");
         if (BulkEdit.SetNetwork(State.Project, [row.Id], string.IsNullOrEmpty(vlan) ? null : vlan) is { } cmd) State.Dispatch(cmd);
+    }
+
+    private void CommitExposure(InventoryRow row, string? exposure)
+    {
+        _editing = null;
+        _focusCell = (row.Id, "exposure");
+        if (BulkEdit.SetExposure(State.Project, [row.Id], string.IsNullOrEmpty(exposure) ? null : exposure) is { } cmd) State.Dispatch(cmd);
     }
 
     private void CommitType(InventoryRow row, string? key)

@@ -238,7 +238,7 @@ public class DeviceListTests
         Assert.Equal("WireGuard", Between(LinkKind.Tunnel, "Edge Gateway", "Remote Box").Label);
         Assert.Equal(["ts"], Device("Pocket Phone").Overlays!);
         Assert.DoesNotContain(p.Links, l => l.Touches(Id("Pocket Phone")));
-        Assert.Empty(p.Links.Where(l => l.Touches(Id("Spare Laptop"))));
+        Assert.DoesNotContain(p.Links, l => l.Touches(Id("Spare Laptop")));
 
         // the collector's fields: role as the kind, vendor + model, version as Firmware and a newer one as "Update available"
         Assert.Equal(("firewall", "Acme Edge 1"), (Device("Edge Gateway").Role, Device("Edge Gateway").Model));

@@ -5,7 +5,8 @@ public sealed record SearchHit(string Id, string? Matched);
 
 /// <summary>
 /// Finds nodes by what you remember about them: name, id, IP address, hostname, type, model, tag, field value,
-/// item row, service or hardware part, overlay network. Used by the editor's outline (and later the inventory and MCP tools).
+/// item row, service or hardware part, overlay network, an item's exposure (public, local, LAN, VPN). Used by the editor's
+/// outline and the inventory's filter (and later the MCP tools).
 /// </summary>
 public static class Search
 {
@@ -60,6 +61,8 @@ public static class Search
                 yield return ShownIp(p, i);
                 yield return FullIp(p, i);
                 yield return i.Host;
+                // Reachable from: "public" finds what the internet reaches, "local", "LAN" or "VPN" what only they reach
+                yield return i.Exposure switch { "public" => "public", "local" => "local · LAN / VPN", _ => null };
                 yield return i.Internal;
                 yield return i.Note;
                 yield return i.ClusterNode;
