@@ -125,6 +125,35 @@ public class RouteEditTests
     }
 
     [Fact]
+    public void A_dragged_stretch_lines_up_exactly_with_a_port_off_the_grid()
+    {
+        // the server one pixel off the grid: the cable's end is too
+        var p = TestData.Small().Run(new MoveNode { Id = "srv", X = 501, Y = 300 });
+        var layout = Layout(p);
+        var rc = layout.Links.Single(c => c.Link.Id == "c2");
+        var port = rc.B.Point;
+        Assert.NotEqual(0, port.X % RouteSnap.Grid);
+        var across = RouteEdit.From(rc).Segments().First(s => !s.Vertical && s.Length > 60);
+        var bent = RouteEdit.From(rc).AddBend(new Pt((across.P.X + across.Q.X) / 2, across.P.Y));
+        // the bend's last upright stretch, dragged to a few pixels beside the port
+        var i = bent.Segments().FindLastIndex(s => s.Vertical && s.Length >= 0.5 && s.Target >= 0 && s.Target < bent.Waypoints.Count);
+        var targets = RouteSnap.Targets(bent, layout, new Pt(port.X, bent.Segments()[i].P.Y), 400);
+        var x = RouteSnap.X(port.X - 5, targets, 6);
+        Assert.Equal(port.X, x.Value);
+        Assert.Equal(port.X, x.With?.X);
+        var lined = bent.MoveSegment(i, x.Value).Points();
+        Assert.Contains(lined.Zip(lined.Skip(1)), s => s.First.X == port.X && s.Second.X == port.X && s.First.Y < port.Y - RouteEdit.Stub - 20);
+        // further away than the tolerance (and from any other point): the grid
+        var free = RouteSnap.X(port.X + 31, [port], 6);
+        Assert.Null(free.With);
+        Assert.Equal(0, free.Value % RouteSnap.Grid);
+        // a corner lines up with the port of another card near it
+        var pc = layout.Links.Single(c => c.Link.Id == "c1").B.Point;
+        var y = RouteSnap.Y(pc.Y + 4, RouteSnap.Targets(bent, layout, pc, 400), 6);
+        Assert.Equal(pc.Y, y.Value);
+    }
+
+    [Fact]
     public void An_end_can_move_to_the_other_edge_and_along_it()
     {
         var p = TestData.Small();

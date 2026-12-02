@@ -399,7 +399,14 @@ public partial class Canvas
     }
 
     [JSInvokable]
-    public async Task OnViewChanged(double zoom) => await ZoomChanged.InvokeAsync(zoom);
+    public async Task OnViewChanged(double zoom)
+    {
+        _zoom = zoom;
+        await ZoomChanged.InvokeAsync(zoom);
+    }
+
+    /// <summary>The view's zoom (screen px per diagram px), for distances meant on screen.</summary>
+    private double _zoom = 1;
 
     [JSInvokable]
     public void OnUnload() { }
@@ -711,24 +718,54 @@ public partial class Canvas
         _routePart = part;
     }
 
-    private double Snap(double v) => _alt ? Math.Round(v) : Math.Round(v / 4) * 4;
+    /// <summary>How close (in screen px) a dragged corner or stretch has to come to a port or corner to line up with it.</summary>
+    private const double SnapReach = 6;
+
+    /// <summary>
+    /// A dragged corner's or stretch's coordinate: in line with the link's own ends and corners or a port nearby when one is
+    /// within <see cref="SnapReach"/> (a guide line shows it), else on the grid; with Alt held, where the pointer is.
+    /// </summary>
+    private RouteSnap.Axis SnapRoute(double v, bool x, Pt near)
+    {
+        if (_alt || _route is null) return new RouteSnap.Axis(Math.Round(v), null);
+        var targets = RouteSnap.Targets(_route, State.Layout, near, 400);
+        return x ? RouteSnap.X(v, targets, SnapReach / _zoom) : RouteSnap.Y(v, targets, SnapReach / _zoom);
+    }
+
+    /// <summary>A guide along the snapped line, from the point it lines up with across what is dragged (<paramref name="from"/> → <paramref name="to"/>).</summary>
+    private void Guide(RouteSnap.Axis s, bool x, Pt from, Pt to)
+    {
+        if (s.With is not { } w) return;
+        _guides.Add(x
+            ? (new Pt(s.Value, Math.Min(w.Y, Math.Min(from.Y, to.Y))), new Pt(s.Value, Math.Max(w.Y, Math.Max(from.Y, to.Y))))
+            : (new Pt(Math.Min(w.X, Math.Min(from.X, to.X)), s.Value), new Pt(Math.Max(w.X, Math.Max(from.X, to.X)), s.Value)));
+    }
 
     private void DragRoute(Pt p)
     {
         if (_segmentCable is null || _route is null || _routePart is null) return;
         if (State.Project.FindLink(_segmentCable) is not { } cable) return;
-        var q = new Pt(Snap(p.X), Snap(p.Y));
+        // corners and stretches move with the pointer from where they were grabbed
+        var (dx, dy) = (p.X - _start.X, p.Y - _start.Y);
         RouteEdit? edited = null;
+        _guides.Clear();
         var colon = _routePart.IndexOf(':');
         var (kind, arg) = (_routePart[..colon], _routePart[(colon + 1)..]);
         switch (kind)
         {
             case "seg" when int.TryParse(arg, out var i):
                 var seg = _route.Segments()[i];
-                edited = _route.MoveSegment(i, seg.Vertical ? q.X : q.Y);
+                var v = SnapRoute(seg.Vertical ? seg.P.X + dx : seg.P.Y + dy, seg.Vertical, p);
+                edited = _route.MoveSegment(i, v.Value);
+                Guide(v, seg.Vertical, seg.P, seg.Q);
                 break;
-            case "corner" when int.TryParse(arg, out var k):
-                edited = _route.MoveCorner(k, q);
+            case "corner" when int.TryParse(arg, out var k) && _route.Corners().FirstOrDefault(c => c.Index == k) is { Point: var at }:
+                var q = new Pt(at.X + dx, at.Y + dy);
+                var (sx, sy) = (SnapRoute(q.X, true, q), SnapRoute(q.Y, false, q));
+                var to = new Pt(sx.Value, sy.Value);
+                edited = _route.MoveCorner(k, to);
+                Guide(sx, true, to, to);
+                Guide(sy, false, to, to);
                 break;
             case "end":
                 // over another port, card or chip: it will be plugged in there; over its own card a cable's end slides along it
