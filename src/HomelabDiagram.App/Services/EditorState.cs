@@ -71,6 +71,17 @@ public sealed class EditorState
         Changed?.Invoke();
     }
 
+    /// <summary>The inventory is in edit mode (cells, checkboxes, the add row); else it is a list to read, and the properties
+    /// panel shows the selected row's details instead of its form.</summary>
+    public bool InventoryEditing { get; private set; }
+
+    public void SetInventoryEditing(bool on)
+    {
+        if (on == InventoryEditing) return;
+        InventoryEditing = on;
+        Changed?.Invoke();
+    }
+
     private Project? _rowsFor, _problemsFor, _areasFor;
     private IReadOnlyList<InventoryRow> _rows = [];
     private IReadOnlyList<Problem> _problems = [];
@@ -376,8 +387,13 @@ public sealed class EditorState
             if (Dispatch(new Disconnect { Id = c }).Ok) Notify(wasCable ? L["Cable deleted."] : L["Link deleted."], undoable: true);
             return;
         }
-        // skip nodes whose ancestor is also selected (removed with it)
-        var ids = Selection.Nodes.Where(id => !Ancestors(id).Any(Selection.Nodes.Contains)).ToList();
+        DeleteNodes(Selection.Nodes);
+    }
+
+    /// <summary>Delete nodes (one undo step) and say what went, with Undo. A node whose ancestor is among them goes with it.</summary>
+    public void DeleteNodes(IReadOnlyCollection<string> nodes)
+    {
+        var ids = nodes.Where(id => Project.Find(id) is not null && !Ancestors(id).Any(nodes.Contains)).ToList();
         if (ids.Count == 0) return;
         // panels have no name of their own (DisplayName falls back to the id)
         var named = ids.Count == 1 && Project.Find(ids[0]) is { } one && one.DisplayName != one.Id ? one.DisplayName : null;

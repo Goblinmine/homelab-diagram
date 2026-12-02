@@ -1,0 +1,254 @@
+@inject JsBridge Js
+
+@* A list to pick from while typing to narrow it (a combobox): the inventory's list cells and its add row. Arrow keys move the
+   highlight without choosing; Enter or a click chooses; Esc goes back. As a cell editor (Cell) it opens at once, and leaving
+   it without Enter changes nothing; as a form field it keeps the choice, and Enter also tells the form (OnEnter). *@
+<div class="combo @Class">
+    <input id="@Id" type="text" class="combo-input @InputClass" role="combobox" autocomplete="off" spellcheck="false"
+           aria-label="@AriaLabel" aria-expanded="@(_open ? "true" : "false")" aria-controls="@ListId" aria-autocomplete="list"
+           aria-activedescendant="@(_open && _active >= 0 && _active < _shown.Count ? OptionId(_active) : null)" placeholder="@Placeholder"
+           value="@_text" @oninput="OnInput" @onkeydown="OnKey" @onfocusout="OnBlur" @onclick="OnClick" />
+    @if (_open)
+    {
+        <ul class="combo-list @(Up ? "up" : null)" id="@ListId" role="listbox" aria-label="@AriaLabel" @ref="_list">
+            @for (var i = 0; i < _shown.Count; i++)
+            {
+                var o = _shown[i];
+                var index = i;
+                <li id="@OptionId(i)" role="option" aria-selected="@(i == _active ? "true" : "false")"
+                    class="combo-option @(i == _active ? "active" : null) @(o.Value == Value && !o.IsNew ? "current" : null) @(o.IsNew ? "new" : null)"
+                    @onmousedown:preventDefault="true" @onclick="() => Pick(_shown.ElementAtOrDefault(index))">
+                    @if (o.Color is not null)
+                    {
+                        <span class="swatch dot" style="background:@o.Color" aria-hidden="true"></span>
+                    }
+                    else if (o.Icon is not null)
+                    {
+                        <img class="combo-icon" src="@o.Icon" alt="" />
+                    }
+                    else if (o.IsNew)
+                    {
+                        <span class="combo-plus" aria-hidden="true">+</span>
+                    }
+                    <span class="combo-text">@o.Text</span>
+                    @if (o.Hint is not null)
+                    {
+                        <span class="combo-hint">@o.Hint</span>
+                    }
+                </li>
+            }
+            @if (_shown.Count == 0)
+            {
+                <li class="combo-empty" role="presentation">@L["Nothing matches “{0}”", _text.Trim()]</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    /// <summary>One choice: <see cref="Value"/> is what is picked, <see cref="Text"/> what is shown and searched (with the hint).</summary>
+    public sealed record Option(string Value, string Text)
+    {
+        /// <summary>Shown muted after the text, and searched too (an IP, the template's group).</summary>
+        public string? Hint { get; init; }
+        /// <summary>A network's colour: a dot before the text.</summary>
+        public string? Color { get; init; }
+        /// <summary>An icon (data URI) before the text.</summary>
+        public string? Icon { get; init; }
+        /// <summary>Made from the typed text ("New network “DMZ”"); offered last, while nothing matches exactly.</summary>
+        public bool IsNew { get; init; }
+    }
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? InputClass { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public IReadOnlyList<Option> Options { get; set; } = [];
+    /// <summary>The value chosen now (null = none).</summary>
+    [Parameter] public string? Value { get; set; }
+    /// <summary>A cell editor: open from the start; leaving it (Esc, a click elsewhere) changes nothing.</summary>
+    [Parameter] public bool Cell { get; set; }
+    /// <summary>A cell editor started by typing: the text to start with (it narrows the list).</summary>
+    [Parameter] public string? Start { get; set; }
+    /// <summary>An option for typed text that matches no option exactly ("New network “DMZ”"); null = none.</summary>
+    [Parameter] public Func<string, Option?>? NewOption { get; set; }
+    /// <summary>Opens upwards (at the bottom of the window).</summary>
+    [Parameter] public bool Up { get; set; }
+    /// <summary>Chosen (null: a form field emptied). For a cell, this ends the edit.</summary>
+    [Parameter] public EventCallback<Option?> OnPick { get; set; }
+    /// <summary>A cell editor left without a choice: true for Esc (the cell takes the keyboard back), false for a click elsewhere.</summary>
+    [Parameter] public EventCallback<bool> OnCancel { get; set; }
+    /// <summary>Tab in a cell editor (after choosing the highlighted option): true with Shift.</summary>
+    [Parameter] public EventCallback<bool> OnTab { get; set; }
+    /// <summary>Enter in a form field while its list is closed.</summary>
+    [Parameter] public EventCallback OnEnter { get; set; }
+
+    private string ListId => Id + "-list";
+    private string OptionId(int i) => $"{Id}-o{i}";
+
+    private string _text = "";
+    private bool _open, _typed, _focus = true;
+    private int _active = -1;
+    private List<Option> _shown = [];
+    private ElementReference _list;
+    private (bool Open, int Active) _placed;
+    private string? _for;
+    private Option? _picked;
+
+    private IReadOnlyList<Option>? _optionsFor;
+    private string? _valueFor;
+
+    protected override void OnParametersSet()
+    {
+        if (Cell && _for is null)
+        {
+            // a cell editor starts open: with the typed text narrowing the list, or every option with the current one highlighted
+            _for = Value ?? "";
+            _open = true;
+            _typed = !string.IsNullOrEmpty(Start);
+            _text = _typed ? Start! : TextOf(Value);
+        }
+        else if (ReferenceEquals(_optionsFor, Options) && _valueFor == Value) return;   // the parent drew again: keep the highlight
+        else if (!_typed) _text = TextOf(Value);
+        (_optionsFor, _valueFor) = (Options, Value);
+        Filter();
+    }
+
+    /// <summary>A form starts over: the field shows <paramref name="value"/>, whatever was typed.</summary>
+    public void Reset(string? value)
+    {
+        (_typed, _open) = (false, false);
+        _text = TextOf(value);
+        StateHasChanged();
+    }
+
+    // a value that is no option (one made from typed text, like a new network) shows as it was picked
+    private string TextOf(string? value) =>
+        value is null ? "" : Options.FirstOrDefault(o => o.Value == value)?.Text ?? (_picked?.Value == value ? _picked.Text : value);
+
+    /// <summary>The options that match the typed text (all before anything is typed), the new one last, and which is highlighted.</summary>
+    private void Filter()
+    {
+        var q = _typed ? _text.Trim() : "";
+        _shown = q.Length == 0
+            ? [.. Options]
+            : [.. Options.Where(o => o.Text.Contains(q, StringComparison.OrdinalIgnoreCase) || o.Hint?.Contains(q, StringComparison.OrdinalIgnoreCase) == true)
+                  .OrderBy(o => o.Text.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : 1)];
+        if (q.Length > 0 && !Options.Any(o => o.Text.Equals(q, StringComparison.OrdinalIgnoreCase)) && NewOption?.Invoke(q) is { } fresh)
+            _shown.Add(fresh with { IsNew = true });
+        _active = q.Length > 0 ? (_shown.Count > 0 ? 0 : -1) : _shown.FindIndex(o => o.Value == Value);
+        if (_active < 0 && _shown.Count > 0 && Cell) _active = 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Cell && _focus)
+        {
+            _focus = false;
+            // started by typing: the caret after the text; else the text selected, so typing replaces it
+            await Js.InvokeVoid("focusEditor", Id, !_typed);
+        }
+        if (_open && (_placed.Open != _open || _placed.Active != _active)) await Js.InvokeVoid("comboShow", _list);
+        _placed = (_open, _active);
+    }
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _text = e.Value as string ?? "";
+        _typed = true;
+        _open = true;
+        Filter();
+    }
+
+    private void OnClick()
+    {
+        if (Cell || _open) return;
+        _open = true;
+        Filter();
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" or "ArrowUp" or "PageDown" or "PageUp" when !_open:
+                _open = true;
+                Filter();
+                if (_active < 0 && _shown.Count > 0) _active = 0;
+                break;
+            case "ArrowDown": Move(1); break;
+            case "ArrowUp": Move(-1); break;
+            case "PageDown": Move(8); break;
+            case "PageUp": Move(-8); break;
+            case "Enter":
+                // an open list: Enter takes the highlighted option and nothing else (a form's Enter needs a second press)
+                if (_open && _active >= 0 && _active < _shown.Count) await Pick(_shown[_active]);
+                else if (Cell) await OnCancel.InvokeAsync(true);
+                else
+                {
+                    _open = false;
+                    await OnEnter.InvokeAsync();
+                }
+                break;
+            case "Escape":
+                if (Cell)
+                {
+                    await OnCancel.InvokeAsync(true);
+                    break;
+                }
+                _open = false;
+                _typed = false;
+                _text = TextOf(Value);
+                break;
+            case "Tab":
+                if (Cell)
+                {
+                    if (_active >= 0 && _active < _shown.Count && _shown[_active].Value != _for) await Pick(_shown[_active]);
+                    await OnTab.InvokeAsync(e.ShiftKey);
+                }
+                else if (_open && _typed && _active >= 0 && _active < _shown.Count) await Pick(_shown[_active]);
+                break;
+        }
+    }
+
+    private void Move(int by)
+    {
+        if (_shown.Count == 0) return;
+        _active = Math.Clamp((_active < 0 ? (by > 0 ? -1 : _shown.Count) : _active) + by, 0, _shown.Count - 1);
+    }
+
+    private async Task Pick(Option? o)
+    {
+        if (o is null) return;
+        _typed = false;
+        _open = Cell;
+        (_text, _picked) = (o.Text, o);
+        await OnPick.InvokeAsync(o);
+    }
+
+    private async Task OnBlur()
+    {
+        if (Cell)
+        {
+            await OnCancel.InvokeAsync(false);
+            return;
+        }
+        var typed = _typed;
+        _open = false;
+        if (!typed) return;
+        var q = _text.Trim();
+        _typed = false;
+        if (q.Length == 0)
+        {
+            _text = "";
+            await OnPick.InvokeAsync(null);
+            return;
+        }
+        // typed and left: an exact match (or the new one) counts as chosen; anything else goes back to the choice
+        var exact = Options.FirstOrDefault(o => o.Text.Equals(q, StringComparison.OrdinalIgnoreCase) || o.Value.Equals(q, StringComparison.OrdinalIgnoreCase))
+                    ?? (NewOption?.Invoke(q) is { } fresh ? fresh with { IsNew = true } : null);
+        if (exact is not null) await Pick(exact);
+        else _text = TextOf(Value);
+    }
+}
