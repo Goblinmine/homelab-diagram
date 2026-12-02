@@ -2277,6 +2277,9 @@
   <data name="WireGuard" xml:space="preserve">
     <value>WireGuard</value>
   </data>
+  <data name="With a parent: {0} linked from it (cable, Wi-Fi…) · {1} inside it (items)" xml:space="preserve">
+    <value>With a parent: {0} linked from it (cable, Wi-Fi…) · {1} inside it (items)</value>
+  </data>
   <data name="Words to find it by in the outline, e.g. backup, critical. Not drawn." xml:space="preserve">
     <value>Words to find it by in the outline, e.g. backup, critical. Not drawn.</value>
   </data>
@@ -2301,6 +2304,9 @@
   <data name="Zoom out" xml:space="preserve">
     <value>Zoom out</value>
   </data>
+  <data name="a cable needs a port at both ends, and {0} has none: draw the link in the diagram" xml:space="preserve">
+    <value>a cable needs a port at both ends, and {0} has none: draw the link in the diagram</value>
+  </data>
   <data name="a device keeps its place: the parent “{0}” is left out" xml:space="preserve">
     <value>a device keeps its place: the parent “{0}” is left out</value>
   </data>
@@ -2321,6 +2327,9 @@
   </data>
   <data name="by name" xml:space="preserve">
     <value>by name</value>
+  </data>
+  <data name="cable from {0}, port {1}" xml:space="preserve">
+    <value>cable from {0}, port {1}</value>
   </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>configured as pure L2 switch</value>
@@ -2369,6 +2378,9 @@
   </data>
   <data name="in {0}" xml:space="preserve">
     <value>in {0}</value>
+  </data>
+  <data name="its parent “{0}” is the row itself" xml:space="preserve">
+    <value>its parent “{0}” is the row itself</value>
   </data>
   <data name="jellyfin, proxmox, unifi…" xml:space="preserve">
     <value>jellyfin, proxmox, unifi…</value>
@@ -2469,6 +2481,9 @@
   <data name="the same card as row {0} ({1})" xml:space="preserve">
     <value>the same card as row {0} ({1})</value>
   </data>
+  <data name="there is no device called “{0}” to link it to" xml:space="preserve">
+    <value>there is no device called “{0}” to link it to</value>
+  </data>
   <data name="there is no device called “{0}”, so it is added as a device" xml:space="preserve">
     <value>there is no device called “{0}”, so it is added as a device</value>
   </data>
@@ -2477,6 +2492,9 @@
   </data>
   <data name="trusted, full access" xml:space="preserve">
     <value>trusted, full access</value>
+  </data>
+  <data name="tunnel from {0}" xml:space="preserve">
+    <value>tunnel from {0}</value>
   </data>
   <data name="used in this diagram" xml:space="preserve">
     <value>used in this diagram</value>
@@ -2495,6 +2513,12 @@
   </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} cables have no link speed because the old file gives none: set it on each cable in the editor.</value>
+  </data>
+  <data name="{0} can't hold items, so it is added as a device" xml:space="preserve">
+    <value>{0} can't hold items, so it is added as a device</value>
+  </data>
+  <data name="{0} can't hold items, so it stays where it is" xml:space="preserve">
+    <value>{0} can't hold items, so it stays where it is</value>
   </data>
   <data name="{0} cards" xml:space="preserve">
     <value>{0} cards</value>
@@ -2522,6 +2546,9 @@
   </data>
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
+  </data>
+  <data name="{0} from {1}" xml:space="preserve">
+    <value>{0} from {1}</value>
   </data>
   <data name="{0} groups" xml:space="preserve">
     <value>{0} groups</value>

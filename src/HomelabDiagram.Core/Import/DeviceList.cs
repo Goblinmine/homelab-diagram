@@ -13,18 +13,29 @@ namespace HomelabDiagram.Core.Import;
 /// <summary>One row of a device list: the documented columns, and any other column as a named value (a field).</summary>
 public sealed record DeviceListRow(int Line)
 {
+    /// <summary>The row's key in the list, for other rows' <see cref="Parent"/> (a collector's "router", "switch").</summary>
+    public string? Id { get; init; }
     public string? Name { get; init; }
     public string? Ip { get; init; }
     public string? Mac { get; init; }
-    /// <summary>The device (or zone) it runs on: a name or key. Makes a new row an item.</summary>
+    /// <summary>
+    /// Where it is: the device it is connected to (upstream: a switch, an access point, the router), or, without a
+    /// <see cref="Medium"/>, the device (or zone) it runs on. Another row's id or name, or a card's name or key.
+    /// </summary>
     public string? Parent { get; init; }
-    /// <summary>ethernet (default), wifi or vpn.</summary>
+    /// <summary>How it reaches its parent: ethernet, wifi, vpn, bluetooth, zigbee…; virtual (or none) for something that runs on it.</summary>
     public string? Medium { get; init; }
     /// <summary>A network's name or key; an overlay network (Tailscale) makes it a member.</summary>
     public string? Network { get; init; }
     /// <summary>What it is: a device template or role (server, nas, ap, phone…) or an item type (vm, ct, docker, app…).</summary>
     public string? Kind { get; init; }
     public string? Model { get; init; }
+    /// <summary>The maker; joins the model ("Ubiquiti U6 Lite"), else becomes the field Vendor.</summary>
+    public string? Vendor { get; init; }
+    /// <summary>The firmware or software version it runs: the field Firmware.</summary>
+    public string? Firmware { get; init; }
+    /// <summary>A newer version that is available: the field "Update available" (while it differs from <see cref="Firmware"/>).</summary>
+    public string? Update { get; init; }
     public string? Os { get; init; }
     public string? Url { get; init; }
     public string? Notes { get; init; }
@@ -51,6 +62,10 @@ public sealed record DeviceListLine(int Row, string Name, DeviceListOutcome Outc
     public string? NewType { get; init; }
     /// <summary>A new item: where it goes ("nas › Docker").</summary>
     public string? Place { get; init; }
+    /// <summary>The new link to its parent: "cable from switch, port 3", "Wi-Fi from ap", "Bluetooth from host".</summary>
+    public ImportWarning? Via { get; init; }
+    /// <summary>The row runs inside its parent: an item there (new, moved there, or there already).</summary>
+    public bool Inside { get; init; }
     /// <summary>What changes, what a new card gets, or why the row was skipped.</summary>
     public ImmutableList<ImportWarning> Details { get; init; } = [];
 }
@@ -64,14 +79,20 @@ public sealed record DeviceListResult(Batch? Command, ImmutableList<DeviceListLi
     public int Skipped => Lines.Count(l => l.Outcome == DeviceListOutcome.Skipped);
     /// <summary>Rows that found a card or made one.</summary>
     public int Rows => Updated + Added + Unchanged;
+    /// <summary>Rows that get a new link to their parent (a cable, Wi-Fi, a tunnel…).</summary>
+    public int Connected => Lines.Count(l => l.Via is not null);
+    /// <summary>Rows that run inside their parent (items).</summary>
+    public int Inside => Lines.Count(l => l.Inside);
 }
 
 /// <summary>
 /// Reads a device list that a collector or a spreadsheet made (CSV with a header row, or a JSON array of objects) and turns it
-/// into changes to the open diagram. Columns: <c>name</c>, <c>ip</c>, <c>mac</c>, <c>parent</c>, <c>medium</c>
-/// (ethernet / wifi / vpn), <c>network</c>, <c>kind</c>; also <c>model</c>, <c>os</c>, <c>url</c>, <c>notes</c>, <c>tags</c>;
-/// any other column becomes a field. A row matches an existing device or item by name, then IP, then MAC and updates it;
-/// other rows become devices, or items when <c>parent</c> names a device.
+/// into changes to the open diagram. Columns: <c>id</c>, <c>name</c>, <c>ip</c>, <c>mac</c>, <c>parent</c>, <c>medium</c>
+/// (ethernet / wifi / vpn / bluetooth… / virtual), <c>network</c>, <c>kind</c>; also <c>vendor</c>, <c>model</c>, <c>version</c>,
+/// <c>available_version</c>, <c>os</c>, <c>url</c>, <c>notes</c>, <c>tags</c>; any other column becomes a field. A row matches
+/// an existing device or item by name, then IP, then MAC and updates it; other rows become devices. <c>parent</c> is the device
+/// a row is connected to (by its medium: a cable, Wi-Fi, a tunnel…), or the device it runs on when there is no medium, the
+/// medium is virtual or the kind is an item type: then the row is an item there.
 /// </summary>
 public static class DeviceList
 {
@@ -100,14 +121,18 @@ public static class DeviceList
     /// <summary>The documented column a header means ("IP address" → ip, "runs on" → parent), or null for another column.</summary>
     public static string? ColumnFor(string header) => Key(header) switch
     {
+        "id" => "id",
         "name" or "hostname" or "device" or "devicename" => "name",
         "ip" or "ipaddress" or "ipv4" or "ipv4address" or "address" => "ip",
         "mac" or "macaddress" or "hwaddress" => "mac",
-        "parent" or "runson" or "host" or "node" => "parent",
+        "parent" or "runson" or "host" or "node" or "uplink" or "upstream" or "connectedto" => "parent",
         "medium" or "connection" or "connectedvia" => "medium",
         "network" or "vlan" or "net" => "network",
         "kind" or "type" or "role" => "kind",
         "model" => "model",
+        "vendor" or "manufacturer" or "make" or "brand" => "vendor",
+        "version" or "firmware" or "firmwareversion" or "swversion" => "firmware",
+        "availableversion" or "latestversion" or "updateavailable" or "newversion" => "update",
         "os" or "operatingsystem" => "os",
         "url" or "link" or "webui" => "url",
         "notes" or "note" or "description" or "comment" => "notes",
@@ -128,6 +153,7 @@ public static class DeviceList
             if (v.Length == 0) continue;
             row = ColumnFor(header) switch
             {
+                "id" when row.Id is null => row with { Id = v },
                 "name" when row.Name is null => row with { Name = v },
                 "ip" when row.Ip is null => row with { Ip = v },
                 "mac" when row.Mac is null => row with { Mac = v },
@@ -136,6 +162,9 @@ public static class DeviceList
                 "network" when row.Network is null => row with { Network = v },
                 "kind" when row.Kind is null => row with { Kind = v },
                 "model" when row.Model is null => row with { Model = v },
+                "vendor" when row.Vendor is null => row with { Vendor = v },
+                "firmware" when row.Firmware is null => row with { Firmware = v },
+                "update" when row.Update is null => row with { Update = v },
                 "os" when row.Os is null => row with { Os = v },
                 "url" when row.Url is null => row with { Url = v },
                 "notes" when row.Notes is null => row with { Notes = v },
@@ -243,11 +272,16 @@ public static class DeviceList
     /// <summary>
     /// The changes the rows make to <paramref name="p"/>, as one batch, and what they are. Rows match existing devices and
     /// items by name (narrowed by parent when several share it), then by IP, then by MAC. A match gets the row's IP, MAC (as the
-    /// field MAC), network, model, OS, link, tags and other columns as fields; an item moves to the row's parent. A row without a
-    /// match becomes an item in its parent, or a device. Networks the diagram doesn't have yet are added. New devices are
-    /// placed below the diagram.
+    /// field MAC), network, model, OS, link, tags and other columns as fields. A row without a match becomes a device, or an
+    /// item when it runs on its parent. A parent is another row of the list (by id, then name; rows are planned parents first,
+    /// whatever their order) or a card of the diagram. A row connected to its parent gets a link from it (a cable, Wi-Fi, a
+    /// tunnel…); an item that runs on it moves there. Networks the diagram doesn't have yet are added. New devices are placed
+    /// beside their kind.
     /// </summary>
     public static DeviceListResult Plan(Project p, IReadOnlyList<DeviceListRow> rows) => new Planner(p).Run(rows);
+
+    /// <summary>How a row with a parent relates to it, from its medium and kind.</summary>
+    private enum Via { Inside, Cable, Wifi, Vpn, Console, Radio }
 
     private sealed class Planner(Project start)
     {
@@ -256,8 +290,13 @@ public static class DeviceList
         private readonly List<ImportWarning> _warn = [];
         private readonly List<DeviceListLine> _lines = [];
         private readonly Dictionary<string, int> _matched = [];
+        /// <summary>The card each row (by index) found or made, for the rows whose parent it is.</summary>
+        private readonly Dictionary<int, string> _cardOf = [];
         /// <summary>Notes about the row being planned (what changes, what went wrong), collected into its line.</summary>
         private List<ImportWarning> _details = [];
+        /// <summary>The row being planned got a link from its parent (this one), or went inside it.</summary>
+        private ImportWarning? _via;
+        private bool _inside;
 
         private void Warn(string text, params string[] args) => _warn.Add(new ImportWarning(text, args));
 
@@ -286,9 +325,11 @@ public static class DeviceList
 
         public DeviceListResult Run(IReadOnlyList<DeviceListRow> rows)
         {
-            foreach (var row in rows)
+            var parents = ParentRows(rows);
+            foreach (var index in ParentsFirst(parents))
             {
-                _details = [];
+                var row = rows[index];
+                (_details, _via, _inside) = ([], null, false);
                 var label = row.Name ?? row.Ip ?? row.Mac;
                 if (label is null)
                 {
@@ -304,29 +345,39 @@ public static class DeviceList
                 }
                 if (match is not null && _matched.TryGetValue(match.Id, out var earlier))
                 {
+                    _cardOf[index] = match.Id;
                     Skip(row, label, N("the same card as row {0} ({1})"), L(earlier), Named(match));
                     continue;
                 }
+                var parent = row.Parent is { } text ? ParentCard(text, parents[index]) : null;
                 if (match is not null)
                 {
                     _matched[match.Id] = row.Line;
+                    _cardOf[index] = match.Id;
                     var before = _cmds.Count;
-                    Update(match, row);
+                    Update(match, row, parent);
                     var changed = _cmds.Count > before;
                     if (!changed && _details.Count == 0) Note(N("nothing new"));
                     _lines.Add(new DeviceListLine(row.Line, row.Name ?? Named(match), changed ? DeviceListOutcome.Updated : DeviceListOutcome.Unchanged)
                     {
                         Match = how,
+                        Via = _via,
+                        Inside = _inside,
                         Details = [.. _details],
                     });
                 }
-                else if (Add(row, label) is { } line)
+                else if (Add(row, label, parent) is { } line)
                 {
                     _matched[line.Id] = row.Line;
+                    _cardOf[index] = line.Id;
                     _lines.Add(line.Line);
                 }
                 else Skip(row, label);
             }
+            // the summary lists the rows in the file's order, whatever order they were planned in
+            var inOrder = _lines.OrderBy(l => l.Row).ToList();
+            _lines.Clear();
+            _lines.AddRange(inOrder);
             // new devices go where they belong in the diagram, never into the panels' column
             foreach (var move in AutoPlace.PlaceNew(_p))
             {
@@ -411,20 +462,193 @@ public static class DeviceList
                    ?? _p.Nodes.FirstOrDefault(n => n is ZoneNode or GroupNode && Is(n));
         }
 
+        // ---- parents
+
+        /// <summary>For each row, the row its parent names (by id, then by name; never itself), or null.</summary>
+        private static int?[] ParentRows(IReadOnlyList<DeviceListRow> rows)
+        {
+            var parents = new int?[rows.Count];
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (rows[i].Parent?.Trim() is not { Length: > 0 } t) continue;
+                int? Find(Func<DeviceListRow, string?> key)
+                {
+                    for (var j = 0; j < rows.Count; j++)
+                        if (j != i && key(rows[j])?.Trim().Equals(t, StringComparison.OrdinalIgnoreCase) == true) return j;
+                    return null;
+                }
+                parents[i] = Find(r => r.Id) ?? Find(r => r.Name);
+            }
+            return parents;
+        }
+
+        /// <summary>The rows' indexes, each row's parent rows before it, else in the file's order. A loop of parents is
+        /// entered at its first row in the file; that row's parent is then looked up among the cards.</summary>
+        private static List<int> ParentsFirst(int?[] parents)
+        {
+            var order = new List<int>(parents.Length);
+            var state = new byte[parents.Length];   // 0 not yet, 1 on the current chain, 2 planned
+            for (var i = 0; i < parents.Length; i++)
+            {
+                var chain = new List<int>();
+                for (int? cur = i; cur is { } c && state[c] == 0; cur = parents[c])
+                {
+                    state[c] = 1;
+                    chain.Add(c);
+                }
+                for (var k = chain.Count - 1; k >= 0; k--)
+                {
+                    order.Add(chain[k]);
+                    state[chain[k]] = 2;
+                }
+            }
+            return order;
+        }
+
+        /// <summary>The card a row's parent stands for: the card of the row it names, else a card of the diagram.</summary>
+        private Node? ParentCard(string text, int? row) =>
+            row is { } j && _cardOf.TryGetValue(j, out var id) && _p.Find(id) is { } fromList ? fromList : Card(text);
+
+        /// <summary>A card by key, else by name: a device first, then a zone or a group, then an item or the internet.</summary>
+        private Node? Card(string text)
+        {
+            var t = text.Trim();
+            if (_p.Find(t) is { } byId && byId is DeviceNode or ZoneNode or GroupNode or ItemNode or InternetNode) return byId;
+            bool Is(Node n) => Named(n).Equals(t, StringComparison.OrdinalIgnoreCase);
+            return _p.Nodes.OfType<DeviceNode>().FirstOrDefault(Is)
+                   ?? _p.Nodes.FirstOrDefault(n => n is ZoneNode or GroupNode && Is(n))
+                   ?? _p.Nodes.FirstOrDefault(n => n is ItemNode or InternetNode && Is(n));
+        }
+
+        /// <summary>
+        /// How a row relates to its parent: inside it (an item) when its kind is an item type, or it has no medium, or a
+        /// virtual one; else connected by its medium: a cable (ethernet), Wi-Fi, a VPN, a console cable (USB, serial, HDMI), or
+        /// another radio (Bluetooth, Zigbee…).
+        /// </summary>
+        private static Via ViaOf(DeviceListRow row)
+        {
+            if (IsItemKind(row.Kind)) return Via.Inside;
+            return Key(row.Medium ?? "") switch
+            {
+                "" or "none" or "virtual" or "virtualised" or "virtualized" or "vm" or "container" or "ct" or "lxc" or "docker" or "guest"
+                    or "hosted" or "runson" or "inside" => Via.Inside,
+                "ethernet" or "wired" or "cable" or "copper" or "eth" or "lan" or "fiber" or "fibre" or "sfp" or "rj45" or "dac" => Via.Cable,
+                "usb" or "serial" or "hdmi" or "console" or "kvm" => Via.Console,
+                _ when OnWifi(row) => Via.Wifi,
+                _ when OnVpn(row) => Via.Vpn,
+                _ => Via.Radio,
+            };
+        }
+
+        /// <summary>A kind that makes an item: vm, ct, lxc, docker, app, pod, pool, share, zb… (the item templates too).</summary>
+        private static bool IsItemKind(string? kind)
+        {
+            if (kind is null) return false;
+            var k = Key(kind);
+            return ItemKinds.ContainsKey(k) || k is "share" or "zb" or "dataset"
+                   || Template.All.Any(t => t.Kind == "item" && (t.Key == k || Key(t.Label) == k));
+        }
+
+        /// <summary>The medium as a link's label: "Bluetooth", "Zigbee", "Z-Wave"…, or as written.</summary>
+        private static string MediumName(string medium) => Key(medium) switch
+        {
+            "bluetooth" or "bt" => "Bluetooth",
+            "ble" or "bluetoothle" or "bluetoothlowenergy" => "Bluetooth LE",
+            "zigbee" => "Zigbee",
+            "zwave" => "Z-Wave",
+            "thread" => "Thread",
+            "matter" => "Matter",
+            "lora" => "LoRa",
+            "lorawan" => "LoRaWAN",
+            "wireguard" => "WireGuard",
+            "openvpn" => "OpenVPN",
+            "ipsec" => "IPsec",
+            "usb" => "USB",
+            "hdmi" => "HDMI",
+            "serial" => "serial",
+            _ => medium.Trim(),
+        };
+
+        private bool Linked(LinkKind kind, string a, string b, string? label = null) =>
+            _p.Links.Any(l => l.Kind == kind && ((l.A.Node == a && l.B.Node == b) || (l.A.Node == b && l.B.Node == a))
+                              && (label is null || string.Equals(l.Label, label, StringComparison.OrdinalIgnoreCase)));
+
+        /// <summary>
+        /// The link from the parent a row is connected to: a cable into a free port at each end (or a new one), Wi-Fi (labelled
+        /// with the parent's SSID for the row's network, or its only one), a tunnel unless the row joined an overlay network,
+        /// a console cable, or a wireless link labelled with the medium. Nothing when they are linked that way already.
+        /// </summary>
+        private void LinkFromParent(Node parent, string id, DeviceListRow row, Via via)
+        {
+            if (parent.Id == id)
+            {
+                Note(N("its parent “{0}” is the row itself"), row.Parent!.Trim());
+                return;
+            }
+            var child = _p.Find(id)!;
+            switch (via)
+            {
+                case Via.Cable:
+                    if (Linked(LinkKind.Cable, parent.Id, id)) return;
+                    if (Command.PortsOf(parent) is null || Command.PortsOf(child) is null)
+                    {
+                        Note(N("a cable needs a port at both ends, and {0} has none: draw the link in the diagram"),
+                            Named(Command.PortsOf(parent) is null ? parent : child));
+                        return;
+                    }
+                    if (!Do(Connections.NewCable(_p, parent.Id, id, downstream: true))) return;
+                    var cable = _p.Links[^1];
+                    var port = Command.PortOf(_p, cable.A);
+                    _via = new ImportWarning(N("cable from {0}, port {1}"), Named(parent), port?.Label ?? cable.A.Port ?? "");
+                    break;
+                case Via.Wifi:
+                    if (Linked(LinkKind.Wireless, parent.Id, id)) return;
+                    _via = WifiFrom(parent, id, row.Network is null ? null : Network(row, vpn: false));
+                    break;
+                case Via.Vpn:
+                    // (the network was found or added with the row's other details)
+                    var vpn = Network(row, vpn: true, linked: true);
+                    if (vpn is { Overlay: true } || Linked(LinkKind.Tunnel, parent.Id, id)) return;
+                    var label = Key(row.Medium ?? "") is "vpn" or "overlay" ? null : MediumName(row.Medium!);
+                    var tunnel = Connections.NewLink(_p, LinkKind.Tunnel, parent.Id, id, label);
+                    if (!Do(tunnel with { Link = tunnel.Link with { Vlan = vpn?.Id } })) return;
+                    _via = new ImportWarning(N("tunnel from {0}"), Named(parent));
+                    break;
+                case Via.Console:
+                    var what = MediumName(row.Medium!);
+                    if (Linked(LinkKind.Console, parent.Id, id)) return;
+                    if (!Do(Connections.NewLink(_p, LinkKind.Console, parent.Id, id, what))) return;
+                    _via = new ImportWarning(N("{0} from {1}"), what, Named(parent));
+                    break;
+                case Via.Radio:
+                    var radio = MediumName(row.Medium!);
+                    if (Linked(LinkKind.Wireless, parent.Id, id, radio)) return;
+                    var link = Connections.NewLink(_p, LinkKind.Wireless, parent.Id, id, radio);
+                    // not a Wi-Fi network: no network colour
+                    if (!Do(link with { Link = link.Link with { Vlan = null } })) return;
+                    _via = new ImportWarning(N("{0} from {1}"), radio, Named(parent));
+                    break;
+            }
+        }
+
         // ---- networks
 
-        /// <summary>The network a row names (key, name or label), added when the diagram doesn't have it; an overlay when
-        /// the row is on a VPN.</summary>
-        private Vlan? Network(DeviceListRow row, bool overlay)
+        /// <summary>
+        /// The network a row names (key, name or label), added when the diagram doesn't have it: an overlay when the row is on
+        /// a VPN, unless it is <paramref name="linked"/> to a parent by a tunnel that isn't a mesh VPN (WireGuard to a VPS).
+        /// A row on a VPN without a network: the overlay network its medium names ("tailscale"), else the only one unless it
+        /// is linked to a parent.
+        /// </summary>
+        private Vlan? Network(DeviceListRow row, bool vpn, bool linked = false)
         {
             if (row.Network is not { } wanted)
             {
-                if (!overlay) return null;
-                // on a VPN without a network: the only overlay network, or the one the medium names ("tailscale")
+                if (!vpn) return null;
                 var overlays = _p.Vlans.Where(v => v.Overlay).ToList();
-                return overlays.Count == 1 ? overlays[0]
-                    : overlays.FirstOrDefault(v => v.Name.Equals(row.Medium, StringComparison.OrdinalIgnoreCase) || v.Tag?.Equals(row.Medium, StringComparison.OrdinalIgnoreCase) == true);
+                return overlays.FirstOrDefault(v => v.Name.Equals(row.Medium, StringComparison.OrdinalIgnoreCase) || v.Tag?.Equals(row.Medium, StringComparison.OrdinalIgnoreCase) == true)
+                       ?? (!linked && overlays.Count == 1 ? overlays[0] : null);
             }
+            var overlay = vpn && (!linked || Mesh(row));
             var t = wanted.Trim();
             var found = _p.FindVlan(t)
                         ?? _p.Vlans.FirstOrDefault(v => v.Name.Equals(t, StringComparison.OrdinalIgnoreCase))
@@ -443,15 +667,19 @@ public static class DeviceList
         }
 
         private static bool OnVpn(DeviceListRow row) =>
-            Key(row.Medium ?? "") is "vpn" or "tailscale" or "zerotier" or "wireguard" or "netbird" or "headscale" or "overlay";
+            Mesh(row) || Key(row.Medium ?? "") is "vpn" or "wireguard" or "openvpn" or "ipsec";
+
+        /// <summary>A mesh VPN: its networks are overlay networks, whatever the row is linked to.</summary>
+        private static bool Mesh(DeviceListRow row) =>
+            Key(row.Medium ?? "") is "tailscale" or "zerotier" or "netbird" or "headscale" or "nebula" or "overlay";
 
         private static bool OnWifi(DeviceListRow row) => Key(row.Medium ?? "") is "wifi" or "wireless" or "wlan";
 
         /// <summary>The node with the row's network: an overlay network makes it a member, another one is its network (an item
-        /// on its zone's network keeps none of its own).</summary>
-        private Node WithNetwork(Node n, DeviceListRow row)
+        /// on its zone's network keeps none of its own). <paramref name="linked"/>: on a VPN with a parent to tunnel to.</summary>
+        private Node WithNetwork(Node n, DeviceListRow row, bool linked)
         {
-            var net = Network(row, OnVpn(row));
+            var net = Network(row, OnVpn(row), linked);
             if (net is null) return n;
             if (net.Overlay)
             {
@@ -471,17 +699,39 @@ public static class DeviceList
             };
         }
 
-        /// <summary>The node with the row's MAC, other columns as fields, model, OS, link, notes (only where there are none yet) and tags.</summary>
+        /// <summary>The model a row gives: vendor and model ("Ubiquiti U6 Lite"), the model alone, or null.</summary>
+        private static string? ModelOf(DeviceListRow row) => (row.Vendor, row.Model) switch
+        {
+            ({ } v, { } m) when !m.StartsWith(v, StringComparison.OrdinalIgnoreCase) => $"{v} {m}",
+            (_, var m) => m,
+        };
+
+        /// <summary>
+        /// The node with the row's MAC, firmware (Firmware, and "Update available" while a newer version is offered), other
+        /// columns as fields, model, OS, link, notes (only where there are none yet) and tags. An item keeps a model and an OS
+        /// as fields; a vendor without a model is the field Vendor.
+        /// </summary>
         private static Node WithDetails(Node n, DeviceListRow row, bool fresh)
         {
             var fields = n.Fields ?? [];
+            int At(string name) => fields.FindIndex(f => Key(f.Name) == Key(name) || (IsMacField(name) && IsMacField(f.Name)));
             void Set(string name, string value)
             {
-                var at = fields.FindIndex(f => Key(f.Name) == Key(name) || (IsMacField(name) && IsMacField(f.Name)));
+                var at = At(name);
                 if (at >= 0) fields = fields.SetItem(at, fields[at] with { Value = value });
                 else if (fields.Count < Command.MaxFields) fields = fields.Add(new NodeField { Name = name, Value = value });
             }
             if (row.Mac is { } mac) Set("MAC", mac);
+            var version = n is ItemNode ? "Version" : "Firmware";
+            if (row.Firmware is { } fw) Set(version, fw);
+            if (row.Update is { } update && !update.Equals(row.Firmware, StringComparison.OrdinalIgnoreCase)) Set("Update available", update);
+            else if (row.Firmware is not null && At("Update available") is var stale and >= 0) fields = fields.RemoveAt(stale);   // up to date now
+            if (row.Vendor is { } vendor && row.Model is null) Set("Vendor", vendor);
+            if (n is ItemNode)
+            {
+                if (ModelOf(row) is { } itemModel) Set("Model", itemModel);
+                if (row.Os is { } itemOs) Set("OS", itemOs);
+            }
             foreach (var (name, value) in row.Extra) Set(name, value);
             n = n with { Fields = fields.IsEmpty ? null : fields };
             if (row.Tags.Count > 0)
@@ -491,14 +741,15 @@ public static class DeviceList
             }
             if (row.Url is { } url && Command.IsWebUrl(url)) n = n with { Url = url };
             if (row.Notes is { } notes && (fresh || string.IsNullOrWhiteSpace(n.Notes))) n = n with { Notes = notes };
-            if (n is DeviceNode d) n = d with { Model = row.Model ?? d.Model, Os = row.Os ?? d.Os };
+            if (n is DeviceNode d) n = d with { Model = ModelOf(row) ?? d.Model, Os = row.Os ?? d.Os };
             return n;
         }
 
         // ---- updating
 
-        private void Update(Node n, DeviceListRow row)
+        private void Update(Node n, DeviceListRow row, Node? parent)
         {
+            var via = ViaOf(row);
             var after = n;
             if (row.Ip is { } ip && Redactor.ParseIp(ip) is var parsed && !(parsed is not null && Redactor.ParseIp(IpOf(n))?.Equals(parsed) == true))
                 after = after switch
@@ -507,17 +758,28 @@ public static class DeviceList
                     ItemNode i => i with { Ip = Inventory.IpToStore(_p, i, ip) },
                     _ => after,
                 };
-            after = WithNetwork(after, row);
+            after = WithNetwork(after, row, linked: parent is not null && via == Via.Vpn);
             after = WithDetails(after, row, fresh: false);
             var before = _p.Find(n.Id)!;
             var was = _p;
             if (Do(Edits.Node(before, after))) Changes(was, before);
 
-            if (row.Parent is { } parentText)
+            if (row.Parent is not { } parentText)
             {
-                if (n is not ItemNode) Note(N("a device keeps its place: the parent “{0}” is left out"), parentText);
-                else if (Container(parentText) is not { } parent) Note(N("there is no device called “{0}”, so it stays where it is"), parentText);
-                else if (!(parent is DeviceNode && HostOf(n)?.Id == parent.Id) && n.Parent != parent.Id)
+                if (OnWifi(row)) WifiLink(n.Id, row);
+            }
+            else if (via != Via.Inside)
+            {
+                if (parent is null) Note(N("there is no device called “{0}” to link it to"), parentText.Trim());
+                else LinkFromParent(parent, n.Id, row, via);
+            }
+            else if (n is not ItemNode) Note(N("a device keeps its place: the parent “{0}” is left out"), parentText);
+            else if (parent is null) Note(N("there is no device called “{0}”, so it stays where it is"), parentText);
+            else if (parent is not (DeviceNode or ZoneNode or GroupNode)) Note(N("{0} can't hold items, so it stays where it is"), Named(parent));
+            else
+            {
+                _inside = true;
+                if (!(parent is DeviceNode && HostOf(n)?.Id == parent.Id) && n.Parent != parent.Id)
                 {
                     var into = Into(parent, ((ItemNode)n).Type);
                     if (Do(new ReparentNode { Id = n.Id, Parent = into.Id, Index = null }) && _p.Find(n.Id) is ItemNode moved)
@@ -527,7 +789,6 @@ public static class DeviceList
                     }
                 }
             }
-            if (OnWifi(row)) WifiLink(n.Id, row);
         }
 
         /// <summary>Notes for what an update changed on a card (before → the card now).</summary>
@@ -565,16 +826,27 @@ public static class DeviceList
 
         // ---- adding
 
-        private (string Id, DeviceListLine Line)? Add(DeviceListRow row, string name)
+        /// <summary>
+        /// A new card for a row: an item in its parent when it runs there (<see cref="ViaOf"/>), else a device, linked to its
+        /// parent by its medium (or, on Wi-Fi without a parent, to the access point that sends its network).
+        /// </summary>
+        private (string Id, DeviceListLine Line)? Add(DeviceListRow row, string name, Node? parent)
         {
-            Node? parent = null;
+            var via = ViaOf(row);
+            Node? holder = null;
             if (row.Parent is { } parentText)
             {
-                parent = Container(parentText);
-                if (parent is null) Note(N("there is no device called “{0}”, so it is added as a device"), parentText);
+                if (parent is null)
+                    Note(via == Via.Inside ? N("there is no device called “{0}”, so it is added as a device") : N("there is no device called “{0}” to link it to"),
+                        parentText.Trim());
+                else if (via == Via.Inside)
+                {
+                    if (parent is DeviceNode or ZoneNode or GroupNode) holder = parent;
+                    else Note(N("{0} can't hold items, so it is added as a device"), Named(parent));
+                }
             }
-            Node n = parent is not null ? NewItem(row, name, parent) : NewDevice(row, name);
-            n = WithNetwork(n, row);
+            Node n = holder is not null ? NewItem(row, name, holder) : NewDevice(row, name);
+            n = WithNetwork(n, row, linked: parent is not null && via == Via.Vpn);
             n = WithDetails(n, row, fresh: true);
             if (!Do(new AddNode { Node = n }, out var r)) return null;
             var id = r.Created.FirstOrDefault() ?? n.Id;
@@ -585,13 +857,16 @@ public static class DeviceList
             if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("network {0}"), _p.FindVlan(net)?.Name ?? net);
             foreach (var o in added.OverlayIds) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
             if (row.Mac is { } mac) Note(N("MAC {0}"), mac.Trim());
-            if (OnWifi(row)) WifiLink(id, row);
+            if (parent is not null && via != Via.Inside) LinkFromParent(parent, id, row, via);
+            else if (row.Parent is null && OnWifi(row)) WifiLink(id, row);
             var type = added is DeviceNode d && Template.KindName(d) == "Device" && d.Type is { Length: > 0 } t && t != "device" ? t : null;
             return (id, new DeviceListLine(row.Line, name, DeviceListOutcome.Added)
             {
                 NewKind = Template.KindName(added),
                 NewType = type,
                 Place = added.Parent is { } ? PathOf(_p.Find(added.Parent)!) : null,
+                Via = _via,
+                Inside = holder is not null,
                 Details = [.. _details],
             });
         }
@@ -731,11 +1006,11 @@ public static class DeviceList
         // ---- Wi-Fi
 
         /// <summary>A Wi-Fi link from the access point that sends the row's network (or the only one) to the node, unless it
-        /// has a Wi-Fi link already.</summary>
+        /// has a Wi-Fi link already. For a row without a parent.</summary>
         private void WifiLink(string id, DeviceListRow row)
         {
             if (_p.Links.Any(l => l.Kind == LinkKind.Wireless && l.Touches(id))) return;
-            var net = row.Network is null ? null : Network(row, overlay: false);
+            var net = row.Network is null ? null : Network(row, vpn: false);
             var senders = _p.Nodes.OfType<DeviceNode>().Where(d => d.Id != id && (d.Role == "ap" || d.Ssids.Count > 0)).ToList();
             var ap = (net is null ? null : senders.Where(d => d.Ssids.Any(s => s.Vlan == net.Id || s.Vlans.Contains(net.Id))).ToList() is [var one] ? one : null)
                      ?? (senders.Where(d => d.Role == "ap").ToList() is [var onlyAp] ? onlyAp : null)
@@ -745,13 +1020,26 @@ public static class DeviceList
                 Note(N("on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram"));
                 return;
             }
-            var ssid = net is null ? null : ap.Ssids.Where(s => s.Vlan == net.Id).ToList() is [var s1] ? s1.Name : null;
-            var connect = Connections.NewLink(_p, LinkKind.Wireless, ap.Id, id, ssid);
+            if (WifiFrom(ap, id, net) is { } done) _details.Add(done);
+        }
+
+        /// <summary>
+        /// A Wi-Fi link from <paramref name="sender"/> to the node, labelled with the sender's SSID on the network (or, for a row
+        /// without a network, its only SSID) and coloured with the network. What it says in the summary; null when refused.
+        /// </summary>
+        private ImportWarning? WifiFrom(Node sender, string id, Vlan? net)
+        {
+            var ssids = (sender as DeviceNode)?.Ssids ?? [];
+            var ssid = net is null
+                ? ssids is [var only] ? only.Name : null
+                : ssids.Where(s => s.Vlan == net.Id).ToList() is [var s1] ? s1.Name : null;
+            var connect = Connections.NewLink(_p, LinkKind.Wireless, sender.Id, id, ssid);
             if (net is { Overlay: false }) connect = connect with { Link = connect.Link with { Vlan = net.Id } };
-            if (!Do(connect)) return;
+            if (!Do(connect)) return null;
             var netName = net is { Overlay: false } ? net.Name : _p.FindVlan(connect.Link.Vlan ?? "")?.Name;
-            if (netName is null) Note(N("Wi-Fi from {0}"), Named(ap));
-            else Note(N("Wi-Fi from {0} ({1})"), Named(ap), netName);
+            return netName is null
+                ? new ImportWarning(N("Wi-Fi from {0}"), Named(sender))
+                : new ImportWarning(N("Wi-Fi from {0} ({1})"), Named(sender), netName);
         }
     }
 }

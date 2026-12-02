@@ -191,6 +191,124 @@ public class DeviceListTests
         Assert.Null(r.Command);
     }
 
+    /// <summary>A new diagram with the panels and a Tailscale network.</summary>
+    private static Project Blank() => new Project
+    {
+        Vlans = [new Vlan { Id = "ts", Name = "Tailscale", Subnet = "100.64.0.0/10", Overlay = true }],
+    }.Run(new AddNode { Node = new TitleNode { Id = "title", X = 40, Y = 40 } });
+
+    private static string Show(ImportWarning? w) =>
+        w is null ? "" : string.Format(System.Globalization.CultureInfo.InvariantCulture, w.Text, [.. w.Args]);
+
+    /// <summary>
+    /// A collector's list: <c>id</c>, <c>parent</c> = the upstream device by its id, <c>medium</c> = how it is connected,
+    /// <c>address</c>, <c>role</c>, <c>vendor</c>, <c>model</c>, <c>version</c>, <c>available_version</c>. Every child comes
+    /// before its parent in the file.
+    /// </summary>
+    [Theory]
+    [InlineData("collector.json")]
+    [InlineData("collector.csv")]
+    public void Parent_is_the_device_a_row_is_connected_to_by_its_medium(string file)
+    {
+        var rows = DeviceList.Parse(Fixture(file));
+        Assert.Equal(("gw", "10.9.0.1", "Router", "Acme", "2.0", "2.0"), (rows[8].Id, rows[8].Ip, rows[8].Kind, rows[8].Vendor, rows[8].Firmware, rows[8].Update));
+        var h = new History(Blank());
+        var r = DeviceList.Plan(h.Current, rows);
+        Assert.True(h.Dispatch(r.Command!).Ok);
+        var p = h.Current;
+        DeviceNode Device(string name) => p.Nodes.OfType<DeviceNode>().Single(d => d.Name == name);
+        string Id(string name) => p.Nodes.Single(n => n.DisplayName == name).Id;
+        Link Between(LinkKind kind, string a, string b) => Assert.Single(p.Links, l => l.Kind == kind && l.A.Node == Id(a) && l.B.Node == Id(b));
+
+        // every row is a device except the VM that runs on the hub
+        var ha = Assert.Single(p.Nodes.OfType<ItemNode>());
+        Assert.Equal(("Home Assistant", "VM", Id("Home Hub")), (ha.Name, ha.Type, ha.Parent));
+        Assert.Equal(9, p.Nodes.OfType<DeviceNode>().Count());
+
+        // ethernet: a cable from the parent, never from the router's WAN port; ports are free ones or added (eth0)
+        Assert.Equal(("lan", "ether1"), (Between(LinkKind.Cable, "Edge Gateway", "Core Switch").A.Port, Between(LinkKind.Cable, "Edge Gateway", "Core Switch").B.Port));
+        Assert.Equal("ether2", Between(LinkKind.Cable, "Core Switch", "Home Hub").A.Port);
+        Assert.Equal("ether3", Between(LinkKind.Cable, "Core Switch", "Attic AP").A.Port);
+        Assert.Equal(3, p.Links.Count(l => l.Kind == LinkKind.Cable));
+        // wifi: from the access point, with its SSID; another radio: a wireless link named after it, without a network colour
+        Assert.Equal("Home", Between(LinkKind.Wireless, "Attic AP", "Desk Laptop").Label);
+        var zigbee = Between(LinkKind.Wireless, "Home Hub", "Hall Sensor");
+        Assert.Equal(("Zigbee", null), (zigbee.Label, zigbee.Vlan));
+        // a VPN: a tunnel to the parent, unless the row's network is an overlay network (then it is a member)
+        Assert.Equal("WireGuard", Between(LinkKind.Tunnel, "Edge Gateway", "Remote Box").Label);
+        Assert.Equal(["ts"], Device("Pocket Phone").Overlays!);
+        Assert.DoesNotContain(p.Links, l => l.Touches(Id("Pocket Phone")));
+        Assert.Empty(p.Links.Where(l => l.Touches(Id("Spare Laptop"))));
+
+        // the collector's fields: role as the kind, vendor + model, version as Firmware and a newer one as "Update available"
+        Assert.Equal(("firewall", "Acme Edge 1"), (Device("Edge Gateway").Role, Device("Edge Gateway").Model));
+        Assert.Equal([("Firmware", "2.0")], Device("Edge Gateway").Fields!.Select(f => (f.Name, f.Value)));
+        Assert.Equal([("Firmware", "4.0"), ("Update available", "4.1")], Device("Attic AP").Fields!.Select(f => (f.Name, f.Value)));
+        Assert.Equal(("ap", "Acme AP 7"), (Device("Attic AP").Role, Device("Attic AP").Model));
+        Assert.Equal(("switch", "workstation", "cloud"), (Device("Core Switch").Role, Device("Desk Laptop").Role, Device("Remote Box").Role));
+        Assert.Equal("sensor", Device("Hall Sensor").Type);
+
+        // the summary: in the file's order, which rows got a link from their parent and which run inside it
+        Assert.Equal(rows.Select(x => x.Name), r.Lines.Select(l => l.Name));
+        Assert.All(r.Lines, l => Assert.Equal(DeviceListOutcome.Added, l.Outcome));
+        string Via(string name) => Show(r.Lines.Single(l => l.Name == name).Via);
+        Assert.Equal("cable from Core Switch, port 2", Via("Home Hub"));
+        Assert.Equal("cable from Edge Gateway, port LAN", Via("Core Switch"));
+        Assert.Equal("Wi-Fi from Attic AP", Via("Desk Laptop"));
+        Assert.Equal("Zigbee from Home Hub", Via("Hall Sensor"));
+        Assert.Equal("tunnel from Edge Gateway", Via("Remote Box"));
+        Assert.Equal("", Via("Pocket Phone"));
+        Assert.True(r.Lines.Single(l => l.Name == "Home Assistant").Inside);
+        Assert.Equal((6, 1), (r.Connected, r.Inside));
+        Assert.Empty(Problems.Check(p));
+
+        // the same list again finds every card and changes nothing
+        var again = DeviceList.Plan(p, DeviceList.Parse(Fixture(file)));
+        Assert.Null(again.Command);
+        Assert.All(again.Lines, l => Assert.Equal(DeviceListOutcome.Unchanged, l.Outcome));
+        h.Undo();
+        Assert.Empty(h.Current.Links);
+    }
+
+    [Fact]
+    public void A_parent_can_be_a_card_of_the_diagram_and_rows_with_one_update_their_links()
+    {
+        var p = Flat();
+        var r = DeviceList.Plan(p, DeviceList.Parse("""
+            name,parent,medium,network,kind
+            pi,fritz,ethernet,,
+            desktop,fritz,wifi,lan,
+            jellyfin,nas,ethernet,,
+            camera,fritz,wifi,,camera
+            paperless,nas,,,docker
+            ghost,nowhere,ethernet,,
+            loop-a,loop-b,ethernet,,
+            loop-b,loop-a,ethernet,,
+            """));
+        var after = p.Run(r.Command!);
+        string Line(string name) => r.Lines.Single(l => l.Name == name) is var l ? $"{l.Outcome} {Show(l.Via)}: {string.Join("; ", l.Details.Select(Show))}" : "";
+
+        // an existing device gets a cable from the router (which had no ports: eth0 at each end) and keeps its place
+        Assert.Equal("Updated cable from fritz, port eth0: ", Line("pi"));
+        Assert.Null(after.Find("pi")!.Parent);
+        Assert.Equal("Updated Wi-Fi from fritz (LAN): ", Line("desktop"));
+        Assert.Equal("Home", after.Links.Single(l => l.Kind == LinkKind.Wireless && l.B.Node == "desktop").Label);
+        // an item has no ports
+        Assert.Equal("Unchanged : a cable needs a port at both ends, and jellyfin has none: draw the link in the diagram", Line("jellyfin"));
+        Assert.Equal("nas-docker", after.Find("jellyfin")!.Parent);
+        // no medium: it runs there
+        Assert.Equal("nas-docker", after.Nodes.Single(n => n.DisplayName == "paperless").Parent);
+        Assert.True(r.Lines.Single(l => l.Name == "paperless").Inside);
+        Assert.Equal("Added : there is no device called “nowhere” to link it to", Line("ghost"));
+        // a loop of parents: the first row planned can't find its parent yet, the other links to it
+        Assert.Equal("Added : there is no device called “loop-a” to link it to", Line("loop-b"));
+        Assert.Equal("Added cable from loop-b, port eth0: ", Line("loop-a"));
+
+        // a second run adds nothing twice
+        var again = DeviceList.Plan(after, DeviceList.Parse("name,parent,medium\npi,fritz,ethernet\ndesktop,fritz,wifi\n"));
+        Assert.Null(again.Command);
+    }
+
     [Fact]
     public void Files_that_are_not_device_lists_are_refused_with_a_reason()
     {

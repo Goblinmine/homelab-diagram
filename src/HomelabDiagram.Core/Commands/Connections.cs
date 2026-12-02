@@ -33,16 +33,24 @@ public static class Connections
             ? new Port { Id = n is InternetNode ? "wan" : "eth0", Type = speed is "10G" or "5G" ? PortType.Sfp : PortType.Rj45 }
             : NewPort(ports, speed);
 
+    /// <summary>A device's WAN port (its id or label starts with "wan"): a cable to a device behind it doesn't take it.</summary>
+    public static bool IsWan(Port x) =>
+        x.Id.StartsWith("wan", StringComparison.OrdinalIgnoreCase) || x.Label?.StartsWith("wan", StringComparison.OrdinalIgnoreCase) == true;
+
     /// <summary>
     /// Plugs <paramref name="end"/> into a port for a cable: the one it names, else the card's first free port (not
-    /// <paramref name="except"/>), else a new one (<see cref="PortFor"/>), added by a command put into <paramref name="cmds"/>.
-    /// Null when the node can't have ports (a zone, an item).
+    /// <paramref name="except"/>; on a device not its WAN port when the cable goes <paramref name="downstream"/>), else a new
+    /// one (<see cref="PortFor"/>), added by a command put into <paramref name="cmds"/>. Null when the node can't have ports
+    /// (a zone, an item).
     /// </summary>
-    private static PortRef? CableEnd(Project p, PortRef end, PortRef? except, string? speed, ImmutableList<Command>.Builder cmds)
+    private static PortRef? CableEnd(Project p, PortRef end, PortRef? except, string? speed, ImmutableList<Command>.Builder cmds, bool downstream = false)
     {
         if (end.Port is not null) return end;
         if (p.Find(end.Node) is not { } n || Command.PortsOf(n) is not { } ports) return null;
-        if (FirstFreePort(p, end.Node, except) is { } free) return end with { Port = free.Id };
+        var free = downstream && n is DeviceNode
+            ? ports.FirstOrDefault(x => !IsWan(x) && p.LinkAt(end.Node, x.Id) is null && !(except?.Matches(end.Node, x.Id) ?? false))
+            : FirstFreePort(p, end.Node, except);
+        if (free is not null) return end with { Port = free.Id };
         var added = PortFor(n, ports, speed);
         cmds.Add(new AddPort { Node = end.Node, Port = added });
         return end with { Port = added.Id };
@@ -51,11 +59,13 @@ public static class Connections
     /// <summary>
     /// A network cable from one card to another (devices or the internet): into a free port at each end, or a new one
     /// ("eth0" on a card without ports), all in one undo step. The ends' networks are shared as when plugging in by hand.
+    /// <paramref name="downstream"/>: <paramref name="to"/> sits behind <paramref name="from"/> (a switch behind the router),
+    /// so the cable leaves <paramref name="from"/> by a port that isn't its WAN port.
     /// </summary>
-    public static Batch NewCable(Project p, string from, string to)
+    public static Batch NewCable(Project p, string from, string to, bool downstream = false)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();
-        var a = CableEnd(p, new PortRef(from), null, null, cmds) ?? new PortRef(from);
+        var a = CableEnd(p, new PortRef(from), null, null, cmds, downstream) ?? new PortRef(from);
         // (a port just added to the first end isn't in the project yet; the second end is another card)
         var b = CableEnd(p, new PortRef(to), a, null, cmds) ?? new PortRef(to);
         var speed = DefaultSpeed(Command.PortOf(p, a), Command.PortOf(p, b));

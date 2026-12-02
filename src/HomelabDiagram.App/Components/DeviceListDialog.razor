@@ -18,6 +18,10 @@
                 {
                     <p class="muted">@L["Rows find their card by name, then IP, then MAC. Nothing changes until you import; one undo takes it all back."]</p>
                 }
+                @if (r.Connected + r.Inside > 0)
+                {
+                    <p class="muted">@L["With a parent: {0} linked from it (cable, Wi-Fi…) · {1} inside it (items)", r.Connected, r.Inside]</p>
+                }
                 @Group(DeviceListOutcome.Updated, N("Updated"))
                 @Group(DeviceListOutcome.Added, N("New"))
                 @Group(DeviceListOutcome.Skipped, N("Skipped"))
@@ -66,7 +70,8 @@
         await OnApply.InvokeAsync();
     }
 
-    /// <summary>One group of rows: "pi (by name): MAC dc:a6:… added", "paperless: Docker container in nas › Docker".</summary>
+    /// <summary>One group of rows: "pi (by name): MAC dc:a6:… added", "paperless · Docker container in nas › Docker",
+    /// "ap · Access point · cable from switch, port 3: IP 10.0.0.3".</summary>
     private RenderFragment Group(DeviceListOutcome outcome, string title) => __builder =>
     {
         var lines = Result!.Lines.Where(l => l.Outcome == outcome).ToList();
@@ -85,6 +90,10 @@
                         @if (l.NewKind is { } kind)
                         {
                             <span class="muted"> · @L[kind]@(l.NewType is { } t ? $" ({t})" : "")@(l.Place is { } place ? " " + L["in {0}", place] : "")</span>
+                        }
+                        @if (l.Via is { } via)
+                        {
+                            <span class="muted"> · @L[via.Text, via.Args]</span>
                         }
                         @if (l.Details.Count > 0)
                         {

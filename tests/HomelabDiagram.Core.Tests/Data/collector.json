@@ -1,0 +1,22 @@
+{
+  "title": "Test flat",
+  "devices": [
+    { "id": "sensor", "name": "Hall Sensor", "parent": "hub", "medium": "zigbee", "role": "Sensor", "status": "active" },
+    { "id": "laptop", "name": "Desk Laptop", "parent": "wifi", "medium": "wifi", "address": "10.9.0.40", "role": "Laptop" },
+    { "id": "hub", "name": "Home Hub", "parent": "sw", "medium": "ethernet", "address": "10.9.0.30", "role": "Server" },
+    { "id": "ha", "name": "Home Assistant", "parent": "hub", "medium": "virtual", "address": "10.9.0.31", "role": "VM" },
+    {
+      "id": "wifi", "name": "Attic AP", "parent": "sw", "medium": "ethernet", "address": "10.9.0.3",
+      "vendor": "Acme", "model": "AP 7", "version": "4.0", "available_version": "4.1",
+      "source": { "kind": "vendor", "checked_on": "2026-01-01" }, "role": "Access point"
+    },
+    { "id": "sw", "name": "Core Switch", "parent": "gw", "medium": "ethernet", "role": "Switch", "status": "active" },
+    { "id": "remote", "name": "Remote Box", "parent": "gw", "medium": "wireguard", "role": "VPS" },
+    { "id": "pocket", "name": "Pocket Phone", "parent": "gw", "medium": "vpn", "network": "Tailscale", "role": "Phone" },
+    {
+      "id": "gw", "name": "Edge Gateway", "address": "10.9.0.1", "vendor": "Acme", "model": "Edge 1",
+      "version": "2.0", "available_version": "2.0", "role": "Router"
+    },
+    { "id": "spare", "name": "Spare Laptop", "role": "Laptop", "status": "unknown" }
+  ]
+}

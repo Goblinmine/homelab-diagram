@@ -93,19 +93,31 @@ Select several cards, chips or rows (on the canvas, in the outline or in the inv
 
 ### Import a device list
 
-**Import device list…** (in the inventory, or **More → Import a device list**) reads a CSV file with a header row, or a JSON list of objects, from a script, a router's DHCP table or a spreadsheet:
+**Import device list…** (in the inventory, or **More → Import a device list**) reads a CSV file with a header row, or a JSON list of objects (also inside an object, as `{ "devices": [ … ] }`), from a script, a collector, a router's DHCP table or a spreadsheet:
 
 | Column | What it does |
 |---|---|
+| `id` | the row's key in the list, for other rows' `parent` |
 | `name` | the card's name (also `hostname`) |
-| `ip` | its IP address |
+| `ip` | its IP address (also `address`) |
 | `mac` | kept as the field MAC |
-| `parent` | the device (or zone) it runs on: a new row with a parent becomes an item there, in the device's zone for its type (the zone that holds that type already, or one named like it: "Docker", "Storage" for a pool), and an item that moved follows it |
-| `medium` | `ethernet` (default), `wifi` (a Wi-Fi link from the access point that sends its network) or `vpn` (a member of the overlay network) |
+| `parent` | the device it is connected to (upstream: the switch, access point or router it hangs off), or, without a medium, the device it runs on. Another row's `id` or name (the rows can be in any order), else a card of the diagram by name or key |
+| `medium` | how it reaches its parent, see below. Without a parent, `wifi` links it to the access point that sends its network, and `vpn` makes it a member of the overlay network |
 | `network` | a network's name, key or VLAN number; networks the diagram doesn't have yet are added |
-| `kind` | what it is: `server`, `nas`, `ap`, `switch`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`) |
+| `kind` | what it is (also `role`): `server`, `nas`, `ap`, `switch`, `router`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`) |
 
-`model`, `os`, `url`, `notes` and `tags` (comma-separated) are read too; any other column becomes a field (`Serial`, `Rack position`…). A row finds its card by name, then IP, then MAC, and updates it; rows that find none are added. A row that could mean several cards (two cards with its name, and no IP or MAC to tell them apart) is skipped. New devices go where they belong: on Wi-Fi only, right of the access point; on an overlay network only, next to its other members; anything else at the end of its row (never into the column of the title and legend). Before anything changes, the summary lists every row under Updated, New, Skipped and Already up to date: how it found its card (by name, IP or MAC), what changes, what a new card is and where it goes, and why a row was skipped. The import is one undo step.
+What a row with a `parent` becomes:
+
+| `medium` | Result |
+|---|---|
+| `ethernet` | a device with a network cable from its parent: a free port at each end, or a new one (never the parent's WAN port) |
+| `wifi` | a device with a Wi-Fi link from its parent, labelled with the parent's SSID |
+| `vpn`, `wireguard`, `tailscale`… | a member of the row's network when that is an overlay network (Tailscale); else a tunnel from its parent |
+| `usb`, `serial`, `hdmi` | a device with a console link from its parent |
+| `bluetooth`, `zigbee` or anything else | a device with a wireless link from its parent, labelled with the medium |
+| none or `virtual` (or the kind is an item type: `vm`, `ct`, `docker`…) | an item running on the parent, in its zone for that type (the zone that holds that type already, or one named like it: "Docker", "Storage" for a pool); an item that moved follows it |
+
+`vendor` and `model` (together the card's model, "Ubiquiti U6 Lite"), `version` (the field Firmware), `available_version` (the field Update available, while it is newer), `os`, `url`, `notes` and `tags` (comma-separated) are read too; any other column becomes a field (`Serial`, `Rack position`…). A row finds its card by name, then IP, then MAC, and updates it; rows that find none are added. A row that matches a card gets the link to its parent too, unless they are linked that way already, so importing the same list again adds nothing. A row that could mean several cards (two cards with its name, and no IP or MAC to tell them apart) is skipped. New devices go where they belong: on Wi-Fi only, right of the access point; on an overlay network only, next to its other members; anything else at the end of its row (never into the column of the title and legend). Before anything changes, the summary lists every row under Updated, New, Skipped and Already up to date: how it found its card (by name, IP or MAC), what changes, what a new card is, the link it gets from its parent ("cable from Core Switch, port 3") or where it goes as an item, and why a row was skipped. The import is one undo step.
 
 ## Select and navigate
 
