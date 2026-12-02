@@ -142,13 +142,21 @@
         if (State.TakeConnect(NodeId)) Open();
     }
 
+    private (object? Links, object? Node) _drawn;
+
     private void OnState()
     {
         if (State.TakeConnect(NodeId))
         {
             Open();
             InvokeAsync(StateHasChanged);
+            return;
         }
+        // the card's links changed while it stays selected (its ports deleted, an undo): the list follows
+        (object?, object?) now = (State.Project.Links, State.Project.Find(NodeId));
+        if (ReferenceEquals(now.Item1, _drawn.Links) && ReferenceEquals(now.Item2, _drawn.Node)) return;
+        _drawn = now;
+        InvokeAsync(StateHasChanged);
     }
 
     private void Open()
