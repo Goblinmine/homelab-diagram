@@ -6,6 +6,8 @@ let svg, viewport, dotnet;
 let drag = null;            // {pointerId, mode: 'pan'|'net', sx, sy, vx, vy, moved}
 let pending = null;         // last pointer position waiting for the next animation frame
 let spaceDown = false;
+// when Ctrl/Cmd+V was last pressed: only a paste right after it goes onto the canvas (a middle click on Linux pastes too)
+let pasteKeyAt = 0;
 
 function apply() {
   viewport.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
@@ -232,7 +234,7 @@ export function init(svgEl, viewportEl, dotnetRef) {
     if (isTyping(e) && !(ctrl && 'sSfF'.includes(e.key))) return;
     if (isChoice(e) && !(ctrl && 'sSfFzZyY'.includes(e.key))) return;
     // Ctrl+V is left to the browser: its paste event (below) brings the clipboard's text along
-    if (ctrl && (e.key === 'v' || e.key === 'V')) return;
+    if (ctrl && (e.key === 'v' || e.key === 'V')) { pasteKeyAt = performance.now(); return; }
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
     if (handled) e.preventDefault();
   });
@@ -240,6 +242,9 @@ export function init(svgEl, viewportEl, dotnetRef) {
   // (navigator.clipboard.readText() makes Firefox show a "Paste" button every time); a field with text pastes into itself.
   document.addEventListener('paste', e => {
     if (topModal() || isTyping(e) || isChoice(e)) return;
+    // only the keyboard's paste: Linux pastes the selected text on a middle click (also used to pan), Edit menus too
+    if (performance.now() - pasteKeyAt > 1000) return;
+    pasteKeyAt = 0;
     e.preventDefault();
     dotnet.invokeMethodAsync('OnPaste', e.clipboardData?.getData('text/plain') ?? '');
   });
