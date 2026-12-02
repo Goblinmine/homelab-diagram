@@ -855,38 +855,17 @@ public partial class Canvas
         Rerender();
     }
 
-    /// <summary>Links drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
+    /// <summary>
+    /// Links drawn fresh this frame instead of from the cache: the one being routed, or those between cards that move together
+    /// (moved as they are, with their labels and bond rings). A link from a moving card to one that stays isn't drawn until
+    /// the drop, when it gets its new route.
+    /// </summary>
     private List<RoutedLink> LiveCables()
     {
         if (DraggedCables() is { } d) return d;
         if (_moveOffset is not { } o) return [];
-        var live = new List<RoutedLink>();
-        foreach (var rc in State.Layout.Links)
-        {
-            // an end inside a card (a chip) moves with its card
-            var (ma, mb) = (_moveStart.ContainsKey(rc.A.CardId), _moveStart.ContainsKey(rc.B.CardId));
-            if (!ma && !mb) continue;
-            LinkEnd Shift(LinkEnd e, bool m) => m ? e with { Point = new Pt(e.Point.X + o.X, e.Point.Y + o.Y) } : e;
-            var (a, b) = (Shift(rc.A, ma), Shift(rc.B, mb));
-            List<Pt> pts;
-            if (ma && mb) pts = [.. rc.Points.Select(q => new Pt(q.X + o.X, q.Y + o.Y))];
-            else if (rc.A.Edge is not null || rc.B.Edge is not null)
-            {
-                // an end on a side edge: out sideways, one vertical run between
-                var mx = (a.Point.X + b.Point.X) / 2;
-                pts = CableRouter.Clean([a.Point, new Pt(mx, a.Point.Y), new Pt(mx, b.Point.Y), b.Point]);
-            }
-            else
-            {
-                // quick stand-in route while dragging: out of each port, one horizontal run between
-                var ya = a.Point.Y + (a.FromAbove ? -RouteEdit.Stub : RouteEdit.Stub);
-                var yb = b.Point.Y + (b.FromAbove ? -RouteEdit.Stub : RouteEdit.Stub);
-                var mid = a.FromAbove == b.FromAbove ? (a.FromAbove ? Math.Min(ya, yb) : Math.Max(ya, yb)) : (a.Point.Y + b.Point.Y) / 2;
-                pts = CableRouter.Clean([a.Point, new Pt(a.Point.X, mid), new Pt(b.Point.X, mid), b.Point]);
-            }
-            live.Add(rc with { Points = pts, A = a, B = b });
-        }
-        return live;
+        // an end inside a card (a chip) moves with its card
+        return [.. State.Layout.Links.Where(rc => _moveStart.ContainsKey(rc.A.CardId) && _moveStart.ContainsKey(rc.B.CardId)).Select(rc => rc.Moved(o.X, o.Y))];
     }
 
     /// <summary>The links whose route is being dragged, as they are now: the one dragged, or the whole bond when it is a bond's
