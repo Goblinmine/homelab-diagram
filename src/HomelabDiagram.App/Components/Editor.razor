@@ -63,7 +63,8 @@
                     <div class="menu-backdrop fixed" @onclick="() => _more = false"></div>
                     <div class="context-menu dropdown" role="menu" @onkeydown="MoreKey">
                         <div class="menu-head">@L["File"]</div>
-                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(LoadExample)"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => LoadExample(ProjectFiles.Example))"><span>@L["Load example lab"]</span></button>
+                        <button type="button" role="menuitem" class="menu-item" @onclick="() => More(() => LoadExample(ProjectFiles.SmallLab))"><span>@L["Load small lab"]</span></button>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(ImportDeviceList)"><span>@L["Import a device list (CSV or JSON)…"]</span></button>
                         <button type="button" role="menuitem" class="menu-item" @onclick="() => More(DownloadSchema)"><span>@L["Download the file format (JSON Schema)"]</span></button>
                         <div class="menu-sep" role="separator"></div>
@@ -391,12 +392,12 @@
 
     private async Task Save() => await Files.SaveAsync();
 
-    private async Task LoadExample()
+    private async Task LoadExample(string file)
     {
         if (!await ConfirmDiscardAsync(N("Loading the example"))) return;
         try
         {
-            await Files.LoadExampleAsync();
+            await Files.LoadExampleAsync(file);
         }
         catch (Exception e)
         {

@@ -675,8 +675,8 @@
   <data name="Download the file format (JSON Schema)" xml:space="preserve">
     <value>Download the file format (JSON Schema)</value>
   </data>
-  <data name="Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works." xml:space="preserve">
-    <value>Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works.</value>
+  <data name="Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
+    <value>Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network.</value>
   </data>
   <data name="Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
     <value>Drag any stretch or corner of the link to route it by hand; right-click it to add a bend.</value>
@@ -1223,6 +1223,9 @@
   </data>
   <data name="Load example lab" xml:space="preserve">
     <value>Load example lab</value>
+  </data>
+  <data name="Load small lab" xml:space="preserve">
+    <value>Load small lab</value>
   </data>
   <data name="Loading the example" xml:space="preserve">
     <value>Loading the example</value>

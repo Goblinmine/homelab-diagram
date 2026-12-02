@@ -49,6 +49,20 @@ public class ExampleTests
         var area = Assert.Single(p.Nodes.OfType<AreaNode>());
         Assert.Equal(["nas", "hydra", "ups"], Layout.Areas.Of(p).Children(area.Id));
     }
+
+    [Fact]
+    public void The_small_lab_is_one_network_with_a_ups_wifi_clients_a_vps_tunnel_and_an_offsite_backup()
+    {
+        var p = ProjectJson.Deserialize(Text("small-lab.homelab.json"));
+        Assert.DoesNotContain(p.Vlans, v => v.Tag?.StartsWith("VLAN", StringComparison.Ordinal) == true);
+        Assert.DoesNotContain(p.Nodes.OfType<DeviceNode>(), d => d.IsCluster);
+        Assert.Equal(3, p.Links.Count(l => l.Kind == LinkKind.Power));
+        Assert.Equal(4, p.Links.Count(l => l.Kind == LinkKind.Wireless));
+        Assert.Contains(p.Links, l => l.Kind == LinkKind.Tunnel && p.Find(l.B.Node) is DeviceNode { Role: "cloud" });
+        Assert.Contains(p.Links, l => l.Kind == LinkKind.Flow && p.Find(l.A.Node) is ItemNode { Type: "POOL" } && p.Find(l.B.Node) is DeviceNode { Role: "cloud" });
+        var area = Assert.Single(p.Nodes.OfType<AreaNode>());
+        Assert.Equal(["vps", "storagebox"], Layout.Areas.Of(p).Children(area.Id));
+    }
 }
 
 /// <summary>

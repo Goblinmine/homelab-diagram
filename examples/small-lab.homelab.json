@@ -1,0 +1,723 @@
+{
+  "schemaVersion": 3,
+  "meta": {
+    "title": "Home network",
+    "labels": [
+      "Small lab · one flat LAN"
+    ],
+    "domain": "example.org"
+  },
+  "redaction": {
+    "domain": true,
+    "domainPlaceholder": "redacted.com",
+    "ssidNames": true,
+    "fields": true,
+    "publicIps": true
+  },
+  "vlans": [
+    {
+      "id": "lan",
+      "name": "LAN",
+      "subnet": "192.168.178.0/24",
+      "color": "#58a6ff",
+      "note": "everything at home"
+    },
+    {
+      "id": "guest",
+      "name": "Guest",
+      "subnet": "192.168.179.0/24",
+      "color": "#bc8cff",
+      "note": "guest Wi-Fi · internet only"
+    },
+    {
+      "id": "wg",
+      "tag": "WireGuard",
+      "name": "WireGuard",
+      "subnet": "10.8.0.0/24",
+      "color": "#39c5cf",
+      "note": "Pi ↔ VPS"
+    }
+  ],
+  "nodes": [
+    {
+      "kind": "title",
+      "id": "title",
+      "x": 40,
+      "y": 40
+    },
+    {
+      "kind": "vlanTable",
+      "id": "networks",
+      "x": 40,
+      "y": 148
+    },
+    {
+      "kind": "legend",
+      "id": "legend",
+      "x": 40,
+      "y": 430
+    },
+    {
+      "kind": "area",
+      "id": "hetzner",
+      "x": 2192,
+      "y": 40,
+      "name": "Hetzner",
+      "note": "cloud provider",
+      "w": 960,
+      "h": 336
+    },
+    {
+      "kind": "internet",
+      "id": "internet",
+      "x": 1836,
+      "y": 40,
+      "note": "VDSL",
+      "down": "100 Mbit/s",
+      "up": "40 Mbit/s",
+      "ports": [
+        {
+          "id": "wan"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "fritzbox",
+      "x": 1250,
+      "y": 400,
+      "role": "isp",
+      "name": "fritz.box",
+      "type": "router",
+      "model": "FRITZ!Box 7590",
+      "ip": "192.168.178.1",
+      "os": "FRITZ!OS 8",
+      "icons": [
+        "avm-fritzbox"
+      ],
+      "vlan": "lan",
+      "showPortRow": true,
+      "ports": [
+        {
+          "id": "dsl",
+          "label": "DSL"
+        },
+        {
+          "id": "lan1",
+          "label": "1",
+          "untagged": "lan"
+        },
+        {
+          "id": "lan2",
+          "label": "2",
+          "untagged": "lan"
+        },
+        {
+          "id": "lan3",
+          "label": "3",
+          "untagged": "lan"
+        },
+        {
+          "id": "lan4",
+          "label": "4",
+          "untagged": "lan"
+        }
+      ],
+      "services": [
+        {
+          "icon": "glyph-dhcp",
+          "name": "DHCP",
+          "note": "LAN and guest"
+        },
+        {
+          "icon": "glyph-shield",
+          "name": "Firewall",
+          "note": "one port forward"
+        }
+      ],
+      "ssids": [
+        {
+          "name": "Home",
+          "redactedName": "Home",
+          "vlan": "lan"
+        },
+        {
+          "name": "Guest",
+          "redactedName": "Guest",
+          "vlan": "guest"
+        }
+      ],
+      "url": "http://fritz.box",
+      "notes": "Router login is in Vaultwarden."
+    },
+    {
+      "kind": "device",
+      "id": "switch",
+      "x": 1742,
+      "y": 836,
+      "role": "switch",
+      "name": "switch",
+      "type": "switch",
+      "model": "TP-Link TL-SG105",
+      "config": "unmanaged",
+      "icons": [
+        "glyph-switch"
+      ],
+      "vlan": "lan",
+      "showPortRow": true,
+      "ports": [
+        {
+          "id": "p1",
+          "label": "1",
+          "untagged": "lan"
+        },
+        {
+          "id": "p2",
+          "label": "2",
+          "untagged": "lan"
+        },
+        {
+          "id": "p3",
+          "label": "3",
+          "untagged": "lan"
+        },
+        {
+          "id": "p4",
+          "label": "4",
+          "untagged": "lan"
+        },
+        {
+          "id": "p5",
+          "label": "5",
+          "untagged": "lan"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "pi",
+      "x": 620,
+      "y": 1282,
+      "role": "server",
+      "name": "pi",
+      "type": "Raspberry Pi",
+      "model": "Raspberry Pi 4 · 4 GB",
+      "ip": "192.168.178.2",
+      "os": "Raspberry Pi OS 12",
+      "icons": [
+        "raspberry-pi"
+      ],
+      "vlan": "lan",
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "lan"
+        }
+      ],
+      "hardware": [
+        {
+          "icon": "glyph-antenna",
+          "label": "ZIGBEE",
+          "value": "USB stick",
+          "sub": "14 devices"
+        }
+      ],
+      "services": [
+        {
+          "icon": "pi-hole",
+          "name": "Pi-hole",
+          "note": "DNS for the LAN"
+        },
+        {
+          "icon": "wireguard",
+          "name": "WireGuard",
+          "note": "to the VPS · 10.8.0.2"
+        }
+      ],
+      "url": "http://192.168.178.2/admin"
+    },
+    {
+      "kind": "item",
+      "id": "pi-ha",
+      "parent": "pi",
+      "type": "DOCKER",
+      "name": "Home Assistant",
+      "icons": [
+        "home-assistant-alt"
+      ],
+      "internal": "homeassistant",
+      "note": "Zigbee through the USB stick"
+    },
+    {
+      "kind": "device",
+      "id": "nas",
+      "x": 1847,
+      "y": 1282,
+      "role": "nas",
+      "name": "nas",
+      "type": "NAS",
+      "model": "Synology DS220+",
+      "ip": "192.168.178.3",
+      "os": "DSM 7.2",
+      "icons": [
+        "synology"
+      ],
+      "vlan": "lan",
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "lan"
+        }
+      ],
+      "services": [
+        {
+          "icon": "synology",
+          "name": "Hyper Backup",
+          "note": "nightly → Storage Box"
+        }
+      ],
+      "url": "https://192.168.178.3:5001",
+      "fields": [
+        {
+          "name": "Serial",
+          "value": "2280ABC123"
+        },
+        {
+          "name": "Warranty until",
+          "value": "2027-05",
+          "show": true
+        }
+      ]
+    },
+    {
+      "kind": "zone",
+      "id": "nas-docker",
+      "parent": "nas",
+      "name": "Docker",
+      "columns": 3
+    },
+    {
+      "kind": "item",
+      "id": "nas-jellyfin",
+      "parent": "nas-docker",
+      "column": 0,
+      "type": "DOCKER",
+      "name": "Jellyfin",
+      "icons": [
+        "jellyfin"
+      ],
+      "internal": "jellyfin",
+      "exposure": "local"
+    },
+    {
+      "kind": "item",
+      "id": "nas-immich",
+      "parent": "nas-docker",
+      "column": 1,
+      "type": "DOCKER",
+      "name": "Immich",
+      "icons": [
+        "glyph-app"
+      ],
+      "host": "photos",
+      "exposure": "public"
+    },
+    {
+      "kind": "item",
+      "id": "nas-vaultwarden",
+      "parent": "nas-docker",
+      "column": 2,
+      "type": "DOCKER",
+      "name": "Vaultwarden",
+      "icons": [
+        "vaultwarden"
+      ],
+      "host": "vault",
+      "exposure": "public"
+    },
+    {
+      "kind": "zone",
+      "id": "nas-storage",
+      "parent": "nas",
+      "name": "Storage",
+      "columns": 1
+    },
+    {
+      "kind": "item",
+      "id": "nas-vol1",
+      "parent": "nas-storage",
+      "type": "POOL",
+      "name": "volume1",
+      "note": "SHR · 2 × 4 TB",
+      "icons": [
+        "glyph-pool"
+      ],
+      "rows": [
+        {
+          "name": "photo",
+          "note": "SMB"
+        },
+        {
+          "name": "backup",
+          "note": "SMB"
+        },
+        {
+          "name": "media",
+          "note": "SMB"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "desktop",
+      "x": 1902,
+      "y": 1072,
+      "role": "workstation",
+      "name": "desktop",
+      "type": "PC",
+      "ip": "192.168.178.20",
+      "os": "Windows 11",
+      "icons": [
+        "windows-11"
+      ],
+      "vlan": "lan",
+      "ports": [
+        {
+          "id": "eth0",
+          "untagged": "lan"
+        }
+      ]
+    },
+    {
+      "kind": "device",
+      "id": "laptop",
+      "x": 1812,
+      "y": 400,
+      "role": "workstation",
+      "name": "laptop",
+      "type": "laptop",
+      "os": "macOS",
+      "icons": [
+        "apple-light"
+      ],
+      "vlan": "lan"
+    },
+    {
+      "kind": "device",
+      "id": "phone1",
+      "x": 2056,
+      "y": 400,
+      "role": "other",
+      "name": "phone 1",
+      "type": "phone",
+      "icons": [
+        "glyph-phone"
+      ],
+      "vlan": "lan"
+    },
+    {
+      "kind": "device",
+      "id": "phone2",
+      "x": 2308,
+      "y": 400,
+      "role": "other",
+      "name": "phone 2",
+      "type": "phone",
+      "icons": [
+        "glyph-phone"
+      ],
+      "vlan": "lan"
+    },
+    {
+      "kind": "device",
+      "id": "printer",
+      "x": 2562,
+      "y": 400,
+      "role": "other",
+      "name": "printer",
+      "type": "printer",
+      "icons": [
+        "printer"
+      ],
+      "vlan": "lan"
+    },
+    {
+      "kind": "device",
+      "id": "ups",
+      "x": 1870,
+      "y": 1694,
+      "role": "ups",
+      "name": "ups",
+      "type": "UPS",
+      "model": "APC Back-UPS 700",
+      "icons": [
+        "apc"
+      ],
+      "config": "shuts the NAS down on battery"
+    },
+    {
+      "kind": "device",
+      "id": "vps",
+      "x": 2224,
+      "y": 112,
+      "role": "cloud",
+      "name": "vps",
+      "type": "VPS",
+      "model": "CX22 · 2 vCPU · 4 GB",
+      "os": "Debian 12",
+      "icons": [
+        "hetzner"
+      ]
+    },
+    {
+      "kind": "item",
+      "id": "vps-caddy",
+      "parent": "vps",
+      "type": "APP",
+      "name": "Caddy",
+      "icons": [
+        "caddy"
+      ],
+      "note": "reverse proxy → NAS over WireGuard"
+    },
+    {
+      "kind": "device",
+      "id": "storagebox",
+      "x": 2792,
+      "y": 112,
+      "role": "cloud",
+      "name": "Storage Box",
+      "type": "off-site backup",
+      "model": "BX11 · 1 TB",
+      "icons": [
+        "hetzner"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "internet-fritz",
+      "kind": "tunnel",
+      "a": {
+        "node": "internet",
+        "port": "wan"
+      },
+      "b": {
+        "node": "fritzbox",
+        "port": "dsl"
+      },
+      "label": "VDSL"
+    },
+    {
+      "id": "fritz-switch",
+      "kind": "cable",
+      "a": {
+        "node": "fritzbox",
+        "port": "lan1"
+      },
+      "b": {
+        "node": "switch",
+        "port": "p1"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "fritz-desktop",
+      "kind": "cable",
+      "a": {
+        "node": "fritzbox",
+        "port": "lan2"
+      },
+      "b": {
+        "node": "desktop",
+        "port": "eth0"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "switch-pi",
+      "kind": "cable",
+      "a": {
+        "node": "switch",
+        "port": "p2"
+      },
+      "b": {
+        "node": "pi",
+        "port": "eth0"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "switch-nas",
+      "kind": "cable",
+      "a": {
+        "node": "switch",
+        "port": "p3"
+      },
+      "b": {
+        "node": "nas",
+        "port": "eth0"
+      },
+      "speed": "1G"
+    },
+    {
+      "id": "wifi-laptop",
+      "kind": "wireless",
+      "a": {
+        "node": "fritzbox"
+      },
+      "b": {
+        "node": "laptop"
+      },
+      "label": "Home",
+      "vlan": "lan"
+    },
+    {
+      "id": "wifi-phone1",
+      "kind": "wireless",
+      "a": {
+        "node": "fritzbox"
+      },
+      "b": {
+        "node": "phone1"
+      },
+      "label": "Home",
+      "vlan": "lan"
+    },
+    {
+      "id": "wifi-phone2",
+      "kind": "wireless",
+      "a": {
+        "node": "fritzbox"
+      },
+      "b": {
+        "node": "phone2"
+      },
+      "label": "Home",
+      "vlan": "lan"
+    },
+    {
+      "id": "wifi-printer",
+      "kind": "wireless",
+      "a": {
+        "node": "fritzbox"
+      },
+      "b": {
+        "node": "printer"
+      },
+      "label": "Home",
+      "vlan": "lan"
+    },
+    {
+      "id": "ups-nas",
+      "kind": "power",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "nas"
+      },
+      "label": "outlet 1"
+    },
+    {
+      "id": "ups-pi",
+      "kind": "power",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "pi"
+      },
+      "label": "outlet 2"
+    },
+    {
+      "id": "ups-fritz",
+      "kind": "power",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "fritzbox"
+      },
+      "label": "outlet 3"
+    },
+    {
+      "id": "ups-usb",
+      "kind": "console",
+      "a": {
+        "node": "ups"
+      },
+      "b": {
+        "node": "nas"
+      },
+      "label": "USB"
+    },
+    {
+      "id": "wg-vps",
+      "kind": "tunnel",
+      "a": {
+        "node": "pi"
+      },
+      "b": {
+        "node": "vps"
+      },
+      "label": "WireGuard",
+      "vlan": "wg"
+    },
+    {
+      "id": "fwd-51820",
+      "kind": "flow",
+      "a": {
+        "node": "internet"
+      },
+      "b": {
+        "node": "pi"
+      },
+      "label": "51820/udp"
+    },
+    {
+      "id": "https-vps",
+      "kind": "flow",
+      "a": {
+        "node": "internet"
+      },
+      "b": {
+        "node": "vps-caddy"
+      },
+      "label": "443/tcp"
+    },
+    {
+      "id": "caddy-immich",
+      "kind": "flow",
+      "a": {
+        "node": "vps-caddy"
+      },
+      "b": {
+        "node": "nas-immich"
+      },
+      "label": "photos"
+    },
+    {
+      "id": "caddy-vault",
+      "kind": "flow",
+      "a": {
+        "node": "vps-caddy"
+      },
+      "b": {
+        "node": "nas-vaultwarden"
+      },
+      "label": "vault"
+    },
+    {
+      "id": "backup",
+      "kind": "flow",
+      "a": {
+        "node": "nas-vol1"
+      },
+      "b": {
+        "node": "storagebox"
+      },
+      "label": "Hyper Backup · nightly"
+    }
+  ]
+}

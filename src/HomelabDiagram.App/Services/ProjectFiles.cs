@@ -111,12 +111,16 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         return file.Name;
     }
 
-    public async Task LoadExampleAsync()
+    /// <summary>The bundled examples: a lab with VLANs and a Proxmox server, and a small lab on one network.</summary>
+    public const string Example = "example.homelab.json", SmallLab = "small-lab.homelab.json";
+
+    /// <summary>Load a bundled example (<see cref="Example"/> or <see cref="SmallLab"/>).</summary>
+    public async Task LoadExampleAsync(string file = Example)
     {
-        await using var stream = typeof(ProjectFiles).Assembly.GetManifestResourceStream("example.homelab.json")
+        await using var stream = typeof(ProjectFiles).Assembly.GetManifestResourceStream(file)
                                  ?? throw new InvalidOperationException("example missing from the build");
         var json = await new StreamReader(stream).ReadToEndAsync();
-        state.Load(ProjectJson.Deserialize(json), "example.homelab.json");
+        state.Load(ProjectJson.Deserialize(json), file);
         await icons.FetchMissingAsync();
         Dirty = false;
         StatusChanged?.Invoke();

@@ -83,9 +83,10 @@
         <div class="empty-state">
             <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
             <h2>@L["Start your homelab diagram"]</h2>
-            <p>@L["Drag a device from the palette onto the canvas, open a project file, or load the example lab to see how it works."]</p>
+            <p>@L["Drag a device from the palette onto the canvas, open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network."]</p>
             <div class="row">
-                <button class="btn primary" @onclick="OnLoadExample">@L["Load example lab"]</button>
+                <button class="btn primary" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.Example)">@L["Load example lab"]</button>
+                <button class="btn" @onclick="() => OnLoadExample.InvokeAsync(ProjectFiles.SmallLab)">@L["Load small lab"]</button>
                 <button class="btn" @onclick="OnOpen">@L["Open project…"]</button>
             </div>
         </div>

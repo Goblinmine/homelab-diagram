@@ -15,7 +15,8 @@ public partial class Canvas
 {
     [Inject] public EditorState State { get; set; } = null!;
     [Inject] public JsBridge Js { get; set; } = null!;
-    [Parameter] public EventCallback OnLoadExample { get; set; }
+    /// <summary>Load a bundled example; the argument is its file name (ProjectFiles.Example or SmallLab).</summary>
+    [Parameter] public EventCallback<string> OnLoadExample { get; set; }
     [Parameter] public EventCallback OnOpen { get; set; }
     /// <summary>Keyboard shortcuts the editor shell handles (save, open…). Return true when handled.</summary>
     [Parameter] public Func<string, bool, bool, bool>? ShellKey { get; set; }
