@@ -60,7 +60,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 <p align="center">
   Wi-Fi clients, WireGuard tunnels, Tailscale networks, UPS power, LACP bonds, port forwards and backup jobs each have their own kind of line.<br>
   Clusters list their nodes; rooms, racks and sites hold what is drawn inside them. Every card keeps notes, links, tags, serials and warranty dates.<br>
-  The <b>Inventory</b> view lists every device and app with its IP, network and location, edits many at once, exports CSV or Markdown, and points out duplicate IPs and broken links.
+  The <b>Inventory</b> view lists every device and app with its IP, network and location, grouped as you like, with a details pane for each; type in your devices there and the diagram arranges and cables them. It edits many at once, exports CSV or Markdown, and points out duplicate IPs and broken links.
 </p>
 
 <h3 align="center">Structure where it helps, freedom where you want it</h3>
@@ -102,7 +102,7 @@ cd homelab-diagram
 dotnet run --project src/HomelabDiagram.Server
 ```
 
-A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
+A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, **Start with a list of your devices** to type in your own lab, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
 
 **Planned:** a zip per OS. Extract it and start `start.bat` (Windows), `start.sh` (Linux) or `start.command` (macOS); no .NET installation needed.
 
