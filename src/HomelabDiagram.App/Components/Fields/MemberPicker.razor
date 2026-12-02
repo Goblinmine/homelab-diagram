@@ -13,7 +13,7 @@
         <div class="ol-search-box">
             <svg class="ol-search-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/></g></svg>
             <input id="@_id" type="search" value="@_query" placeholder="@L["Name, IP, type…"]" autocomplete="off" spellcheck="false"
-                   aria-controls="@(_id)-list" aria-describedby="@(_id)-hint" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeyup="SearchKey" />
+                   aria-controls="@(_id)-list" aria-describedby="@(_id)-hint" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeydown="SearchKey" />
             @if (_query.Length > 0)
             {
                 <button type="button" class="icon-btn small ol-clear" aria-label="@L["Clear the search"]" title="@L["Clear the search"]" @onclick="() => _query = string.Empty">×</button>
