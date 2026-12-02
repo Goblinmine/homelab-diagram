@@ -324,6 +324,9 @@
   <data name="Battery backup for your gear" xml:space="preserve">
     <value>Battery backup for your gear</value>
   </data>
+  <data name="Bond" xml:space="preserve">
+    <value>Bond</value>
+  </data>
   <data name="Bond cables" xml:space="preserve">
     <value>Bond cables</value>
   </data>
@@ -335,12 +338,6 @@
   </data>
   <data name="Bonded cables (LACP)" xml:space="preserve">
     <value>Bonded cables (LACP)</value>
-  </data>
-  <data name="Bonded with 1 other cable" xml:space="preserve">
-    <value>Bonded with 1 other cable</value>
-  </data>
-  <data name="Bonded with {0} other cables" xml:space="preserve">
-    <value>Bonded with {0} other cables</value>
   </data>
   <data name="Border" xml:space="preserve">
     <value>Border</value>
@@ -594,6 +591,9 @@
   <data name="Delete app" xml:space="preserve">
     <value>Delete app</value>
   </data>
+  <data name="Delete bond" xml:space="preserve">
+    <value>Delete bond</value>
+  </data>
   <data name="Delete cable" xml:space="preserve">
     <value>Delete cable</value>
   </data>
@@ -629,6 +629,9 @@
   </data>
   <data name="Deleted 1 item." xml:space="preserve">
     <value>Deleted 1 item.</value>
+  </data>
+  <data name="Deleted the bond and its {0} cables." xml:space="preserve">
+    <value>Deleted the bond and its {0} cables.</value>
   </data>
   <data name="Deleted {0} devices." xml:space="preserve">
     <value>Deleted {0} devices.</value>
@@ -908,6 +911,9 @@
   </data>
   <data name="For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it." xml:space="preserve">
     <value>For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it.</value>
+  </data>
+  <data name="For every cable of the bond; line width follows the speed" xml:space="preserve">
+    <value>For every cable of the bond; line width follows the speed</value>
   </data>
   <data name="For spreadsheets and scripts." xml:space="preserve">
     <value>For spreadsheets and scripts.</value>
@@ -1299,6 +1305,9 @@
   <data name="Member of {0}" xml:space="preserve">
     <value>Member of {0}</value>
   </data>
+  <data name="Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
   <data name="Memory" xml:space="preserve">
     <value>Memory</value>
   </data>
@@ -1401,6 +1410,9 @@
   <data name="Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks." xml:space="preserve">
     <value>Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks.</value>
   </data>
+  <data name="Networks on these ports" xml:space="preserve">
+    <value>Networks on these ports</value>
+  </data>
   <data name="Networks on this port" xml:space="preserve">
     <value>Networks on this port</value>
   </data>
@@ -1460,9 +1472,6 @@
   </data>
   <data name="None" xml:space="preserve">
     <value>None</value>
-  </data>
-  <data name="Not drawn: a bond shows one label for all its cables" xml:space="preserve">
-    <value>Not drawn: a bond shows one label for all its cables</value>
   </data>
   <data name="Not set" xml:space="preserve">
     <value>Not set</value>
@@ -1652,6 +1661,9 @@
   </data>
   <data name="Plug it into another port, card or chip" xml:space="preserve">
     <value>Plug it into another port, card or chip</value>
+  </data>
+  <data name="Plugged into another card: the cable left the bond." xml:space="preserve">
+    <value>Plugged into another card: the cable left the bond.</value>
   </data>
   <data name="Plugged into {0} {1}." xml:space="preserve">
     <value>Plugged into {0} {1}.</value>
@@ -2157,6 +2169,12 @@
   <data name="Sort by {0}, descending" xml:space="preserve">
     <value>Sort by {0}, descending</value>
   </data>
+  <data name="Split bond" xml:space="preserve">
+    <value>Split bond</value>
+  </data>
+  <data name="Split into {0} cables." xml:space="preserve">
+    <value>Split into {0} cables.</value>
+  </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Start a new, empty diagram</value>
   </data>
@@ -2217,8 +2235,8 @@
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
   </data>
-  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all. Drag a cable's end to plug that one in elsewhere." xml:space="preserve">
-    <value>The bond has one route: drag a stretch or corner of any of its cables to move them all. Drag a cable's end to plug that one in elsewhere.</value>
+  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
+    <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
   </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
@@ -2819,6 +2837,9 @@
   </data>
   <data name="{0} · port {1}" xml:space="preserve">
     <value>{0} · port {1}</value>
+  </data>
+  <data name="{0} · ports {1}" xml:space="preserve">
+    <value>{0} · ports {1}</value>
   </data>
   <data name="{0}: unknown exposure &quot;{1}&quot;, left out." xml:space="preserve">
     <value>{0}: unknown exposure "{1}", left out.</value>

@@ -47,9 +47,14 @@ public partial class Canvas
     /// <summary>Card under the pointer while dragging a cable (no free jack under it): the cable goes into its first free port, or a new one.</summary>
     private string? _cableCard;
     private string? _segmentCable;
-    // hand routing: the route at the start of the drag, and what is dragged ("seg:3", "corner:3", "end:a", "end:b")
+    // hand routing: the route at the start of the drag, and what is dragged ("seg:3", "corner:3", "end:a", "end:b"; "bundle:a",
+    // where a bond meets a card without its port row)
     private RouteEdit? _route;
     private string? _routePart;
+    /// <summary>A bond's end dragged as one: from its first cable's end to the middle of the bundle there.</summary>
+    private Pt _bundleShift;
+    /// <summary>While a bond's route is dragged: its other cables' ports on port rows and how far their lanes run from the route.</summary>
+    private List<(Pt Port, double Lane)> _lanes = [];
     private bool _alt;
     private RouteEdit? _routeNow;   // the route while dragging: drawn on the canvas, stored on release
     /// <summary>A corner of the selected cable picked with a click (Delete removes it); only for the layout it was picked in.</summary>
@@ -189,7 +194,7 @@ public partial class Canvas
         _hint = null;
         _alt = alt;
         _corner = null;
-        if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:")) && State.Selection.Cable is { } selCable)
+        if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:") || handle.StartsWith("bundle:")) && State.Selection.Cable is { } selCable)
         {
             StartRoute(selCable, handle);
             return;
@@ -712,16 +717,51 @@ public partial class Canvas
     /// cable's (the others follow it); any other link its own.</summary>
     private string RouteOwner(string cableId) => BondOf(cableId)?.Members[0].Id ?? cableId;
 
+    /// <summary>The middle of a bond's cables' ends on a card (where it meets a card without its port row).</summary>
+    private Pt BundleEnd(Bond bond, string card)
+    {
+        var ends = bond.Members.Select(m => Routed(m.Id)).OfType<RoutedLink>().Select(r => r.A.NodeId == card ? r.A.Point : r.B.Point).ToList();
+        return ends.Count == 0 ? default : new Pt(ends.Average(e => e.X), ends.Average(e => e.Y));
+    }
+
+    /// <summary>A bond's other cables: their ports on port rows, and their lanes beside its route as it is now.</summary>
+    private List<(Pt Port, double Lane)> LanesOf(Bond bond)
+    {
+        var members = bond.Members.Select(m => Routed(m.Id)).OfType<RoutedLink>().ToList();
+        if (members.Count < 2) return [];
+        var laid = CableRouter.Follow(bond, members, l => LinkRenderer.LookOf(State.Layout.Ctx, l).Width);
+        return [.. laid.Skip(1).SelectMany(r => new[] { r.A, r.B }.Where(e => e.OnRow).Select(e => (e.Point, r.Lane)))];
+    }
+
     /// <summary>
     /// Starts dragging part of a cable: a stretch under the pointer, a corner or an end handle. Corners and stretches of a bond's
     /// cables are those of the bond's route (its first cable's); an end is the cable's own.
     /// </summary>
     private void StartRoute(string cableId, string? handle, Pt? at = null)
     {
-        var owner = handle?.StartsWith("end:") == true ? cableId : RouteOwner(cableId);
+        var owner = RouteOwner(cableId);
+        if (handle?.StartsWith("end:") == true)
+        {
+            // "end:a" of the cable, or "end:a:<id>" of one cable of a bond
+            var bits = handle.Split(':', 3);
+            owner = bits.Length == 3 ? bits[2] : cableId;
+            handle = $"end:{bits[1]}";
+        }
         if (Routed(owner) is not { } rc) return;
         var route = RouteEdit.From(rc);
         var part = handle;
+        _lanes = [];
+        if (BondOf(owner) is { } bond && bond.Members[0].Id == owner)
+        {
+            if (handle?.StartsWith("bundle:") == true)
+            {
+                var lead = handle == "bundle:a" ? rc.A : rc.B;
+                var mid = BundleEnd(bond, lead.NodeId);
+                _bundleShift = new Pt(mid.X - lead.Point.X, mid.Y - lead.Point.Y);
+            }
+            else if (handle is null || handle.StartsWith("corner:"))
+                _lanes = LanesOf(bond);
+        }
         if (part is null && at is { } p)
         {
             // on another cable of the bond: the bond's stretch nearest to the pointer that runs the same way as the one grabbed
@@ -744,10 +784,11 @@ public partial class Canvas
     /// A dragged corner's or stretch's coordinate: in line with the link's own ends and corners or a port nearby when one is
     /// within <see cref="SnapReach"/> (a guide line shows it), else on the grid; with Alt held, where the pointer is.
     /// </summary>
-    private RouteSnap.Axis SnapRoute(double v, bool x, Pt near)
+    private RouteSnap.Axis SnapRoute(double v, bool x, Pt near, IEnumerable<Pt>? more = null)
     {
         if (_alt || _route is null) return new RouteSnap.Axis(Math.Round(v), null);
         var targets = RouteSnap.Targets(_route, State.Layout, near, 400);
+        if (more is not null) targets.AddRange(more);
         return x ? RouteSnap.X(v, targets, SnapReach / _zoom) : RouteSnap.Y(v, targets, SnapReach / _zoom);
     }
 
@@ -774,9 +815,16 @@ public partial class Canvas
         {
             case "seg" when int.TryParse(arg, out var i):
                 var seg = _route.Segments()[i];
-                var v = SnapRoute(seg.Vertical ? seg.P.X + dx : seg.P.Y + dy, seg.Vertical, p);
+                // a bond's stretch also lines up so that one of its other cables runs straight into its port
+                var len = Math.Max(0.001, Math.Abs(seg.Q.X - seg.P.X) + Math.Abs(seg.Q.Y - seg.P.Y));
+                var (nx, ny) = (-(seg.Q.Y - seg.P.Y) / len, (seg.Q.X - seg.P.X) / len);
+                var lanes = _lanes.Select(l => (At: new Pt(l.Port.X - nx * l.Lane, l.Port.Y - ny * l.Lane), l.Port, l.Lane)).ToList();
+                var v = SnapRoute(seg.Vertical ? seg.P.X + dx : seg.P.Y + dy, seg.Vertical, p, lanes.Select(l => l.At));
                 edited = _route.MoveSegment(i, v.Value);
-                Guide(v, seg.Vertical, seg.P, seg.Q);
+                if (lanes.FindIndex(l => v.With == l.At) is var hit and >= 0 && lanes[hit] is var (_, port, d))
+                    Guide(new RouteSnap.Axis(seg.Vertical ? port.X : port.Y, port), seg.Vertical,
+                        new Pt(seg.P.X + nx * d, seg.P.Y + ny * d), new Pt(seg.Q.X + nx * d, seg.Q.Y + ny * d));
+                else Guide(v, seg.Vertical, seg.P, seg.Q);
                 break;
             case "corner" when int.TryParse(arg, out var k) && _route.Corners().FirstOrDefault(c => c.Index == k) is { Point: var at }:
                 var q = new Pt(at.X + dx, at.Y + dy);
@@ -795,6 +843,12 @@ public partial class Canvas
                 _routeNow = edited;
                 Rerender();
                 return;
+            case "bundle":
+                // the middle of the bundle follows the pointer along the card's edges
+                var lead = arg == "a" ? cable.A : cable.B;
+                if (State.Layout.Nodes.TryGetValue(lead.Node, out var bn) && lead.Port is { } bp && bn.Ports.TryGetValue(bp, out var ba))
+                    edited = _route.MoveEnd(arg == "a", new Pt(p.X - _bundleShift.X, p.Y - _bundleShift.Y), bn, ba);
+                break;
         }
         if (edited is null) return;
         _routeNow = edited;
@@ -1001,10 +1055,28 @@ public partial class Canvas
                       .Append("</g>");
                 }
             }
-            foreach (var (end, name) in new[] { (rc.A, "a"), (rc.B, "b") })
-                sb.Append($"<g class=\"handle\" data-handle=\"end:{name}\" style=\"cursor:grab\">")
-                  .Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"11\" fill=\"transparent\"/>")
-                  .Append($"<circle cx=\"{F(end.Point.X)}\" cy=\"{F(end.Point.Y)}\" r=\"6\" fill=\"{sel}\" stroke=\"#0b0f15\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
+            var ends = new List<(Pt At, string Handle)>();
+            if (BondOf(cid) is { } selBond && Now(selBond.Members[0].Id) is { } leadNow)
+            {
+                // a bond: on a port row every cable's end (each plugs in elsewhere); else one end for the bundle
+                foreach (var (leadEnd, name) in new[] { (leadNow.A, "a"), (leadNow.B, "b") })
+                {
+                    if (!leadEnd.OnRow)
+                    {
+                        var cables = selBond.Members.Select(m => Now(m.Id)).OfType<RoutedLink>().Select(r => r.A.NodeId == leadEnd.NodeId ? r.A.Point : r.B.Point).ToList();
+                        ends.Add((new Pt(cables.Average(q => q.X), cables.Average(q => q.Y)), $"bundle:{name}"));
+                        continue;
+                    }
+                    foreach (var m in selBond.Members)
+                        if (Now(m.Id) is { } mr)
+                            ends.Add(mr.A.NodeId == leadEnd.NodeId ? (mr.A.Point, $"end:a:{m.Id}") : (mr.B.Point, $"end:b:{m.Id}"));
+                }
+            }
+            else ends.AddRange([(rc.A.Point, "end:a"), (rc.B.Point, "end:b")]);
+            foreach (var (pt, name) in ends)
+                sb.Append($"<g class=\"handle\" data-handle=\"{name}\" style=\"cursor:grab\">")
+                  .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"11\" fill=\"transparent\"/>")
+                  .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"6\" fill=\"{sel}\" stroke=\"#0b0f15\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
                   .Append("</g>");
         }
         if (_gesture == Gesture.MoveNodes && AreaUnderMove() is { } into)

@@ -57,15 +57,19 @@
                 var mine = c.A.Node == NodeId ? c.A : c.B;
                 var other = c.A.Node == NodeId && c.B.Node != NodeId ? c.B : c.A.Node == NodeId ? c.B : c.A;
                 var arrow = c.Kind is LinkKind.Flow or LinkKind.Power ? (c.A.Node == NodeId ? "→" : "←") : "↔";
+                // a bond is one entry: its ports at each end, and its name with the number of cables and their speed
+                var bond = Bonds.For(State.Project, c.Id);
+                var cables = bond?.Members ?? [c];
+                string Ports(string node) => string.Join(", ", cables.Select(m => m.A.Node == node ? m.A.Port : m.B.Port).OfType<string>().Select(port => PortName(State.Project.Find(node), port)));
                 <li>
                     <button type="button" class="connection" @onclick="() => State.SelectCable(c.Id)">
                         @if (mine.Port is not null)
                         {
-                            <span class="mono">@PortName(Node, mine.Port)</span>
+                            <span class="mono">@Ports(mine.Node)</span>
                         }
                         <span aria-hidden="true">@arrow</span>
-                        <span>@(State.Project.Find(other.Node)?.DisplayName ?? other.Node)@(other.Port is null ? "" : $" · {PortName(State.Project.Find(other.Node), other.Port)}")</span>
-                        <span class="muted">@(c.Kind == LinkKind.Cable ? c.Speed : L[LinkKinds.Short(c.Kind)].Value)</span>
+                        <span>@(State.Project.Find(other.Node)?.DisplayName ?? other.Node)@(other.Port is null ? "" : $" · {Ports(other.Node)}")</span>
+                        <span class="muted">@(bond is not null ? bond.Text : c.Kind == LinkKind.Cable ? c.Speed : L[LinkKinds.Short(c.Kind)].Value)</span>
                     </button>
                 </li>
             }
@@ -89,7 +93,8 @@
     /// <summary>A device or the internet node: it has ports, so a cable can start here.</summary>
     private bool HasPorts => Node is DeviceNode or InternetNode;
 
-    private List<Link> Links => [.. State.Project.Links.Where(c => c.Touches(NodeId))];
+    /// <summary>The card's links, a bond once (by its first cable).</summary>
+    private List<Link> Links => [.. State.Project.Links.Where(c => c.Touches(NodeId) && (Bonds.For(State.Project, c.Id) is not { } b || b.Members[0].Id == c.Id))];
 
     private IEnumerable<(string, string)> KindOptions =>
         LinkKinds.All.Where(k => Node is not { } n || Command.CanEnd(k.Kind, n)).Select(k => (LinkKinds.Key(k.Kind), L[k.Name].Value));

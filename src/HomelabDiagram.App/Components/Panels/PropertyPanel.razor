@@ -18,7 +18,15 @@
         {
             @if (State.Selection.Cable is { } cid && State.Project.FindLink(cid) is { } cable)
             {
-                <LinkProps @key="cid" Link="cable" />
+                @* a cable of a bond selects the bond: one link of several cables *@
+                if (Bonds.For(State.Project, cid) is { } bond)
+                {
+                    <BondProps @key="@("bond:" + bond.Members[0].Id)" Link="cable" Bond="bond" />
+                }
+                else
+                {
+                    <LinkProps @key="cid" Link="cable" />
+                }
             }
             else if (State.Selection.Single is { } id && State.Project.Find(id) is { } node)
             {

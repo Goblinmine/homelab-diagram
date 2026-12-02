@@ -139,15 +139,58 @@ public static class Connections
     /// "Remove from bond": the cable is a cable of its own again; when that leaves one cable in the bond, that one is too.
     /// One undo step (empty when the cable is in no bond).
     /// </summary>
-    public static Batch Unbond(Project p, Link cable)
+    public static Batch Unbond(Project p, Link cable) =>
+        new() { Commands = Leave(p, cable), Name = "Remove from bond" };
+
+    /// <summary>
+    /// What taking a cable out of its bond takes: its bond text goes (and the last other cable's, when it leaves one); when it
+    /// was the first cable, which keeps the bond's route, the next one takes the route over.
+    /// </summary>
+    private static ImmutableList<Command> Leave(Project p, Link cable)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();
-        static SetLink Clear(string id) => new() { Id = id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = null } };
-        if (cable.Bond is not null) cmds.Add(Clear(cable.Id));
-        if (Bonds.For(p, cable.Id) is { Members.Count: 2 } bond)
-            cmds.AddRange(bond.Members.Where(m => m.Id != cable.Id).Select(m => Clear(m.Id)));
-        return new Batch { Commands = cmds.ToImmutable(), Name = "Remove from bond" };
+        if (cable.Bond is not null) cmds.Add(ClearBond(cable.Id));
+        if (Bonds.For(p, cable.Id) is not { } bond) return cmds.ToImmutable();
+        var rest = bond.Members.Where(m => m.Id != cable.Id).ToList();
+        if (rest.Count == 1) cmds.Add(ClearBond(rest[0].Id));
+        else if (bond.Members[0].Id == cable.Id && cable.Waypoints.Count > 0 && rest[0].A.Node == cable.A.Node)
+            cmds.Add(new SetLinkRoute { Id = rest[0].Id, Waypoints = cable.Waypoints, SideA = rest[0].A.Side, AtA = rest[0].A.At, SideB = rest[0].B.Side, AtB = rest[0].B.At });
+        return cmds.ToImmutable();
     }
+
+    private static SetLink ClearBond(string id) => new() { Id = id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = null } };
+
+    /// <summary>"Split bond": every cable of the bond is a cable of its own again. One undo step.</summary>
+    public static Batch SplitBond(Project p, Link cable) => new()
+    {
+        Commands = [.. (Bonds.For(p, cable.Id)?.Members ?? [cable]).Where(m => m.Bond is not null).Select(m => (Command)ClearBond(m.Id))],
+        Name = "Split bond",
+    };
+
+    /// <summary>"Delete bond": all its cables. One undo step.</summary>
+    public static Batch DeleteBond(Project p, Link cable) => new()
+    {
+        Commands = [.. (Bonds.For(p, cable.Id)?.Members ?? [cable]).Select(m => (Command)new Disconnect { Id = m.Id })],
+        Name = "Delete bond",
+    };
+
+    /// <summary>Deletes one cable of a bond; the others stay bonded (a last one left alone is a plain cable). One undo step.</summary>
+    public static Batch DeleteFromBond(Project p, Link cable) => new()
+    {
+        Commands = [.. Leave(p, cable), new Disconnect { Id = cable.Id }],
+        Name = "Delete cable",
+    };
+
+    /// <summary>A bond's speed: every cable in it gets it (null or empty: not set). One undo step.</summary>
+    public static Batch SetBondSpeed(Project p, Link cable, string? speed) => new()
+    {
+        Commands = [.. (Bonds.For(p, cable.Id)?.Members ?? [cable]).Select(m => (Command)new SetLink
+        {
+            Id = m.Id,
+            Props = new System.Text.Json.Nodes.JsonObject { ["speed"] = string.IsNullOrWhiteSpace(speed) ? null : speed.Trim() },
+        })],
+        Name = "Set bond speed",
+    };
 
     /// <summary>A new name for a bond: every cable in it gets it (an empty name takes them all out of it). One undo step.</summary>
     public static Batch RenameBond(Project p, Link cable, string? name)
@@ -217,6 +260,9 @@ public static class Connections
                 port = added.Id;
             }
         }
+        // a cable of a bond plugged into another card leaves the bond (into another port of the same card it stays)
+        var mineNode = (end is "a" or "A" ? link.A : link.B).Node;
+        if (mineNode != node && Bonds.For(p, link.Id) is not null) cmds.AddRange(Leave(p, link));
         cmds.Add(new MoveLinkEnd { Id = link.Id, End = end, To = new PortRef(node, port) });
         return new Batch { Commands = cmds.ToImmutable(), Name = "Re-plug" };
     }

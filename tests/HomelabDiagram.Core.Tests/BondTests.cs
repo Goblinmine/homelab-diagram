@@ -415,6 +415,51 @@ public class BondTests
         }
     }
 
+    [Fact]
+    public void A_bond_is_edited_as_one_link_each_change_one_undo_step()
+    {
+        var p = Bonded();
+        p = p.Run(Connections.BondWith(p, p.FindLink("c1")!));   // three cables
+        p = p.Run(new SetLinkRoute { Id = "c1", Waypoints = [new Pt(60, 200), new Pt(166.8, 380)] },
+            new AddNode { Node = new DeviceNode { Id = "nas", Role = "nas", Name = "nas", X = 600, Y = 400, Ports = [new Port { Id = "eth0" }] } });
+        var bond = Assert.Single(Bonds.Of(p));
+        var (second, third) = (bond.Members[1], bond.Members[2]);
+
+        void OneStep(Command cmd, Action<Project> check)
+        {
+            var h = new History(p);
+            Assert.True(h.Dispatch(cmd).Ok);
+            check(h.Current);
+            h.Undo();
+            Assert.Equal(ProjectJson.Serialize(p), ProjectJson.Serialize(h.Current));
+        }
+
+        // speed for all
+        OneStep(Connections.SetBondSpeed(p, second, "10G"), q => Assert.All(Bonds.For(q, "c1")!.Members, m => Assert.Equal("10G", m.Speed)));
+        // another port of the same card: still in the bond
+        OneStep(Connections.Replug(p, second, "b", "sw", "p4"), q => Assert.Equal(3, Bonds.For(q, second.Id)!.Members.Count));
+        // another card: out of the bond, the others stay bonded
+        OneStep(Connections.Replug(p, third, "b", "nas", "eth0"), q =>
+        {
+            Assert.Null(q.FindLink(third.Id)!.Bond);
+            Assert.Equal(2, Bonds.For(q, "c1")!.Members.Count);
+        });
+        // the first cable leaves: the next one takes the bond's route over
+        OneStep(Connections.Unbond(p, p.FindLink("c1")!), q =>
+        {
+            Assert.Null(q.FindLink("c1")!.Bond);
+            Assert.Equal([new Pt(60, 200), new Pt(166.8, 380)], q.FindLink(second.Id)!.Waypoints);
+        });
+        OneStep(Connections.DeleteFromBond(p, p.FindLink("c1")!), q =>
+        {
+            Assert.Null(q.FindLink("c1"));
+            Assert.Equal(2, Bonds.For(q, second.Id)!.Members.Count);
+            Assert.NotEmpty(q.FindLink(second.Id)!.Waypoints);
+        });
+        OneStep(Connections.SplitBond(p, third), q => Assert.Empty(Bonds.Of(q)));
+        OneStep(Connections.DeleteBond(p, third), q => Assert.Empty(q.Links));
+    }
+
     private static Pt Midpoint((Pt P, Pt Q) s) => new((s.P.X + s.Q.X) / 2, (s.P.Y + s.Q.Y) / 2);
 
     private static IEnumerable<(Pt P, Pt Q)> Segments(IReadOnlyList<Pt> pts) => Enumerable.Range(0, pts.Count - 1).Select(i => (pts[i], pts[i + 1]));

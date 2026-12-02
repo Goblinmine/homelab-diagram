@@ -126,10 +126,13 @@ public partial class Canvas
     private void CommitReplug(string linkId, string end)
     {
         if (_replug is not { } t || State.Project.FindLink(linkId) is not { } link) return;
+        var bonded = BondOf(linkId) is not null;
         var r = State.Dispatch(Connections.Replug(State.Project, link, end, t.Node, t.Port));
         if (!r.Ok) return;
         State.SelectCable(linkId);
-        State.NotifyPlugged(linkId, end);
+        // a cable of a bond plugged into another card left the bond (undo puts it back)
+        if (bonded && BondOf(linkId) is null) State.Notify(L["Plugged into another card: the cable left the bond."], undoable: true);
+        else State.NotifyPlugged(linkId, end);
     }
 
     // ---- overlay

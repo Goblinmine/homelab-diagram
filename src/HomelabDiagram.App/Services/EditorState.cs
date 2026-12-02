@@ -315,6 +315,12 @@ public sealed class EditorState
     {
         if (Selection.Cable is { } c)
         {
+            // a cable of a bond stands for the bond: all its cables go
+            if (Project.FindLink(c) is { } bonded && Bonds.For(Project, c) is { } bond)
+            {
+                if (Dispatch(Connections.DeleteBond(Project, bonded)).Ok) Notify(L["Deleted the bond and its {0} cables.", bond.Members.Count], undoable: true);
+                return;
+            }
             var wasCable = Project.FindLink(c)?.Kind == LinkKind.Cable;
             if (Dispatch(new Disconnect { Id = c }).Ok) Notify(wasCable ? L["Cable deleted."] : L["Link deleted."], undoable: true);
             return;

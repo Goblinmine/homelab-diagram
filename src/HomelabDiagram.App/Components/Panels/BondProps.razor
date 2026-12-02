@@ -1,0 +1,133 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+@* A selected bond (LACP): one link made of several cables. Its name and speed, its cables with their ports, and what to do
+   with the whole bond. Each change is one undo step. *@
+<section class="panel-section">
+    <h3>@L["Bond"]</h3>
+    <p class="muted">@Name(Cards[0]) ↔ @Name(Cards[1]) · @Bond.Text</p>
+    <TextField Label="@L["Bond name"]" Value="@Bond.Name" Placeholder="LACP" Hint="@L["Shown with the number of cables and their speed: {0}", Bond.Text]"
+               ValueChanged="v => State.Dispatch(Connections.RenameBond(State.Project, Link, v))" />
+    <SelectField Label="@L["Link speed"]" Value="@Speed" Options="Speeds" AllowEmpty EmptyText="@L["Not set"]" AllowCustom
+                 CustomPlaceholder="@L["e.g. 25G, 40G, 500M"]" Hint="@L["For every cable of the bond; line width follows the speed"]"
+                 ValueChanged="v => State.Dispatch(Connections.SetBondSpeed(State.Project, Link, v))" />
+</section>
+<section class="panel-section">
+    <h3>@L["Members"] <span class="count">@Bond.Members.Count</span></h3>
+    @foreach (var m in Bond.Members)
+    {
+        <div class="bond-member" @key="m.Id">
+            <div class="bond-ports">
+                @foreach (var card in Cards)
+                {
+                    var (end, which) = m.A.Node == card ? (m.A, "a") : (m.B, "b");
+                    <SelectField Label="@Name(card)" Value="@end.Port" Options="PortOptions(card, end)"
+                                 ValueChanged="v => Replug(m, which, card, v)" />
+                }
+            </div>
+            <div class="button-row">
+                <button type="button" class="btn ghost small" @onclick="() => Leave(m)">@L["Remove from bond"]</button>
+                <button type="button" class="btn danger-ghost small" @onclick="() => Delete(m)">@L["Delete cable"]</button>
+            </div>
+        </div>
+    }
+    <div>
+        <button type="button" class="btn ghost small" @onclick="Add">@L["Add a cable to the bond"]</button>
+    </div>
+</section>
+@foreach (var card in Cards)
+{
+    var node = State.Project.Find(card);
+    var ports = PortsAt(card);
+    if (node is null || ports.Count == 0) continue;
+    <section class="panel-section">
+        <h3>@L["{0} · ports {1}", node.DisplayName, string.Join(", ", ports.Select(p => p.Label ?? p.Id))]</h3>
+        <VlanPicker Label="@L["Networks on these ports"]" Vlans="State.Project.Vlans" Untagged="@ports[0].Untagged" Tagged="ports[0].Tagged"
+                    Changed="v => SetNetworks(card, v.Untagged, v.Tagged)" />
+    </section>
+}
+<section class="panel-section">
+    <div class="button-row">
+        <button type="button" class="btn ghost" disabled="@(!Connections.HasHandRoute(State.Project, Link))" @onclick="() => State.Dispatch(Connections.ResetRoute(State.Project, Link))">@L["Reset route"]</button>
+        <button type="button" class="btn ghost" @onclick="Split">@L["Split bond"]</button>
+        <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete bond"]</button>
+    </div>
+    <p class="field-hint">@L["The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card."]</p>
+</section>
+
+@code {
+    /// <summary>A cable of the bond (the one clicked).</summary>
+    [Parameter, EditorRequired] public Link Link { get; set; } = null!;
+    [Parameter, EditorRequired] public Bond Bond { get; set; } = null!;
+
+    private static readonly (string, string)[] Speeds = [("10G", "10 Gbit/s"), ("5G", "5 Gbit/s"), ("2.5G", "2.5 Gbit/s"), ("1G", "1 Gbit/s"), ("100M", "100 Mbit/s")];
+
+    /// <summary>The two cards, in the order of the bond's first cable.</summary>
+    private string[] Cards => [Bond.Members[0].A.Node, Bond.Members[0].B.Node];
+
+    /// <summary>The cables' speed when they share one, else none.</summary>
+    private string? Speed => Bond.Members.Select(m => m.Speed).Distinct().ToList() is [{ Length: > 0 } s] ? s : null;
+
+    private string Name(string id) => State.Project.Find(id)?.DisplayName ?? id;
+
+    private static IReadOnlyList<Port> PortsOf(Node? n) => n switch
+    {
+        DeviceNode d => d.Ports,
+        InternetNode i => i.Ports,
+        _ => [],
+    };
+
+    /// <summary>The bond's ports on a card, in the order of its cables.</summary>
+    private List<Port> PortsAt(string card)
+    {
+        var all = PortsOf(State.Project.Find(card));
+        return [.. Bond.Members.Select(m => m.A.Node == card ? m.A.Port : m.B.Port).Select(id => all.FirstOrDefault(p => p.Id == id)).OfType<Port>()];
+    }
+
+    /// <summary>The port it is in and the free ports of the card.</summary>
+    private IEnumerable<(string, string)> PortOptions(string card, PortRef end) =>
+        PortsOf(State.Project.Find(card)).Where(p => p.Id == end.Port || State.Project.LinkAt(card, p.Id) is null)
+            .Select(p => (p.Id, p.Label is { } l && l != p.Id ? $"{l} ({p.Id})" : p.Id));
+
+    private void Replug(Link m, string end, string card, string? port)
+    {
+        if (port is null || (end == "a" ? m.A : m.B).Port == port) return;
+        if (State.Dispatch(Connections.Replug(State.Project, m, end, card, port)).Ok) State.NotifyPlugged(m.Id, end);
+    }
+
+    /// <summary>The bond stays selected through a cable that is still in it.</summary>
+    private void KeepSelected(Link gone)
+    {
+        if (State.Selection.Cable != gone.Id) return;
+        if (Bond.Members.FirstOrDefault(x => x.Id != gone.Id) is { } other && State.Project.FindLink(other.Id) is not null) State.SelectCable(other.Id);
+    }
+
+    private void Leave(Link m)
+    {
+        if (State.Dispatch(Connections.Unbond(State.Project, m)).Ok) KeepSelected(m);
+    }
+
+    private void Delete(Link m)
+    {
+        if (State.Dispatch(Connections.DeleteFromBond(State.Project, m)).Ok) KeepSelected(m);
+    }
+
+    /// <summary>One more cable in the bond, in the next free port on each card (or a new one).</summary>
+    private void Add() => State.Dispatch(Connections.BondWith(State.Project, Bond.Members[0]));
+
+    private void Split()
+    {
+        if (State.Dispatch(Connections.SplitBond(State.Project, Link)).Ok) State.Notify(L["Split into {0} cables.", Bond.Members.Count], undoable: true);
+    }
+
+    /// <summary>The same networks on all the bond's ports on a card (one undo step).</summary>
+    private void SetNetworks(string card, string? untagged, IReadOnlyList<string> tagged) =>
+        State.Dispatch(new Batch
+        {
+            Commands = [.. PortsAt(card).Select(p => Patch.Port(card, p, p with { Untagged = untagged, Tagged = [.. tagged] })).OfType<Command>()],
+            Name = "Edit ports",
+        });
+}

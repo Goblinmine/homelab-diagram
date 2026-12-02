@@ -350,6 +350,9 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .field.layers { gap: var(--s2); }
 .link-end { display: grid; gap: var(--s3); }
 .link-end + .link-end { margin-top: var(--s2); }
+.bond-member { display: grid; gap: var(--s2); padding: var(--s2) 0; }
+.bond-member + .bond-member { border-top: 1px solid var(--border); }
+.bond-ports { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .field > label, .field .label, .vlan-picker legend { font-size: var(--fs-small); font-weight: 500; color: var(--text); padding: 0; }
 .field input[type=text], .field input[type=number], .field input[type=search], .field select, .field textarea {
     width: 100%;

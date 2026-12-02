@@ -219,10 +219,11 @@ public static class CableRouter
         {
             var bestCost = double.MaxValue;
             var members = at.Skip(1).Select(i => result[i]).ToList();
-            // the turns into the ports a little out from the card, or close to it where that keeps the cables from crossing
-            foreach (var (choice, stub) in LaneChoices(n - 1).SelectMany(c => new[] { (c, BondStub), (c, DropStub) }))
+            // the turns into the ports a little out from the card or close to it, a cable passing over its port dropping onto it
+            // or turning back to it: whichever keeps the cables from crossing (the first of equals)
+            foreach (var (choice, stub, drop) in LaneChoices(n - 1).SelectMany(c => new[] { (c, BondStub, true), (c, BondStub, false), (c, DropStub, true), (c, DropStub, false) }))
             {
-                if (Paths(lead, members, choice, gap, stub) is not { } paths) continue;
+                if (Paths(lead, members, choice, gap, stub, drop) is not { } paths) continue;
                 var cost = BundleCost(lead, paths, members);
                 if (cost < bestCost - 0.01) (bestCost, best, lanes) = (cost, paths, choice);
             }
@@ -350,7 +351,7 @@ public static class CableRouter
     /// off one stretch the same way, the one further out turns first, so the turns nest. Null when a cable can't share the
     /// route (it is too short, or its port can't be reached from its lane).
     /// </summary>
-    private static List<List<Pt>>? Paths(RoutedLink lead, List<RoutedLink> members, int[] lanes, double gap, double stub)
+    private static List<List<Pt>>? Paths(RoutedLink lead, List<RoutedLink> members, int[] lanes, double gap, double stub, bool drop)
     {
         var lp = lead.Points;
         var laneOf = lanes.Select(l => Offset(lp, l * gap)).ToList();
@@ -358,8 +359,8 @@ public static class CableRouter
         // each cable's ends: (at the first cable's A card, at its B card)
         var ends = members.Select(m => m.A.NodeId == lead.A.NodeId ? (S: m.A, E: m.B) : (S: m.B, E: m.A)).ToList();
         var k0 = Enumerable.Range(0, members.Count).ToList();
-        var first = k0.Select(k => BranchTo(back[k], ends[k].S, 0, gap, stub)).ToList();
-        var last = k0.Select(k => BranchTo(laneOf[k], ends[k].E, 0, gap, stub)).ToList();
+        var first = k0.Select(k => BranchTo(back[k], ends[k].S, 0, gap, stub, drop)).ToList();
+        var last = k0.Select(k => BranchTo(laneOf[k], ends[k].E, 0, gap, stub, drop)).ToList();
         if (first.Any(b => b is null) || last.Any(b => b is null)) return null;
         // nested turns: of the cables turning off the same stretch the same way, the one further that way turns first
         int Rank(List<Branch?> at, List<List<Pt>> lines, int k)
@@ -373,8 +374,8 @@ public static class CableRouter
         foreach (var k in k0)
         {
             var (ra, rb) = (Rank(first, back, k), Rank(last, laneOf, k));
-            var a = ra == 0 ? first[k] : BranchTo(back[k], ends[k].S, ra, gap, stub);
-            var b = rb == 0 ? last[k] : BranchTo(laneOf[k], ends[k].E, rb, gap, stub);
+            var a = ra == 0 ? first[k] : BranchTo(back[k], ends[k].S, ra, gap, stub, drop);
+            var b = rb == 0 ? last[k] : BranchTo(laneOf[k], ends[k].E, rb, gap, stub, drop);
             if (a is not { } ba || b is not { } bb) return null;
             var lane = laneOf[k];
             // where the cable leaves its lane at the start, in the lane's direction
@@ -410,7 +411,7 @@ public static class CableRouter
     /// running toward the card, <paramref name="stub"/> px out from the card (<paramref name="rank"/> gaps further, so turns
     /// nest), then into the port. Null when there is no such stretch.
     /// </summary>
-    private static Branch? BranchTo(List<Pt> lane, LinkEnd end, int rank, double gap, double stub)
+    private static Branch? BranchTo(List<Pt> lane, LinkEnd end, int rank, double gap, double stub, bool drop)
     {
         var last = lane.Count - 1;
         if (last < 1) return null;
@@ -430,9 +431,13 @@ public static class CableRouter
             var dir = Math.Abs(e.X - p.X) < 0.5 ? 0 : Math.Sign(e.X - p.X);
             if (dir == 0) return new Branch(j, Math.Min(Len(p, q), (e.Y - p.Y) * s), [e], 0);   // in line: straight in
             var t = Math.Min(q.Y * s, e.Y * s - stub) - rank * gap;
+            // the lane came across the same way just before: on across from its corner, no little step down and across again
+            if (drop && t - p.Y * s < Hairpin && j > 0 && Math.Abs(lane[j - 1].Y - p.Y) < 0.5 && Math.Sign(p.X - lane[j - 1].X) == dir) t = p.Y * s;
             if (t < p.Y * s) continue;
-            // no hairpin: not back the way the lane came across right after it turned toward the card
-            if (j > 0 && Math.Abs(lane[j - 1].Y - p.Y) < 0.5 && Math.Sign(p.X - lane[j - 1].X) == -dir && t - p.Y * s < Hairpin) continue;
+            // not back the way the lane came across: not right after it turned toward the card (a hairpin), and not when it
+            // passed over the port (it drops onto it from there instead)
+            var back = j > 0 && Math.Abs(lane[j - 1].Y - p.Y) < 0.5 && Math.Sign(p.X - lane[j - 1].X) == -dir;
+            if (back && (t - p.Y * s < Hairpin || (drop && Math.Abs(lane[j - 1].X - p.X) >= Math.Abs(e.X - p.X)))) continue;
             var y = t * s;
             return new Branch(j, (y - p.Y) * s, [new Pt(p.X, y), new Pt(e.X, y), e], dir);
         }
