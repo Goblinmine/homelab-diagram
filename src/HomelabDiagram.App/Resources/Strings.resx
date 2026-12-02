@@ -2217,6 +2217,9 @@
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
   </data>
+  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all. Drag a cable's end to plug that one in elsewhere." xml:space="preserve">
+    <value>The bond has one route: drag a stretch or corner of any of its cables to move them all. Drag a cable's end to plug that one in elsewhere.</value>
+  </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
   </data>

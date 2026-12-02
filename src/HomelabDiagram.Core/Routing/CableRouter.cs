@@ -1,6 +1,7 @@
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
+using HomelabDiagram.Core.Text;
 
 namespace HomelabDiagram.Core.Routing;
 
@@ -26,6 +27,27 @@ public readonly record struct LinkEnd(Pt Point, bool FromAbove, bool OnRow, stri
 /// </summary>
 public sealed record BondMark(string Text, Pt Center, bool Horizontal, double Across)
 {
+    public const double LabelSize = 11.5;
+
+    /// <summary>The label goes above a level ring or left of an upright one (the usual side is taken by a card).</summary>
+    public bool LabelFlipped { get; init; }
+
+    /// <summary>Where the label is drawn: its baseline point and anchor ("middle", "start" or "end").</summary>
+    public (double X, double Y, string Anchor) LabelAt() => Horizontal
+        ? (Center.X, LabelFlipped ? Center.Y - Across - 8 : Center.Y + Across + 15, "middle")
+        : (LabelFlipped ? Center.X - Across - 6 : Center.X + Across + 6, Center.Y + 4, LabelFlipped ? "end" : "start");
+
+    /// <summary>The box the label covers, <paramref name="width"/> wide (with its knock-out).</summary>
+    public Rect LabelBox(double width)
+    {
+        var (x, y, anchor) = LabelAt();
+        var left = anchor == "middle" ? x - width / 2 : anchor == "start" ? x : x - width;
+        return new Rect(left, y - LabelSize - 2, width, LabelSize + 9);
+    }
+
+    /// <summary>How far the middle of the bundle is from the first cable, to the right of its direction (see <see cref="CableRouter.Offset"/>).</summary>
+    public double Middle { get; init; }
+
     public BondMark Moved(double dx, double dy) => this with { Center = new Pt(Center.X + dx, Center.Y + dy) };
 }
 
@@ -59,7 +81,7 @@ public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, 
 /// another cable costs some, crossings and length a little. Cables leaving the same card get separate lanes,
 /// ordered so they nest. Ports without a port row slide along the card edge towards their peer.
 /// Cables routed by hand (waypoints or placed ends, see <see cref="RouteEdit"/>) keep their route. The cables of a bond (LACP)
-/// follow the route of its first one, side by side.
+/// are one bundle along the route of its first one (which is where a bond's hand-made route is stored).
 /// </summary>
 public static class CableRouter
 {
@@ -79,6 +101,9 @@ public static class CableRouter
     /// <param name="width">A cable's drawn width (for the room between the cables of a bond); null = 8 px.</param>
     public static List<RoutedLink> Route(Project p, IReadOnlyDictionary<string, NodeLayout> layouts, Func<Link, double>? width = null)
     {
+        // a bond's other cables follow its first one: their own corners don't count (an old file may have some), placed ends do
+        var followers = Bonds.Of(p).SelectMany(b => b.Members.Skip(1)).Select(m => m.Id).ToHashSet();
+        bool Hand(Link c) => followers.Contains(c.Id) ? c.A.Placed || c.B.Placed : c.Manual;
         var pending = new List<Pending>();
         foreach (var c in p.Links.Where(l => l.PortToPort && p.Shows(l.Kind)))
         {
@@ -105,22 +130,23 @@ public static class CableRouter
             else pending.Add(Make(aTop, bTop, false, true));
         }
 
-        SlideEdgePorts(pending.Where(x => !x.Cable.Manual).ToList());
-        AssignLanes(pending.Where(x => !x.Cable.Manual).ToList());
+        SlideEdgePorts(pending.Where(x => !Hand(x.Cable)).ToList());
+        AssignLanes(pending.Where(x => !Hand(x.Cable)).ToList());
 
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(6))).ToList();
         var occupied = new List<(Pt A, Pt B)>();
         var result = new List<RoutedLink>();
         // manual routes first (they are fixed), then the auto routes, innermost lanes first
-        foreach (var x in pending.OrderBy(x => x.Cable.Manual ? 0 : 1).ThenBy(x => Math.Abs(x.Lane - x.Upper.Point.Y)))
+        foreach (var x in pending.OrderBy(x => Hand(x.Cable) ? 0 : 1).ThenBy(x => Math.Abs(x.Lane - x.Upper.Point.Y)))
         {
             var (a, b) = x.Swapped ? (x.Lower, x.Upper) : (x.Upper, x.Lower);
             List<Pt> pts;
-            if (x.Cable.Manual)
+            if (Hand(x.Cable))
             {
                 a = Placed(x.Cable.A, x.Swapped ? x.LowerNode : x.UpperNode, x.Swapped ? x.LowerAnchor : x.UpperAnchor, a);
                 b = Placed(x.Cable.B, x.Swapped ? x.UpperNode : x.LowerNode, x.Swapped ? x.UpperAnchor : x.LowerAnchor, b);
-                pts = Clean(ThroughWaypoints(a.Point, b.Point, EffectiveWaypoints(a.Point, b.Point, x.Cable.Waypoints)));
+                var wps = followers.Contains(x.Cable.Id) ? [] : x.Cable.Waypoints;
+                pts = Clean(ThroughWaypoints(a.Point, b.Point, EffectiveWaypoints(a.Point, b.Point, wps)));
             }
             else
             {
@@ -138,61 +164,291 @@ public static class CableRouter
         return result;
     }
 
-    // ---------------------------------------------------------------- bonds: side by side along the first cable's route
+    // ---------------------------------------------------------------- bonds: one bundle along the first cable's route
 
     /// <summary>Room between two cables of a bond besides their width: their knock-out outlines don't cover each other.</summary>
     private const double BondRoom = 4, BondStub = 16, BusStub = 18;
 
     /// <summary>
-    /// The cables of a bond run parallel to its first one, at a fixed spacing: each leaves its own port, joins the first cable's
-    /// route offset to one side (the side where they cross it least) and leaves it again for its own port at the other end.
-    /// The first cable gets the ring and the label, in the middle of the longest stretch they share. A bond with a hand-made
-    /// route keeps its routes and gets its mark on the first cable.
+    /// A bond is drawn as one bundle. Automatic between a card and one below it: a bus (<see cref="Bus"/>). Otherwise, and
+    /// always once its route was made by hand, its cables follow its first one's route.
     /// </summary>
     private static void SideBySide(Bond bond, List<RoutedLink> result, Func<Link, double> width, List<(string Id, Rect Rect)> obstacles)
     {
         var at = bond.Members.Select(m => result.FindIndex(r => r.Link.Id == m.Id)).Where(i => i >= 0).ToList();
         if (at.Count < 2) return;
+        var w = at.Max(i => width(result[i].Link));
+        if (!result[at[0]].Link.Manual && Bus(bond, at, result, w + BondRoom, w, obstacles)) return;
+        Follow(bond.Text, at, result, w + BondRoom, w, [.. obstacles.Select(o => o.Rect)]);
+    }
+
+    /// <summary>
+    /// A bond's cables laid along its first one's route (in <paramref name="members"/>, its route as it is being dragged), with
+    /// the ring and the label (clear of <paramref name="cards"/> where it can be): what the canvas draws while a bond's route is
+    /// edited by hand.
+    /// </summary>
+    public static List<RoutedLink> Follow(Bond bond, IReadOnlyList<RoutedLink> members, Func<Link, double> width, IReadOnlyList<Rect>? cards = null)
+    {
+        var result = members.ToList();
+        var at = bond.Members.Select(m => result.FindIndex(r => r.Link.Id == m.Id)).Where(i => i >= 0).ToList();
+        if (at.Count < 2) return result;
+        var w = at.Max(i => width(result[i].Link));
+        Follow(bond.Text, at, result, w + BondRoom, w, cards ?? []);
+        return result;
+    }
+
+    /// <summary>
+    /// The cables of a bond (<paramref name="at"/>: their places in <paramref name="result"/>, the first one's first) run tightly
+    /// beside the first one, <paramref name="gap"/> px apart, along its whole route, and fan out to their own ports near the ends.
+    /// Each gets a lane beside the first cable; of all ways to give them out (the first cable at an edge of the bundle or inside
+    /// it), the one where they cross least, so they keep the order of their ports where those allow it. The first cable gets the
+    /// ring and the label, across the bundle in the middle of the longest stretch they all share where the label is clear of the
+    /// <paramref name="cards"/>. A route too short for that keeps each cable's own route.
+    /// </summary>
+    private static void Follow(string text, List<int> at, List<RoutedLink> result, double gap, double width, IReadOnlyList<Rect> cards)
+    {
         var lead = result[at[0]];
-        var gap = at.Max(i => width(result[i].Link)) + BondRoom;
-        if (at.All(i => !result[i].Link.Manual) && Bus(bond, at, result, gap, at.Max(i => width(result[i].Link)), obstacles)) return;
-        var core = Core(lead.Points);
-        var parallel = core is not null && lead.A.NodeId != lead.B.NodeId && at.All(i => !result[i].Link.Manual);
+        var n = at.Count;
         List<List<Pt>>? best = null;
-        var side = 1;
-        if (parallel)
+        int[]? lanes = null;
+        if (lead.Points.Count >= 2 && lead.A.NodeId != lead.B.NodeId)
         {
-            var fewest = int.MaxValue;
-            foreach (var sign in new[] { 1, -1 })
+            var bestCost = double.MaxValue;
+            foreach (var choice in LaneChoices(n - 1))
             {
-                var paths = at.Skip(1).Select((i, k) => Member(result[i], lead, core!, sign * (k + 1) * gap)).ToList();
-                var all = paths.Prepend([.. lead.Points]).ToList();
-                var crossings = 0;
-                for (var u = 0; u < all.Count; u++)
-                    for (var v = u + 1; v < all.Count; v++)
-                        for (var i = 0; i < all[u].Count - 1; i++)
-                            for (var j = 0; j < all[v].Count - 1; j++)
-                                if (Crosses(all[u][i], all[u][i + 1], all[v][j], all[v][j + 1])) crossings++;
-                if (crossings < fewest) (fewest, best, side) = (crossings, paths, sign);
+                var r = Ranks(at, result, lead, choice, gap);
+                var paths = new List<List<Pt>>();
+                for (var k = 0; k < choice.Length; k++)
+                {
+                    if (Along(result[at[k + 1]], lead, choice[k] * gap, r[k].A, r[k].B, gap) is not { } path) break;
+                    paths.Add(path);
+                }
+                if (paths.Count < choice.Length) continue;
+                var cost = BundleCost(lead, paths, [.. at.Skip(1).Select(i => result[i])]);
+                if (cost < bestCost - 0.01) (bestCost, best, lanes) = (cost, paths, choice);
             }
-            for (var k = 0; k < best!.Count; k++) result[at[k + 1]] = result[at[k + 1]] with { Points = best[k], InBond = true };
         }
+        if (best is not null)
+            for (var k = 0; k < best.Count; k++) result[at[k + 1]] = result[at[k + 1]] with { Points = best[k], InBond = true };
         else
             foreach (var i in at.Skip(1)) result[i] = result[i] with { InBond = true };
 
-        // the ring: on the longest stretch of the first cable's route between its two stubs (or of the whole route)
-        var pts = core ?? [.. lead.Points];
+        // the ring: across the bundle, on the longest part of a stretch where all the cables run side by side (past the
+        // places where they fan out to their ports)
+        var pts = lead.Points;
         if (pts.Count < 2) return;
-        var (p, q) = Enumerable.Range(0, pts.Count - 1).Select(i => (pts[i], pts[i + 1])).MaxBy(s => Math.Abs(s.Item1.X - s.Item2.X) + Math.Abs(s.Item1.Y - s.Item2.Y));
-        var horizontal = Math.Abs(p.Y - q.Y) < 0.5;
-        var spread = parallel ? (at.Count - 1) * gap : 0;
-        var (nx, ny) = Normal(p, q);
-        var mid = new Pt((p.X + q.X) / 2 + nx * side * spread / 2, (p.Y + q.Y) / 2 + ny * side * spread / 2);
-        result[at[0]] = lead with
+        var last = pts.Count - 1;
+        (Pt P, Pt Q) Shared(int i)
         {
-            InBond = true,
-            Bond = new BondMark(bond.Text, mid, horizontal, spread / 2 + at.Max(i => width(result[i].Link)) / 2 + 4),
-        };
+            var (p, q) = (pts[i], pts[i + 1]);
+            if (best is null) return (p, q);
+            var level = Math.Abs(p.Y - q.Y) < 0.5;
+            double Along(Pt x) => level ? x.X : x.Y;
+            var (lo, hi) = (Math.Min(Along(p), Along(q)), Math.Max(Along(p), Along(q)));
+            for (var k = 0; k < best.Count && hi > lo; k++)
+            {
+                // the longest part of this cable beside the stretch, at its lane
+                var (from, to) = (lo, lo);
+                foreach (var (u, v) in best[k].Zip(best[k].Skip(1)))
+                {
+                    if ((Math.Abs(u.Y - v.Y) < 0.5) != level || Math.Abs((level ? Math.Abs(u.Y - p.Y) : Math.Abs(u.X - p.X)) - Math.Abs(lanes![k] * gap)) > 0.5) continue;
+                    var (a, b) = (Math.Max(lo, Math.Min(Along(u), Along(v))), Math.Min(hi, Math.Max(Along(u), Along(v))));
+                    if (b - a > to - from) (from, to) = (a, b);
+                }
+                (lo, hi) = (from, to);
+            }
+            return level ? (new Pt(lo, p.Y), new Pt(Math.Max(lo, hi), p.Y)) : (new Pt(p.X, lo), new Pt(p.X, Math.Max(lo, hi)));
+        }
+        var middle = lanes is null ? 0 : (Math.Min(0, lanes.Min()) + Math.Max(0, lanes.Max())) * gap / 2;
+        var spread = best is null ? 0 : (n - 1) * gap;
+        var labelWidth = TextMetrics.Width(text, BondMark.LabelSize, 500) + 12;
+        // the longest stretch where the label is clear of the cards: below a level stretch or right of an upright one, else on
+        // the other side
+        BondMark? mark = null;
+        var bestScore = double.MaxValue;
+        for (var i = 0; i < last; i++)
+        {
+            var (a, b) = Shared(i);
+            var len = Len(a, b);
+            var (nx, ny) = Normal(a, b);
+            var center = new Pt((a.X + b.X) / 2 + nx * middle, (a.Y + b.Y) / 2 + ny * middle);
+            foreach (var flip in new[] { false, true })
+            {
+                var m = new BondMark(text, center, Math.Abs(a.Y - b.Y) < 0.5, spread / 2 + width / 2 + 4) { Middle = middle, LabelFlipped = flip };
+                var box = m.LabelBox(labelWidth);
+                var clear = len >= 24 && !cards.Any(r => r.Intersects(box));
+                var score = (clear ? 0 : 1_000_000) - len + (flip ? 0.5 : 0);
+                if (score < bestScore) (bestScore, mark) = (score, m);
+            }
+        }
+        result[at[0]] = lead with { InBond = true, Bond = mark };
+    }
+
+    /// <summary>
+    /// The ways to give <paramref name="count"/> cables a lane beside the first one: lane 0 is the first cable's, the others a
+    /// whole number of gaps to its right (positive) or left, all side by side. The first choice is all on the right in file order.
+    /// </summary>
+    private static IEnumerable<int[]> LaneChoices(int count)
+    {
+        // up to four besides the first: every order; more: file order, with the first cable at either edge
+        List<int[]> orders = count <= 4 ? Permutations([.. Enumerable.Range(0, count)]) : [[.. Enumerable.Range(0, count)]];
+        IEnumerable<int> shifts = count <= 4 ? Enumerable.Range(0, count + 1) : [0, count];
+        foreach (var shift in shifts)
+        {
+            var window = Enumerable.Range(-shift, count + 1).Where(l => l != 0).ToArray();
+            foreach (var order in orders) yield return [.. order.Select(o => window[o])];
+        }
+    }
+
+    private static List<int[]> Permutations(int[] items)
+    {
+        if (items.Length <= 1) return [items];
+        var o = new List<int[]>();
+        for (var i = 0; i < items.Length; i++)
+            foreach (var rest in Permutations([.. items.Where((_, j) => j != i)]))
+                o.Add([items[i], .. rest]);
+        return o;
+    }
+
+    /// <summary>
+    /// At each end, how far out each cable turns to its lane (0 = nearest the card): on each side of the lanes, the further a
+    /// port is from its lane the further out the turn, so the turns nest instead of crossing.
+    /// </summary>
+    private static (int A, int B)[] Ranks(List<int> at, List<RoutedLink> result, RoutedLink lead, int[] lanes, double gap)
+    {
+        var pts = lead.Points;
+        var across = new List<(int K, double A, double B)>();
+        for (var k = 0; k < lanes.Length; k++)
+        {
+            var m = result[at[k + 1]];
+            var same = m.A.NodeId == lead.A.NodeId;
+            var (s, e) = same ? (m.A.Point, m.B.Point) : (m.B.Point, m.A.Point);
+            var lane = Offset(pts, lanes[k] * gap);
+            across.Add((k, Across(pts[0], pts[1], lane[0], s), Across(pts[^1], pts[^2], lane[^1], e)));
+        }
+        static Dictionary<int, int> Rank(IEnumerable<(int K, double D)> items) =>
+            items.GroupBy(t => Math.Sign(Math.Round(t.D, 1)))
+                .SelectMany(g => g.OrderBy(t => Math.Abs(t.D)).Select((t, r) => (t.K, R: g.Key == 0 ? 0 : r)))
+                .ToDictionary(t => t.K, t => t.R);
+        var ra = Rank(across.Select(t => (t.K, t.A)));
+        var rb = Rank(across.Select(t => (t.K, t.B)));
+        return [.. Enumerable.Range(0, lanes.Length).Select(k => (ra[k], rb[k]))];
+    }
+
+    /// <summary>How far <paramref name="lane"/> is from <paramref name="port"/> across the stretch p → q (signed).</summary>
+    private static double Across(Pt p, Pt q, Pt lane, Pt port) =>
+        Math.Abs(p.X - q.X) < 0.01 ? lane.X - port.X : lane.Y - port.Y;
+
+    /// <summary>
+    /// What a way of laying out a bond costs: crossings between its cables (most), a cable leaving its port into its own card,
+    /// and stretches of two of them on top of each other.
+    /// </summary>
+    private static double BundleCost(RoutedLink lead, List<List<Pt>> paths, List<RoutedLink> members)
+    {
+        var all = paths.Prepend([.. lead.Points]).ToList();
+        double cost = 0;
+        for (var u = 0; u < all.Count; u++)
+            for (var v = u + 1; v < all.Count; v++)
+                for (var i = 0; i < all[u].Count - 1; i++)
+                    for (var j = 0; j < all[v].Count - 1; j++)
+                    {
+                        if (Crosses(all[u][i], all[u][i + 1], all[v][j], all[v][j + 1])) cost += 100;
+                        cost += Overlap(all[u][i], all[u][i + 1], all[v][j], all[v][j + 1]) * 10;
+                    }
+        // a cable that leaves or enters its port from inside its own card (each path runs from the cable's A end to its B end)
+        static bool Inward(LinkEnd end, Pt port, Pt next) => (end.FromAbove ? port.Y - next.Y : next.Y - port.Y) < -0.5;
+        for (var k = 0; k < paths.Count; k++)
+        {
+            var (m, path) = (members[k], paths[k]);
+            if (path.Count < 2) continue;
+            if (Inward(m.A, path[0], path[1])) cost += 1000;
+            if (Inward(m.B, path[^1], path[^2])) cost += 1000;
+        }
+        return cost;
+    }
+
+    /// <summary>
+    /// A bond cable's route beside its first cable's, <paramref name="d"/> px across (to the right of its direction): straight out
+    /// of its own port for <see cref="BondStub"/> px (further for a later rank, so the turns nest), across to its lane, along the
+    /// first cable's whole route, and back to its own port the same way at the other end. Where the first cable turns too close
+    /// to its port for that, the cable runs straight out to where its lane turns. Null when the route is too short to share.
+    /// </summary>
+    private static List<Pt>? Along(RoutedLink m, RoutedLink lead, double d, int rankA, int rankB, double gap)
+    {
+        var lp = lead.Points;
+        var lane = Offset(lp, d);
+        var same = m.A.NodeId == lead.A.NodeId;
+        var (s, e) = same ? (m.A.Point, m.B.Point) : (m.B.Point, m.A.Point);
+        var last = lp.Count - 1;
+        var (u, lenA) = (Unit(lp[0], lp[1]), Len(lp[0], lp[1]));
+        var (v, lenB) = (Unit(lp[last], lp[last - 1]), Len(lp[last], lp[last - 1]));
+        var (ta, tb) = (BondStub + rankA * gap, BondStub + rankB * gap);
+        var path = new List<Pt> { s };
+        var head = last == 1 ? ta + tb + 8 <= lenA : ta + 8 <= lenA;
+        if (head)
+        {
+            path.Add(new Pt(s.X + u.X * ta, s.Y + u.Y * ta));
+            path.Add(new Pt(lane[0].X + u.X * ta, lane[0].Y + u.Y * ta));
+        }
+        else if (last == 1) return null;
+        else
+        {
+            // straight out to the height of the lane's first turn
+            var depth = (lane[1].X - s.X) * u.X + (lane[1].Y - s.Y) * u.Y;
+            path.Add(new Pt(s.X + u.X * depth, s.Y + u.Y * depth));
+        }
+        for (var i = 1; i < last; i++) path.Add(lane[i]);
+        if (last == 1 || tb + 8 <= lenB)
+        {
+            path.Add(new Pt(lane[last].X + v.X * tb, lane[last].Y + v.Y * tb));
+            path.Add(new Pt(e.X + v.X * tb, e.Y + v.Y * tb));
+        }
+        else
+        {
+            var depth = (lane[last - 1].X - e.X) * v.X + (lane[last - 1].Y - e.Y) * v.Y;
+            path.Add(new Pt(e.X + v.X * depth, e.Y + v.Y * depth));
+        }
+        path.Add(e);
+        var clean = Clean(path);
+        if (!same) clean.Reverse();
+        return clean;
+    }
+
+    /// <summary>
+    /// A line moved <paramref name="d"/> px across, to the right of its direction (y pointing down): each point moves along the
+    /// normals of the stretches it joins, so every moved stretch runs parallel to its original at that distance. The middle of
+    /// a bond is its first cable's route moved by <see cref="BondMark.Middle"/>.
+    /// </summary>
+    public static List<Pt> Offset(IReadOnlyList<Pt> pts, double d)
+    {
+        if (pts.Count < 2) return [.. pts];
+        var moved = new List<Pt>(pts.Count);
+        for (var i = 0; i < pts.Count; i++)
+        {
+            // the stretches before and after the point (an end continues its one stretch)
+            var n1 = i > 0 ? Normal(pts[i - 1], pts[i]) : Normal(pts[0], pts[1]);
+            var n2 = i < pts.Count - 1 ? Normal(pts[i], pts[i + 1]) : Normal(pts[^2], pts[^1]);
+            var turn = Math.Abs(n1.X - n2.X) + Math.Abs(n1.Y - n2.Y) > 0.5;
+            moved.Add(turn
+                ? new Pt(pts[i].X + (n1.X + n2.X) * d, pts[i].Y + (n1.Y + n2.Y) * d)
+                : new Pt(pts[i].X + n1.X * d, pts[i].Y + n1.Y * d));
+        }
+        return moved;
+    }
+
+    private static double Len(Pt p, Pt q) => Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y);
+
+    private static Pt Unit(Pt p, Pt q)
+    {
+        var len = Math.Max(0.001, Len(p, q));
+        return new Pt((q.X - p.X) / len, (q.Y - p.Y) / len);
+    }
+
+    /// <summary>The unit vector across a stretch (to its right in the direction p → q, y pointing down).</summary>
+    private static (double X, double Y) Normal(Pt p, Pt q)
+    {
+        var len = Math.Max(0.001, Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y));
+        return (-(q.Y - p.Y) / len, (q.X - p.X) / len);
     }
 
     /// <summary>
@@ -252,61 +508,12 @@ public static class CableRouter
         foreach (var e in ends) result[e.I] = result[e.I] with { Points = paths[e.I], InBond = true };
         var top = ends.Max(e => yu + BusStub + upRank[e.I] * gap);
         var bottom = ends.Min(e => yl - BusStub - lowRank[e.I] * gap);
-        result[at[0]] = result[at[0]] with { Bond = new BondMark(bond.Text, new Pt(middle, (top + bottom) / 2), false, span / 2 + width / 2 + 4) };
+        // the middle of the bundle, across the first cable's lane (its longest stretch)
+        var leadPts = result[at[0]].Points;
+        var (lp, lq) = Enumerable.Range(0, leadPts.Count - 1).Select(i => (leadPts[i], leadPts[i + 1])).MaxBy(t => Len(t.Item1, t.Item2));
+        var shift = (middle - lp.X) * Normal(lp, lq).X;
+        result[at[0]] = result[at[0]] with { Bond = new BondMark(bond.Text, new Pt(middle, (top + bottom) / 2), false, span / 2 + width / 2 + 4) { Middle = shift } };
         return true;
-    }
-
-    /// <summary>
-    /// A route's part between its two stubs (the first and last stretch leave and enter the ports straight); a straight route
-    /// gets two points <see cref="BondStub"/> px from its ends. Null when the route has no room for that.
-    /// </summary>
-    private static List<Pt>? Core(IReadOnlyList<Pt> pts)
-    {
-        if (pts.Count >= 4) return [.. pts.Skip(1).Take(pts.Count - 2)];
-        if (pts.Count != 2) return null;
-        var (a, b) = (pts[0], pts[1]);
-        var len = Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
-        if (len < 2 * BondStub + 8) return null;
-        var (ux, uy) = ((b.X - a.X) / len, (b.Y - a.Y) / len);
-        return [new Pt(a.X + ux * BondStub, a.Y + uy * BondStub), new Pt(b.X - ux * BondStub, b.Y - uy * BondStub)];
-    }
-
-    /// <summary>The unit vector across a stretch (to its right in the direction p → q, y pointing down).</summary>
-    private static (double X, double Y) Normal(Pt p, Pt q)
-    {
-        var len = Math.Max(0.001, Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y));
-        return (-(q.Y - p.Y) / len, (q.X - p.X) / len);
-    }
-
-    /// <summary>
-    /// A bond member's route: from its own port to the first cable's core moved <paramref name="d"/> px across (corners move
-    /// with both stretches, so the lines stay parallel), then to its own port at the other end.
-    /// </summary>
-    private static List<Pt> Member(RoutedLink m, RoutedLink lead, List<Pt> core, double d)
-    {
-        var same = m.A.NodeId == lead.A.NodeId;
-        var (s, e) = same ? (m.A.Point, m.B.Point) : (m.B.Point, m.A.Point);
-        var moved = new List<Pt>(core.Count);
-        for (var i = 0; i < core.Count; i++)
-        {
-            // the stretches before and after the point (an end of the core continues its one stretch)
-            var (inP, inQ) = i > 0 ? (core[i - 1], core[i]) : (core[0], core[1]);
-            var (outP, outQ) = i < core.Count - 1 ? (core[i], core[i + 1]) : (core[^2], core[^1]);
-            var n1 = Normal(inP, inQ);
-            var n2 = Normal(outP, outQ);
-            var turn = Math.Abs(n1.X - n2.X) + Math.Abs(n1.Y - n2.Y) > 0.5;
-            moved.Add(turn
-                ? new Pt(core[i].X + (n1.X + n2.X) * d, core[i].Y + (n1.Y + n2.Y) * d)
-                : new Pt(core[i].X + n1.X * d, core[i].Y + n1.Y * d));
-        }
-        // ports are left and entered vertically: join the core by a stretch across at its height
-        var path = new List<Pt> { s, new(s.X, moved[0].Y) };
-        path.AddRange(moved);
-        path.Add(new Pt(e.X, moved[^1].Y));
-        path.Add(e);
-        var clean = Clean(path);
-        if (!same) clean.Reverse();
-        return clean;
     }
 
     // ---------------------------------------------------------------- edge ports slide towards their peer

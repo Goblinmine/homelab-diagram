@@ -40,6 +40,7 @@
             <TextField Label="@L["Bond name"]" Value="@bond.Name" Placeholder="LACP" Hint="@L["Shown with the number of cables and their speed: {0}", bond.Text]"
                        ValueChanged="v => State.Dispatch(Connections.RenameBond(State.Project, Link, v))" />
             <p class="muted">@(bond.Members.Count == 2 ? L["Bonded with 1 other cable"] : L["Bonded with {0} other cables", bond.Members.Count - 1])</p>
+            <p class="field-hint">@L["The bond has one route: drag a stretch or corner of any of its cables to move them all. Drag a cable's end to plug that one in elsewhere."]</p>
             <div class="button-row">
                 <button type="button" class="btn ghost small" @onclick="BondWith">@L["Add a cable to the bond"]</button>
                 <button type="button" class="btn ghost small" @onclick="() => State.Dispatch(Connections.Unbond(State.Project, Link))">@L["Remove from bond"]</button>

@@ -320,15 +320,15 @@ public partial class Canvas
             case Gesture.MoveNodes when !moved && _pressedPort is { } up && !_toggleOnClick:
                 State.FocusPort(up.Node, up.Port);
                 break;
-            case Gesture.Segment when !moved && CornerHandle(_routePart) is { } corner && _segmentCable is not null:
-                SelectCorner(_segmentCable, corner);
+            case Gesture.Segment when !moved && CornerHandle(_routePart) is { } corner && State.Selection.Cable is { } picked:
+                SelectCorner(picked, corner);
                 break;
             case Gesture.Segment when moved:
                 DragRoute(p);
                 if (_replug is not null && _routePart is "end:a" or "end:b")
                     CommitReplug(_segmentCable!, _routePart[4..]);   // dropped on another port, card or chip: plugged in there
                 else if (_routeNow is not null && State.Project.FindLink(_segmentCable!) is { } routed)
-                    State.Dispatch(_routeNow.ToCommand(routed, State.Layout.Nodes));
+                    State.Dispatch(_routeNow.ToCommand(State.Project, routed, State.Layout.Nodes));
                 break;
             case Gesture.Resize when moved:
                 if (ResizeCommand(p) is { } rc) State.Commit(rc); else State.CancelPreview();
@@ -703,17 +703,36 @@ public partial class Canvas
         if (r.Ok && r.Created.FirstOrDefault(id => State.Project.FindLink(id) is not null) is { } cable) State.SelectCable(cable);
     }
 
-    /// <summary>Starts dragging part of a cable: a stretch under the pointer, a corner or an end handle.</summary>
+    private RoutedLink? Routed(string id) => State.Layout.Links.FirstOrDefault(c => c.Link.Id == id);
+
+    /// <summary>The bond (LACP) a cable is in, or null.</summary>
+    private Bond? BondOf(string cableId) => Bonds.For(State.Project, cableId);
+
+    /// <summary>The cable whose route an edit of this one's corners and stretches changes: a bond has one route, its first
+    /// cable's (the others follow it); any other link its own.</summary>
+    private string RouteOwner(string cableId) => BondOf(cableId)?.Members[0].Id ?? cableId;
+
+    /// <summary>
+    /// Starts dragging part of a cable: a stretch under the pointer, a corner or an end handle. Corners and stretches of a bond's
+    /// cables are those of the bond's route (its first cable's); an end is the cable's own.
+    /// </summary>
     private void StartRoute(string cableId, string? handle, Pt? at = null)
     {
-        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId);
-        if (rc is null) return;
+        var owner = handle?.StartsWith("end:") == true ? cableId : RouteOwner(cableId);
+        if (Routed(owner) is not { } rc) return;
         var route = RouteEdit.From(rc);
         var part = handle;
-        if (part is null && at is { } p && route.SegmentAt(p) is var i and >= 0) part = $"seg:{i}";
+        if (part is null && at is { } p)
+        {
+            // on another cable of the bond: the bond's stretch nearest to the pointer that runs the same way as the one grabbed
+            bool? vertical = null;
+            if (owner != cableId && Routed(cableId) is { } grabbed && RouteEdit.From(grabbed) is var own && own.SegmentAt(p) is var g and >= 0)
+                vertical = own.Segments()[g].Vertical;
+            if (route.SegmentAt(p, vertical) is var i and >= 0) part = $"seg:{i}";
+        }
         if (part is null) return;
         _gesture = Gesture.Segment;
-        _segmentCable = cableId;
+        _segmentCable = owner;
         _route = route;
         _routePart = part;
     }
@@ -785,7 +804,7 @@ public partial class Canvas
     /// <summary>Links drawn fresh this frame instead of from the cache: the one being routed, or those on moved cards.</summary>
     private List<RoutedLink> LiveCables()
     {
-        if (DraggedCable() is { } d) return [d];
+        if (DraggedCables() is { } d) return d;
         if (_moveOffset is not { } o) return [];
         var live = new List<RoutedLink>();
         foreach (var rc in State.Layout.Links)
@@ -816,19 +835,30 @@ public partial class Canvas
         return live;
     }
 
-    private RoutedLink? DraggedCable()
+    /// <summary>The links whose route is being dragged, as they are now: the one dragged, or the whole bond when it is a bond's
+    /// route (its first cable's, the others alongside); null when nothing is dragged.</summary>
+    private List<RoutedLink>? DraggedCables()
     {
-        if (_routeNow is not { } r || _segmentCable is null) return null;
-        var rc = State.Layout.Links.FirstOrDefault(c => c.Link.Id == _segmentCable);
-        return rc is null ? null : rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
+        if (_routeNow is not { } r || _segmentCable is null || Routed(_segmentCable) is not { } rc) return null;
+        var live = rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
+        if (_routePart?.StartsWith("end:") == true || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable) return [live];
+        var members = bond.Members.Select(m => m.Id == live.Link.Id ? live : Routed(m.Id)).OfType<RoutedLink>().ToList();
+        var cards = State.Layout.Nodes.Values.Where(n => n.Node is not AreaNode).Select(n => n.Bounds.Inflate(6)).ToList();
+        return CableRouter.Follow(bond, members, l => LinkRenderer.LookOf(State.Layout.Ctx, l).Width, cards);
     }
 
-    // link drawing is cached per layout; only the dragged link (or those on moved cards) is drawn fresh
+    /// <summary>The ids of the links drawn fresh while a route is dragged (not from the cache).</summary>
+    private HashSet<string> DraggedIds() =>
+        _segmentCable is null ? [] : _routePart?.StartsWith("end:") == true ? [_segmentCable]
+            : [.. BondOf(_segmentCable)?.Members.Select(m => m.Id) ?? [_segmentCable]];
+
+    // link drawing is cached per layout; only the dragged links (or those on moved cards) are drawn fresh
     private (DiagramLayout? Layout, string? Skip, string Cables, string Labels, string Over) _cableCache;
 
     private void BuildCableCache()
     {
-        var skip = _routeNow is not null ? _segmentCable : _moveOffset is not null ? string.Join(",", _moveStart.Keys) : null;
+        var dragged = _routeNow is not null ? DraggedIds() : [];
+        var skip = _routeNow is not null ? string.Join(",", dragged) : _moveOffset is not null ? string.Join(",", _moveStart.Keys) : null;
         var moved = _routeNow is null && _moveOffset is not null;
         if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
         var cables = new StringBuilder();
@@ -836,7 +866,7 @@ public partial class Canvas
         var over = new StringBuilder();
         foreach (var c in State.Layout.Links)
         {
-            if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : c.Link.Id == skip) continue;
+            if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : dragged.Contains(c.Link.Id)) continue;
             LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(c.Over ? over : cables);
             LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(c.Over ? over : labels);
         }
@@ -846,9 +876,9 @@ public partial class Canvas
     /// <summary>Adds a small detour to the link at <paramref name="p"/> that can be dragged into shape.</summary>
     private Task AddBend(string cableId, Pt p)
     {
-        if (State.Project.FindLink(cableId) is not { } cable || State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is not { } rc)
-            return Task.CompletedTask;
-        State.Dispatch(RouteEdit.From(rc).AddBend(p).ToCommand(cable, State.Layout.Nodes));
+        var owner = RouteOwner(cableId);
+        if (State.Project.FindLink(owner) is not { } cable || Routed(owner) is not { } rc) return Task.CompletedTask;
+        State.Dispatch(RouteEdit.From(rc).AddBend(p).ToCommand(State.Project, cable, State.Layout.Nodes));
         return Task.CompletedTask;
     }
 
@@ -867,14 +897,15 @@ public partial class Canvas
         _corner is { } c && State.Selection.Cable == c.Cable && ReferenceEquals(c.Layout, State.Layout) ? (c.Cable, c.Index) : null;
 
     private bool CanRemoveCorner(string cableId, int index) =>
-        State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is { } rc && RouteEdit.From(rc).WithoutCorner(index) is not null;
+        Routed(RouteOwner(cableId)) is { } rc && RouteEdit.From(rc).WithoutCorner(index) is not null;
 
-    /// <summary>Removes a corner of a cable's route (one undo step), or says why it has to stay.</summary>
+    /// <summary>Removes a corner of a link's route (a bond's: of all its cables), in one undo step, or says why it has to stay.</summary>
     private void RemoveCorner(string cableId, int index)
     {
         _corner = null;
-        if (State.Project.FindLink(cableId) is not { } cable || State.Layout.Links.FirstOrDefault(c => c.Link.Id == cableId) is not { } rc) return;
-        if (RouteEdit.From(rc).WithoutCorner(index) is { } edit) State.Dispatch(edit.ToCommand(cable, State.Layout.Nodes));
+        var owner = RouteOwner(cableId);
+        if (State.Project.FindLink(owner) is not { } cable || Routed(owner) is not { } rc) return;
+        if (RouteEdit.From(rc).WithoutCorner(index) is { } edit) State.Dispatch(edit.ToCommand(State.Project, cable, State.Layout.Nodes));
         else State.Fail(L["This corner has to stay: the cable needs it to get from one port to the other."]);
     }
 
@@ -938,16 +969,31 @@ public partial class Canvas
             var rr = r.Inflate(nested ? 3 : 6);
             sb.Append($"<rect class=\"sel\" x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"{(nested ? 11 : 16)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>");
         }
-        if (State.Selection.Cable is { } cid && (DraggedCable() ?? State.Layout.Links.FirstOrDefault(c => c.Link.Id == cid)) is { } rc)
+        if (State.Selection.Cable is { } cid && Routed(cid) is not null)
         {
-            sb.Append($"<path d=\"{Draw.Rounded(rc.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(LinkRenderer.LookOf(State.Layout.Ctx, rc.Link).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
-            if (_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true)
+            var live = DraggedCables();
+            RoutedLink? Now(string id) => live?.FirstOrDefault(l => l.Link.Id == id) ?? Routed(id);
+            // a bond reads as one link: all its cables light up
+            foreach (var id in BondOf(cid)?.Members.Select(m => m.Id) ?? [cid])
+                if (Now(id) is { } lit)
+                    sb.Append($"<path d=\"{Draw.Rounded(lit.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(LinkRenderer.LookOf(State.Layout.Ctx, lit.Link).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
+            var rc = Now(cid)!;
+            if ((_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true) && Now(RouteOwner(cid)) is { } owner)
             {
-                // corners move both stretches, ends slide along the card (or to its other edge)
+                // corners move both stretches, ends slide along the card (or to its other edge). A bond's corners are its
+                // route's (its first cable's), drawn in the middle of the bundle.
+                var middle = owner.Bond is { Middle: not 0 } mark ? CableRouter.Offset(owner.Points, mark.Middle) : null;
+                Pt Shown(Pt pt)
+                {
+                    if (middle is null) return pt;
+                    var i = Enumerable.Range(0, owner.Points.Count).FirstOrDefault(j => Math.Abs(owner.Points[j].X - pt.X) < 0.01 && Math.Abs(owner.Points[j].Y - pt.Y) < 0.01, -1);
+                    return i >= 0 ? middle[i] : pt;
+                }
                 var picked = _gesture == Gesture.None ? SelectedCorner()?.Index : null;
-                foreach (var (k, pt) in RouteEdit.From(rc).Corners())
+                foreach (var (k, corner) in RouteEdit.From(owner).Corners())
                 {
                     // the picked one is filled and a little bigger (Delete removes it)
+                    var pt = Shown(corner);
                     var (r, fill) = k == picked ? (6.5, sel) : (4.5, "#0b0f15");
                     sb.Append($"<g class=\"handle{(k == picked ? " picked" : null)}\" data-handle=\"corner:{k}\" style=\"cursor:move\">")
                       .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"10\" fill=\"transparent\"/>")

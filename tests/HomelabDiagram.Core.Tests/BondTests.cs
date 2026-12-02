@@ -182,6 +182,177 @@ public class BondTests
         Assert.Equal("LACP · 12.5G", Bonds.Of(p)[0].Text);
     }
 
+    // ---------------------------------------------------------------- a bond's route by hand: one route for all its cables
+
+    private static DiagramLayout Layout(Project p) => new LayoutCache().Build(p, new RenderOptions());
+
+    private static List<RoutedLink> Cables(Project p) => [.. Layout(p).Links.Where(l => l.Link.Kind == LinkKind.Cable)];
+
+    /// <summary>A hand edit of the bond's route as the canvas makes it: on its first cable (where the bond's route is kept).</summary>
+    private static Project Route(Project p, Func<RouteEdit, RouteEdit> edit)
+    {
+        var lead = Bonds.Of(p)[0].Members[0];
+        var rc = Layout(p).Links.Single(l => l.Link.Id == lead.Id);
+        return p.Run(edit(RouteEdit.From(rc)).ToCommand(p, lead, Layout(p).Nodes));
+    }
+
+    /// <summary>
+    /// <paramref name="other"/> runs beside <paramref name="lead"/>, parallel at the bond's spacing, along the lead's route between
+    /// its port stubs (all but where it fans out to its own port), its longest stretch all the way; and they don't cross.
+    /// </summary>
+    private static void AssertAlongside(RoutedLink lead, RoutedLink other, double maxGap = 16)
+    {
+        static double Len((Pt P, Pt Q) s) => Math.Abs(s.P.X - s.Q.X) + Math.Abs(s.P.Y - s.Q.Y);
+        double Beside((Pt P, Pt Q) l) => Segments(other.Points)
+            .Where(s => (Math.Abs(s.P.Y - s.Q.Y) < 0.5) == (Math.Abs(l.P.Y - l.Q.Y) < 0.5)
+                        && (Math.Abs(l.P.Y - l.Q.Y) < 0.5 ? Math.Abs(s.P.Y - l.P.Y) : Math.Abs(s.P.X - l.P.X)) is var g && g >= 8 && g <= maxGap)
+            .Select(s => Shared(l, s)).DefaultIfEmpty(0).Max();
+        var inner = Segments(lead.Points).Skip(1).SkipLast(1).ToList();
+        var longest = inner.MaxBy(Len);
+        Assert.True(Beside(longest) >= Len(longest) - 2 * maxGap - 1, $"longest: lead {Show(lead)} / other {Show(other)}");
+        Assert.True(inner.Sum(Beside) >= inner.Sum(Len) - 2 * 64, $"along: lead {Show(lead)} / other {Show(other)}");
+        Assert.False(Segments(lead.Points).Any(s => Segments(other.Points).Any(t => Cross(s, t))), $"crossing: lead {Show(lead)} / other {Show(other)}");
+    }
+
+    private static string Show(RoutedLink r) => string.Join(" ", r.Points.Select(q => $"({q.X:0.#},{q.Y:0.#})"));
+
+    private static double Shared((Pt P, Pt Q) a, (Pt P, Pt Q) b) => Math.Abs(a.P.Y - a.Q.Y) < 0.5
+        ? Math.Min(Math.Max(a.P.X, a.Q.X), Math.Max(b.P.X, b.Q.X)) - Math.Max(Math.Min(a.P.X, a.Q.X), Math.Min(b.P.X, b.Q.X))
+        : Math.Min(Math.Max(a.P.Y, a.Q.Y), Math.Max(b.P.Y, b.Q.Y)) - Math.Max(Math.Min(a.P.Y, a.Q.Y), Math.Min(b.P.Y, b.Q.Y));
+
+    [Fact]
+    public void Dragging_a_corner_of_a_bond_moves_all_its_cables_and_keeps_them_parallel()
+    {
+        var p = Bonded();
+        var lead = Assert.Single(Cables(p), r => r.Bond is not null);
+        // the corner where the long upright stretch turns: further right and up
+        var (k, pt) = RouteEdit.From(lead).Corners().First(c => Segments(lead.Points).Any(s => s.Q == c.Point && Math.Abs(s.P.Y - s.Q.Y) > 100));
+        var to = new Pt(pt.X + 80, pt.Y - 60);
+        p = Route(p, e => e.MoveCorner(k, to));
+        Assert.True(p.FindLink("c1")!.Manual);
+        var routes = Cables(p);
+        var moved = Assert.Single(routes, r => r.Bond is not null);
+        Assert.Contains(to, moved.Points);
+        AssertAlongside(moved, Assert.Single(routes, r => r.Bond is null));
+    }
+
+    [Fact]
+    public void Dragging_a_stretch_of_the_other_cable_moves_the_bond_by_as_much()
+    {
+        var p = Bonded();
+        var routes = Cables(p);
+        var lead = Assert.Single(routes, r => r.Bond is not null);
+        var other = Assert.Single(routes, r => r.Bond is null);
+        // the canvas grabs the other cable's long upright stretch: the bond's stretch beside it moves by the pointer's way
+        var (u, v) = Longest(other.Points);
+        var grab = new Pt(u.X, (u.Y + v.Y) / 2);
+        var i = RouteEdit.From(lead).SegmentAt(grab, vertical: true);
+        var seg = RouteEdit.From(lead).Segments()[i];
+        p = Route(p, e => e.MoveSegment(i, seg.P.X + 120));
+        routes = Cables(p);
+        var (lead2, other2) = (Assert.Single(routes, r => r.Bond is not null), Assert.Single(routes, r => r.Bond is null));
+        Assert.Equal(seg.P.X + 120, Longest(lead2.Points).P.X, 1);
+        Assert.Equal(Math.Abs(u.X - seg.P.X), Math.Abs(Longest(other2.Points).P.X - Longest(lead2.Points).P.X), 1);
+        AssertAlongside(lead2, other2);
+    }
+
+    [Fact]
+    public void The_ring_and_the_label_stay_on_the_bundle_after_a_hand_route()
+    {
+        var p = Route(Bonded(), e => e.MoveSegment(e.Segments().FindIndex(s => s.Vertical && s.Length > 100), 260));
+        var routes = Cables(p);
+        var lead = Assert.Single(routes, r => r.Bond is not null);
+        var other = Assert.Single(routes, r => r.Bond is null);
+        var ring = lead.Bond!;
+        // across both cables, on a stretch they share
+        var (a, b) = Longest(lead.Points);
+        var (c, d) = Segments(other.Points).Where(s => (Math.Abs(s.P.Y - s.Q.Y) < 0.5) == ring.Horizontal).MaxBy(s => Shared((a, b), s));
+        if (ring.Horizontal)
+        {
+            Assert.InRange(ring.Center.Y, Math.Min(a.Y, c.Y), Math.Max(a.Y, c.Y));
+            Assert.InRange(ring.Center.X, Math.Max(Math.Min(a.X, b.X), Math.Min(c.X, d.X)), Math.Min(Math.Max(a.X, b.X), Math.Max(c.X, d.X)));
+        }
+        else
+        {
+            Assert.InRange(ring.Center.X, Math.Min(a.X, c.X), Math.Max(a.X, c.X));
+            Assert.InRange(ring.Center.Y, Math.Max(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y)), Math.Min(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y)));
+        }
+        Assert.True(ring.Across >= Math.Abs(ring.Horizontal ? a.Y - c.Y : a.X - c.X) / 2);
+        // one ring and one label for the bond, the other cable has none
+        var svg = SvgExporter.Export(p, new ExportOptions());
+        Assert.Single(Regex.Matches(svg, "class=\"bond\""));
+        Assert.Single(Regex.Matches(svg, "LACP · 2 × 2.5G"));
+    }
+
+    [Fact]
+    public void A_bonds_hand_route_and_removing_its_corner_are_one_undo_step_each()
+    {
+        // the other cable has a route of its own (as in an older file): the edit drops it in the same step
+        var p = Bonded();
+        var other = Bonds.Of(p)[0].Members[1];
+        p = p.Run(new SetLinkRoute { Id = other.Id, Waypoints = [new Pt(300, 150), new Pt(320, 300)] });
+        var h = new History(p);
+        var lead = Assert.Single(Cables(p), r => r.Bond is not null);
+        var edit = RouteEdit.From(lead).AddBend(Midpoint(Longest(lead.Points)));
+        Assert.True(h.Dispatch(edit.ToCommand(p, lead.Link, Layout(p).Nodes)).Ok);
+        Assert.Empty(h.Current.FindLink(other.Id)!.Waypoints);
+        Assert.NotEmpty(h.Current.FindLink("c1")!.Waypoints);
+        h.Undo();
+        Assert.Equal(p.FindLink(other.Id)!.Waypoints, h.Current.FindLink(other.Id)!.Waypoints);
+        Assert.Equal(p.FindLink("c1")!.Waypoints, h.Current.FindLink("c1")!.Waypoints);
+
+        // a corner of the bend goes for both cables, in one step
+        h.Redo();
+        var bent = Assert.Single(Cables(h.Current), r => r.Bond is not null);
+        var corners = RouteEdit.From(bent).Corners();
+        var k = corners.First(x => RouteEdit.From(bent).WithoutCorner(x.Index) is not null).Index;
+        var before = h.Current;
+        Assert.True(h.Dispatch(RouteEdit.From(bent).WithoutCorner(k)!.ToCommand(h.Current, bent.Link, Layout(h.Current).Nodes)).Ok);
+        var routes = Cables(h.Current);
+        Assert.True(Assert.Single(routes, r => r.Bond is not null).Points.Count < bent.Points.Count);
+        AssertAlongside(Assert.Single(routes, r => r.Bond is not null), Assert.Single(routes, r => r.Bond is null));
+        h.Undo();
+        Assert.Equal(before.FindLink("c1")!.Waypoints, h.Current.FindLink("c1")!.Waypoints);
+    }
+
+    [Fact]
+    public void An_old_file_with_its_own_route_for_each_cable_of_a_bond_opens_with_one_shared_route()
+    {
+        var p = Bonded();
+        var other = Bonds.Of(p)[0].Members[1];
+        // two routes that have nothing to do with each other, saved and opened again
+        p = p.Run(
+            new SetLinkRoute { Id = "c1", Waypoints = [new Pt(60, 200), new Pt(166.8, 380)] },
+            new SetLinkRoute { Id = other.Id, Waypoints = [new Pt(700, 250), new Pt(120, 300)] });
+        p = ProjectJson.Deserialize(ProjectJson.Serialize(p));
+        var routes = Cables(p);
+        var lead = Assert.Single(routes, r => r.Bond is not null);
+        var follower = Assert.Single(routes, r => r.Bond is null);
+        Assert.Contains(new Pt(60, 200), lead.Points);
+        Assert.DoesNotContain(follower.Points, q => Math.Abs(q.X - 700) < 1);   // its own route is not drawn
+        AssertAlongside(lead, follower);
+    }
+
+    [Fact]
+    public void A_bond_of_three_keeps_the_order_of_its_ports()
+    {
+        var p = Bonded();
+        p = p.Run(Connections.BondWith(p, p.FindLink("c1")!));
+        p = Route(p, e => e.MoveSegment(e.Segments().FindIndex(s => s.Vertical && s.Length > 100), 100));
+        var routes = Cables(p);
+        var lead = Assert.Single(routes, r => r.Bond is not null);
+        var others = routes.Where(r => r.Bond is null).ToList();
+        Assert.Equal(2, others.Count);
+        foreach (var o in others) AssertAlongside(lead, o, 2 * 16);   // the third one two lanes out
+        // no two of them cross
+        var all = others.Prepend(lead).ToList();
+        for (var i = 0; i < all.Count; i++)
+            for (var j = i + 1; j < all.Count; j++)
+                Assert.DoesNotContain(Segments(all[i].Points), s => Segments(all[j].Points).Any(t => Cross(s, t)));
+    }
+
+    private static Pt Midpoint((Pt P, Pt Q) s) => new((s.P.X + s.Q.X) / 2, (s.P.Y + s.Q.Y) / 2);
+
     private static IEnumerable<(Pt P, Pt Q)> Segments(IReadOnlyList<Pt> pts) => Enumerable.Range(0, pts.Count - 1).Select(i => (pts[i], pts[i + 1]));
 
     private static bool Cross((Pt P, Pt Q) s, (Pt P, Pt Q) t)

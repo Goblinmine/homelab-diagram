@@ -58,15 +58,16 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         return segs;
     }
 
-    /// <summary>The visible stretch nearest to <paramref name="p"/>, or -1.</summary>
-    public int SegmentAt(Pt p)
+    /// <summary>The visible stretch nearest to <paramref name="p"/> (only upright ones or only level ones when
+    /// <paramref name="vertical"/> says so), or -1.</summary>
+    public int SegmentAt(Pt p, bool? vertical = null)
     {
         var segs = Segments();
         var best = -1;
         var bestD = double.MaxValue;
         for (var i = 0; i < segs.Count; i++)
         {
-            if (segs[i].Length < 0.5) continue;
+            if (segs[i].Length < 0.5 || (vertical is { } v && segs[i].Vertical != v)) continue;
             var d = Distance(p, segs[i]);
             if (d < bestD) (best, bestD) = (i, d);
         }
@@ -217,6 +218,21 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
             SideB = SideOf(EndB, BUp),
             AtB = EndB is { } eb ? Along(eb, B) : At(c.B, B, BUp),
         };
+    }
+
+    /// <summary>
+    /// The command that stores this route, for a link of a bond too: a bond has one route, kept on its first cable (this edit
+    /// is of that one); the others follow it and drop corners of their own (an old file may have some), in the same undo step.
+    /// An edit of another cable of a bond (an end moved along its card) keeps only where its ends sit.
+    /// </summary>
+    public Command ToCommand(Project p, Link c, IReadOnlyDictionary<string, NodeLayout> layouts)
+    {
+        var set = ToCommand(c, layouts);
+        if (Bonds.For(p, c.Id) is not { } bond) return set;
+        if (bond.Members[0].Id != c.Id) return set with { Waypoints = [] };
+        var others = bond.Members.Skip(1).Where(m => !m.Waypoints.IsEmpty)
+            .Select(m => (Command)new SetLinkRoute { Id = m.Id, SideA = m.A.Side, AtA = m.A.At, SideB = m.B.Side, AtB = m.B.At }).ToList();
+        return others.Count == 0 ? set : new Batch { Commands = [set, .. others], Name = "Route link" };
     }
 
     private static double Distance(Pt p, Seg s)

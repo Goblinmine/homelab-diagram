@@ -75,7 +75,8 @@ public sealed record Link
     public string? Vlan { get; init; }
     /// <summary>
     /// Link aggregation (LACP, a LAG, a bond): cables with the same text here between the same two cards form one bond, drawn
-    /// side by side with a ring across them and one label ("LACP · 2 × 10G"). Each keeps its own ports. Cables only.
+    /// as one bundle with a ring across it and one label ("LACP · 2 × 10G"). Each keeps its own ports. The bond's hand-made route
+    /// (waypoints) is kept on its first cable in the file; the others' waypoints are not used. Cables only.
     /// </summary>
     public string? Bond { get; init; }
     /// <summary>Manual route corners. Empty = routed automatically.</summary>

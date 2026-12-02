@@ -154,7 +154,8 @@ public static class LinkRenderer
 
     private const double TagSize = 11, TagGap = 5, RingAlong = 5;
 
-    /// <summary>The ring across a bond's cables and the bond's label beside it (below a horizontal stretch, right of a vertical one).</summary>
+    /// <summary>The ring across a bond's cables and the bond's label beside it (below a horizontal stretch, right of a vertical one,
+    /// or on the other side when a card is there, see <see cref="BondMark.LabelFlipped"/>).</summary>
     public static SvgEl BondRing(Draw d, BondMark b, string color)
     {
         var t = d.Ctx.Theme;
@@ -162,9 +163,8 @@ public static class LinkRenderer
         var g = d.Group("bond");
         g.Add(d.Rect(b.Center.X - w, b.Center.Y - h, 2 * w, 2 * h, rx: Math.Min(w, h), fill: "none", stroke: t.Background, sw: 4.5));
         g.Add(d.Rect(b.Center.X - w, b.Center.Y - h, 2 * w, 2 * h, rx: Math.Min(w, h), fill: "none", stroke: color, sw: 1.8));
-        g.Add(b.Horizontal
-            ? d.Label(b.Center.X, b.Center.Y + h + 15, b.Text, t.Muted, 11.5)
-            : d.Label(b.Center.X + w + 6, b.Center.Y + 4, b.Text, t.Muted, 11.5, "start"));
+        var (x, y, anchor) = b.LabelAt();
+        g.Add(d.Label(x, y, b.Text, t.Muted, BondMark.LabelSize, anchor));
         return g;
     }
 
