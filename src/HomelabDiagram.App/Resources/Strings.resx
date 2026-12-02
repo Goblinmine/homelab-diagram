@@ -342,6 +342,9 @@
   <data name="Cable deleted." xml:space="preserve">
     <value>Cable deleted.</value>
   </data>
+  <data name="Cabled the hosts the old file marks as wired or connected to a device; check the ports, the file doesn't always name one: {0}." xml:space="preserve">
+    <value>Cabled the hosts the old file marks as wired or connected to a device; check the ports, the file doesn't always name one: {0}.</value>
+  </data>
   <data name="Cables and ports" xml:space="preserve">
     <value>Cables and ports</value>
   </data>
@@ -1086,11 +1089,23 @@
   <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
     <value>Kept details the card has no place for as fields (Notes and details): {0}.</value>
   </data>
-  <data name="Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items." xml:space="preserve">
-    <value>Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items.</value>
+  <data name="Kept the backup steps as a note: fewer than two of them name an item or device." xml:space="preserve">
+    <value>Kept the backup steps as a note: fewer than two of them name an item or device.</value>
   </data>
-  <data name="Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items." xml:space="preserve">
-    <value>Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items.</value>
+  <data name="Kept the media pipeline as a note: its steps are not apps the import can put in order (request app, indexer, *arr app, download client, share, player)." xml:space="preserve">
+    <value>Kept the media pipeline as a note: its steps are not apps the import can put in order (request app, indexer, *arr app, download client, share, player).</value>
+  </data>
+  <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
+    <value>Kept the media pipeline as a note: nothing in the file goes by the names of its steps.</value>
+  </data>
+  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
+    <value>Kept the port forwards as a note: the file has no internet section to draw them from.</value>
+  </data>
+  <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
+    <value>Kept these backup jobs in a note, because their source or target names nothing in the file: {0}.</value>
+  </data>
+  <data name="Kept these steps of the media pipeline in a note, because the import can't tell where they fit: {0}." xml:space="preserve">
+    <value>Kept these steps of the media pipeline in a note, because the import can't tell where they fit: {0}.</value>
   </data>
   <data name="Key" xml:space="preserve">
     <value>Key</value>
@@ -1236,11 +1251,17 @@
   <data name="Made 1 host a member of the overlay network &quot;{0}&quot;: {1}." xml:space="preserve">
     <value>Made 1 host a member of the overlay network "{0}": {1}.</value>
   </data>
+  <data name="Made 1 link besides the cables from what the old file describes:" xml:space="preserve">
+    <value>Made 1 link besides the cables from what the old file describes:</value>
+  </data>
   <data name="Made them members of {0}." xml:space="preserve">
     <value>Made them members of {0}.</value>
   </data>
   <data name="Made {0} hosts members of the overlay network &quot;{1}&quot;: {2}." xml:space="preserve">
     <value>Made {0} hosts members of the overlay network "{1}": {2}.</value>
+  </data>
+  <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
+    <value>Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):</value>
   </data>
   <data name="Make them all members of {0}" xml:space="preserve">
     <value>Make them all members of {0}</value>
@@ -1622,6 +1643,12 @@
   </data>
   <data name="Port" xml:space="preserve">
     <value>Port</value>
+  </data>
+  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>Port forwards kept in the note "Open to the internet", because nothing in the file goes by the name they point to: {0}.</value>
+  </data>
+  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>Port forwards kept in the note "Open to the internet", because the name they point to fits several items: {0}.</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>Port network ticks</value>

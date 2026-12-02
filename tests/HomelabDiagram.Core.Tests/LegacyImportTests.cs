@@ -10,7 +10,8 @@ public class LegacyImportTests
 
     private static DeviceNode Dev(Project p, string name) => p.Nodes.OfType<DeviceNode>().Single(d => d.Name == name);
 
-    private static IEnumerable<Link> CablesOf(Project p, string id) => p.Links.Where(c => c.A.Node == id || c.B.Node == id);
+    /// <summary>Cables and tunnels at a node (not the flows the port forwards and the media pipeline became).</summary>
+    private static IEnumerable<Link> CablesOf(Project p, string id) => p.Links.Where(c => c.Kind != LinkKind.Flow && (c.A.Node == id || c.B.Node == id));
 
     [Fact]
     public void Imports_the_old_example_without_broken_references()
@@ -138,14 +139,21 @@ public class LegacyImportTests
     }
 
     [Fact]
-    public void Sections_without_a_panel_become_notes_with_warnings()
+    public void Port_forwards_and_the_media_pipeline_become_flows_not_notes()
     {
         var r = Legacy();
-        var notes = r.Project.Nodes.OfType<NoteNode>().ToList();
-        Assert.Equal(2, notes.Count); // port forwards, media pipeline (cloud services and pools have a place now)
-        Assert.Contains(notes, n => n.Text.StartsWith("Open to the internet") && n.Text.Contains("*.example.com"));
+        var p = r.Project;
+        Assert.Empty(p.Nodes.OfType<NoteNode>()); // every forward and pipeline step names something (cloud services and pools have a place too)
+        var forwards = p.Links.Where(l => l.Kind == LinkKind.Flow && l.A.Node == "internet").ToList();
+        Assert.Equal(6, forwards.Count);
+        Assert.Contains(forwards, l => l.Label == "51820/udp" && l.B.Node == Dev(p, "OPNsense").Id); // WireGuard is a service of the firewall
+        Assert.Contains(forwards, l => l.Label == "80, 443/tcp+udp" && p.Find(l.B.Node) is ItemNode { Rows: var rows } && rows.Any(x => x.Name == "Traefik"));
+        Assert.Contains(p.Links, l => l.Kind == LinkKind.Flow && l.Label == "library" && p.Find(l.B.Node)?.DisplayName == "Jellyfin");
         Assert.Contains(r.Warnings, w => w.ToString().Contains("no link speed"));
+        Assert.Contains(r.Warnings, w => w.Text.StartsWith("Made {0} links besides the cables"));
         Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("unknown section"));
+        Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("draw them") || w.ToString().Contains("draw its steps"));
+        Assert.Empty(ProjectValidator.Check(p));
     }
 
     [Fact]

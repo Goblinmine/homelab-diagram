@@ -21,7 +21,9 @@ public sealed record ImportResult(Project Project, ImmutableList<ImportWarning> 
 /// Most people who used the old tool rewrote that shape, so anything else that looks like a device (a
 /// <c>name</c> plus an IP, model, OS or type), alone or in a list, becomes a device too, with its guests, apps and
 /// storage pools as items; those guesses are listed in the warnings. Cloud services become cloud hosts next to the
-/// internet. Sections the editor has no panel for yet become notes, details it has no place for become fields.
+/// internet. Port forwards, the media pipeline, backups, mounts and Wi-Fi or wired hosts become links where they name
+/// something in the file (LegacyInventory.Links.cs). What names nothing, and sections the editor has no panel for, become
+/// notes; details it has no place for become fields.
 /// Positions are left out; the editor arranges the nodes on open.
 /// </summary>
 public static partial class LegacyInventory
@@ -116,7 +118,7 @@ public static partial class LegacyInventory
         private static readonly HashSet<string> Known =
         [
             "meta", "redact", "vlans", "networks", "internet", "fritzbox", "opnsense", "switch", "devices", "ssids", "remote",
-            "port_forwards", "terra",
+            "port_forwards", "public_routes", "terra",
         ];
 
         public ImportResult Run(string yaml)
@@ -154,7 +156,10 @@ public static partial class LegacyInventory
             OverlayNetworks();
             Cabling(internet);
             Remote(Map(root, "remote"), internet);
-            PortForwards(Seq(root, "port_forwards"));
+            Later();
+            SpeedReport();
+            PortForwards(Seq(root, "port_forwards").Concat(Seq(root, "public_routes")), internet);
+            Chains();
             Report();
 
             var p = new Project
@@ -364,7 +369,7 @@ public static partial class LegacyInventory
                 Pools(g, d.Id, item.Name);
             }
 
-            if (Get(m, "media_pipeline") is { } mp) Pipeline(mp);
+            if (Get(m, "media_pipeline") is { } mp) _chains.Add(("Media pipeline", mp));
             Content(d.Id, m, skipGroups: true);
         }
 
@@ -458,31 +463,6 @@ public static partial class LegacyInventory
 
         private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "groups", "datasets", "shares", "icon", "icons"];
 
-        /// <summary>The media pipeline (old: nodes, arrs, shares, gateways, zones; forks: a list of steps) as a note.</summary>
-        private void Pipeline(YamlNode mp)
-        {
-            var lines = new List<string>();
-            void Add(YamlNode n)
-            {
-                switch (n)
-                {
-                    case YamlMappingNode m when Name(m) is not null:
-                        lines.Add(Summary(m));
-                        break;
-                    case YamlMappingNode m:
-                        foreach (var (_, v) in Entries(m)) Add(v);
-                        break;
-                    case YamlSequenceNode s:
-                        foreach (var x in s.Children) Add(x);
-                        break;
-                }
-            }
-            Add(mp);
-            if (lines.Count == 0) return;
-            AddNote("media-pipeline", "Media pipeline", lines);
-            Warn("Kept the media pipeline as a note: draw its steps as Flow links (Flow / depends on) between the items.");
-        }
-
         private void Remote(YamlMappingNode? m, InternetNode? internet)
         {
             if (m is null) return;
@@ -501,16 +481,6 @@ public static partial class LegacyInventory
             var i = _nodes.FindIndex(n => n.Id == internet.Id);
             _nodes[i] = (InternetNode)_nodes[i] with { Ports = ((InternetNode)_nodes[i]).Ports.Add(new Port { Id = "remote" }) };
             _cables.Add(new Link { Id = Unique("remote-internet"), Kind = LinkKind.Tunnel, A = new PortRef(d.Id, "vpn"), B = new PortRef(internet.Id, "remote"), Speed = "" });
-        }
-
-        private void PortForwards(IEnumerable<YamlNode> list)
-        {
-            var rows = list.OfType<YamlMappingNode>()
-                .Select(f => $"{Str(f, "port")} {Str(f, "proto")} → {Str(f, "to")}" + (Str(f, "what") is { } w ? $" · {Sub(w)}" : ""))
-                .ToList();
-            if (rows.Count == 0) return;
-            AddNote("port-forwards", "Open to the internet", rows);
-            Warn("Kept the port forwards as a note: draw them as Flow links (Flow / depends on) from the internet to the items.");
         }
 
         /// <summary>
@@ -603,7 +573,11 @@ public static partial class LegacyInventory
                 Connect(internet.Id, "wan", first, old is { } ob && ob.Id == first ? ob.Uplink : FreePort(first, "wan"), null);
             if (isp is not null && fw is not null && !Linked(isp, fw))
                 Connect(isp, old?.Lan ?? FreePort(isp, "lan"), fw, FreePort(fw, "wan"), old?.Speed);
+        }
 
+        /// <summary>Cables (from the port lists, the chain and the hosts marked wired) the old file gives no speed for.</summary>
+        private void SpeedReport()
+        {
             var noSpeed = _cables.Count(c => c.Kind == LinkKind.Cable && c.Speed.Length == 0 && c.A.Node != "internet" && c.B.Node != "internet");
             if (noSpeed > 0)
                 Warn("{0} cables have no link speed because the old file gives none: set it on each cable in the editor.", noSpeed.ToString());

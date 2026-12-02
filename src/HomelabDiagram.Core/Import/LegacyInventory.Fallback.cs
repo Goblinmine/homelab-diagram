@@ -98,9 +98,9 @@ public static partial class LegacyInventory
                         if (found) handled.Add(key);
                         break;
                 }
-                if (!handled.Contains(key) && key is "media_pipeline" or "pipeline")
+                if (!handled.Contains(key) && key is "media_pipeline" or "pipeline" or "backups" or "backup")
                 {
-                    Pipeline(node);
+                    _chains.Add((key.StartsWith("backup", StringComparison.Ordinal) ? "Backups" : "Media pipeline", node));
                     handled.Add(key);
                 }
             }
@@ -636,6 +636,11 @@ public static partial class LegacyInventory
                     _ => !ListKeys.Contains(key) || v is YamlSequenceNode,
                 };
                 if (OverlayMembership(node, key, v, fields)) continue;   // tailscale: true, tailnet: 100.x…
+                if (LaterKeys.Contains(key) && !known.Contains(key))
+                {
+                    _later.Add((node.Id, key, v));   // mounts, link, connection: links once everything exists
+                    continue;
+                }
                 if (known.Contains(key) && shapeOk) continue;
                 switch (key)
                 {
@@ -688,6 +693,7 @@ public static partial class LegacyInventory
             _warn.Clear();
             foreach (var g in _guessed.GroupBy(x => x.Source))
                 Warn("Read \"{0}\" as devices; check their role and type: {1}.", g.Key, string.Join(", ", g.Select(x => x.Text)));
+            LinkReport();
             _warn.AddRange(others);
             if (_repeats.Count > 0)
                 Warn("Left out entries that repeat a device: {0}.", string.Join(", ", _repeats));
