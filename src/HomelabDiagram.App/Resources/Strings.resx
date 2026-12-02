@@ -1125,9 +1125,6 @@
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
   </data>
-  <data name="KVM, IoT coordinator, printer, …" xml:space="preserve">
-    <value>KVM, IoT coordinator, printer, …</value>
-  </data>
   <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
     <value>Kept details the card has no place for as fields (Notes and details): {0}.</value>
   </data>
@@ -1719,6 +1716,9 @@
   <data name="Phone, tablet, TV or another end device" xml:space="preserve">
     <value>Phone, tablet, TV or another end device</value>
   </data>
+  <data name="PiKVM and the like: a server's screen and keyboard over the network" xml:space="preserve">
+    <value>PiKVM and the like: a server's screen and keyboard over the network</value>
+  </data>
   <data name="Pick a cluster's nodes in the cluster's panel." xml:space="preserve">
     <value>Pick a cluster's nodes in the cluster's panel.</value>
   </data>
@@ -1796,6 +1796,9 @@
   </data>
   <data name="Preview of the next version" xml:space="preserve">
     <value>Preview of the next version</value>
+  </data>
+  <data name="Printer, camera or any other box with a network port" xml:space="preserve">
+    <value>Printer, camera or any other box with a network port</value>
   </data>
   <data name="Privacy" xml:space="preserve">
     <value>Privacy</value>
@@ -2633,6 +2636,9 @@
   </data>
   <data name="Zigbee device" xml:space="preserve">
     <value>Zigbee device</value>
+  </data>
+  <data name="Zigbee or Thread coordinator, hub or sensor with its own address" xml:space="preserve">
+    <value>Zigbee or Thread coordinator, hub or sensor with its own address</value>
   </data>
   <data name="Zone" xml:space="preserve">
     <value>Zone</value>

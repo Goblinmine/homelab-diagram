@@ -139,6 +139,10 @@
                       "null"
                     ]
                   },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
                     "type": [
@@ -378,6 +382,10 @@
                       "null"
                     ]
                   },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
                     "type": [
@@ -446,6 +454,10 @@
                       "null"
                     ]
                   },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
                     "type": [
@@ -502,6 +514,10 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
                   },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
@@ -667,6 +683,10 @@
                       "null"
                     ]
                   },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
                     "type": [
@@ -715,6 +735,10 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
                   },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
@@ -767,6 +791,10 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
                   },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
@@ -837,6 +865,10 @@
                       "null"
                     ]
                   },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
                     "type": [
@@ -897,6 +929,10 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
                   },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
@@ -969,6 +1005,10 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
                   },
                   "notes": {
                     "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
