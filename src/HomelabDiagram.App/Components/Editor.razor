@@ -82,11 +82,11 @@
         </div>
         <div class="tool-group">
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanUndo)" @onclick="State.Undo"
-                    title="@(State.History.UndoLabel is { } u ? L["Undo {0} (Ctrl+Z)", L[u]] : L["Undo (Ctrl+Z)"])" aria-label="@L["Undo"]">
+                    title="@(State.History.UndoLabel is { } u ? L["Undo {0} (Ctrl+Z)", L[u, State.History.UndoArgs.ToArray<object>()]] : L["Undo (Ctrl+Z)"])" aria-label="@L["Undo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <button type="button" class="btn ghost icon-only" disabled="@(!State.History.CanRedo)" @onclick="State.Redo"
-                    title="@(State.History.RedoLabel is { } r ? L["Redo {0} (Ctrl+Shift+Z)", L[r]] : L["Redo (Ctrl+Shift+Z)"])" aria-label="@L["Redo"]">
+                    title="@(State.History.RedoLabel is { } r ? L["Redo {0} (Ctrl+Shift+Z)", L[r, State.History.RedoArgs.ToArray<object>()]] : L["Redo (Ctrl+Shift+Z)"])" aria-label="@L["Redo"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
         </div>

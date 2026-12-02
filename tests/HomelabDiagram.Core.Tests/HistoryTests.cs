@@ -1,4 +1,5 @@
 using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 
 namespace HomelabDiagram.Core.Tests;
@@ -55,5 +56,32 @@ public class HistoryTests
         h.CancelPreview();
         Assert.Same(start, h.Current);
         Assert.False(h.CanUndo);
+    }
+
+    [Fact]
+    public void A_step_names_what_changed_with_its_values_through_undo_and_redo()
+    {
+        var p = TestData.Small();
+        var h = new History(p);
+        var edit = new Batch
+        {
+            Commands = [new SetNodeProps { Id = "pc", Props = new() { ["w"] = 900 } }],
+            Name = "Change the nodes of {0}",
+            NameArgs = ["Homelab"],
+        };
+        var withRoom = MakeRoom.With(p, edit);   // the wider card pushes the server: the step keeps its name and values
+        Assert.NotSame(edit, withRoom);
+        h.Dispatch(withRoom);
+        Assert.Equal("Change the nodes of {0}", h.UndoLabel);
+        Assert.Equal(["Homelab"], h.UndoArgs);
+        h.Undo();
+        Assert.Equal("Change the nodes of {0}", h.RedoLabel);
+        Assert.Equal(["Homelab"], h.RedoArgs);
+        h.Redo();
+        Assert.Equal(["Homelab"], h.UndoArgs);
+        // most steps have no values
+        h.Dispatch(new MoveNode { Id = "pc", X = 8, Y = 8 });
+        Assert.Equal("Move", h.UndoLabel);
+        Assert.Empty(h.UndoArgs);
     }
 }

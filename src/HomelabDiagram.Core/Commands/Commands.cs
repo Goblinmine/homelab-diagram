@@ -38,9 +38,12 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(Batch), "batch")]
 public abstract record Command
 {
-    /// <summary>Short text for the undo menu: a fixed English text, translated by the UI (no values in it).</summary>
+    /// <summary>Short text for the undo menu: a fixed English text, translated by the UI; {0}, {1}… stand for <see cref="LabelArgs"/>.</summary>
     [JsonIgnore] public string Label => Describe();
     protected abstract string Describe();
+
+    /// <summary>The values in <see cref="Label"/> (names, as the user wrote them); empty for most commands.</summary>
+    [JsonIgnore] public virtual ImmutableList<string> LabelArgs => [];
 
     public CommandResult Apply(Project p)
     {
@@ -788,7 +791,12 @@ public sealed record Batch : Command
 {
     public ImmutableList<Command> Commands { get; init; } = [];
     public string? Name { get; init; }
+
+    /// <summary>The values for {0}, {1}… in <see cref="Name"/>, e.g. the name of the cluster whose nodes changed.</summary>
+    public ImmutableList<string> NameArgs { get; init; } = [];
+
     protected override string Describe() => Name ?? (Commands.Count == 1 ? Commands[0].Label : "Several changes");
+    public override ImmutableList<string> LabelArgs => Name is not null ? NameArgs : Commands.Count == 1 ? Commands[0].LabelArgs : [];
 
     protected override CommandResult Run(Project p)
     {

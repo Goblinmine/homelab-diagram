@@ -233,9 +233,23 @@ public sealed record Template(string Key, string Label, string Group, string Ico
         LegendNode => N("Legend"),
         TitleNode => N("Title"),
         NoteNode => N("Note"),
-        AreaNode => N("Area"),
+        AreaNode a => AreaKind(a),
         _ => n.Kind,
     };
+
+    /// <summary>
+    /// What an area is called: the place it was made as, where that can be told. Its name starts with the place's name
+    /// ("Rack 2", "Site parents"), or it has the rack's solid border; else "Area".
+    /// </summary>
+    private static string AreaKind(AreaNode a)
+    {
+        var name = a.Name.Trim();
+        foreach (var t in All)
+            if (t.Prototype is AreaNode { Name: var place } && name.StartsWith(place, StringComparison.OrdinalIgnoreCase)
+                && (name.Length == place.Length || !char.IsLetter(name[place.Length])))
+                return t.Label;
+        return a.Dashed ? N("Area") : N("Rack");
+    }
 
     /// <summary>The template a node matches now: same role and type (device) or type (item); else same role. Null when none fits.</summary>
     public static Template? Current(Node n)

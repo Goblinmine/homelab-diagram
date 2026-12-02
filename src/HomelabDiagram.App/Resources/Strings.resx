@@ -363,6 +363,9 @@
   <data name="Change colours" xml:space="preserve">
     <value>Change colours</value>
   </data>
+  <data name="Change the nodes of {0}" xml:space="preserve">
+    <value>Change the nodes of {0}</value>
+  </data>
   <data name="Change type" xml:space="preserve">
     <value>Change type</value>
   </data>

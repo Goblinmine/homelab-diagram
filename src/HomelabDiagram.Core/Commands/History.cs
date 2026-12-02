@@ -8,8 +8,8 @@ namespace HomelabDiagram.Core.Commands;
 /// </summary>
 public sealed class History(Project initial, int limit = 200)
 {
-    private readonly LinkedList<(Project Before, string Label)> _undo = new();
-    private readonly Stack<(Project After, string Label)> _redo = new();
+    private readonly LinkedList<(Project Before, string Label, IReadOnlyList<string> Args)> _undo = new();
+    private readonly Stack<(Project After, string Label, IReadOnlyList<string> Args)> _redo = new();
     private Project? _previewBase;
 
     public Project Current { get; private set; } = initial;
@@ -17,6 +17,10 @@ public sealed class History(Project initial, int limit = 200)
     public bool CanRedo => _redo.Count > 0;
     public string? UndoLabel => _undo.Last?.Value.Label;
     public string? RedoLabel => _redo.Count > 0 ? _redo.Peek().Label : null;
+
+    /// <summary>The values for {0}, {1}… in <see cref="UndoLabel"/> (<see cref="Command.LabelArgs"/>).</summary>
+    public IReadOnlyList<string> UndoArgs => _undo.Last?.Value.Args ?? [];
+    public IReadOnlyList<string> RedoArgs => _redo.Count > 0 ? _redo.Peek().Args : [];
     public bool InPreview => _previewBase is not null;
 
     /// <summary>The project a preview started from (what <see cref="Commit"/> applies its command to); else the current one.</summary>
@@ -30,7 +34,7 @@ public sealed class History(Project initial, int limit = 200)
         var r = c.Apply(Current);
         if (r.Ok && !ReferenceEquals(r.Project, Current))
         {
-            Push(Current, c.Label);
+            Push(Current, c);
             Current = r.Project!;
             Changed?.Invoke();
         }
@@ -58,7 +62,7 @@ public sealed class History(Project initial, int limit = 200)
         var r = c.Apply(start);
         if (r.Ok)
         {
-            if (!ReferenceEquals(r.Project, start)) Push(start, c.Label);
+            if (!ReferenceEquals(r.Project, start)) Push(start, c);
             Current = r.Project!;
         }
         else Current = start;
@@ -81,7 +85,7 @@ public sealed class History(Project initial, int limit = 200)
         CancelPreview(raise: false);
         if (_undo.Last is not { } last) return;
         _undo.RemoveLast();
-        _redo.Push((Current, last.Value.Label));
+        _redo.Push((Current, last.Value.Label, last.Value.Args));
         Current = last.Value.Before;
         Changed?.Invoke();
     }
@@ -90,8 +94,8 @@ public sealed class History(Project initial, int limit = 200)
     {
         CancelPreview(raise: false);
         if (_redo.Count == 0) return;
-        var (after, label) = _redo.Pop();
-        _undo.AddLast((Current, label));
+        var (after, label, args) = _redo.Pop();
+        _undo.AddLast((Current, label, args));
         Current = after;
         Changed?.Invoke();
     }
@@ -106,9 +110,9 @@ public sealed class History(Project initial, int limit = 200)
         Changed?.Invoke();
     }
 
-    private void Push(Project before, string label)
+    private void Push(Project before, Command c)
     {
-        _undo.AddLast((before, label));
+        _undo.AddLast((before, c.Label, c.LabelArgs));
         if (_undo.Count > limit) _undo.RemoveFirst();
         _redo.Clear();
     }

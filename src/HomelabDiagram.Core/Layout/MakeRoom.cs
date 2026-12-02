@@ -31,7 +31,7 @@ public static class MakeRoom
         var r = c.Apply(p);
         if (!r.Ok) return c;
         var moves = Moves(p, r.Project!, options, before);
-        return moves.IsEmpty ? c : new Batch { Commands = [c, .. moves], Name = c.Label };
+        return moves.IsEmpty ? c : new Batch { Commands = [c, .. moves], Name = c.Label, NameArgs = c.LabelArgs };
     }
 
     /// <summary>

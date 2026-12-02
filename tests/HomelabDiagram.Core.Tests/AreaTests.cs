@@ -288,6 +288,19 @@ public class AreaTests
         Assert.Equal("Area", ((AreaNode)Template.Find("area")!.Create()).Name);
     }
 
+    [Theory]
+    [InlineData("Rack", false, "Rack")]
+    [InlineData("Rack 2", false, "Rack")]
+    [InlineData("Shelf", false, "Rack")]
+    [InlineData("Room", true, "Room")]
+    [InlineData("room: basement", true, "Room")]
+    [InlineData("Site parents", true, "Site")]
+    [InlineData("Cloud provider", true, "Cloud provider")]
+    [InlineData("Hetzner", true, "Area")]
+    [InlineData("Roomba dock", true, "Area")]
+    public void An_area_is_called_the_place_it_was_made_as_where_its_name_or_border_tells(string name, bool dashed, string kind) =>
+        Assert.Equal(kind, Template.KindName(new AreaNode { Id = "a", Name = name, Dashed = dashed }));
+
     [Fact]
     public void A_rack_drawn_inside_a_room_stays_on_top_of_it_whatever_the_file_order()
     {
