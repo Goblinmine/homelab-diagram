@@ -29,9 +29,19 @@ function isBackground(target) {
   return target === svg || target.classList?.contains('canvas-bg');
 }
 
+// inputs that hold typed text; every other input (checkbox, radio, range, colour, file) is a control without text
+const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'month', 'time', 'week']);
+
+/** A field with text: the browser's own keys (its text undo, select all, copy) work there. */
 function isTyping(e) {
   const t = e.target;
-  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  return !!t && (t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && TEXT_INPUTS.has(t.type)));
+}
+
+/** A control without text (a list, checkbox, radio, slider, colour): it keeps its own keys, the editor gets undo, redo, save and find. */
+function isChoice(e) {
+  const t = e.target;
+  return !!t && (t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !TEXT_INPUTS.has(t.type)));
 }
 
 export function init(svgEl, viewportEl, dotnetRef) {
@@ -211,9 +221,12 @@ export function init(svgEl, viewportEl, dotnetRef) {
         return;
       }
     }
-    if (e.key === ' ' && !isTyping(e)) { spaceDown = true; svg.classList.add('space'); }
-    // Ctrl+S and Ctrl+F also work while typing in a field
-    if (isTyping(e) && !((e.ctrlKey || e.metaKey) && 'sSfF'.includes(e.key))) return;
+    if (e.key === ' ' && !isTyping(e) && !isChoice(e)) { spaceDown = true; svg.classList.add('space'); }
+    // Ctrl+S and Ctrl+F also work while typing in a field (Ctrl+Z there is the field's own text undo);
+    // a list or a checkbox also passes on undo and redo, and keeps the rest (arrows, Space, Enter, Escape, letters, Delete)
+    const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (isTyping(e) && !(ctrl && 'sSfF'.includes(e.key))) return;
+    if (isChoice(e) && !(ctrl && 'sSfFzZyY'.includes(e.key))) return;
     const handled = dotnet.invokeMethod('OnKey', e.key, e.ctrlKey || e.metaKey, e.shiftKey);
     if (handled) e.preventDefault();
   });
@@ -223,6 +236,7 @@ export function init(svgEl, viewportEl, dotnetRef) {
 
   window.addEventListener('beforeunload', () => dotnet.invokeMethod('OnUnload'));
   watchModals();
+  watchChoices();
 }
 
 // ---------------------------------------------------------------- dialogs: focus moves in, stays in, and returns
@@ -268,6 +282,17 @@ function watchModals() {
     if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true });
     else svg.focus({ preventScroll: true });
   }).observe(document.body, { childList: true, subtree: true });
+}
+
+// Blazor draws a list's choice as the `selected` attribute of an option. Once the user has picked an option, the browser
+// no longer follows that attribute, so after an undo or a redo the list would still show the old choice: follow it here.
+function watchChoices() {
+  new MutationObserver(records => {
+    for (const r of records) {
+      const o = r.target;
+      if (o.tagName === 'OPTION' && o.hasAttribute('selected') && !o.selected) o.selected = true;
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ['selected'], subtree: true });
 }
 
 // one move in flight at a time: when .NET is slower than the frame rate, moves are dropped instead of queued

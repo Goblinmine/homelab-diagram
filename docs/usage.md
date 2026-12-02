@@ -145,6 +145,8 @@ What a row with a `parent` becomes:
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Export an image (in the inventory: export the list) |
 | <kbd>?</kbd> | Keyboard overview in the app |
 
+In a text field, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes your typing; <kbd>Ctrl</kbd>+<kbd>S</kbd> and <kbd>Ctrl</kbd>+<kbd>F</kbd> still work. In a list, a checkbox or a colour picker, undo, redo, save and search act on the diagram (choose from a list, press <kbd>Ctrl</kbd>+<kbd>Z</kbd>, and the choice is undone); the other keys stay with the control, and <kbd>Delete</kbd> never deletes the selected card from there.
+
 ## Project settings
 
 The **Project** tab holds:
