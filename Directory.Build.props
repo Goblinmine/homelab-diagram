@@ -5,5 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- a build from source says so; releases set the real one (scripts/build-pages.sh, scripts/publish.sh: -p:Version) -->
+    <Version>0.0.0-dev</Version>
   </PropertyGroup>
 </Project>
