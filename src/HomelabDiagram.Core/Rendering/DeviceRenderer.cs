@@ -169,17 +169,20 @@ internal sealed class DeviceRenderer(Draw d)
             band = Math.Max(band, 112);
             var px = Math.Max(headerRight + 36, tabW + 24);
             PortType? prev = null;
+            var jacks = new List<(Port Port, double Cx, double W)>();
             foreach (var port in rowPorts)
             {
                 var jw = port.Type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
                 var pitch = jw + 10;
                 if (prev is not null && prev != port.Type) px += 12;
                 var cx = px + jw / 2;
-                body.Add(Jack(n, port, cx, B + 30, jw));
+                jacks.Add((port, cx, jw));
                 ports[port.Id] = new PortAnchor(port.Id, new Pt(cx, B), new Pt(cx, 0), true);   // bottom set below
                 px += pitch;
                 prev = port.Type;
             }
+            var room = LabelRoom(n, jacks);
+            for (var i = 0; i < jacks.Count; i++) body.Add(Jack(n, jacks[i].Port, jacks[i].Cx, B + 30, jacks[i].W, room[i]));
             minW = Math.Max(minW, px + 14);
             var rowX = Math.Max(headerRight + 36, tabW + 24);
             regions.Add(Block(rowX - 8, B + 12, px - rowX + 6, 96));   // jacks, their labels and what they connect to
@@ -370,11 +373,51 @@ internal sealed class DeviceRenderer(Draw d)
         return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW };
     }
 
-    private SvgEl Jack(DeviceNode n, Port port, double cx, double y, double w)
+    // the name under a jack: its short text, else what the cable leads to, else "free"
+    private const double JackLabelSize = 10.5;
+    private const int JackLabelWeight = 500;
+
+    private string JackLabel(DeviceNode n, Port port, out bool free)
+    {
+        var peer = Ctx.Project.LinkAt(n.Id, port.Id)?.Other(n.Id) is { } o ? Ctx.Project.Find(o.Node) : null;
+        free = peer is null && port.Short is null;
+        return port.Short ?? peer?.DisplayName ?? Ctx.L("free");
+    }
+
+    /// <summary>
+    /// The width each jack's name may take, so that names never run into each other: the room up to the neighbouring jacks
+    /// (less a gap), or, for a name that doesn't fit, the room left by short names on both sides ("free").
+    /// </summary>
+    private double[] LabelRoom(DeviceNode n, List<(Port Port, double Cx, double W)> jacks)
+    {
+        const double gap = 6;
+        var count = jacks.Count;
+        var natural = jacks.Select(j => d.Width(JackLabel(n, j.Port, out _), JackLabelSize, JackLabelWeight)).ToArray();
+        var share = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            var left = i > 0 ? jacks[i].Cx - jacks[i - 1].Cx : jacks[i].W + 10;
+            var right = i < count - 1 ? jacks[i + 1].Cx - jacks[i].Cx : jacks[i].W + 10;
+            share[i] = Math.Min(left, right) - gap;
+        }
+        var drawn = natural.Select((w, i) => Math.Min(w, share[i])).ToArray();
+        var room = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            room[i] = share[i];
+            if (natural[i] <= share[i]) continue;
+            // names are centred: a long one grows only as far as the nearer neighbouring name allows
+            var left = i > 0 ? jacks[i].Cx - jacks[i - 1].Cx - drawn[i - 1] / 2 - gap : share[i] / 2;
+            var right = i < count - 1 ? jacks[i + 1].Cx - jacks[i].Cx - drawn[i + 1] / 2 - gap : share[i] / 2;
+            room[i] = Math.Max(share[i], 2 * Math.Min(left, right));
+        }
+        return room;
+    }
+
+    private SvgEl Jack(DeviceNode n, Port port, double cx, double y, double w, double labelRoom)
     {
         var g = d.Group("jack");
         var cable = Ctx.Project.LinkAt(n.Id, port.Id);
-        var peer = cable?.Other(n.Id) is { } o ? Ctx.Project.Find(o.Node) : null;
         var x = cx - w / 2;
         const double h = 36;
         if (port.Type == PortType.Coax)
@@ -402,9 +445,11 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.Ticks(cx, y + 41, port.Untagged, port.Tagged));
         }
         g.Add(d.Text(cx, y - 7, port.Label ?? port.Id, 11, T.Muted, 500, "middle", mono: true));
-        var below = port.Short ?? peer?.DisplayName ?? Ctx.L("free");
-        g.Add(d.Text(cx, y + 73, below, 10.5, peer is null && port.Short is null ? T.Faint : T.Muted, 500, "middle",
-            maxWidth: w + 22));
+        var below = JackLabel(n, port, out var free);
+        g.Add(d.Text(cx, y + 73, below, JackLabelSize, free ? T.Faint : T.Muted, JackLabelWeight, "middle", maxWidth: labelRoom));
+        // a name cut short: the whole of it in the jack's tooltip
+        if (d.Width(below, JackLabelSize, JackLabelWeight) > labelRoom)
+            g.Add(new SvgEl("title") { Text = $"{Ctx.Sub(port.Label ?? port.Id)}: {Ctx.Sub(below)}" });
         return g;
     }
 
