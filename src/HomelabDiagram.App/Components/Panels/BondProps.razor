@@ -52,10 +52,11 @@
 <section class="panel-section">
     <div class="button-row">
         <button type="button" class="btn ghost" disabled="@(!Connections.HasHandRoute(State.Project, Link))" @onclick="() => State.Dispatch(Connections.ResetRoute(State.Project, Link))">@L["Reset route"]</button>
+        <button type="button" class="btn ghost" disabled="@(Bond.Members[0].LabelAt is null)" @onclick="() => State.Dispatch(new MoveLinkLabel { Id = Bond.Members[0].Id })">@L["Reset label position"]</button>
         <button type="button" class="btn ghost" @onclick="Split">@L["Split bond"]</button>
         <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete bond"]</button>
     </div>
-    <p class="field-hint">@L["The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card."]</p>
+    <p class="field-hint">@L["The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card."]</p>
 </section>
 
 @code {

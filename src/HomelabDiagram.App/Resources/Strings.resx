@@ -747,6 +747,9 @@
   <data name="Drag onto the canvas, or click to add." xml:space="preserve">
     <value>Drag onto the canvas, or click to add.</value>
   </data>
+  <data name="Drag the label to move it along the line." xml:space="preserve">
+    <value>Drag the label to move it along the line.</value>
+  </data>
   <data name="Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)" xml:space="preserve">
     <value>Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)</value>
   </data>
@@ -1413,6 +1416,9 @@
   <data name="Move it into another container" xml:space="preserve">
     <value>Move it into another container</value>
   </data>
+  <data name="Move label" xml:space="preserve">
+    <value>Move label</value>
+  </data>
   <data name="Move through the tree, fold and unfold" xml:space="preserve">
     <value>Move through the tree, fold and unfold</value>
   </data>
@@ -1953,6 +1959,9 @@
   <data name="Rename" xml:space="preserve">
     <value>Rename</value>
   </data>
+  <data name="Rename bond" xml:space="preserve">
+    <value>Rename bond</value>
+  </data>
   <data name="Reorder" xml:space="preserve">
     <value>Reorder</value>
   </data>
@@ -1976,6 +1985,9 @@
   </data>
   <data name="Reset colours" xml:space="preserve">
     <value>Reset colours</value>
+  </data>
+  <data name="Reset label position" xml:space="preserve">
+    <value>Reset label position</value>
   </data>
   <data name="Reset route" xml:space="preserve">
     <value>Reset route</value>
@@ -2150,6 +2162,9 @@
   </data>
   <data name="Set a field" xml:space="preserve">
     <value>Set a field</value>
+  </data>
+  <data name="Set bond speed" xml:space="preserve">
+    <value>Set bond speed</value>
   </data>
   <data name="Set on all {0}" xml:space="preserve">
     <value>Set on all {0}</value>
@@ -2367,8 +2382,8 @@
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
   </data>
-  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
-    <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
+  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
+    <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
   </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>

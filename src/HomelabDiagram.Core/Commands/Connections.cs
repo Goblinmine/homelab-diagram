@@ -212,26 +212,21 @@ public static class Connections
     };
 
     /// <summary>A bond's speed: every cable in it gets it (null or empty: not set). One undo step.</summary>
-    public static Batch SetBondSpeed(Project p, Link cable, string? speed) => new()
+    public static Batch SetBondSpeed(Project p, Link cable, string? speed)
     {
-        Commands = [.. (Bonds.For(p, cable.Id)?.Members ?? [cable]).Select(m => (Command)new SetLink
-        {
-            Id = m.Id,
-            Props = new System.Text.Json.Nodes.JsonObject { ["speed"] = string.IsNullOrWhiteSpace(speed) ? null : speed.Trim() },
-        })],
-        Name = "Set bond speed",
-    };
+        var value = string.IsNullOrWhiteSpace(speed) ? null : speed.Trim();
+        ImmutableList<Command> set = [.. (Bonds.For(p, cable.Id)?.Members ?? [cable])
+            .Select(m => new SetLink { Id = m.Id, Props = new System.Text.Json.Nodes.JsonObject { ["speed"] = value } })];
+        return new Batch { Commands = set, Name = "Set bond speed" };
+    }
 
     /// <summary>A new name for a bond: every cable in it gets it (an empty name takes them all out of it). One undo step.</summary>
     public static Batch RenameBond(Project p, Link cable, string? name)
     {
         var members = Bonds.For(p, cable.Id)?.Members ?? [cable];
         var value = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
-        return new Batch
-        {
-            Commands = [.. members.Select(m => (Command)new SetLink { Id = m.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = value } })],
-            Name = "Rename bond",
-        };
+        ImmutableList<Command> set = [.. members.Select(m => new SetLink { Id = m.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = value } })];
+        return new Batch { Commands = set, Name = "Rename bond" };
     }
 
     /// <summary>The link's route was made by hand (for a bond: any of its cables), so it can go back to the automatic one.</summary>

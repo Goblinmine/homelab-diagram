@@ -25,6 +25,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(Disconnect), "disconnect")]
 [JsonDerivedType(typeof(SetLink), "setLink")]
 [JsonDerivedType(typeof(SetLinkRoute), "setLinkRoute")]
+[JsonDerivedType(typeof(MoveLinkLabel), "moveLinkLabel")]
 [JsonDerivedType(typeof(MoveLinkEnd), "moveLinkEnd")]
 [JsonDerivedType(typeof(ReverseLink), "reverseLink")]
 [JsonDerivedType(typeof(SetLayers), "setLayers")]
@@ -615,6 +616,22 @@ public sealed record SetLinkRoute : Command
             B = c.B with { Side = SideB, At = AtB },
         };
         return CommandResult.Success(p with { Links = p.Links.Replace(c, updated) });
+    }
+}
+
+/// <summary>Moves a link's label along its line: <see cref="At"/> is the share of the route from end a (0–1); null puts it back
+/// where the router places it.</summary>
+public sealed record MoveLinkLabel : Command
+{
+    public required string Id { get; init; }
+    public double? At { get; init; }
+    protected override string Describe() => At is null ? "Reset label position" : "Move label";
+
+    protected override CommandResult Run(Project p)
+    {
+        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var at = At is { } v ? Math.Round(Math.Clamp(v, 0, 1), 4) : (double?)null;
+        return CommandResult.Success(p with { Links = p.Links.Replace(c, c with { LabelAt = at }) });
     }
 }
 

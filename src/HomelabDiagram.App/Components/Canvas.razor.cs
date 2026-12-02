@@ -33,7 +33,7 @@ public partial class Canvas
     private const double Grid = 8;
 
     // ---- gesture state
-    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link }
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link, Label }
     private Gesture _gesture;
     private Pt _start;
     private bool _toggleOnClick;
@@ -73,6 +73,7 @@ public partial class Canvas
         Gesture.Cable or Gesture.Link => "connecting",
         Gesture.Segment => "grabbing",
         Gesture.Resize => "ew-resize",
+        Gesture.Label => "moving",
         _ => _hoverPort is null ? "" : _hoverPortUsed ? "port-used" : "port-hover",
     };
 
@@ -205,6 +206,11 @@ public partial class Canvas
             StartLinkGesture();
             return;
         }
+        if (handle == "label" && cableId is not null && State.Project.FindLink(cableId) is not null)
+        {
+            StartLabel(cableId, p);
+            return;
+        }
         if (handle is not null)
         {
             StartResize(handle, p);
@@ -302,6 +308,9 @@ public partial class Canvas
             case Gesture.Link:
                 UpdateLinkTarget(p);
                 break;
+            case Gesture.Label:
+                MoveLabel(p);
+                break;
         }
     }
 
@@ -352,6 +361,10 @@ public partial class Canvas
             case Gesture.Link:
                 FinishLinkGesture(p);
                 break;
+            case Gesture.Label when moved:
+                MoveLabel(p);
+                CommitLabel();
+                break;
         }
         ResetGesture();
         OnHover(x, y);   // the hover from before the press is stale now
@@ -375,6 +388,8 @@ public partial class Canvas
         _cableTarget = null;
         _cableCard = null;
         _segmentCable = null;
+        _labelLink = null;
+        _labelAt = null;
         _route = null;
         _routeNow = null;
         _moveOffset = null;
@@ -881,6 +896,7 @@ public partial class Canvas
     private List<RoutedLink> LiveCables()
     {
         if (DraggedCables() is { } d) return d;
+        if (LiveLabel() is { } label) return [label];
         if (_moveOffset is not { } o) return [];
         // an end inside a card (a chip) moves with its card
         return [.. State.Layout.Links.Where(rc => _moveStart.ContainsKey(rc.A.CardId) && _moveStart.ContainsKey(rc.B.CardId)).Select(rc => rc.Moved(o.X, o.Y))];
@@ -892,7 +908,9 @@ public partial class Canvas
     {
         if (_routeNow is not { } r || _segmentCable is null || Routed(_segmentCable) is not { } rc) return null;
         var live = rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
-        if (_routePart?.StartsWith("end:") == true || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable) return [live];
+        // a label moved by hand keeps its share of the line
+        if (_routePart?.StartsWith("end:") == true || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable)
+            return [RouteLabel.Place(State.Layout.Ctx, live, LabelCards())];
         var members = bond.Members.Select(m => m.Id == live.Link.Id ? live : Routed(m.Id)).OfType<RoutedLink>().ToList();
         var cards = State.Layout.Nodes.Values.Where(n => n.Node is not AreaNode).Select(n => n.Bounds.Inflate(6)).ToList();
         return CableRouter.Follow(bond, members, l => LinkRenderer.LookOf(State.Layout.Ctx, l).Width, cards);
@@ -908,9 +926,9 @@ public partial class Canvas
 
     private void BuildCableCache()
     {
-        var dragged = _routeNow is not null ? DraggedIds() : [];
-        var skip = _routeNow is not null ? string.Join(",", dragged) : _moveOffset is not null ? string.Join(",", _moveStart.Keys) : null;
-        var moved = _routeNow is null && _moveOffset is not null;
+        HashSet<string> dragged = _routeNow is not null ? DraggedIds() : LiveLabel() is not null ? [_labelLink!] : [];
+        var skip = dragged.Count > 0 ? string.Join(",", dragged) : _moveOffset is not null ? string.Join(",", _moveStart.Keys) : null;
+        var moved = dragged.Count == 0 && _moveOffset is not null;
         if (ReferenceEquals(_cableCache.Layout, State.Layout) && _cableCache.Skip == skip) return;
         var cables = new StringBuilder();
         var labels = new StringBuilder();

@@ -56,7 +56,51 @@ public sealed record BondMark(string Text, Pt Center, bool Horizontal, double Ac
     /// <summary>How far the middle of the bundle is from the first cable, to the right of its direction (see <see cref="CableRouter.Offset"/>).</summary>
     public double Middle { get; init; }
 
-    public BondMark Moved(double dx, double dy) => this with { Center = new Pt(Center.X + dx, Center.Y + dy) };
+    /// <summary>
+    /// Part of the bundle the ring can sit on: from <see cref="P"/> to <see cref="Q"/> along its middle, where all its cables
+    /// run side by side; <see cref="From"/>–<see cref="To"/> px along the first cable's route. <see cref="Level"/>: horizontal.
+    /// </summary>
+    public readonly record struct Stretch(Pt P, Pt Q, double From, double To, bool Level);
+
+    /// <summary>Where the ring can go (see <see cref="Slide"/>).</summary>
+    public IReadOnlyList<Stretch> Track { get; init; } = [];
+
+    /// <summary>How wide the label is drawn (with its knock-out).</summary>
+    public double LabelWidth => TextMetrics.Width(Text, LabelSize, 500) + 12;
+
+    /// <summary>
+    /// The ring and its label moved along the bundle: to the place on its <see cref="Track"/> nearest to <paramref name="along"/>
+    /// px along the first cable's route where the label covers none of the <paramref name="cards"/>.
+    /// </summary>
+    public BondMark Slide(double along, IReadOnlyList<Rect> cards)
+    {
+        const double margin = 8;   // off the corners, where the cables turn
+        var spots = new List<(double Off, Pt At, bool Level)>();
+        foreach (var t in Track)
+        {
+            var len = t.To - t.From;
+            if (len < 0.5) continue;
+            var (lo, hi) = len > 2 * margin ? (t.From + margin, t.To - margin) : ((t.From + t.To) / 2, (t.From + t.To) / 2);
+            Pt At(double s) => new(t.P.X + (t.Q.X - t.P.X) * (s - t.From) / len, t.P.Y + (t.Q.Y - t.P.Y) * (s - t.From) / len);
+            if (along >= lo && along <= hi) spots.Add((0, At(along), t.Level));
+            for (var s = lo; s < hi + 2; s += 2) spots.Add((Math.Abs(Math.Min(s, hi) - along), At(Math.Min(s, hi)), t.Level));
+        }
+        BondMark? first = null;
+        foreach (var (_, at, level) in spots.OrderBy(x => x.Off))
+            foreach (var flip in new[] { false, true })
+            {
+                var m = this with { Center = at, Horizontal = level, LabelFlipped = flip };
+                first ??= m;
+                if (!cards.Any(r => r.Intersects(m.LabelBox(LabelWidth)))) return m;
+            }
+        return first ?? this;
+    }
+
+    public BondMark Moved(double dx, double dy) => this with
+    {
+        Center = new Pt(Center.X + dx, Center.Y + dy),
+        Track = [.. Track.Select(t => t with { P = new Pt(t.P.X + dx, t.P.Y + dy), Q = new Pt(t.Q.X + dx, t.Q.Y + dy) })],
+    };
 }
 
 /// <summary>A link with its route. <see cref="Over"/>: drawn over the cards (an end is nested in a card), else under them.</summary>
@@ -287,26 +331,39 @@ public static class CableRouter
         var middle = lanes is null ? 0 : (Math.Min(0, lanes.Min()) + Math.Max(0, lanes.Max())) * gap / 2;
         var spread = best is null ? 0 : (n - 1) * gap;
         var labelWidth = TextMetrics.Width(text, BondMark.LabelSize, 500) + 12;
+        // where the ring can go: the shared part of each stretch, moved to the middle of the bundle (the lanes are to the right
+        // of the first cable's direction), and how far along the first cable's route it is
+        var track = new List<BondMark.Stretch>();
+        var along = 0.0;
+        for (var i = 0; i < last; i++)
+        {
+            var (p, q) = (pts[i], pts[i + 1]);
+            var (a, b) = Shared(i);
+            if (Len(p, a) > Len(p, b)) (a, b) = (b, a);   // Shared gives the ends in coordinate order
+            var (nx, ny) = Normal(p, q);
+            Pt Mid(Pt x) => new(x.X + nx * middle, x.Y + ny * middle);
+            track.Add(new BondMark.Stretch(Mid(a), Mid(b), along + Len(p, a), along + Len(p, b), Math.Abs(p.Y - q.Y) < 0.5));
+            along += Len(p, q);
+        }
         // the longest stretch where the label is clear of the cards: below a level stretch or right of an upright one, else on
         // the other side
         BondMark? mark = null;
         var bestScore = double.MaxValue;
-        for (var i = 0; i < last; i++)
+        foreach (var t in track)
         {
-            var (a, b) = Shared(i);
-            var len = Len(a, b);
-            // the lanes are to the right of the first cable's direction (Shared gives the ends in coordinate order)
-            var (nx, ny) = Normal(pts[i], pts[i + 1]);
-            var center = new Pt((a.X + b.X) / 2 + nx * middle, (a.Y + b.Y) / 2 + ny * middle);
+            var len = t.To - t.From;
+            var center = new Pt((t.P.X + t.Q.X) / 2, (t.P.Y + t.Q.Y) / 2);
             foreach (var flip in new[] { false, true })
             {
-                var m = new BondMark(text, center, Math.Abs(a.Y - b.Y) < 0.5, spread / 2 + width / 2 + 4) { Middle = middle, LabelFlipped = flip };
+                var m = new BondMark(text, center, t.Level, spread / 2 + width / 2 + 4) { Middle = middle, LabelFlipped = flip, Track = track };
                 var box = m.LabelBox(labelWidth);
                 var clear = len >= 24 && !cards.Any(r => r.Intersects(box));
                 var score = (clear ? 0 : 1_000_000) - len + (flip ? 0.5 : 0);
                 if (score < bestScore) (bestScore, mark) = (score, m);
             }
         }
+        // moved along the bundle by hand
+        if (mark is not null && lead.Link.LabelAt is { } labelAt) mark = mark.Slide(labelAt * along, cards);
         result[at[0]] = lead with { InBond = true, Bond = mark };
     }
 
@@ -561,7 +618,14 @@ public static class CableRouter
         var leadPts = result[at[0]].Points;
         var (lp, lq) = Enumerable.Range(0, leadPts.Count - 1).Select(i => (leadPts[i], leadPts[i + 1])).MaxBy(t => Len(t.Item1, t.Item2));
         var shift = (middle - lp.X) * Normal(lp, lq).X;
-        result[at[0]] = result[at[0]] with { Bond = new BondMark(bond.Text, new Pt(middle, (top + bottom) / 2), false, span / 2 + width / 2 + 4) { Middle = shift } };
+        // the ring's track: the lanes' run between the turns, along the first cable's route
+        var total = RouteLabel.Length(leadPts);
+        var (from, to) = (RouteLabel.Fraction(leadPts, new Pt(lp.X, top)) * total, RouteLabel.Fraction(leadPts, new Pt(lp.X, bottom)) * total);
+        var run = from <= to ? new BondMark.Stretch(new Pt(middle, top), new Pt(middle, bottom), from, to, false)
+                             : new BondMark.Stretch(new Pt(middle, bottom), new Pt(middle, top), to, from, false);
+        var mark = new BondMark(bond.Text, new Pt(middle, (top + bottom) / 2), false, span / 2 + width / 2 + 4) { Middle = shift, Track = [run] };
+        if (lead.Link.LabelAt is { } labelAt) mark = mark.Slide(labelAt * total, [.. obstacles.Select(o => o.Rect)]);
+        result[at[0]] = result[at[0]] with { Bond = mark };
         return true;
     }
 

@@ -180,6 +180,9 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .canvas .cable-hit { pointer-events: stroke; cursor: pointer; }
 .canvas .cables, .canvas .cable-labels, .canvas .overlay { pointer-events: none; }
 .canvas .cables .cable-hit { pointer-events: stroke; }
+/* a link's label (a bond's ring and label) is dragged along its line */
+.canvas [data-handle="label"] { pointer-events: all; cursor: move; }
+.canvas.moving, .canvas.moving [data-node] { cursor: move; }
 /* a locked object: a press on its body passes through to what is behind it; its name, content and ports stay live */
 .canvas [data-locked] .locked-body { pointer-events: none; }
 .canvas [data-locked] .lock-live { pointer-events: all; }

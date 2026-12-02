@@ -165,6 +165,7 @@ public partial class Canvas
             items.Add(new(L["Edit label"], null, () => StartRenameCable(cableId)));
             items.Add(new(L["Add bend here"], null, () => AddBend(cableId, p)));
             items.Add(new(L["Reset route"], null, () => Run(Connections.ResetRoute(State.Project, cable)), Disabled: !Connections.HasHandRoute(State.Project, cable)));
+            items.Add(new(L["Reset label position"], null, () => ResetLabel(cableId), Disabled: !LabelMoved(cableId)));
             if (cable.Kind is LinkKind.Flow or LinkKind.Power)
                 items.Add(new(L["Reverse direction"], null, () => Run(new ReverseLink { Id = cableId })));
             items.Add(null);

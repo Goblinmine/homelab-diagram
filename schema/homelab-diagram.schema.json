@@ -1495,6 +1495,13 @@
               "null"
             ]
           },
+          "labelAt": {
+            "description": "Where the label sits along the line, moved there by hand: the share of the drawn route's length from end a (0–1); it keeps that share when the route changes. Not set = placed automatically. A bond's ring and label: on its first cable; links drawn as one line that fans out: on the first of them.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "waypoints": {
             "description": "Manual route corners. Empty = routed automatically.",
             "type": "array",

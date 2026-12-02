@@ -23,6 +23,21 @@ public class JsonTests
     }
 
     [Fact]
+    public void A_label_moved_along_its_link_is_saved_and_files_without_it_still_open()
+    {
+        var p = TestData.Small().Run(new MoveLinkLabel { Id = "c1", At = 0.25 });
+        var json = ProjectJson.Serialize(p);
+        Assert.Contains("\"labelAt\": 0.25", json);
+        Assert.Equal(0.25, ProjectJson.Deserialize(json).FindLink("c1")!.LabelAt);
+
+        // a file from before: no labelAt anywhere, so every label is placed automatically
+        var old = ProjectJson.Deserialize(ProjectJson.Serialize(TestData.Small()));
+        Assert.All(old.Links, l => Assert.Null(l.LabelAt));
+        Assert.DoesNotContain("labelAt", ProjectJson.Serialize(old));
+        Assert.Null(p.Run(new MoveLinkLabel { Id = "c1" }).FindLink("c1")!.LabelAt);
+    }
+
+    [Fact]
     public void Commands_round_trip()
     {
         var c = new Batch { Commands = [new MoveNode { Id = "pc", X = 1, Y = 2 }, new Connect { Link = new Link { Id = "", A = new("a", "1"), B = new("b", "2") } }] };

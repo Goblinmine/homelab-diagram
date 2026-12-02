@@ -801,6 +801,14 @@ public static class LinkRouter
             if (!((x.A.Nested && x.A.Card == id) || (x.B.Nested && x.B.Card == id))) blockers.Add(r);
         foreach (var card in new[] { x.A, x.B }.Where(e => e.Nested).Select(e => e.Card).Distinct())
             blockers.AddRange(s.Inner(card).Select(i => i.Rect));
+        if (x.Link.LabelAt is { } at)
+        {
+            // moved along the line by hand: there, or the nearest place along it clear of the cards and chips
+            x.Label = RouteLabel.Spot(pts, at, w, LinkRenderer.LookOf(ctx, x.Link).Width, blockers);
+            var b = x.Label.Value;
+            s.Labels.Add(new Rect(b.Anchor == "middle" ? b.X - w / 2 : b.Anchor == "start" ? b.X : b.X - w, b.Y - 13.5, w, 19.5));
+            return;
+        }
         blockers.AddRange(s.Labels);
 
         bool OnAll(Pt p, Pt q) => x.Bundle is null || x.Bundle.All(m => m.Path is { } mp && Enumerable.Range(0, mp.Count - 1).Any(i =>

@@ -59,6 +59,9 @@ public sealed class LayoutCache
         if (links is null)
         {
             var cables = CableRouter.Route(p, nodes, l => Rendering.LinkRenderer.LookOf(ctx, l).Width);
+            // a cable's label moved by hand along its line (the others are placed by the renderer)
+            var cards = nodes.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(2))).ToList();
+            cables = [.. cables.Select(c => RouteLabel.Place(ctx, c, cards))];
             links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
             var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
             links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));

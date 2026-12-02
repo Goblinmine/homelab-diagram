@@ -73,9 +73,19 @@
 <section class="panel-section">
     <div class="button-row">
         <button type="button" class="btn ghost" disabled="@(!Connections.HasHandRoute(State.Project, Link))" @onclick="() => State.Dispatch(Connections.ResetRoute(State.Project, Link))">@L["Reset route"]</button>
+        @if (!string.IsNullOrWhiteSpace(Link.Label))
+        {
+            <button type="button" class="btn ghost" disabled="@(Link.LabelAt is null)" @onclick="() => State.Dispatch(new MoveLinkLabel { Id = Link.Id })">@L["Reset label position"]</button>
+        }
         <button type="button" class="btn danger-ghost" @onclick="() => State.Dispatch(new Disconnect { Id = Link.Id })">@L[Link.Kind == LinkKind.Cable ? N("Delete cable") : N("Delete link")]</button>
     </div>
-    <p class="field-hint">@L[Hint]</p>
+    <p class="field-hint">
+        @L[Hint]
+        @if (!string.IsNullOrWhiteSpace(Link.Label))
+        {
+            @(" " + L["Drag the label to move it along the line."])
+        }
+    </p>
 </section>
 
 @code {

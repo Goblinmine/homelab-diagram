@@ -185,7 +185,9 @@ public static class LinkRenderer
         var c = rc.Link;
         var look = LookOf(ctx, c);
         var g = d.Group("cable-labels");
-        if (rc.Bond is { } bond) return g.Add(BondRing(d, bond, look.Trunk ? ctx.Theme.Trunk : look.Color));
+        // in the editor a label is dragged along its line (the bond's ring with it)
+        SvgEl Grip(SvgEl el) => ctx.Options.Editor ? el.A("data-cable", c.Id).A("data-handle", "label") : el;
+        if (rc.Bond is { } bond) return g.Add(Grip(BondRing(d, bond, look.Trunk ? ctx.Theme.Trunk : look.Color)));
         if (rc.InBond) return null;
         var any = false;
         var label = ctx.LinkLabel(c);
@@ -204,7 +206,8 @@ public static class LinkRenderer
             // placed by the link router, clear of cards, chips and other labels (or left out)
             if (rc.Label is { } spot && !string.IsNullOrWhiteSpace(label))
             {
-                g.Add(d.Label(spot.X, spot.Y, label, ctx.Theme.Muted, 11.5, spot.Anchor));
+                var upright = spot.Anchor != "middle" && c.Kind == LinkKind.Cable && look.Trunk;
+                g.Add(Grip(d.Label(spot.X, spot.Y, label, upright ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, spot.Anchor)));
                 any = true;
             }
         }
@@ -223,8 +226,8 @@ public static class LinkRenderer
             var my = (p0.Y + p1.Y) / 2;
             // a short line (two chips side by side) would vanish under its label: the label goes above it
             var above = !vertical && c.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, label, 11.5) + 2 * ArrowLen;
-            g.Add(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, label, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
-                           : d.Label(mx, above ? my - 9 : my + 4, label, ctx.Theme.Muted, 11.5));
+            g.Add(Grip(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, label, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
+                                : d.Label(mx, above ? my - 9 : my + 4, label, ctx.Theme.Muted, 11.5)));
             any = true;
         }
         return any ? g : null;

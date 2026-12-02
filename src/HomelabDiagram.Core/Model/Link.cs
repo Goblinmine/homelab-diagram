@@ -79,6 +79,12 @@ public sealed record Link
     /// (waypoints) is kept on its first cable in the file; the others' waypoints are not used. Cables only.
     /// </summary>
     public string? Bond { get; init; }
+    /// <summary>
+    /// Where the label sits along the line, moved there by hand: the share of the drawn route's length from end a (0–1); it
+    /// keeps that share when the route changes. Not set = placed automatically. A bond's ring and label: on its first cable;
+    /// links drawn as one line that fans out: on the first of them.
+    /// </summary>
+    public double? LabelAt { get; init; }
     /// <summary>Manual route corners. Empty = routed automatically.</summary>
     public ImmutableList<Pt> Waypoints { get; init; } = [];
 
