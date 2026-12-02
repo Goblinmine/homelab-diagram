@@ -13,6 +13,14 @@ public sealed class DiagramLayout
     /// end (<see cref="RoutedLink.Over"/>) over them.</summary>
     public required IReadOnlyList<RoutedLink> Links { get; init; }
 
+    /// <summary>The areas (rooms, racks, sites), bigger ones first: drawn before everything else, also before the links between
+    /// cards, so a link that runs over an area is drawn on top of it and takes the click there (the canvas draws in the same
+    /// order as the export).</summary>
+    public IEnumerable<NodeLayout> Backdrops => Nodes.Values.Where(n => n.Node is AreaNode);
+
+    /// <summary>Every top-level node but the areas, in drawing order: over the links between cards.</summary>
+    public IEnumerable<NodeLayout> Cards => Nodes.Values.Where(n => n.Node is not AreaNode);
+
     public Rect Bounds
     {
         get

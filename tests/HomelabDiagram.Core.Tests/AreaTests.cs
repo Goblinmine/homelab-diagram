@@ -88,6 +88,24 @@ public class AreaTests
     }
 
     [Fact]
+    public void A_link_over_an_area_is_drawn_on_top_of_it_so_it_takes_the_click()
+    {
+        // the canvas hit-tests by drawing order: whatever is drawn last under the pointer gets the click
+        var p = Lab();
+        var layout = new LayoutCache().Build(p, Editor);
+        Assert.Equal(["basement", "rack", "hetzner"], layout.Backdrops.Select(n => n.Node.Id));   // bigger areas first
+        Assert.DoesNotContain(layout.Cards, n => n.Node is AreaNode);
+        Assert.Equal(layout.Nodes.Count, layout.Backdrops.Count() + layout.Cards.Count());
+
+        // the export draws in the same order: the areas, the cable from the switch to the server inside the rack, the cards
+        var svg = Export.SvgExporter.Export(p, new Export.ExportOptions { Redacted = false });
+        var lastArea = svg.LastIndexOf("class=\"node area\"", StringComparison.Ordinal);
+        var cable = svg.IndexOf("data-cable=\"c2\"", StringComparison.Ordinal);
+        var firstCard = svg.IndexOf("class=\"node device\"", StringComparison.Ordinal);
+        Assert.True(lastArea >= 0 && lastArea < cable && cable < firstCard, "areas, then the cable over them, then the cards");
+    }
+
+    [Fact]
     public void Search_finds_cards_by_the_area_they_are_in_when_given_the_map()
     {
         var p = Lab();

@@ -14,8 +14,13 @@
     <rect class="canvas-bg" x="0" y="0" width="100%" height="100%" fill="transparent" />
     <g @ref="_viewport" class="viewport">
         <rect class="canvas-bg" x="-20000" y="-20000" width="40000" height="40000" fill="url(#canvas-dots)" />
+        @* areas under the links: a link over a room or rack is on top of it, and gets the click *@
+        @foreach (var n in State.Layout.Backdrops)
+        {
+            <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" />
+        }
         <g class="cables">@((MarkupString)CablesMarkup())</g>
-        @foreach (var n in State.Layout.Nodes.Values)
+        @foreach (var n in State.Layout.Cards)
         {
             <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" />
         }
