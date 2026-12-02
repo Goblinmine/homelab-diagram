@@ -198,7 +198,7 @@ public class BondTests
 
     /// <summary>
     /// <paramref name="other"/> runs beside <paramref name="lead"/>, parallel at the bond's spacing, along the lead's route between
-    /// its port stubs (all but where it fans out to its own port), its longest stretch all the way; and they don't cross.
+    /// its port stubs (all but where it fans out to its own port), its longest stretch nearly all the way; and they don't cross.
     /// </summary>
     private static void AssertAlongside(RoutedLink lead, RoutedLink other, double maxGap = 16)
     {
@@ -208,8 +208,9 @@ public class BondTests
                         && (Math.Abs(l.P.Y - l.Q.Y) < 0.5 ? Math.Abs(s.P.Y - l.P.Y) : Math.Abs(s.P.X - l.P.X)) is var g && g >= 8 && g <= maxGap)
             .Select(s => Shared(l, s)).DefaultIfEmpty(0).Max();
         var inner = Segments(lead.Points).Skip(1).SkipLast(1).ToList();
-        var longest = inner.MaxBy(Len);
-        Assert.True(Beside(longest) >= Len(longest) - 2 * maxGap - 1, $"longest: lead {Show(lead)} / other {Show(other)}");
+        // the longest stretch of the route (the bundle), all but where the cables fan out near a port
+        var longest = Segments(lead.Points).MaxBy(Len);
+        Assert.True(Beside(longest) >= Len(longest) - 2 * maxGap - 24, $"longest: lead {Show(lead)} / other {Show(other)}");
         Assert.True(inner.Sum(Beside) >= inner.Sum(Len) - 2 * 64, $"along: lead {Show(lead)} / other {Show(other)}");
         Assert.False(Segments(lead.Points).Any(s => Segments(other.Points).Any(t => Cross(s, t))), $"crossing: lead {Show(lead)} / other {Show(other)}");
     }
@@ -349,6 +350,69 @@ public class BondTests
         for (var i = 0; i < all.Count; i++)
             for (var j = i + 1; j < all.Count; j++)
                 Assert.DoesNotContain(Segments(all[i].Points), s => Segments(all[j].Points).Any(t => Cross(s, t)));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Each_cable_of_a_bond_branches_into_its_own_port_without_turning_back_wherever_the_bundle_ends(int count)
+    {
+        var p = Bonded();
+        if (count == 3) p = p.Run(Connections.BondWith(p, p.FindLink("c1")!));
+        var b = Assert.Single(Cables(p), r => r.Bond is not null).Points[^1];
+        // the bundle comes from the right or the left above the switch, turns down at x and jogs to the first cable's port
+        // (as dragging its last corner does): x sweeps across and past all the ports on both sides
+        foreach (var from in new[] { 600.0, -200.0 })
+            for (var x = 40.0; x <= 420; x += 6)
+            {
+                var routed = p.Run(new SetLinkRoute { Id = "c1", Waypoints = [new Pt(from, 250), new Pt(x, 330), new Pt(b.X, b.Y - RouteEdit.Stub)] });
+                var routes = Cables(routed);
+                Assert.Equal(count, routes.Count);
+                var where = $"from {from}, x {x}: " + string.Join(" / ", routes.Select(Show));
+                foreach (var r in routes)
+                {
+                    var segs = Segments(r.Points).ToList();
+                    // no hairpin: never back the way it came after one short stretch
+                    for (var i = 0; i + 2 < segs.Count; i++)
+                    {
+                        var (u, w) = (segs[i], segs[i + 2]);
+                        var opposite = (u.Q.X - u.P.X) * (w.Q.X - w.P.X) + (u.Q.Y - u.P.Y) * (w.Q.Y - w.P.Y) < 0;
+                        var middle = Math.Abs(segs[i + 1].P.X - segs[i + 1].Q.X) + Math.Abs(segs[i + 1].P.Y - segs[i + 1].Q.Y);
+                        Assert.False(opposite && middle < 30, $"U-turn in {Show(r)}; {where}");
+                    }
+                }
+                // none runs along another, and none crosses another
+                for (var i = 0; i < routes.Count; i++)
+                    for (var j = i + 1; j < routes.Count; j++)
+                        foreach (var s in Segments(routes[i].Points))
+                            foreach (var t in Segments(routes[j].Points))
+                            {
+                                Assert.False(Cross(s, t), $"crossing; {where}");
+                                var collinear = (Math.Abs(s.P.Y - s.Q.Y) < 0.01 && Math.Abs(t.P.Y - t.Q.Y) < 0.01 && Math.Abs(s.P.Y - t.P.Y) < 0.5)
+                                    || (Math.Abs(s.P.X - s.Q.X) < 0.01 && Math.Abs(t.P.X - t.Q.X) < 0.01 && Math.Abs(s.P.X - t.P.X) < 0.5);
+                                Assert.False(collinear && Shared(s, t) > 1, $"on top of each other; {where}");
+                            }
+            }
+    }
+
+    [Fact]
+    public void On_a_card_without_its_port_row_the_cables_of_a_bond_enter_side_by_side()
+    {
+        var p = Bonded();
+        p = p.Run(new SetNodeProps { Id = "sw", Props = new System.Text.Json.Nodes.JsonObject { ["showPortRow"] = false } });
+        foreach (var routed in new[] { p, Route(p, e => e.MoveSegment(e.Segments().FindIndex(s => s.Vertical && s.Length > 100), 100)) })
+        {
+            var routes = Cables(routed);
+            var lead = Assert.Single(routes, r => r.Bond is not null);
+            var other = Assert.Single(routes, r => r.Bond is null);
+            var (l, o) = (lead.Points[^1], other.Points[^1]);
+            // beside each other on the switch's edge, one gap apart, both straight into it
+            Assert.Equal(l.Y, o.Y, 1);
+            Assert.InRange(Math.Abs(l.X - o.X), 8, 16);
+            Assert.Equal(o.X, other.Points[^2].X, 1);
+            Assert.Equal(o, other.B.Point);
+            AssertAlongside(lead, other);
+        }
     }
 
     private static Pt Midpoint((Pt P, Pt Q) s) => new((s.P.X + s.Q.X) / 2, (s.P.Y + s.Q.Y) / 2);

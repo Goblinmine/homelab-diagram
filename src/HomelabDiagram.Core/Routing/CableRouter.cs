@@ -59,6 +59,8 @@ public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, 
     public bool InBond { get; init; }
     /// <summary>On the first cable of a bond: the ring and the bond's label.</summary>
     public BondMark? Bond { get; init; }
+    /// <summary>A bond's other cable: how far its lane is from the first cable's route (to the right of its direction).</summary>
+    public double Lane { get; init; }
     /// <summary>The router placed the label (links without ports): at <see cref="Label"/>, or nowhere when that is null
     /// (no free spot, or another link of its bundle carries it). False: the renderer places it on the longest stretch (cables).</summary>
     public bool LabelPlaced { get; init; }
@@ -130,7 +132,7 @@ public static class CableRouter
             else pending.Add(Make(aTop, bTop, false, true));
         }
 
-        SlideEdgePorts(pending.Where(x => !Hand(x.Cable)).ToList());
+        SlideEdgePorts(pending.Where(x => !Hand(x.Cable) && !followers.Contains(x.Cable.Id)).ToList());
         AssignLanes(pending.Where(x => !Hand(x.Cable)).ToList());
 
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(6))).ToList();
@@ -178,7 +180,9 @@ public static class CableRouter
         var at = bond.Members.Select(m => result.FindIndex(r => r.Link.Id == m.Id)).Where(i => i >= 0).ToList();
         if (at.Count < 2) return;
         var w = at.Max(i => width(result[i].Link));
-        if (!result[at[0]].Link.Manual && Bus(bond, at, result, w + BondRoom, w, obstacles)) return;
+        // a bus fans out to each cable's own port: only where both cards show their port rows
+        var rows = at.All(i => result[i].A.OnRow && result[i].B.OnRow);
+        if (!result[at[0]].Link.Manual && rows && Bus(bond, at, result, w + BondRoom, w, obstacles)) return;
         Follow(bond.Text, at, result, w + BondRoom, w, [.. obstacles.Select(o => o.Rect)]);
     }
 
@@ -214,22 +218,24 @@ public static class CableRouter
         if (lead.Points.Count >= 2 && lead.A.NodeId != lead.B.NodeId)
         {
             var bestCost = double.MaxValue;
-            foreach (var choice in LaneChoices(n - 1))
+            var members = at.Skip(1).Select(i => result[i]).ToList();
+            // the turns into the ports a little out from the card, or close to it where that keeps the cables from crossing
+            foreach (var (choice, stub) in LaneChoices(n - 1).SelectMany(c => new[] { (c, BondStub), (c, DropStub) }))
             {
-                var r = Ranks(at, result, lead, choice, gap);
-                var paths = new List<List<Pt>>();
-                for (var k = 0; k < choice.Length; k++)
-                {
-                    if (Along(result[at[k + 1]], lead, choice[k] * gap, r[k].A, r[k].B, gap) is not { } path) break;
-                    paths.Add(path);
-                }
-                if (paths.Count < choice.Length) continue;
-                var cost = BundleCost(lead, paths, [.. at.Skip(1).Select(i => result[i])]);
+                if (Paths(lead, members, choice, gap, stub) is not { } paths) continue;
+                var cost = BundleCost(lead, paths, members);
                 if (cost < bestCost - 0.01) (bestCost, best, lanes) = (cost, paths, choice);
             }
         }
         if (best is not null)
-            for (var k = 0; k < best.Count; k++) result[at[k + 1]] = result[at[k + 1]] with { Points = best[k], InBond = true };
+            for (var k = 0; k < best.Count; k++)
+            {
+                // an end beside the first cable's (a card without a port row) is where its lane meets the card
+                var m = result[at[k + 1]];
+                var same = m.A.NodeId == lead.A.NodeId;
+                var (pa, pb) = same ? (best[k][0], best[k][^1]) : (best[k][^1], best[k][0]);
+                result[at[k + 1]] = m with { Points = best[k], InBond = true, Lane = lanes![k] * gap, A = m.A with { Point = pa }, B = m.B with { Point = pb } };
+            }
         else
             foreach (var i in at.Skip(1)) result[i] = result[i] with { InBond = true };
 
@@ -311,35 +317,6 @@ public static class CableRouter
     }
 
     /// <summary>
-    /// At each end, how far out each cable turns to its lane (0 = nearest the card): on each side of the lanes, the further a
-    /// port is from its lane the further out the turn, so the turns nest instead of crossing.
-    /// </summary>
-    private static (int A, int B)[] Ranks(List<int> at, List<RoutedLink> result, RoutedLink lead, int[] lanes, double gap)
-    {
-        var pts = lead.Points;
-        var across = new List<(int K, double A, double B)>();
-        for (var k = 0; k < lanes.Length; k++)
-        {
-            var m = result[at[k + 1]];
-            var same = m.A.NodeId == lead.A.NodeId;
-            var (s, e) = same ? (m.A.Point, m.B.Point) : (m.B.Point, m.A.Point);
-            var lane = Offset(pts, lanes[k] * gap);
-            across.Add((k, Across(pts[0], pts[1], lane[0], s), Across(pts[^1], pts[^2], lane[^1], e)));
-        }
-        static Dictionary<int, int> Rank(IEnumerable<(int K, double D)> items) =>
-            items.GroupBy(t => Math.Sign(Math.Round(t.D, 1)))
-                .SelectMany(g => g.OrderBy(t => Math.Abs(t.D)).Select((t, r) => (t.K, R: g.Key == 0 ? 0 : r)))
-                .ToDictionary(t => t.K, t => t.R);
-        var ra = Rank(across.Select(t => (t.K, t.A)));
-        var rb = Rank(across.Select(t => (t.K, t.B)));
-        return [.. Enumerable.Range(0, lanes.Length).Select(k => (ra[k], rb[k]))];
-    }
-
-    /// <summary>How far <paramref name="lane"/> is from <paramref name="port"/> across the stretch p → q (signed).</summary>
-    private static double Across(Pt p, Pt q, Pt lane, Pt port) =>
-        Math.Abs(p.X - q.X) < 0.01 ? lane.X - port.X : lane.Y - port.Y;
-
-    /// <summary>
     /// What a way of laying out a bond costs: crossings between its cables (most), a cable leaving its port into its own card,
     /// and stretches of two of them on top of each other.
     /// </summary>
@@ -368,50 +345,98 @@ public static class CableRouter
     }
 
     /// <summary>
-    /// A bond cable's route beside its first cable's, <paramref name="d"/> px across (to the right of its direction): straight out
-    /// of its own port for <see cref="BondStub"/> px (further for a later rank, so the turns nest), across to its lane, along the
-    /// first cable's whole route, and back to its own port the same way at the other end. Where the first cable turns too close
-    /// to its port for that, the cable runs straight out to where its lane turns. Null when the route is too short to share.
+    /// The routes of a bond's other cables for one choice of <paramref name="lanes"/> (in gaps beside the first cable's route):
+    /// each runs in its lane and branches off to its own port near each end (see <see cref="BranchTo"/>). Where several turn
+    /// off one stretch the same way, the one further out turns first, so the turns nest. Null when a cable can't share the
+    /// route (it is too short, or its port can't be reached from its lane).
     /// </summary>
-    private static List<Pt>? Along(RoutedLink m, RoutedLink lead, double d, int rankA, int rankB, double gap)
+    private static List<List<Pt>>? Paths(RoutedLink lead, List<RoutedLink> members, int[] lanes, double gap, double stub)
     {
         var lp = lead.Points;
-        var lane = Offset(lp, d);
-        var same = m.A.NodeId == lead.A.NodeId;
-        var (s, e) = same ? (m.A.Point, m.B.Point) : (m.B.Point, m.A.Point);
-        var last = lp.Count - 1;
-        var (u, lenA) = (Unit(lp[0], lp[1]), Len(lp[0], lp[1]));
-        var (v, lenB) = (Unit(lp[last], lp[last - 1]), Len(lp[last], lp[last - 1]));
-        var (ta, tb) = (BondStub + rankA * gap, BondStub + rankB * gap);
-        var path = new List<Pt> { s };
-        var head = last == 1 ? ta + tb + 8 <= lenA : ta + 8 <= lenA;
-        if (head)
+        var laneOf = lanes.Select(l => Offset(lp, l * gap)).ToList();
+        var back = laneOf.Select(l => Enumerable.Reverse(l).ToList()).ToList();
+        // each cable's ends: (at the first cable's A card, at its B card)
+        var ends = members.Select(m => m.A.NodeId == lead.A.NodeId ? (S: m.A, E: m.B) : (S: m.B, E: m.A)).ToList();
+        var k0 = Enumerable.Range(0, members.Count).ToList();
+        var first = k0.Select(k => BranchTo(back[k], ends[k].S, 0, gap, stub)).ToList();
+        var last = k0.Select(k => BranchTo(laneOf[k], ends[k].E, 0, gap, stub)).ToList();
+        if (first.Any(b => b is null) || last.Any(b => b is null)) return null;
+        // nested turns: of the cables turning off the same stretch the same way, the one further that way turns first
+        int Rank(List<Branch?> at, List<List<Pt>> lines, int k)
         {
-            path.Add(new Pt(s.X + u.X * ta, s.Y + u.Y * ta));
-            path.Add(new Pt(lane[0].X + u.X * ta, lane[0].Y + u.Y * ta));
+            var b = at[k]!.Value;
+            if (b.Turn == 0) return 0;
+            double Out(int j) => lines[j][at[j]!.Value.Stretch].X * b.Turn;
+            return k0.Count(j => j != k && at[j]!.Value.Turn == b.Turn && at[j]!.Value.Stretch == b.Stretch && Out(j) < Out(k) - 0.01);
         }
-        else if (last == 1) return null;
-        else
+        var paths = new List<List<Pt>>();
+        foreach (var k in k0)
         {
-            // straight out to the height of the lane's first turn
-            var depth = (lane[1].X - s.X) * u.X + (lane[1].Y - s.Y) * u.Y;
-            path.Add(new Pt(s.X + u.X * depth, s.Y + u.Y * depth));
+            var (ra, rb) = (Rank(first, back, k), Rank(last, laneOf, k));
+            var a = ra == 0 ? first[k] : BranchTo(back[k], ends[k].S, ra, gap, stub);
+            var b = rb == 0 ? last[k] : BranchTo(laneOf[k], ends[k].E, rb, gap, stub);
+            if (a is not { } ba || b is not { } bb) return null;
+            var lane = laneOf[k];
+            // where the cable leaves its lane at the start, in the lane's direction
+            var ja = lane.Count - 2 - ba.Stretch;
+            var atA = Len(lane[ja], lane[ja + 1]) - ba.At;
+            if (ja > bb.Stretch || (ja == bb.Stretch && atA > bb.At + 0.01)) return null;   // the two branches overlap
+            var path = new List<Pt>(Enumerable.Reverse(ba.Tail));
+            for (var i = ja + 1; i <= bb.Stretch; i++) path.Add(lane[i]);
+            path.AddRange(bb.Tail);
+            var clean = Clean(path);
+            if (members[k].A.NodeId != lead.A.NodeId) clean.Reverse();
+            paths.Add(clean);
         }
-        for (var i = 1; i < last; i++) path.Add(lane[i]);
-        if (last == 1 || tb + 8 <= lenB)
+        return paths;
+    }
+
+    /// <summary>
+    /// How a cable leaves its <paramref name="lane"/> (which ends at the card) for its port: from stretch
+    /// <see cref="Stretch"/>, <see cref="At"/> px along it, then through <see cref="Tail"/> (ending at the port). <see cref="Turn"/>:
+    /// the way it turns across (-1 left, 1 right, 0 none).
+    /// </summary>
+    private readonly record struct Branch(int Stretch, double At, List<Pt> Tail, int Turn);
+
+    /// <summary>The shortest stretch into a port on a port row when a cable drops onto it from its lane; and the shortest
+    /// stretch between two turns the opposite way (shorter is a hairpin).</summary>
+    private const double DropStub = 8, Hairpin = 30;
+
+    /// <summary>
+    /// Where a bond cable leaves its lane for its own port <paramref name="end"/>, as late as it can: on a card without a port
+    /// row it doesn't (it meets the card beside the first cable). Else, from the end of the lane backwards, the first stretch it
+    /// can leave so that it only moves toward its port, with at most two turns and never back the way it came: straight on
+    /// when the lane is in line with the port, down onto the port from a stretch that passes over it, or across from a stretch
+    /// running toward the card, <paramref name="stub"/> px out from the card (<paramref name="rank"/> gaps further, so turns
+    /// nest), then into the port. Null when there is no such stretch.
+    /// </summary>
+    private static Branch? BranchTo(List<Pt> lane, LinkEnd end, int rank, double gap, double stub)
+    {
+        var last = lane.Count - 1;
+        if (last < 1) return null;
+        if (!end.OnRow) return new Branch(last - 1, Len(lane[last - 1], lane[last]), [lane[last]], 0);
+        var s = end.FromAbove ? 1 : -1;   // the way into the card, along y
+        var e = end.Point;
+        for (var j = last - 1; j >= 0; j--)
         {
-            path.Add(new Pt(lane[last].X + v.X * tb, lane[last].Y + v.Y * tb));
-            path.Add(new Pt(e.X + v.X * tb, e.Y + v.Y * tb));
+            var (p, q) = (lane[j], lane[j + 1]);
+            if (Math.Abs(p.Y - q.Y) < 0.5)
+            {
+                // down (or up) onto the port from where the stretch passes over it
+                if (e.X < Math.Min(p.X, q.X) - 0.5 || e.X > Math.Max(p.X, q.X) + 0.5 || (e.Y - p.Y) * s < DropStub) continue;
+                return new Branch(j, Math.Abs(e.X - p.X), [new Pt(e.X, p.Y), e], 0);
+            }
+            if ((q.Y - p.Y) * s <= 0 || (e.Y - p.Y) * s < DropStub) continue;   // a stretch away from the card, or past the port
+            var dir = Math.Abs(e.X - p.X) < 0.5 ? 0 : Math.Sign(e.X - p.X);
+            if (dir == 0) return new Branch(j, Math.Min(Len(p, q), (e.Y - p.Y) * s), [e], 0);   // in line: straight in
+            var t = Math.Min(q.Y * s, e.Y * s - stub) - rank * gap;
+            if (t < p.Y * s) continue;
+            // no hairpin: not back the way the lane came across right after it turned toward the card
+            if (j > 0 && Math.Abs(lane[j - 1].Y - p.Y) < 0.5 && Math.Sign(p.X - lane[j - 1].X) == -dir && t - p.Y * s < Hairpin) continue;
+            var y = t * s;
+            return new Branch(j, (y - p.Y) * s, [new Pt(p.X, y), new Pt(e.X, y), e], dir);
         }
-        else
-        {
-            var depth = (lane[last - 1].X - e.X) * v.X + (lane[last - 1].Y - e.Y) * v.Y;
-            path.Add(new Pt(e.X + v.X * depth, e.Y + v.Y * depth));
-        }
-        path.Add(e);
-        var clean = Clean(path);
-        if (!same) clean.Reverse();
-        return clean;
+        return null;
     }
 
     /// <summary>
