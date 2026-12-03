@@ -1092,6 +1092,9 @@
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>From the zone or device it is in</value>
   </data>
+  <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
+    <value>From {0} ({1}). Type the rest, or paste a whole address.</value>
+  </data>
   <data name="Generic" xml:space="preserve">
     <value>Generic</value>
   </data>
@@ -1160,6 +1163,9 @@
   </data>
   <data name="Host" xml:space="preserve">
     <value>Host</value>
+  </data>
+  <data name="Host part" xml:space="preserve">
+    <value>Host part</value>
   </data>
   <data name="Hostname" xml:space="preserve">
     <value>Hostname</value>
@@ -1626,6 +1632,9 @@
   <data name="Network of port {0}" xml:space="preserve">
     <value>Network of port {0}</value>
   </data>
+  <data name="Network part" xml:space="preserve">
+    <value>Network part</value>
+  </data>
   <data name="Network table" xml:space="preserve">
     <value>Network table</value>
   </data>
@@ -1758,6 +1767,9 @@
   <data name="Nothing to paste here." xml:space="preserve">
     <value>Nothing to paste here.</value>
   </data>
+  <data name="Now in {0}, outside {1} ({2})." xml:space="preserve">
+    <value>Now in {0}, outside {1} ({2}).</value>
+  </data>
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
   </data>
@@ -1793,6 +1805,12 @@
   </data>
   <data name="Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab." xml:space="preserve">
     <value>Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab.</value>
+  </data>
+  <data name="Only this device" xml:space="preserve">
+    <value>Only this device</value>
+  </data>
+  <data name="Only this item" xml:space="preserve">
+    <value>Only this item</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
@@ -1880,6 +1898,9 @@
   </data>
   <data name="Outline and search (Ctrl+F)" xml:space="preserve">
     <value>Outline and search (Ctrl+F)</value>
+  </data>
+  <data name="Outside {0} ({1})." xml:space="preserve">
+    <value>Outside {0} ({1}).</value>
   </data>
   <data name="Overlay dots" xml:space="preserve">
     <value>Overlay dots</value>
@@ -2144,6 +2165,18 @@
   </data>
   <data name="Renamed “{0}” to “{1}”." xml:space="preserve">
     <value>Renamed “{0}” to “{1}”.</value>
+  </data>
+  <data name="Renumber {0}" xml:space="preserve">
+    <value>Renumber {0}</value>
+  </data>
+  <data name="Renumber {0} (1 address)" xml:space="preserve">
+    <value>Renumber {0} (1 address)</value>
+  </data>
+  <data name="Renumber {0} ({1} addresses)" xml:space="preserve">
+    <value>Renumber {0} ({1} addresses)</value>
+  </data>
+  <data name="Renumbering sets the network's subnet and moves every address in it. One undo reverts it all." xml:space="preserve">
+    <value>Renumbering sets the network's subnet and moves every address in it. One undo reverts it all.</value>
   </data>
   <data name="Reorder" xml:space="preserve">
     <value>Reorder</value>
@@ -2910,6 +2943,9 @@
   <data name="Workstation" xml:space="preserve">
     <value>Workstation</value>
   </data>
+  <data name="Write the network part like {0}" xml:space="preserve">
+    <value>Write the network part like {0}</value>
+  </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is.</value>
   </data>
@@ -3227,6 +3263,9 @@
   </data>
   <data name="{0} is not a homelab-diagram project file, so nothing was opened." xml:space="preserve">
     <value>{0} is not a homelab-diagram project file, so nothing was opened.</value>
+  </data>
+  <data name="{0} is not an IP address" xml:space="preserve">
+    <value>{0} is not an IP address</value>
   </data>
   <data name="{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml." xml:space="preserve">
     <value>{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.</value>
