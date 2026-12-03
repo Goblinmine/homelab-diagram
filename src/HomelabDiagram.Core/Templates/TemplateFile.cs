@@ -97,10 +97,11 @@ public sealed record TemplateFile
         if (e.ContainsKey("children"))
             return No(N("Template “{0}” has contents (children), which need a newer version of the editor."), called);
 
-        // the node has no id, parent or position of its own: it gets them where it is added
+        // the node has no id, parent or position of its own: it gets them where it is added; a card made from it remembers
+        // this template, not one named in the node
         var copy = (JsonObject)e.DeepClone();
         var n = (JsonObject)copy["node"]!;
-        foreach (var key in new[] { "id", "parent", "x", "y" }) n.Remove(key);
+        foreach (var key in new[] { "id", "parent", "x", "y", "template" }) n.Remove(key);
         n["id"] = "";
         Template t;
         try

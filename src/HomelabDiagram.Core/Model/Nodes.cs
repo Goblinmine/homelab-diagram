@@ -103,8 +103,17 @@ public sealed record InternetNode : Node
 /// </summary>
 public sealed record DeviceNode : Node
 {
-    /// <summary>isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.</summary>
+    /// <summary>
+    /// How the editor arranges and links it ("Arranged as" in the panel): isp, firewall, switch, ap, workstation, kvm, server,
+    /// nas, iot, cloud, cluster, ups, pdu, other, or a text of your own (arranged as other). It decides the row it is placed in,
+    /// which links it suggests (power from a UPS or PDU, Wi-Fi from an access point, a tunnel to a cloud host) and a few looks.
+    /// </summary>
     public string Role { get; init; } = "other";
+    /// <summary>
+    /// The id of the template the card was made from or last changed to ("switch", "sbc", "ups"…): what the panel's Type
+    /// shows. Missing: the editor tells it from the role and the tab text. Set by the editor when a type is picked.
+    /// </summary>
+    public string? Template { get; init; }
     public string Name { get; init; } = "Device";
     public string Type { get; init; } = "device";
     /// <summary>Full model name; null = custom build.</summary>
@@ -133,6 +142,12 @@ public sealed record DeviceNode : Node
     /// <summary>A cluster's nodes (role <c>cluster</c>): ids of the devices or items it runs on, e.g. the Proxmox hosts or the
     /// k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.</summary>
     public ImmutableList<string>? Members { get; init; }
+    /// <summary>
+    /// Sections of the panel this kind of device doesn't need, hidden until "Show all options" (set by its template; a section
+    /// that holds something always shows): model, address, ports, wifi, hardware, services, members, items (what runs inside it).
+    /// Missing: the template's list. Nothing is forbidden: the card can still hold all of it.
+    /// </summary>
+    public ImmutableList<string>? Hide { get; init; }
 
     /// <summary>A cluster card (Proxmox, k3s, Swarm, Ceph): dashed border, a NODES line, workloads inside.</summary>
     [JsonIgnore]
@@ -244,6 +259,11 @@ public sealed record NoteNode : Node
 public sealed record AreaNode : Node
 {
     public string Name { get; init; } = "Area";
+    /// <summary>
+    /// What kind of place it is: room, rack, site, provider (a cloud provider) or other. The panel's Type, the kind shown for it
+    /// and in the inventory's Location column. Missing: the editor tells it from the name ("Rack 2") or the solid border (a rack).
+    /// </summary>
+    public string? Place { get; init; }
     public string? Note { get; init; }
     /// <summary>Network whose colour the frame takes (optional).</summary>
     public string? Vlan { get; init; }

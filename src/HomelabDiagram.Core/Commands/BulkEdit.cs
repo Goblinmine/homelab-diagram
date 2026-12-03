@@ -15,8 +15,8 @@ public static class BulkEdit
     /// <summary>Has a network of its own: a device, an item, a zone or an area.</summary>
     public static bool HasNetwork(Node n) => n is DeviceNode or ItemNode or ZoneNode or AreaNode;
 
-    /// <summary>Has a type to change with a template: a device or an item.</summary>
-    public static bool HasType(Node n) => n is DeviceNode or ItemNode;
+    /// <summary>Has a type to change with a template: a device, an item or an area (a place).</summary>
+    public static bool HasType(Node n) => n is DeviceNode or ItemNode or AreaNode;
 
     /// <summary>Can join an overlay network: a device or an item.</summary>
     public static bool CanJoin(Node n) => n is DeviceNode or ItemNode;
@@ -129,7 +129,7 @@ public static class BulkEdit
         })));
     }
 
-    /// <summary>Changes every device or item the template fits (devices for a device template, items for an item template).</summary>
+    /// <summary>Changes every device, item or area the template fits (devices for a device template, items for an item template, areas for a place).</summary>
     public static Batch? ApplyTemplate(Project p, IEnumerable<string> ids, string template)
     {
         if (Templates.TemplateSet.BuiltIn.Find(template) is not { } t) return null;

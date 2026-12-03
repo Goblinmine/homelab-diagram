@@ -43,22 +43,35 @@ public sealed record Template
     [JsonIgnore]
     public string Kind => Node.Kind;
 
-    /// <summary>A new node made by the template, with an empty id (nodes are immutable, so it is the template's own).</summary>
-    public Node Create() => Node;
-
-    /// <summary>True when a device has the role and the tab text this template gives (it was made from it, or changed to it).</summary>
-    public bool Matches(DeviceNode d) => Node is DeviceNode f && f.Role == d.Role
-        && (f.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase) || AlsoTypes.Contains(d.Type, StringComparer.OrdinalIgnoreCase));
+    /// <summary>A new node made by the template, with an empty id: a device remembers the template it was made from
+    /// (<see cref="DeviceNode.Template"/>). Nodes are immutable, so the rest is the template's own.</summary>
+    public Node Create() => Node is DeviceNode d ? d with { Template = Id } : Node;
 
     /// <summary>
-    /// The node turned into what this template makes: a device gets the template's role, type and port row, an item its
-    /// type. Icons change too, unless the node shows icons the user picked (anything that isn't a built-in glyph). Name,
+    /// True when a device was made from this template or changed to it: its stored template is this one, or, without one
+    /// (a file from before templates were stored), it has the role and the tab text this template gives.
+    /// </summary>
+    public bool Matches(DeviceNode d) => d.Template is { } id ? id == Id : Node is DeviceNode f && f.Role == d.Role && HasTabText(d);
+
+    /// <summary>The device's tab text is the one this template gives, or one of its older names (<see cref="AlsoTypes"/>).</summary>
+    public bool HasTabText(DeviceNode d) => Node is DeviceNode f
+        && (f.Type.Equals(d.Type.Trim(), StringComparison.OrdinalIgnoreCase) || AlsoTypes.Contains(d.Type.Trim(), StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The node turned into what this template makes. A device gets the template's role, type and port row, its hidden
+    /// sections, and remembers the template; an item its type; an area (a place) its place and border, never its size or
+    /// name. Icons change too, unless the node shows icons the user picked (anything that isn't a built-in glyph). Name,
     /// addresses, ports, networks, hardware, children and notes stay. Null when the template makes another kind of node.
     /// </summary>
     public Node? Apply(Node n) => (n, Node) switch
     {
-        (DeviceNode d, DeviceNode f) => d with { Role = f.Role, Type = f.Type, Icons = IconsAfter(d.Icons, f.Icons), ShowPortRow = f.ShowPortRow },
+        (DeviceNode d, DeviceNode f) => d with
+        {
+            Role = f.Role, Type = f.Type, Icons = IconsAfter(d.Icons, f.Icons), ShowPortRow = f.ShowPortRow, Template = Id, Hide = f.Hide,
+        },
         (ItemNode i, ItemNode f) => i with { Type = f.Type, Icons = IconsAfter(i.Icons, f.Icons) },
+        // a plain area picked on purpose is "other": its name no longer says what it is ("Rack 2" stays an area)
+        (AreaNode a, AreaNode f) => a with { Place = f.Place ?? TemplateSet.OtherPlace, Dashed = f.Dashed },
         _ => null,
     };
 

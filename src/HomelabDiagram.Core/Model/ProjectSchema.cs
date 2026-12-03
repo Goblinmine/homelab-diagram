@@ -18,8 +18,9 @@ public static class ProjectSchema
 
     public const string TemplatesId = Base + "homelab-templates.schema.json";
 
-    /// <summary>Properties of a project-file node that a template's node leaves out: it gets them where it is added.</summary>
-    private static readonly string[] NotInTemplates = ["id", "parent", "x", "y"];
+    /// <summary>Properties of a project-file node that a template's node leaves out: it gets them where it is added (a card
+    /// made from a template remembers the template's id).</summary>
+    private static readonly string[] NotInTemplates = ["id", "parent", "x", "y", "template"];
 
     /// <param name="xmlDocPath">HomelabDiagram.Core.xml; its summaries become the schema descriptions.</param>
     public static string Generate(string? xmlDocPath = null)

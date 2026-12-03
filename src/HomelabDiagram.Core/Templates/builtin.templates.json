@@ -17,6 +17,7 @@
         "type": "ISP router",
         "icons": ["glyph-router"],
         "showPortRow": true,
+        "hide": ["hardware", "items"],
         "ports": [
           { "id": "wan", "label": "WAN" }, { "id": "lan1", "label": "1" }, { "id": "lan2", "label": "2" },
           { "id": "lan3", "label": "3" }, { "id": "lan4", "label": "4" }
@@ -46,7 +47,8 @@
         "name": "VPS",
         "type": "cloud",
         "icons": ["glyph-cloud"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi"]
       }
     },
     {
@@ -60,6 +62,7 @@
         "icons": ["glyph-switch"],
         "trunk": true,
         "showPortRow": true,
+        "hide": ["wifi", "items"],
         "ports": [
           { "id": "ether1", "label": "1" }, { "id": "ether2", "label": "2" }, { "id": "ether3", "label": "3" },
           { "id": "ether4", "label": "4" }, { "id": "ether5", "label": "5" }, { "id": "ether6", "label": "6" },
@@ -79,7 +82,8 @@
         "icons": ["glyph-antenna"],
         "trunk": true,
         "ports": [{ "id": "eth0" }],
-        "ssids": [{ "name": "Home", "redactedName": "Home" }]
+        "ssids": [{ "name": "Home", "redactedName": "Home" }],
+        "hide": ["hardware", "items"]
       }
     },
     {
@@ -98,7 +102,7 @@
     {
       "id": "nas", "name": "NAS", "group": "Compute", "icon": "glyph-hdd",
       "description": "Storage box; holds pools, shares and containers",
-      "node": { "kind": "device", "role": "nas", "name": "NAS", "type": "NAS", "icons": ["glyph-hdd"], "ports": [{ "id": "eth0" }] }
+      "node": { "kind": "device", "role": "nas", "name": "NAS", "type": "NAS", "icons": ["glyph-hdd"], "ports": [{ "id": "eth0" }], "hide": ["wifi"] }
     },
     {
       "id": "sbc", "name": "Single-board PC", "group": "Compute", "icon": "glyph-sbc",
@@ -116,7 +120,14 @@
     {
       "id": "cluster", "name": "Cluster", "group": "Compute", "icon": "glyph-cluster",
       "description": "Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside",
-      "node": { "kind": "device", "role": "cluster", "name": "Cluster", "type": "cluster", "icons": ["glyph-cluster"] }
+      "node": {
+        "kind": "device",
+        "role": "cluster",
+        "name": "Cluster",
+        "type": "cluster",
+        "icons": ["glyph-cluster"],
+        "hide": ["model", "ports", "wifi", "hardware"]
+      }
     },
     {
       "id": "workstation", "name": "Workstation", "group": "Compute", "icon": "glyph-desktop",
@@ -127,7 +138,8 @@
         "name": "Workstation",
         "type": "workstation",
         "icons": ["glyph-desktop"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi"]
       }
     },
     {
@@ -139,7 +151,8 @@
         "name": "Phone",
         "type": "client",
         "icons": ["glyph-phone"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi", "hardware", "items"]
       }
     },
     {
@@ -151,7 +164,8 @@
         "name": "KVM",
         "type": "KVM",
         "icons": ["glyph-desktop"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi", "items"]
       }
     },
     {
@@ -163,7 +177,8 @@
         "name": "Coordinator",
         "type": "IoT",
         "icons": ["glyph-antenna"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi"]
       }
     },
     {
@@ -175,18 +190,19 @@
         "name": "Device",
         "type": "device",
         "icons": ["glyph-nic"],
-        "ports": [{ "id": "eth0" }]
+        "ports": [{ "id": "eth0" }],
+        "hide": ["wifi", "items"]
       }
     },
     {
       "id": "ups", "name": "UPS", "group": "Power", "icon": "glyph-ups",
       "description": "Battery backup for your gear",
-      "node": { "kind": "device", "role": "ups", "name": "UPS", "type": "UPS", "icons": ["glyph-ups"] }
+      "node": { "kind": "device", "role": "ups", "name": "UPS", "type": "UPS", "icons": ["glyph-ups"], "hide": ["wifi", "hardware", "items"] }
     },
     {
       "id": "pdu", "name": "PDU", "group": "Power", "icon": "glyph-pdu",
       "description": "Power strip with switched or metered outlets",
-      "node": { "kind": "device", "role": "pdu", "name": "PDU", "type": "PDU", "icons": ["glyph-pdu"] }
+      "node": { "kind": "device", "role": "pdu", "name": "PDU", "type": "PDU", "icons": ["glyph-pdu"], "hide": ["wifi", "hardware", "items"] }
     },
     {
       "id": "ct", "name": "Container (CT)", "group": "Inside a device", "icon": "glyph-container",
@@ -237,22 +253,22 @@
     {
       "id": "room", "name": "Room", "group": "Places", "icon": "glyph-area",
       "description": "A room or a floor: the cards inside move with it",
-      "node": { "kind": "area", "name": "Room", "w": 720, "h": 480 }
+      "node": { "kind": "area", "name": "Room", "place": "room", "w": 720, "h": 480 }
     },
     {
       "id": "rack", "name": "Rack", "group": "Places", "icon": "glyph-rack",
       "description": "A rack or a shelf, inside a room or on its own",
-      "node": { "kind": "area", "name": "Rack", "w": 640, "h": 960, "dashed": false }
+      "node": { "kind": "area", "name": "Rack", "place": "rack", "w": 640, "h": 960, "dashed": false }
     },
     {
       "id": "site", "name": "Site", "group": "Places", "icon": "glyph-site",
       "description": "Another place with its own internet: parents, office, holiday home",
-      "node": { "kind": "area", "name": "Site", "w": 1200, "h": 800 }
+      "node": { "kind": "area", "name": "Site", "place": "site", "w": 1200, "h": 800 }
     },
     {
       "id": "provider", "name": "Cloud provider", "group": "Places", "icon": "glyph-cloud",
       "description": "Hosts rented from one provider, e.g. Hetzner or AWS",
-      "node": { "kind": "area", "name": "Cloud provider", "w": 720, "h": 400 }
+      "node": { "kind": "area", "name": "Cloud provider", "place": "provider", "w": 720, "h": 400 }
     },
     {
       "id": "area", "name": "Area", "group": "Places", "icon": "glyph-area",

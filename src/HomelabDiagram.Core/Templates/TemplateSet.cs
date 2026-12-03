@@ -45,21 +45,75 @@ public sealed class TemplateSet
 
     public Template? Find(string id) => _byId.GetValueOrDefault(id);
 
-    /// <summary>Templates a node can change to with <see cref="Commands.ApplyTemplate"/>: those of its own kind, for devices and items.</summary>
-    public IReadOnlyList<Template> For(Node n) =>
-        n is DeviceNode or ItemNode ? [.. All.Where(t => t.Kind == n.Kind)] : [];
+    /// <summary>The place of an area picked as a plain area ("Area" in Type): neither room, rack, site nor provider.</summary>
+    public const string OtherPlace = "other";
 
-    /// <summary>The template a node matches now: same role and type (device) or type (item); else same role. Null when none fits.</summary>
+    /// <summary>Templates a node can change to with <see cref="Commands.ApplyTemplate"/>: those of its own kind, for devices,
+    /// items and areas (places).</summary>
+    public IReadOnlyList<Template> For(Node n) =>
+        n is DeviceNode or ItemNode or AreaNode ? [.. All.Where(t => t.Kind == n.Kind)] : [];
+
+    /// <summary>
+    /// The template a node is now. A device: the one it stores; else (a file from before templates were stored) the one with
+    /// its role and tab text, else the one for its role. An item: the one with its type. An area: the one for its place; else
+    /// the one its name starts with ("Rack 2"), else a rack for a solid border, else a plain area. Null when none fits.
+    /// </summary>
     public Template? Current(Node n)
     {
         var options = For(n);
         return n switch
         {
-            DeviceNode d => options.FirstOrDefault(t => t.Matches(d))
-                            ?? options.FirstOrDefault(t => t.Node is DeviceNode f && f.Role == d.Role),
+            DeviceNode d => (d.Template is { } id && Find(id) is { Kind: "device" } own ? own : null)
+                            ?? options.FirstOrDefault(t => t.Matches(d))
+                            ?? ForRole(d.Role),
             ItemNode i => options.FirstOrDefault(t => t.Node is ItemNode f && f.Type.Equals(i.Type, StringComparison.OrdinalIgnoreCase)),
+            AreaNode a => a.Place is { } place
+                ? options.FirstOrDefault(t => t.Node is AreaNode { Place: { } p } && p == place) ?? Find("area")
+                : options.FirstOrDefault(t => t.Node is AreaNode f && NamedAfter(a.Name, f.Name)) ?? Find(a.Dashed ? "area" : "rack"),
             _ => null,
         };
+    }
+
+    /// <summary>The device template for a role: the one with the role's name ("nas", "ups"), "Other device" for other; null for a role of the user's own.</summary>
+    private Template? ForRole(string role) =>
+        Find(role) is { Node: DeviceNode { Role: var r } } t && r == role ? t : role == "other" ? Find("device") : null;
+
+    /// <summary>A name that starts with a place's name as a word ("Rack 2", "room: basement"; not "Roomba").</summary>
+    private static bool NamedAfter(string name, string place)
+    {
+        name = name.Trim();
+        return name.StartsWith(place, StringComparison.OrdinalIgnoreCase) && (name.Length == place.Length || !char.IsLetter(name[place.Length]));
+    }
+
+    /// <summary>
+    /// The panel sections a device hides until "Show all options" (<see cref="DeviceNode.Hide"/>; without one of its own, its
+    /// template's). The panel still shows a hidden section that holds something.
+    /// </summary>
+    public IReadOnlyList<string> Hidden(DeviceNode d) => d.Hide ?? (Current(d)?.Node as DeviceNode)?.Hide ?? [];
+
+    /// <summary>
+    /// The item with another type, from the item's type list: a known type also brings its icon when the item has none of
+    /// its own, or the old type's (Docker → VM drops the Docker logo; an icon the user picked stays).
+    /// </summary>
+    public ItemNode WithType(ItemNode i, string type)
+    {
+        ImmutableList<string> IconsOf(string t) =>
+            (All.FirstOrDefault(x => x.Node is ItemNode f && f.Type.Equals(t.Trim(), StringComparison.OrdinalIgnoreCase))?.Node as ItemNode)?.Icons ?? [];
+        var icons = i.Icons.IsEmpty || i.Icons.SequenceEqual(IconsOf(i.Type)) ? IconsOf(type) : i.Icons;
+        return i with { Type = type, Icons = icons.SequenceEqual(i.Icons) ? i.Icons : icons };
+    }
+
+    /// <summary>
+    /// An area's name as the inventory's Location shows it: with what kind of place it is, unless the name says so already
+    /// ("Garage (Rack)", but "Rack 1"). Only for a place picked as a type: an area without one shows its name as before.
+    /// </summary>
+    /// <param name="localize">Translates the place's name (the editor's language); null: English.</param>
+    public string PlaceName(AreaNode a, Func<string, string>? localize = null)
+    {
+        var name = string.IsNullOrWhiteSpace(a.Name) ? a.Id : a.Name.Trim();
+        if (a.Place is null || Current(a) is not { Id: not "area" } t) return name;
+        var kind = localize?.Invoke(t.Name) ?? t.Name;
+        return NamedAfter(name, kind) || NamedAfter(name, t.Name) ? name : $"{name} ({kind})";
     }
 
     /// <summary>
@@ -82,11 +136,13 @@ public sealed class TemplateSet
 
     /// <summary>
     /// What the editor calls a node, for headings, tooltips and the inventory's Type column: "NAS", "Single-board PC", "VM",
-    /// "Docker container", "Zone"… (English; translated where it is shown). A device made from a template (same role and tab
-    /// text) is called what the template is called; an item of its own type shows that type.
+    /// "Docker container", "Rack", "Zone"… (English; translated where it is shown). A device made from a template or changed
+    /// to one (in an older file: with its role and tab text) is called what the template is called; an item of its own type
+    /// shows that type; an area is called the place it is (<see cref="Current"/>).
     /// </summary>
     public string KindName(Node n) => n switch
     {
+        // a device made from a template, or changed to one, is called what the template is called
         DeviceNode d when Current(d) is { Id: not "device" } t && t.Matches(d) => t.Name,
         DeviceNode d => d.Role switch
         {
@@ -125,21 +181,8 @@ public sealed class TemplateSet
         LegendNode => N("Legend"),
         TitleNode => N("Title"),
         NoteNode => N("Note"),
-        AreaNode a => AreaKind(a),
+        // the place it was picked as; else what its name or its solid border (a rack) says
+        AreaNode a => Current(a)?.Name ?? N("Area"),
         _ => n.Kind,
     };
-
-    /// <summary>
-    /// What an area is called: the place it was made as, where that can be told. Its name starts with the place's name
-    /// ("Rack 2", "Site parents"), or it has the rack's solid border; else "Area".
-    /// </summary>
-    private string AreaKind(AreaNode a)
-    {
-        var name = a.Name.Trim();
-        foreach (var t in All)
-            if (t.Node is AreaNode { Name: var place } && name.StartsWith(place, StringComparison.OrdinalIgnoreCase)
-                && (name.Length == place.Length || !char.IsLetter(name[place.Length])))
-                return t.Name;
-        return a.Dashed ? N("Area") : N("Rack");
-    }
 }

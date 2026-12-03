@@ -119,9 +119,13 @@ public static class Inventory
     /// <summary>
     /// One row per device, internet node and item, top-level cards from the top of the diagram down (internet, routers,
     /// switches, devices, servers, power), each followed by the items it holds in file order. Nodes whose parent is missing
-    /// come last. <paramref name="areas"/> fills the Location column (where each card is, from the editor's layout).
+    /// come last. <paramref name="areas"/> fills the Location column (where each card is, from the editor's layout), an area
+    /// named with its kind of place where its name doesn't say it (<see cref="TemplateSet.PlaceName"/>).
     /// </summary>
-    public static IReadOnlyList<InventoryRow> Rows(Project p, Layout.AreaMap? areas = null)
+    /// <param name="p">The project.</param>
+    /// <param name="areas">Which area each card is in; null: no Location.</param>
+    /// <param name="localize">Translates the names of the kinds of place (the editor's language); null: English.</param>
+    public static IReadOnlyList<InventoryRow> Rows(Project p, Layout.AreaMap? areas = null, Func<string, string>? localize = null)
     {
         var byId = new Dictionary<string, Node>();
         foreach (var n in p.Nodes) byId.TryAdd(n.Id, n);
@@ -210,7 +214,7 @@ public static class Inventory
                 Clusters = clustersOf.TryGetValue(n.Id, out var cl) ? cl : [],
                 ConnectedTo = peers.TryGetValue(n.Id, out var c) ? c : [],
                 PoweredBy = power.TryGetValue(n.Id, out var pw) ? pw : [],
-                Location = areas is null || areas.IsEmpty ? null : areas.Location(TopOf(n)),
+                Location = areas is null || areas.IsEmpty ? null : areas.Location(TopOf(n), a => TemplateSet.BuiltIn.PlaceName(a, localize)),
             };
         }
 
@@ -237,12 +241,15 @@ public static class Inventory
     private static string Named(Node n) => string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName;
 
     /// <summary>
-    /// A device's own tab text where it isn't that of a template with the device's role (a cloud host typed "off-site backup",
-    /// a KVM typed "IP-KVM"): the Type column shows it instead of the general name. Null for a device made from a template
-    /// (same role and tab text) and for other nodes.
+    /// A device's own tab text where it isn't that of its template (a cloud host typed "off-site backup", a KVM typed "IP-KVM",
+    /// an Other device typed "printer"): the Type column shows it instead of the general name. Null for a device with its
+    /// template's tab text and for other nodes.
     /// </summary>
-    public static string? OwnType(Node n) =>
-        n is DeviceNode { Type: { } type } d && type.Trim().Length > 0 && !TemplateSet.BuiltIn.For(d).Any(t => t.Matches(d)) ? type.Trim() : null;
+    public static string? OwnType(Node n)
+    {
+        if (n is not DeviceNode d || d.Type.Trim() is not { Length: > 0 } type) return null;
+        return TemplateSet.BuiltIn.Current(d) is { } t && t.HasTabText(d) ? null : type;
+    }
 
     /// <summary>
     /// An own tab text as the inventory and its exports show it: with a capital first letter, like the editor's names beside

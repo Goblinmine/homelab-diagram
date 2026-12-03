@@ -1126,6 +1126,7 @@ public static class DeviceList
         private static DeviceNode NewDevice(DeviceListRow row, string name)
         {
             var t = row.Template is { } id && TemplateSet.BuiltIn.Find(id) is { Kind: "device" } own ? own : TemplateFor(row.Kind, "device", DeviceKinds);
+            // made from the template, so it remembers it (template, hidden sections) as a card from the palette does
             var d = (DeviceNode)(t ?? TemplateSet.BuiltIn.Find("device")!).Create();
             d = d with { Name = name, Ip = row.Ip };
             // a kind without a template: the tab says what it is ("printer"); every role has a template ("kvm", "iot")

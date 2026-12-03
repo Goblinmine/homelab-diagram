@@ -43,10 +43,12 @@ public sealed class AreaMap
     }
 
     /// <summary>"Basement / Rack 1": the names of the areas around a top-level node, outermost first; null when it is in none.</summary>
-    public string? Location(string id)
+    /// <param name="id">The top-level node.</param>
+    /// <param name="name">What to call an area (the inventory adds its kind of place: "Garage (Rack)"); null: its name.</param>
+    public string? Location(string id, Func<AreaNode, string>? name = null)
     {
         var chain = Chain(id);
-        return chain.Count == 0 ? null : string.Join(" / ", chain.Select(a => string.IsNullOrWhiteSpace(a.Name) ? a.Id : a.Name.Trim()));
+        return chain.Count == 0 ? null : string.Join(" / ", chain.Select(a => name?.Invoke(a) ?? (string.IsNullOrWhiteSpace(a.Name) ? a.Id : a.Name.Trim())));
     }
 
     /// <summary>The top-level nodes (and areas) directly in an area, in file order.</summary>

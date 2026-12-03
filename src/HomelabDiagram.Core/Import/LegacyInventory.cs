@@ -172,11 +172,18 @@ public static partial class LegacyInventory
                 },
                 Redaction = redaction,
                 Vlans = _vlans,
-                Nodes = [.. _nodes],
+                Nodes = [.. _nodes.Select(WithTemplate)],
                 Links = [.. _cables],
             };
             return new ImportResult(p, [.. _warn]);
         }
+
+        /// <summary>A device with the built-in template of its role and tab text (the role's when the text is its own), as if
+        /// it had been made from it: the panel's Type shows it and the panel hides what that kind of device doesn't need.</summary>
+        private static Node WithTemplate(Node n) =>
+            n is DeviceNode { Template: null } d && Templates.TemplateSet.BuiltIn.Current(d) is { Node: DeviceNode f } t
+                ? d with { Template = t.Id, Hide = f.Hide }
+                : n;
 
         // ---------------------------------------------------------------- networks
 

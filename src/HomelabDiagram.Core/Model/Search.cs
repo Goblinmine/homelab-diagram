@@ -4,9 +4,9 @@ namespace HomelabDiagram.Core.Model;
 public sealed record SearchHit(string Id, string? Matched);
 
 /// <summary>
-/// Finds nodes by what you remember about them: name, id, IP address, hostname, type, model, tag, field value,
-/// item row, service or hardware part, overlay network, an item's exposure (public, local, LAN, VPN). Used by the editor's
-/// outline and the inventory's filter (and later the MCP tools).
+/// Finds nodes by what you remember about them: name, id, IP address, hostname, type (also what the editor calls it: "NAS",
+/// "Rack"), model, tag, field value, item row, service or hardware part, overlay network, an item's exposure (public, local,
+/// LAN, VPN). Used by the editor's outline and the inventory's filter (and later the MCP tools).
 /// </summary>
 public static class Search
 {
@@ -47,6 +47,8 @@ public static class Search
         {
             case DeviceNode d:
                 yield return d.Type;
+                // what the editor calls it: the template it was made from ("Single-board PC")
+                yield return Templates.TemplateSet.BuiltIn.KindName(d);
                 yield return d.Role;
                 yield return d.Model;
                 yield return d.Ip;
@@ -85,6 +87,8 @@ public static class Search
                 yield return z.Note;
                 break;
             case AreaNode a:
+                // the kind of place ("Rack", "Site")
+                yield return Templates.TemplateSet.BuiltIn.KindName(a);
                 yield return a.Note;
                 break;
             case NoteNode t:

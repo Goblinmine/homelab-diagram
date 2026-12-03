@@ -443,9 +443,10 @@ public sealed record ReorderNode : Command
 }
 
 /// <summary>
-/// Change what a device or item is, with a built-in template (<see cref="Templates.TemplateSet.BuiltIn"/>): a device takes the template's
-/// role, type, port row and (unless the user picked their own) icons; an item its type and icons. Name, addresses, ports and
-/// their cables, children and notes stay. Refuses a template of another node kind.
+/// Change what a device, item or area is, with a built-in template (<see cref="Templates.TemplateSet.BuiltIn"/>): a device takes the
+/// template's role, type, port row, hidden sections and (unless the user picked their own) icons, and remembers the template;
+/// an item its type and icons; an area (a place) its kind of place and border. Name, size, addresses, ports and their cables,
+/// children and notes stay. Refuses a template of another node kind.
 /// </summary>
 public sealed record ApplyTemplate : Command
 {
@@ -458,7 +459,7 @@ public sealed record ApplyTemplate : Command
     {
         var n = Need(p, Id);
         var t = Templates.TemplateSet.BuiltIn.Find(Template) ?? throw Err($"no template '{Template}'");
-        if (n is not (DeviceNode or ItemNode)) throw Err($"a {n.Kind} has no type to change");
+        if (n is not (DeviceNode or ItemNode or AreaNode)) throw Err($"a {n.Kind} has no type to change");
         var updated = t.Apply(n) ?? throw Err($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
         CheckNode(p, updated);
         return CommandResult.Success(Replace(p, n, updated));
