@@ -1,0 +1,222 @@
+namespace HomelabDiagram.Core.Mcp;
+
+// The tools as data: name, title, description (for the model) and the JSON Schema of the arguments. Names and argument names
+// are the contract (WP2 implements them, the server lists them, the docs quote them): rename only with all three.
+public static partial class McpTools
+{
+    private static McpTool Reader(string name, string title, string description, string schema) =>
+        new(name, title, description, schema) { ReadOnly = true, Idempotent = true };
+
+    private static McpTool Adder(string name, string title, string description, string schema) =>
+        new(name, title, description, schema);
+
+    private static McpTool Changer(string name, string title, string description, string schema) =>
+        new(name, title, description, schema) { Destructive = true };
+
+    private const string NoArgs = """{"type":"object","properties":{},"additionalProperties":false}""";
+
+    private static List<McpTool> Catalogue() =>
+    [
+        // ------------------------------------------------------------------ reading
+        Reader("get_overview", "Overview of the diagram",
+            """
+            Start here. The diagram's title and file, its networks (key, VLAN, subnet, policy), and an outline with one line per device and item: id · type · name · ip · network · → what it is connected to · location (room, rack), items indented under the device they run on. Ends with counts and the number of problems. With under: only that device and what runs on it, or what is in that area.
+            """,
+            """
+            {"type":"object","properties":{
+              "under":{"type":"string","description":"Id of a device, zone or area: only it and what is in it."},
+              "limit":{"type":"integer","minimum":1,"maximum":2000,"description":"Most outline lines (default 300); the rest is counted."}
+            },"additionalProperties":false}
+            """),
+
+        Reader("find", "Find cards",
+            """
+            Finds devices, items, zones and areas by anything you remember about them: name, id, IP, hostname, type (NAS, VM, Docker, Rack), model, tag, a field's value, a service or app, a network, exposure (public, local, LAN, VPN) or the room or rack it is in. Every word must match (case-insensitive). Returns id, kind, name and what matched. The other tools take ids: use this to turn a name into one.
+            """,
+            """
+            {"type":"object","properties":{
+              "query":{"type":"string","minLength":1,"description":"Words that must all match."},
+              "limit":{"type":"integer","minimum":1,"maximum":200,"description":"Most hits (default 50)."}
+            },"required":["query"],"additionalProperties":false}
+            """),
+
+        Reader("get_node", "Details of a card, link or network",
+            """
+            Everything about one node: its JSON as in the project file, what is inside it, its links (kind, ports, the other end), its free ports and where it is (room, rack). Also takes a link's id (its JSON and ends) or a network's key (its JSON and what uses it). Read it before update_node to see the current values, e.g. the whole ports or services list you are about to replace.
+            """,
+            """
+            {"type":"object","properties":{
+              "id":{"type":"string","description":"Id of a node or link, or a network's key."}
+            },"required":["id"],"additionalProperties":false}
+            """),
+
+        Reader("list_templates", "List the types",
+            """
+            The built-in types (templates), grouped as in the editor's palette: id, name, what it makes (device role and tab text, item type, kind of place) and a one-line description. Pass an id as template to add_device, add_node and update_node: sbc for a Raspberry Pi or mini PC, nas, switch, ap, isp (the ISP's box, also with Wi-Fi), firewall, cloud (VPS, off-site service), ups; docker, vm, ct, app, pod, pool for items; room, rack, site for areas.
+            """,
+            NoArgs),
+
+        Reader("get_problems", "List problems",
+            """
+            What the editor's Inventory lists under Problems: broken references (a network, port or card that doesn't exist), two cards with one IP, an IP outside its network's subnet, a bond with one cable. Each with its message and the node and link it is about. Call it after each round of changes and fix what you caused; changing tools also report the problems they brought in (new_problems).
+            """,
+            NoArgs),
+
+        Reader("render", "Draw the diagram",
+            """
+            A PNG of the diagram as the editor draws it, or of some cards only (ids: those cards and the links between them). Use it at milestones to check the layout and what the user sees; not after every change (images cost many tokens, and the user watches the live tab).
+            """,
+            """
+            {"type":"object","properties":{
+              "ids":{"type":"array","items":{"type":"string"},"description":"Only these cards (ids of top-level nodes or of nodes inside them); default the whole diagram."},
+              "max_px":{"type":"integer","minimum":256,"maximum":4096,"default":1568,"description":"Longest side of the image in pixels."},
+              "redacted":{"type":"boolean","default":false,"description":"Draw it as a redacted export: domain, SSID names and public IPs replaced, shown fields left out."}
+            },"additionalProperties":false}
+            """),
+
+        // ------------------------------------------------------------------ changing
+        Adder("add_device", "Add a device",
+            """
+            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: Other device, its tab text guessed from the name). network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point, a tunnel to or from a cloud host. Anything else goes into props, as in the project file. For many devices use add_devices.
+            """,
+            """
+            {"type":"object","properties":{
+              "name":{"type":"string","minLength":1,"description":"Its name, usually the hostname (shown in the card's tab)."},
+              "template":{"type":"string","description":"A device template id: isp, firewall, cloud, switch, ap, server, nas, sbc, cluster, workstation, client, kvm, iot, device, ups, pdu."},
+              "ip":{"type":"string","description":"Its address (192.168.1.10)."},
+              "network":{"type":"string","description":"Its network: key, name or VLAN number."},
+              "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, or the host it has a tunnel to."},
+              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
+            },"required":["name"],"additionalProperties":false}
+            """),
+
+        Adder("add_devices", "Add or update many devices",
+            """
+            Adds or updates many devices and items in one step, like the editor's device-list import. A row updates the card with the same name, else IP, else MAC, and adds the rest. parent is what the row is connected to (upstream: switch, access point, router), with medium ethernet (a cable into free or added ports), wifi, vpn (a member of the row's overlay network, else a tunnel), bluetooth or zigbee; with no medium, medium virtual, or an item kind (vm, ct, docker, app, pod, pool) the row runs inside parent as an item. parent may name another row (by id or name, in any order) or a card. Other keys become fields. dry_run reports what would happen without changing anything.
+            """,
+            """
+            {"type":"object","properties":{
+              "rows":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"object","properties":{
+                "id":{"type":"string","description":"The row's key, for other rows' parent."},
+                "name":{"type":"string"},
+                "ip":{"type":"string"},
+                "mac":{"type":"string"},
+                "parent":{"type":"string","description":"Upstream device, or the host it runs on: another row's id or name, or a card's id or name."},
+                "medium":{"type":"string","description":"ethernet, wifi, vpn, bluetooth, zigbee or another radio; virtual or none = runs inside parent."},
+                "network":{"type":"string","description":"A network's key, name or VLAN number; an overlay network makes it a member."},
+                "kind":{"type":"string","description":"A device template or role (server, nas, ap, switch, router, pi, phone, vps…) or an item type (vm, ct, docker, app, pod, pool)."},
+                "vendor":{"type":"string"},
+                "model":{"type":"string"},
+                "version":{"type":"string","description":"Firmware or software version (the field Firmware)."},
+                "available_version":{"type":"string","description":"A newer version (the field Update available)."},
+                "os":{"type":"string"},
+                "url":{"type":"string"},
+                "notes":{"type":"string"},
+                "tags":{"type":["array","string"],"items":{"type":"string"}}
+              },"additionalProperties":{"type":["string","number","boolean"]}}},
+              "dry_run":{"type":"boolean","default":false,"description":"Only report what each row would do."}
+            },"required":["rows"],"additionalProperties":false}
+            """),
+
+        Adder("add_node", "Add an item, zone, group, area or note",
+            """
+            Adds a node that is not a device. item: a VM, container, app, pod or storage pool, inside a device (a wide card), a zone or a group (a chip). zone: a bordered area inside a device, such as DMZ, Docker or Storage. group: an optional heading inside a zone. area: a frame for a place (room, rack, site, cloud provider); in_area puts it into another one. note: free text. template (list_templates) gives an item its type and icon, or an area its kind of place. Properties as in the project file go into props.
+            """,
+            """
+            {"type":"object","properties":{
+              "kind":{"type":"string","enum":["item","zone","group","area","note"]},
+              "parent":{"type":"string","description":"Where it goes: a device (item, zone), a zone (group, item) or a group (item). Not for area and note."},
+              "in_area":{"type":"string","description":"For an area or note: the id of the area to put it in. Default: beside the diagram."},
+              "template":{"type":"string","description":"vm, ct, docker, app, pod or pool for an item; zone; group; room, rack, site, provider or area for an area; note."},
+              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, overlays. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. All: url, notes, tags, fields."}
+            },"required":["kind"],"additionalProperties":false}
+            """),
+
+        Changer("update_node", "Change a card",
+            """
+            Changes a node's properties, as in the project file (name, ip, model, os, vlan, trunk, ports, services, hardware, ssids, rows, overlays, members, icons, url, notes, tags, fields…). Each key in props replaces the old value: a list is replaced whole, so send every port, service or row (read them with get_node first); null removes a property. Ports that disappear take their cables with them. template changes what it is, as the editor's Type does (name, addresses, ports, cables and children stay). Moving it elsewhere is move_node.
+            """,
+            """
+            {"type":"object","properties":{
+              "id":{"type":"string"},
+              "props":{"type":"object","additionalProperties":true,"description":"Properties to set; null removes one. Never id, kind, parent, x or y."},
+              "template":{"type":"string","description":"A template id of the same kind (device, item, area) from list_templates."}
+            },"required":["id"],"additionalProperties":false}
+            """),
+
+        Adder("connect", "Link two cards",
+            """
+            Adds a link from a to b. kind: cable (network cable, port to port; from_port/to_port default to a free port, or a new one), wireless (Wi-Fi from the access point or router to the client; label = the SSID), tunnel (WireGuard or site-to-site VPN, the internet line to the ISP box), power (from the UPS or PDU to what it feeds; label = the outlet), console (KVM, serial, a UPS's USB to the host it shuts down), flow (data a → b: port forward from the internet, label 443/tcp; reverse proxy to an app, label = host name; backup from the pool to its target; mount from a host to a pool, label = the shares). Default kind: what the editor picks for the two cards. Link aggregation: one connect per member cable, each with the same bond.
+            """,
+            """
+            {"type":"object","properties":{
+              "from":{"type":"string","description":"Id of end a: the upstream end of a cable, the access point, the UPS, where a flow starts."},
+              "to":{"type":"string","description":"Id of end b."},
+              "kind":{"type":"string","enum":["cable","wireless","tunnel","power","console","flow"]},
+              "from_port":{"type":"string","description":"Port id on from."},
+              "to_port":{"type":"string","description":"Port id on to."},
+              "speed":{"type":"string","description":"Cable speed: 10G, 5G, 2.5G, 1G (default) or 100M."},
+              "label":{"type":"string"},
+              "network":{"type":"string","description":"Network key. Wi-Fi and tunnels: the line's colour. Cable: the untagged network of both ports where they have none."},
+              "bond":{"type":"string","description":"The bond's name (LACP, lagg0), the same on each of its cables."}
+            },"required":["from","to"],"additionalProperties":false}
+            """),
+
+        Changer("set_network", "Add or change a network",
+            """
+            Adds a network (leave out id) or changes one (id = its key). A VLAN has a vlan number (its key defaults to that number, its tag to VLAN n); a plain LAN has none (many labs have just one). overlay makes it an overlay network (Tailscale, ZeroTier, NetBird): devices and items join with overlays: [key] instead of cables. Ports, devices, zones, items and links refer to networks by key.
+            """,
+            """
+            {"type":"object","properties":{
+              "id":{"type":"string","description":"Key of the network to change; leave out to add one."},
+              "name":{"type":"string","description":"LAN, IoT, Guest, DMZ, Tailscale… Needed to add one."},
+              "subnet":{"type":"string","description":"CIDR: 192.168.1.0/24."},
+              "vlan":{"type":["integer","null"],"minimum":1,"maximum":4094,"description":"802.1Q VLAN ID; null makes it a plain network."},
+              "tag":{"type":"string","description":"Text before the name for a network that isn't a VLAN (WireGuard, tailnet)."},
+              "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
+              "note":{"type":"string","description":"One-line policy for the network table (trusted; no internet; guests only)."},
+              "overlay":{"type":"boolean"}
+            },"additionalProperties":false}
+            """),
+
+        Changer("move_node", "Move into another container",
+            """
+            Moves an item, zone or group into another device, zone or group (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame. Never positions: the editor places it.
+            """,
+            """
+            {"type":"object","properties":{
+              "id":{"type":"string"},
+              "into":{"type":"string","description":"Id of a device (for an item or zone), a zone (group or item), a group (item), or an area (a top-level card)."}
+            },"required":["id","into"],"additionalProperties":false}
+            """),
+
+        Changer("remove", "Delete",
+            """
+            Deletes nodes (with everything inside them and their links), links, and networks (by key; what refers to them loses the reference), in one step.
+            """,
+            """
+            {"type":"object","properties":{
+              "ids":{"type":"array","minItems":1,"items":{"type":"string"},"description":"Ids of nodes and links, keys of networks."}
+            },"required":["ids"],"additionalProperties":false}
+            """),
+
+        Changer("apply_commands", "Run editor commands",
+            $$$"""
+            Runs editor commands as one undo step, all or nothing: for what the other tools don't cover, such as ports, link details, project settings and layers. Each command is an object with op and that command's fields (camelCase; props are merge patches as in update_node). Ops: {{{string.Join(", ", AllowedOps)}}}. Examples: {{{string.Join(" ", CommandExamples)}}}
+            """,
+            $$$"""
+            {"type":"object","properties":{
+              "commands":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"object","properties":{
+                "op":{"type":"string","enum":[{{{string.Join(",", AllowedOps.Select(o => $"\"{o}\""))}}}]}
+              },"required":["op"],"additionalProperties":true}},
+              "label":{"type":"string","description":"What the step does, for the undo menu (after Assistant: )."}
+            },"required":["commands"],"additionalProperties":false}
+            """),
+
+        Changer("undo_last", "Undo the last assistant step",
+            """
+            Takes back the last change if it was made by a tool (its undo step starts with Assistant:). Refuses when the user changed something since, so it never undoes their work.
+            """,
+            NoArgs),
+    ];
+}
