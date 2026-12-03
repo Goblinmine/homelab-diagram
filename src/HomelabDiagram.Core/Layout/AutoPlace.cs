@@ -530,9 +530,9 @@ public static class AutoPlace
     ];
 
     /// <summary>
-    /// Where a cluster card goes when its nodes are placed: centred below them (the clusters' tier is below the servers'), on
-    /// the nearest free spot along that row. A node that is a VM counts as its host's card. Null for anything else, and for a
-    /// cluster none of whose nodes is placed.
+    /// Where a cluster card goes when its nodes are placed: centred below them (the clusters' tier is below the servers'), or
+    /// on the free spot nearest to that (below the frame when the nodes are in an area). A node that is a VM counts as its
+    /// host's card. Null for anything else, and for a cluster none of whose nodes is placed.
     /// </summary>
     /// <param name="placed">Rectangles of the placed top-level nodes.</param>
     private static Pt? BelowMembers(Project p, Node n, double w, double h, IReadOnlyDictionary<string, Rect> placed)
@@ -543,7 +543,7 @@ public static class AutoPlace
             .Select(id => placed[id]).ToList();
         if (hosts.Count == 0) return null;
         var want = new Pt((hosts.Min(r => r.X) + hosts.Max(r => r.Right)) / 2 - w / 2, hosts.Max(r => r.Bottom) + RowGap);
-        return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, [.. placed.Values.Select(r => r.Inflate(FreeGap))], rowFirst: true);
+        return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, [.. placed.Values.Select(r => r.Inflate(FreeGap))], rowFirst: false);
     }
 
     /// <summary>
