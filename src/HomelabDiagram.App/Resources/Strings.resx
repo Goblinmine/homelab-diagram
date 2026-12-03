@@ -1914,6 +1914,9 @@
   <data name="Outside {0} ({1})." xml:space="preserve">
     <value>Outside {0} ({1}).</value>
   </data>
+  <data name="Over plain http the browser doesn't let the editor read the clipboard. Save the JSON as a file and open it." xml:space="preserve">
+    <value>Over plain http the browser doesn't let the editor read the clipboard. Save the JSON as a file and open it.</value>
+  </data>
   <data name="Overlay dots" xml:space="preserve">
     <value>Overlay dots</value>
   </data>

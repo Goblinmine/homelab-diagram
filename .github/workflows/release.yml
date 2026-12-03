@@ -3,8 +3,9 @@
 # in (homelab-diagram-vX.Y.Z-web.zip) and the downloads with a server of their own, no .NET needed (scripts/publish.sh:
 # homelab-diagram-vX.Y.Z-<rid>.zip for linux-x64, linux-arm64, win-x64, osx-arm64, osx-x64), creates the GitHub release
 # vX.Y.Z on this commit with the six zips attached (notes from docs/releases/vX.Y.Z.md, else generated), then deploys
-# GitHub Pages: the new release at the root, main under next/.
-# A dry run (any branch) only checks, tests and builds; the zips are kept as workflow artifacts. No tag, release or deploy.
+# GitHub Pages: the new release at the root, main under next/, and pushes the Docker image to ghcr.io (image.yml).
+# A dry run (any branch) only checks, tests and builds (the image too, without pushing); the zips are kept as workflow
+# artifacts. No tag, release, deploy or push.
 name: Release
 
 on:
@@ -15,7 +16,7 @@ on:
         required: true
         type: string
       dry_run:
-        description: "Dry run: check, test and build the zip only (no tag, release or deploy)"
+        description: "Dry run: check, test and build the zips and the image only (no tag, release, deploy or push)"
         type: boolean
         default: false
 
