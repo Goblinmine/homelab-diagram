@@ -282,6 +282,9 @@
   <data name="Add your first device" xml:space="preserve">
     <value>Add your first device</value>
   </data>
+  <data name="Add zone" xml:space="preserve">
+    <value>Add zone</value>
+  </data>
   <data name="Add {0} ports" xml:space="preserve">
     <value>Add {0} ports</value>
   </data>
@@ -350,6 +353,9 @@
   </data>
   <data name="Arrange everything automatically" xml:space="preserve">
     <value>Arrange everything automatically</value>
+  </data>
+  <data name="Arranged as" xml:space="preserve">
+    <value>Arranged as</value>
   </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Autosave on</value>
@@ -464,6 +470,9 @@
   </data>
   <data name="Changes not saved to a file" xml:space="preserve">
     <value>Changes not saved to a file</value>
+  </data>
+  <data name="Change…" xml:space="preserve">
+    <value>Change…</value>
   </data>
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
@@ -1866,6 +1875,9 @@
   <data name="Optional, shown before the name in the network table" xml:space="preserve">
     <value>Optional, shown before the name in the network table</value>
   </data>
+  <data name="Options this type doesn't need are under Show all options, at the end." xml:space="preserve">
+    <value>Options this type doesn't need are under Show all options, at the end.</value>
+  </data>
   <data name="Or drag an end of the selected link onto another port, card or chip." xml:space="preserve">
     <value>Or drag an end of the selected link onto another port, card or chip.</value>
   </data>
@@ -2232,11 +2244,11 @@
   <data name="Reverse link" xml:space="preserve">
     <value>Reverse link</value>
   </data>
-  <data name="Role" xml:space="preserve">
-    <value>Role</value>
-  </data>
   <data name="Room" xml:space="preserve">
     <value>Room</value>
+  </data>
+  <data name="Room, rack, site…" xml:space="preserve">
+    <value>Room, rack, site…</value>
   </data>
   <data name="Route link" xml:space="preserve">
     <value>Route link</value>
@@ -2400,11 +2412,14 @@
   <data name="Sets it for the {0} items among them." xml:space="preserve">
     <value>Sets it for the {0} items among them.</value>
   </data>
-  <data name="Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay." xml:space="preserve">
-    <value>Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay.</value>
+  <data name="Sets the text in the tab, the port row, the icon (an icon you picked yourself stays) and the options the panel shows. Name, addresses, ports, cables and everything inside stay." xml:space="preserve">
+    <value>Sets the text in the tab, the port row, the icon (an icon you picked yourself stays) and the options the panel shows. Name, addresses, ports, cables and everything inside stay.</value>
   </data>
   <data name="Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay." xml:space="preserve">
     <value>Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay.</value>
+  </data>
+  <data name="Sets what the place is called and its border (solid for a rack). Name, size and what is inside stay." xml:space="preserve">
+    <value>Sets what the place is called and its border (solid for a rack). Name, size and what is inside stay.</value>
   </data>
   <data name="Several apps in one container or VM (e.g. Docker) get one row each." xml:space="preserve">
     <value>Several apps in one container or VM (e.g. Docker) get one row each.</value>
@@ -2421,8 +2436,14 @@
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
   </data>
+  <data name="Show all options" xml:space="preserve">
+    <value>Show all options</value>
+  </data>
   <data name="Show columns" xml:space="preserve">
     <value>Show columns</value>
+  </data>
+  <data name="Show fewer options" xml:space="preserve">
+    <value>Show fewer options</value>
   </data>
   <data name="Show in diagram" xml:space="preserve">
     <value>Show in diagram</value>
@@ -2469,8 +2490,8 @@
   <data name="Shown as name.internal when there is no public host" xml:space="preserve">
     <value>Shown as name.internal when there is no public host</value>
   </data>
-  <data name="Shown before the ID, e.g. CT 149. Change type… also sets the icon." xml:space="preserve">
-    <value>Shown before the ID, e.g. CT 149. Change type… also sets the icon.</value>
+  <data name="Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one." xml:space="preserve">
+    <value>Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one.</value>
   </data>
   <data name="Shown in redacted exports instead of the real name" xml:space="preserve">
     <value>Shown in redacted exports instead of the real name</value>
@@ -2561,6 +2582,9 @@
   </data>
   <data name="Switch to the diagram with it selected and in view" xml:space="preserve">
     <value>Switch to the diagram with it selected and in view</value>
+  </data>
+  <data name="Tab text" xml:space="preserve">
+    <value>Tab text</value>
   </data>
   <data name="Tag" xml:space="preserve">
     <value>Tag</value>
@@ -2766,8 +2790,8 @@
   <data name="To" xml:space="preserve">
     <value>To</value>
   </data>
-  <data name="To change the type, select only devices or only items." xml:space="preserve">
-    <value>To change the type, select only devices or only items.</value>
+  <data name="To change the type, select only devices, only items or only places." xml:space="preserve">
+    <value>To change the type, select only devices, only items or only places.</value>
   </data>
   <data name="To device" xml:space="preserve">
     <value>To device</value>
@@ -2874,9 +2898,6 @@
   <data name="Used by {0} ports, cards and links" xml:space="preserve">
     <value>Used by {0} ports, cards and links</value>
   </data>
-  <data name="Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text." xml:space="preserve">
-    <value>Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text.</value>
-  </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>Uses each SSID's redacted name</value>
   </data>
@@ -2888,6 +2909,9 @@
   </data>
   <data name="VM, Docker, pool…" xml:space="preserve">
     <value>VM, Docker, pool…</value>
+  </data>
+  <data name="VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage." xml:space="preserve">
+    <value>VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage.</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>Value</value>
@@ -2912,6 +2936,9 @@
   </data>
   <data name="Web interface or documentation. Not drawn." xml:space="preserve">
     <value>Web interface or documentation. Not drawn.</value>
+  </data>
+  <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
+    <value>Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other.</value>
   </data>
   <data name="Wi-Fi" xml:space="preserve">
     <value>Wi-Fi</value>

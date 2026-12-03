@@ -199,7 +199,7 @@
                     "const": "device"
                   },
                   "role": {
-                    "description": "isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other. Used by auto-place.",
+                    "description": "How the editor arranges and links it (\"Arranged as\" in the panel): isp, firewall, switch, ap, workstation, kvm, server, nas, iot, cloud, cluster, ups, pdu, other, or a text of your own (arranged as other). It decides the row it is placed in, which links it suggests (power from a UPS or PDU, Wi-Fi from an access point, a tunnel to a cloud host) and a few looks.",
                     "type": "string"
                   },
                   "name": {
@@ -367,6 +367,16 @@
                   },
                   "members": {
                     "description": "A cluster's nodes (role cluster): ids of the devices or items it runs on, e.g. the Proxmox hosts or the k3s VMs. Drawn as a NODES line on the card; the cluster holds the workloads that aren't tied to one node.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "hide": {
+                    "description": "Sections of the panel this kind of device doesn't need, hidden until \"Show all options\" (set by its template; a section that holds something always shows): model, address, ports, wifi, hardware, services, members, items (what runs inside it). Missing: the template's list. Nothing is forbidden: the card can still hold all of it.",
                     "type": [
                       "array",
                       "null"
@@ -979,6 +989,13 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "place": {
+                    "description": "What kind of place it is: room, rack, site, provider (a cloud provider) or other. The panel's Type, the kind shown for it and in the inventory's Location column. Missing: the editor tells it from the name (\"Rack 2\") or the solid border (a rack).",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "note": {
                     "type": [
