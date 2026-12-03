@@ -320,13 +320,17 @@ public partial class Canvas
 
     private string? _resizeId;
     private string? _resizeHandle;
-    private double _resizeW, _resizeH;
+    private double _resizeX, _resizeY, _resizeW, _resizeH;
 
-    /// <summary>Which handles the single selected node gets: "w" (width), "wh" (width + height), "cols" (zone columns).</summary>
+    /// <summary>
+    /// Which handles the single selected node gets: "cols" (zone columns), else the edges a handle moves: "w" the right edge
+    /// (width), "h" the bottom edge (height), "x" the left edge and "y" the top edge (position and size); "wh", "xy", "xh"
+    /// and "wy" are the corners.
+    /// </summary>
     private string[] HandlesFor(Node n) => n switch
     {
         { Locked: true, Parent: null } => [],   // a locked node keeps its size
-        AreaNode => ["w", "wh", "h"],
+        AreaNode => ["w", "wh", "h", "xh", "x", "xy", "y", "wy"],
         ZoneNode => ["cols"],
         DeviceNode or NoteNode or VlanTableNode or LegendNode => ["w"],
         _ => [],
@@ -338,8 +342,7 @@ public partial class Canvas
         _gesture = Gesture.Resize;
         _resizeId = id;
         _resizeHandle = handle;
-        _resizeW = r.W;
-        _resizeH = r.H;
+        (_resizeX, _resizeY, _resizeW, _resizeH) = (r.X, r.Y, r.W, r.H);
         _start = p;
     }
 
@@ -349,19 +352,9 @@ public partial class Canvas
         var dx = p.X - _start.X;
         var dy = p.Y - _start.Y;
         double W(double min) => Math.Max(min, Math.Round((_resizeW + dx) / Grid) * Grid);
-        double H(double min) => Math.Max(min, Math.Round((_resizeH + dy) / Grid) * Grid);
         return n switch
         {
-            AreaNode => new SetNodeProps
-            {
-                Id = n.Id,
-                Props = _resizeHandle switch
-                {
-                    "w" => new JsonObject { ["w"] = W(120) },
-                    "h" => new JsonObject { ["h"] = H(40) },
-                    _ => new JsonObject { ["w"] = W(120), ["h"] = H(40) },
-                },
-            },
+            AreaNode => AreaResize(n.Id, dx, dy),
             ZoneNode z => new SetNodeProps
             {
                 Id = z.Id,
@@ -369,6 +362,34 @@ public partial class Canvas
             },
             _ => new SetNodeProps { Id = n.Id, Props = new JsonObject { ["w"] = W(120) } },
         };
+    }
+
+    /// <summary>
+    /// An area's frame dragged by a handle (see <see cref="HandlesFor"/>): the edges it moves follow the pointer, the others
+    /// stay, and the size snaps to the grid as on the right and bottom (at least 120 × 40). From the left or the top the frame
+    /// moves too, in the same step, and only the frame: the cards in it stay where they are (as when it is dragged with Alt).
+    /// </summary>
+    private Command AreaResize(string id, double dx, double dy)
+    {
+        var handle = _resizeHandle ?? "";
+        static double Size(double v, double min) => Math.Max(min, Math.Round(v / Grid) * Grid);
+        var props = new JsonObject();
+        var (x, y) = (_resizeX, _resizeY);
+        if (handle.Contains('w')) props["w"] = Size(_resizeW + dx, 120);
+        if (handle.Contains('h')) props["h"] = Size(_resizeH + dy, 40);
+        if (handle.Contains('x'))
+        {
+            var w = Size(_resizeW - dx, 120);
+            (props["w"], x) = (w, _resizeX + _resizeW - w);
+        }
+        if (handle.Contains('y'))
+        {
+            var h = Size(_resizeH - dy, 40);
+            (props["h"], y) = (h, _resizeY + _resizeH - h);
+        }
+        var size = new SetNodeProps { Id = id, Props = props };
+        if (!handle.Contains('x') && !handle.Contains('y')) return size;
+        return new Batch { Name = "Resize", Commands = [new MoveNode { Id = id, X = x, Y = y }, size] };
     }
 
     private const double ZoneColW = 296, ZoneColGap = 14;
@@ -384,6 +405,11 @@ public partial class Canvas
             {
                 "wh" => (r.Right, r.Bottom, "nwse-resize"),
                 "h" => (r.Cx, r.Bottom, "ns-resize"),
+                "xh" => (r.X, r.Bottom, "nesw-resize"),
+                "x" => (r.X, r.Cy, "ew-resize"),
+                "xy" => (r.X, r.Y, "nwse-resize"),
+                "y" => (r.Cx, r.Y, "ns-resize"),
+                "wy" => (r.Right, r.Y, "nesw-resize"),
                 _ => (r.Right, r.Cy, "ew-resize"),
             };
             sb.Append($"<g class=\"handle\" data-handle=\"{h}\" style=\"cursor:{cursor}\">")
