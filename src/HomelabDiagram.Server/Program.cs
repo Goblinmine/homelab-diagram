@@ -107,6 +107,11 @@ if (!hosted)
     });
     app.Lifetime.ApplicationStopping.Register(() => Console.WriteLine("All editor tabs closed, stopping."));
 }
+else
+{
+    // the logs of a container or service say which version runs
+    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine($"Homelab Diagram {version} (hosted mode)"));
+}
 
 app.Run();
 

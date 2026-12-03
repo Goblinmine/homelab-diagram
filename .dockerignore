@@ -1,0 +1,10 @@
+# The image build (Dockerfile) needs only these; everything else stays out of the build context.
+*
+!Directory.Build.props
+!LICENSE
+!src/
+!examples/*.homelab.json
+!schema/*.schema.json
+# local build output
+**/bin/
+**/obj/
