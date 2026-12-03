@@ -4,7 +4,8 @@
    either part is taken as it is.
    Changing the network part moves this card at once (fields commit on change) and asks under the field: "Only this
    device" keeps that, "Renumber {network}" replaces the step with one that also moves the network's subnet and every
-   address in it, so one undo reverts everything. Ignoring the question, or changing anything else, leaves it at this card.
+   address in it, so one undo reverts everything. Ignoring the question, changing anything else (undo too) or leaving the
+   card leaves it at this card.
    Without a subnet, for IPv6, or for a value that isn't a plain address inside the subnet: one plain field, as before. *@
 @using System.Net
 @using System.Text.Json.Nodes
@@ -55,7 +56,7 @@ else
 @if (_pending is { } pd)
 {
     @* the card has already moved; this only offers to take the whole network along *@
-    <div class="callout ip-renumber" role="status" @onkeydown="ChoiceKey">
+    <div class="callout ip-renumber" role="status">
         <p id="@(_error is null ? HintId : null)">@L["Now in {0}, outside {1} ({2}).", pd.Subnet, pd.Name, pd.OldSubnet]</p>
         @* the action first: wrapped in a narrow panel, it comes right under the sentence *@
         <div class="ip-renumber-actions">
@@ -215,11 +216,6 @@ else
     {
         _pending = null;
         _focus = true;
-    }
-
-    private void ChoiceKey(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape") OnlyThis();
     }
 
     /// <summary>Undo this card's move and do it again together with the network's: one step.</summary>
