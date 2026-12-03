@@ -98,23 +98,20 @@ public static class AutoPlace
             unplaced = [.. unplaced.Where(n => !IsCloud(n))];
         }
 
-        // devices on Wi-Fi only go in their access point's row, right of it, so their links stay short
+        // devices on Wi-Fi only go in their access point's row, right of it, so their links stay short (or below it, never left)
         var clients = WirelessClients(p, unplaced);
         var placedAps = clients.Where(c => only is null && p.Find(c.Value) is { X: not null, Y: not null }).GroupBy(c => c.Value).ToList();
         if (placedAps.Count > 0)
         {
-            var obstacles = p.TopLevel.Where(n => n.X is not null && n.Y is not null).Select(n => NodeRenderer.Render(ctx, n).Bounds.Inflate(FreeGap)).ToList();
+            var taken = p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToDictionary(n => n.Id, n => NodeRenderer.Render(ctx, n).Bounds);
             foreach (var g in placedAps)
             {
-                var ap = p.Find(g.Key)!;
-                var at = new Pt(ap.X!.Value + NodeRenderer.Render(ctx, ap).Width + NodeGap, ap.Y!.Value);
                 foreach (var c in g)
                 {
                     var (w, h) = size[c.Key];
-                    var spot = FreeSpot(new Pt(Snap(at.X), Snap(at.Y)), w, h, obstacles, rowFirst: true);
+                    var spot = WifiSpot(p, g.Key, w, h, taken);
                     cmds.Add(new MoveNode { Id = c.Key, X = spot.X, Y = spot.Y });
-                    obstacles.Add(new Rect(spot.X, spot.Y, w, h).Inflate(FreeGap));
-                    at = new Pt(spot.X + w + NodeGap, spot.Y);
+                    taken[c.Key] = new Rect(spot.X, spot.Y, w, h);
                 }
             }
             unplaced = [.. unplaced.Where(n => !placedAps.Any(g => g.Any(c => c.Key == n.Id)))];
@@ -181,7 +178,8 @@ public static class AutoPlace
 
     /// <summary>
     /// Moves for cards added to a diagram that is laid out already (an imported device list), one by one and never into the
-    /// panels' column: a device on Wi-Fi only goes right of its access point; a device whose only tie is an overlay network
+    /// panels' column: a device on Wi-Fi only goes right of its access point, or below it, never left (<see cref="WifiSpot"/>);
+    /// a device whose only tie is an overlay network
     /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; a device cabled (or tunnelled)
     /// to a placed card goes near that upstream card (<see cref="NearUpstream"/>); anything else at the end of its tier's row,
     /// as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is arranged as on open
@@ -206,15 +204,17 @@ public static class AutoPlace
             var (w, h) = (size.Width, size.Height);
             var obstacles = bounds.Values.Select(r => r.Inflate(FreeGap)).ToList();   // frames too: a card on one would be in that area
             Rect? beside = null;
+            string? wifiFrom = null;
             var links = work.Links.Where(l => l.Touches(n.Id)).ToList();
-            if (links.Count > 0 && links.All(l => l.Kind == LinkKind.Wireless) && links[0].Other(n.Id) is { } ap && bounds.TryGetValue(ap.Node, out var apRect))
-                beside = apRect;
+            if (links.Count > 0 && links.All(l => l.Kind == LinkKind.Wireless) && links[0].Other(n.Id) is { } ap && bounds.ContainsKey(ap.Node))
+                wifiFrom = ap.Node;
             else if (links.Count == 0 && n.OverlayIds.Count > 0)
                 beside = work.TopLevel.Where(m => m.Id != n.Id && m.OverlayIds.Intersect(n.OverlayIds).Any() && bounds.ContainsKey(m.Id))
                     .OrderBy(m => Math.Abs(Tier(m) - Tier(n))).ThenByDescending(m => bounds[m.Id].Right)
                     .Select(m => (Rect?)bounds[m.Id]).FirstOrDefault();
-            var up = beside is null ? Upstream(work, n, links, bounds) : null;
-            var at = beside is { } b
+            var up = beside is null && wifiFrom is null ? Upstream(work, n, links, bounds) : null;
+            var at = wifiFrom is not null ? WifiSpot(work, wifiFrom, w, h, bounds)
+                : beside is { } b
                 ? FreeSpot(new Pt(Snap(b.Right + NodeGap), Snap(b.Y)), w, h, obstacles, rowFirst: true)
                 : up is not null ? NearUpstream(work, n, up, w, h, bounds, obstacles)
                 : SpotFor(work, n, middle, bounds);
@@ -502,6 +502,46 @@ public static class AutoPlace
             _ => false,
         }).Select(n => n.Id),
     ];
+
+    /// <summary>How far (in search steps) a Wi-Fi client may slide past where another card is in the way, to clear a small overlap.</summary>
+    private const int Slide = 3;
+
+    /// <summary>
+    /// Where a new Wi-Fi client of the access point <paramref name="ap"/> goes, never left of it: in the access point's row,
+    /// right after it and the clients there; when another card is in the way, in the rows below the access point, from its left
+    /// edge, again after the clients there. A client goes past the access point's other clients and across frames (rooms,
+    /// racks), not past other cards, so its link stays short and crosses no card.
+    /// </summary>
+    /// <param name="placed">Rectangles of the placed top-level nodes, the access point among them.</param>
+    private static Pt WifiSpot(Project p, string ap, double w, double h, IReadOnlyDictionary<string, Rect> placed)
+    {
+        var a = placed[ap];
+        var own = p.Links.Where(l => l.Kind == LinkKind.Wireless && l.Touches(ap)).Select(l => l.Other(ap)?.Node).OfType<string>().ToHashSet();
+        var passable = new List<Rect>();
+        var cards = new List<Rect>();
+        foreach (var (id, r) in placed)
+            ((own.Contains(id) && id != ap) || p.Find(id) is AreaNode ? passable : cards).Add(r.Inflate(FreeGap));
+
+        // the free spot in the row at y from x0 rightwards: past its own clients and frames, not more than a slide past a card
+        Pt? InRow(double y, double x0, int steps)
+        {
+            double? blocked = null;
+            for (var x = x0; x < x0 + steps * SearchStep; x += SearchStep)
+            {
+                var r = new Rect(x, y, w, h);
+                if (cards.Any(o => o.Intersects(r))) blocked ??= x;
+                else if (!passable.Any(o => o.Intersects(r))) return new Pt(x, y);
+                if (blocked is { } at && x - at >= Slide * SearchStep) return null;
+            }
+            return null;
+        }
+
+        if (InRow(Snap(a.Y), Up(a.Right + NodeGap), 400) is { } right) return right;
+        var (left, top) = (Up(a.X), Up(a.Bottom + NodeGap));
+        for (var j = 0; j < 400; j++)
+            if (InRow(top + j * SearchStep, left, 400) is { } below) return below;
+        return new Pt(Up(a.Right + NodeGap), Snap(a.Y));
+    }
 
     /// <summary>
     /// The free spot nearest to <paramref name="want"/>: first along the same row when <paramref name="rowFirst"/>,
