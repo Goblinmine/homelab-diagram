@@ -1,8 +1,10 @@
 # Makes a release: Actions → Release → Run workflow (on main), enter the version.
 # Checks the version, runs the format check and the tests, builds the editor as a static site with the version baked
-# in (homelab-diagram-vX.Y.Z-web.zip), creates the GitHub release vX.Y.Z on this commit with the zip attached (notes
-# from docs/releases/vX.Y.Z.md, else generated), then deploys GitHub Pages: the new release at the root, main under next/.
-# A dry run (any branch) only checks, tests and builds; the zip is kept as a workflow artifact. No tag, release or deploy.
+# in (homelab-diagram-vX.Y.Z-web.zip) and the downloads with a server of their own, no .NET needed (scripts/publish.sh:
+# homelab-diagram-vX.Y.Z-<rid>.zip for linux-x64, linux-arm64, win-x64, osx-arm64, osx-x64), creates the GitHub release
+# vX.Y.Z on this commit with the six zips attached (notes from docs/releases/vX.Y.Z.md, else generated), then deploys
+# GitHub Pages: the new release at the root, main under next/.
+# A dry run (any branch) only checks, tests and builds; the zips are kept as workflow artifacts. No tag, release or deploy.
 name: Release
 
 on:
@@ -79,14 +81,58 @@ jobs:
         run: dotnet test --no-restore --nologo
       - name: Build the web zip
         run: scripts/web-zip.sh "$VERSION"
+      # self-contained single-file server + the editor + start script + README.txt. The SDK signs the macOS executables
+      # ad hoc on Linux too, which is all Apple silicon needs to run them (the first-start prompt is in README.txt).
+      - name: Build the download zips (Linux, Windows, macOS)
+        run: scripts/publish.sh linux-x64 linux-arm64 win-x64 osx-arm64 osx-x64
 
-      - name: Keep the zip (dry run)
+      - name: Keep the web zip (dry run)
         if: ${{ inputs.dry_run }}
         uses: actions/upload-artifact@v4
         with:
           name: homelab-diagram-v${{ inputs.version }}-web
           path: dist/homelab-diagram-v${{ inputs.version }}-web.zip
           if-no-files-found: error
+      - name: Keep the Linux x64 zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-linux-x64
+          path: dist/homelab-diagram-v${{ inputs.version }}-linux-x64.zip
+          if-no-files-found: error
+          compression-level: 0   # zipped already
+      - name: Keep the Linux ARM64 zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-linux-arm64
+          path: dist/homelab-diagram-v${{ inputs.version }}-linux-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+      - name: Keep the Windows zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-win-x64
+          path: dist/homelab-diagram-v${{ inputs.version }}-win-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+      - name: Keep the macOS Apple silicon zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-osx-arm64
+          path: dist/homelab-diagram-v${{ inputs.version }}-osx-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+      - name: Keep the macOS Intel zip (dry run)
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-diagram-v${{ inputs.version }}-osx-x64
+          path: dist/homelab-diagram-v${{ inputs.version }}-osx-x64.zip
+          if-no-files-found: error
+          compression-level: 0
       - name: Create the release
         if: ${{ !inputs.dry_run }}
         env:
@@ -94,7 +140,9 @@ jobs:
         run: |
           notes="docs/releases/$TAG.md"
           if [ -f "$notes" ]; then from=(--notes-file "$notes"); else from=(--generate-notes); fi
-          gh release create "$TAG" "dist/homelab-diagram-$TAG-web.zip" \
+          zips=()
+          for kind in web linux-x64 linux-arm64 win-x64 osx-arm64 osx-x64; do zips+=("dist/homelab-diagram-$TAG-$kind.zip"); done
+          gh release create "$TAG" "${zips[@]}" \
             --target "$GITHUB_SHA" --title "$TAG" --latest "${from[@]}"
 
   pages:
