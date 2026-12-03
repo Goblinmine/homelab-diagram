@@ -469,7 +469,7 @@ public static class CableRouter
     }
 
     /// <summary>
-    /// How a cable leaves its <paramref name="lane"/> (which ends at the card) for its port: from stretch
+    /// How a cable leaves its lane (which ends at the card) for its port: from stretch
     /// <see cref="Stretch"/>, <see cref="At"/> px along it, then through <see cref="Tail"/> (ending at the port). <see cref="Turn"/>:
     /// the way it turns across (-1 left, 1 right, 0 none).
     /// </summary>
