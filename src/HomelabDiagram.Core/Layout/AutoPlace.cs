@@ -546,44 +546,46 @@ public static class AutoPlace
         return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, [.. placed.Values.Select(r => r.Inflate(FreeGap))], rowFirst: true);
     }
 
-    /// <summary>How far (in search steps) a Wi-Fi client may slide past where another card is in the way, to clear a small overlap.</summary>
-    private const int Slide = 3;
-
     /// <summary>
     /// Where a new Wi-Fi client of the access point <paramref name="ap"/> goes, never left of it: in the access point's row,
-    /// right after it and the clients there; when another card is in the way, in the rows below the access point, from its left
-    /// edge, again after the clients there. A client goes past the access point's other clients and across frames (rooms,
-    /// racks), not past other cards, so its link stays short and crosses no card.
+    /// right after it and its clients there, or in a row below it, from its left edge, again after its clients there; whichever
+    /// is nearer, counting the way past other cards and frames (rooms, racks) and, double, the way down (a client stays in its
+    /// access point's tier unless there is room much nearer below it), so its link stays short. The access point's own clients
+    /// cost nothing to pass, so its clients form rows; ties go to its own row, then the upper row.
     /// </summary>
     /// <param name="placed">Rectangles of the placed top-level nodes, the access point among them.</param>
     private static Pt WifiSpot(Project p, string ap, double w, double h, IReadOnlyDictionary<string, Rect> placed)
     {
         var a = placed[ap];
         var own = p.Links.Where(l => l.Kind == LinkKind.Wireless && l.Touches(ap)).Select(l => l.Other(ap)?.Node).OfType<string>().ToHashSet();
-        var passable = new List<Rect>();
-        var cards = new List<Rect>();
+        var clients = new List<Rect>();
+        var others = new List<Rect>();
         foreach (var (id, r) in placed)
-            ((own.Contains(id) && id != ap) || p.Find(id) is AreaNode ? passable : cards).Add(r.Inflate(FreeGap));
+            (own.Contains(id) && id != ap ? clients : others).Add(r.Inflate(FreeGap));
 
-        // the free spot in the row at y from x0 rightwards: past its own clients and frames, not more than a slide past a card
-        Pt? InRow(double y, double x0, int steps)
+        // the free spot in the row at y from x0 rightwards and its cost (the way past anything but its own clients), if below budget
+        (Pt At, double Cost)? InRow(double y, double x0, double budget)
         {
-            double? blocked = null;
-            for (var x = x0; x < x0 + steps * SearchStep; x += SearchStep)
+            var cost = 0.0;
+            for (var x = x0; cost < budget && x < x0 + 400 * SearchStep; x += SearchStep)
             {
                 var r = new Rect(x, y, w, h);
-                if (cards.Any(o => o.Intersects(r))) blocked ??= x;
-                else if (!passable.Any(o => o.Intersects(r))) return new Pt(x, y);
-                if (blocked is { } at && x - at >= Slide * SearchStep) return null;
+                if (others.Any(o => o.Intersects(r))) cost += SearchStep;
+                else if (!clients.Any(o => o.Intersects(r))) return (new Pt(x, y), cost);
             }
             return null;
         }
 
-        if (InRow(Snap(a.Y), Up(a.Right + NodeGap), 400) is { } right) return right;
+        var best = InRow(Snap(a.Y), Up(a.Right + NodeGap), double.MaxValue);
         var (left, top) = (Up(a.X), Up(a.Bottom + NodeGap));
         for (var j = 0; j < 400; j++)
-            if (InRow(top + j * SearchStep, left, 400) is { } below) return below;
-        return new Pt(Up(a.Right + NodeGap), Snap(a.Y));
+        {
+            var down = j * SearchStep;
+            var budget = (best?.Cost ?? double.MaxValue) - 2 * down;
+            if (budget <= 0) break;
+            if (InRow(top + down, left, budget) is { } below) best = (below.At, 2 * down + below.Cost);
+        }
+        return best?.At ?? new Pt(Up(a.Right + NodeGap), Snap(a.Y));
     }
 
     /// <summary>
