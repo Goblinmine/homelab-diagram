@@ -152,7 +152,7 @@
     </main>
     <main class="inventory-wrap" hidden="@(!State.InInventory)">
         <InventoryView @ref="_inventory" Active="State.InInventory" OnShow="ShowInDiagram" OnEditSelected="EditSelected" OnImport="ImportDeviceList"
-                       OnDetails="ShowDetails" OnAdded="id => _addedInInventory.Add(id)" />
+                       OnDetails="ShowDetails" PanelHidden="!_overlay && RightHidden" OnAdded="id => _addedInInventory.Add(id)" />
     </main>
     <PropertyPanel OnShow="ShowInDiagram" OnEdit="EditRow" />
 

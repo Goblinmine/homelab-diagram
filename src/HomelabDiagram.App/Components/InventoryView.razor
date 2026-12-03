@@ -188,6 +188,10 @@
                 </span>
                 <span class="muted">@L["Double-click or Enter changes a cell, Tab moves on. Tick rows to delete or change them together. Esc stops editing."]</span>
             }
+            else if (_all.Count > 0 && PanelHidden)
+            {
+                <span class="muted">@L["Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows."]</span>
+            }
             else if (_all.Count > 0)
             {
                 <span class="muted">@L["Click a row for its details. Edit to change cells, add devices or delete rows."]</span>
@@ -331,6 +335,8 @@
     /// one of a narrow window follows the selection).
     /// </summary>
     [Parameter] public EventCallback<bool> OnDetails { get; set; }
+    /// <summary>The properties panel is hidden by hand: a click on a row doesn't show it, so the hint says what does.</summary>
+    [Parameter] public bool PanelHidden { get; set; }
     /// <summary>Devices added here, which the diagram hasn't shown yet: it fits them into view when it comes back.</summary>
     [Parameter] public EventCallback<string> OnAdded { get; set; }
     /// <summary>The view is on screen (else the diagram is).</summary>
