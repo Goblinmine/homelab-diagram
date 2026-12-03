@@ -115,13 +115,12 @@
     /// <summary>No type chosen and the name says a thing without a template ("printer-office"): the Other device's tab text.</summary>
     private string? GuessedType => _type is null ? DeviceList.GuessType(_name) : null;
 
-    private string OtherDevice => L[TemplateSet.BuiltIn.Find("device")?.Name ?? "Other device"];
-
+    /// <summary>What the type is when the name says nothing; with a word from it (printer), the tab text it gets, short enough for the field.</summary>
     private string TypePlaceholder =>
         _type is null && DeviceList.GuessTemplate(_name) is { } guess && TemplateSet.BuiltIn.Find(guess) is { } t
             ? L["{0} (from the name)", L[t.Name].Value]
-            : GuessedType is { } type ? L["{0} “{1}” (from the name)", OtherDevice, type]
-            : OtherDevice;
+            : GuessedType is { } type ? L["Other device ({0})", type]
+            : L[TemplateSet.BuiltIn.Find("device")?.Name ?? "Other device"];
 
     /// <summary>The chosen network's subnet as a reminder, else an example address.</summary>
     private string IpPlaceholder => _network is { } id && State.Project.FindVlan(id)?.Subnet is { Length: > 0 } subnet ? L["in {0}", subnet] : L["e.g. {0}", "192.168.1.10"];
