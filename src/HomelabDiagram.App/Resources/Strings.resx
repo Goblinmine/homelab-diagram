@@ -810,6 +810,9 @@
   <data name="Dot grid" xml:space="preserve">
     <value>Dot grid</value>
   </data>
+  <data name="Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows." xml:space="preserve">
+    <value>Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows.</value>
+  </data>
   <data name="Double-click or Enter changes a cell, Tab moves on. Tick rows to delete or change them together. Esc stops editing." xml:space="preserve">
     <value>Double-click or Enter changes a cell, Tab moves on. Tick rows to delete or change them together. Esc stops editing.</value>
   </data>
@@ -1863,6 +1866,9 @@
   <data name="Other device" xml:space="preserve">
     <value>Other device</value>
   </data>
+  <data name="Other device ({0})" xml:space="preserve">
+    <value>Other device ({0})</value>
+  </data>
   <data name="Other end" xml:space="preserve">
     <value>Other end</value>
   </data>
@@ -2171,6 +2177,9 @@
   </data>
   <data name="Reset {0} to the theme colour" xml:space="preserve">
     <value>Reset {0} to the theme colour</value>
+  </data>
+  <data name="Resize" xml:space="preserve">
+    <value>Resize</value>
   </data>
   <data name="Resize the properties panel" xml:space="preserve">
     <value>Resize the properties panel</value>
