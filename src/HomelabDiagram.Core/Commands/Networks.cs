@@ -46,6 +46,9 @@ public static partial class Networks
         public (string Network, string Host)? Parts(string? ip) =>
             Leading(ip) is { After: "" } a && Contains(a.Address) ? At(ip!.Trim(), Fixed) : null;
 
+        /// <summary>An IPv4 address (also with a port or prefix after it) that isn't inside the subnet.</summary>
+        public bool Outside(string? ip) => Leading(ip) is { } a && !Contains(a.Address);
+
         /// <summary>A typed network part (<c>10.0.1.</c> or <c>10.0.1</c>) as its numbers; null when it doesn't have
         /// <see cref="Fixed"/> numbers from 0 to 255.</summary>
         public byte[]? ParsePart(string? text)
@@ -82,11 +85,17 @@ public static partial class Networks
         /// (<c>10.1.</c> on 10.0.4.0/22 → 10.1.4.0).</summary>
         public IPAddress NetworkWith(IReadOnlyList<byte> part) => new(part.Concat(Bytes(Network).Skip(part.Count)).ToArray());
 
+        /// <summary>The same subnet with another network part.</summary>
+        public IpSplit With(IReadOnlyList<byte> part) => this with { Network = ToUInt(NetworkWith(part)) };
+
         public bool SamePart(IReadOnlyList<byte> part) => part.SequenceEqual(Bytes(Network).Take(part.Count));
     }
 
     /// <summary>The split for a network's subnet; null for no subnet, IPv6, a prefix under /8 or text that isn't a subnet.</summary>
     public static IpSplit? SplitFor(string? subnet) => V4Subnet(subnet) is { Prefix: >= 8 } s ? s : null;
+
+    /// <summary>A plain dotted IPv4 address: four numbers from 0 to 255 and nothing else.</summary>
+    public static bool IsAddress(string? text) => Leading(text) is { After: "" };
 
     /// <summary>A dotted address split after <paramref name="count"/> numbers: <c>("10.0.", "3.25")</c>.</summary>
     public static (string Network, string Host) At(string dotted, int count)
@@ -128,6 +137,21 @@ public static partial class Networks
             cmds.Add(new SetNodeProps { Id = n.Id, Props = new JsonObject { ["ip"] = Text(to | (address & ~mask)) + after } });
         }
         return new Batch { Commands = cmds.ToImmutable(), Name = N("Renumber {0}"), NameArgs = [v.Name] };
+    }
+
+    /// <summary>How many addresses renumbering the network changes: its members' and the short ones (<c>.49</c>, or the ID
+    /// as the last part) completed from its subnet.</summary>
+    public static int AddressCount(Project p, string vlanId) =>
+        Members(p, vlanId).Count + p.Nodes.OfType<ItemNode>().Count(i =>
+            Search.ShownIp(p, i) is ['.', ..] && Search.FullIp(p, i) is not null && ShortIpNetwork(p, i) == vlanId);
+
+    /// <summary>The network whose subnet completes an item's short address, as <see cref="Search.FullIp"/> finds it.</summary>
+    private static string? ShortIpNetwork(Project p, ItemNode g)
+    {
+        var vlan = g.Vlan;
+        for (var cur = p.Find(g.Parent ?? ""); vlan is null && cur is not null; cur = p.Find(cur.Parent ?? ""))
+            vlan = cur switch { ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
+        return vlan;
     }
 
     private static string? IpOf(Node n) => n switch { DeviceNode d => d.Ip, ItemNode i => i.Ip, _ => null };

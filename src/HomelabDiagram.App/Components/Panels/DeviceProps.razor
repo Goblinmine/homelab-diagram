@@ -25,7 +25,7 @@
 }
 <section class="panel-section">
     <h3>@L["Address"]</h3>
-    <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
+    <IpField Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
     <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
     <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />

@@ -29,7 +29,14 @@
 </section>
 <section class="panel-section">
     <h3>@L["Address"]</h3>
-    <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    @if (InZone(g))
+    {
+        <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    }
+    else
+    {
+        <IpField Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    }
     <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Inside a zone: only when it differs from the zone's network"]" ValueChanged="v => Set(g, g with { Vlan = v })" />
     @if (!plain || g.Host is not null)
     {

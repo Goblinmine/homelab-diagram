@@ -1,0 +1,251 @@
+@* The IP address of a device or an item outside a zone. When its network has an IPv4 subnet, the field splits into the
+   network part (prefilled from the subnet, editable) and the host part (what is typed): /24 → 192.168.1. + 25, /16 and /22
+   → 10.0. + 3.25, /10 → 100. + 64.1.2. The stored value stays the full address. A whole address typed or pasted into
+   either part is taken as it is.
+   Changing the network part moves this card at once (fields commit on change) and asks under the field: "Only this
+   device" keeps that, "Renumber {network}" replaces the step with one that also moves the network's subnet and every
+   address in it, so one undo reverts everything. Ignoring the question, or changing anything else, leaves it at this card.
+   Without a subnet, for IPv6, or for a value that isn't a plain address inside the subnet: one plain field, as before. *@
+@using System.Net
+@using System.Text.Json.Nodes
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Model
+@implements IDisposable
+@inject EditorState State
+
+@{
+    var net = Net;
+    var parts = Shown(net);
+}
+@if (net is not null && parts is { } s)
+{
+    <div class="field" role="group" aria-labelledby="@(_id)-label">
+        <label id="@(_id)-label" for="@(_id)-host">@Label</label>
+        <div class="ip-split">
+            <input id="@(_id)-net" type="text" class="mono ip-net" value="@s.Network" style="--chars: @Math.Max(s.Network.Length, 4)"
+                   aria-label="@L["Network part"]" aria-describedby="@HintId" aria-invalid="@(_netError ? "true" : null)" spellcheck="false"
+                   @onchange="NetworkChanged" />
+            <input id="@(_id)-host" type="text" class="mono ip-host" value="@s.Host" placeholder="@L["e.g. {0}", net.HostExample]"
+                   aria-label="@L["Host part"]" aria-describedby="@HintId" aria-invalid="@(_error is not null && !_netError ? "true" : null)" spellcheck="false"
+                   @onchange="HostChanged" @ref="_input" />
+        </div>
+        @if (_error is not null)
+        {
+            <p class="field-error" id="@HintId">@_error</p>
+        }
+        else if (_pending is null)
+        {
+            <p class="field-hint" id="@HintId">@L["From {0} ({1}). Type the rest, or paste a whole address.", Vlan!.Name, net.Subnet]</p>
+        }
+    </div>
+}
+else
+{
+    var hint = net is not null && net.Outside(Value) ? L["Outside {0} ({1}).", Vlan!.Name, net.Subnet].Value : Hint;
+    <div class="field">
+        <label for="@(_id)-host">@Label</label>
+        <input id="@(_id)-host" type="text" class="mono" value="@Value" placeholder="@Placeholder" spellcheck="false"
+               aria-describedby="@(hint is not null ? HintId : null)" @onchange="PlainChanged" @ref="_input" />
+        @if (hint is not null)
+        {
+            <p class="field-hint" id="@HintId">@hint</p>
+        }
+    </div>
+}
+@if (_pending is { } pd)
+{
+    @* the card has already moved; this only offers to take the whole network along *@
+    <div class="callout ip-renumber" role="status" @onkeydown="ChoiceKey">
+        <p id="@(_error is null ? HintId : null)">@L["Now in {0}, outside {1} ({2}).", pd.Subnet, pd.Name, pd.OldSubnet]</p>
+        @* the action first: wrapped in a narrow panel, it comes right under the sentence *@
+        <div class="ip-renumber-actions">
+            <button type="button" class="btn small" @onclick="Renumber">@(pd.Count == 1 ? L["Renumber {0} (1 address)", pd.Name] : L["Renumber {0} ({1} addresses)", pd.Name, pd.Count])</button>
+            <button type="button" class="btn ghost small" @onclick="OnlyThis">@(State.Project.Find(NodeId) is ItemNode ? L["Only this item"] : L["Only this device"])</button>
+        </div>
+        <p class="field-hint">@L["Renumbering sets the network's subnet and moves every address in it. One undo reverts it all."]</p>
+    </div>
+}
+
+@code {
+    private readonly string _id = "f" + Guid.NewGuid().ToString("N")[..8];
+    private string HintId => _id + "-hint";
+    private ElementReference _input;
+    private bool _focus;
+    private string? _error;
+    private bool _netError;
+    /// <summary>A new network part typed while there is no address yet: used when the host part is typed.</summary>
+    private byte[]? _draft;
+    private Pending? _pending;
+    private (string? Value, string? Network) _last;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    /// <summary>The card's network (id); its subnet gives the network part.</summary>
+    [Parameter] public string? Network { get; set; }
+    /// <summary>The device or item whose address this is: after renumbering it keeps the address typed here.</summary>
+    [Parameter, EditorRequired] public string NodeId { get; set; } = "";
+    /// <summary>For the plain field.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+    /// <summary>For the plain field.</summary>
+    [Parameter] public string? Hint { get; set; }
+    /// <summary>The full address; empty → null.</summary>
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>
+    /// The question after the network part changed. <c>Before</c> is the project before this card moved, <c>After</c> the
+    /// one right after (Renumber undoes the <c>Steps</c> in between and does the whole move as one step instead); the card
+    /// moved to <c>Ip</c>, in the network <c>NewNetwork</c>.
+    /// </summary>
+    private sealed record Pending(Project Before, Project After, int Steps, string Ip, IPAddress NewNetwork, string Subnet, string OldSubnet, string Name, int Count);
+
+    private Vlan? Vlan => Network is null ? null : State.Project.FindVlan(Network);
+    private Networks.IpSplit? Net => Networks.SplitFor(Vlan?.Subnet);
+
+    protected override void OnInitialized() => State.ProjectChanged += OnProjectChanged;
+    public void Dispose() => State.ProjectChanged -= OnProjectChanged;
+
+    protected override void OnParametersSet()
+    {
+        // changed from elsewhere (undo, the inventory, another network): what was typed here no longer applies
+        if (_last != (Value, Network)) (_error, _netError, _draft) = (null, false, null);
+        _last = (Value, Network);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        try { await _input.FocusAsync(); } catch (InvalidOperationException) { }
+    }
+
+    /// <summary>Any other change (undo included) answers the question with "only this card".</summary>
+    private void OnProjectChanged()
+    {
+        if (_pending is null || ReferenceEquals(State.Project, _pending.After)) return;
+        _pending = null;
+        InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The two parts as shown: of the stored address while it is in the subnet, empty (with the subnet's network part
+    /// or one typed ahead), or the new address while the question waits; null for the plain field.</summary>
+    private (string Network, string Host)? Shown(Networks.IpSplit? net)
+    {
+        if (net is null) return null;
+        if (string.IsNullOrWhiteSpace(Value)) return (_draft is { } d ? Text(d) : net.Part, "");
+        if (net.Parts(Value) is { } parts) return parts;
+        if (_pending is { } pd && pd.Ip == Value) return Networks.At(Value.Trim(), net.Fixed);
+        return null;
+    }
+
+    private static string Text(byte[] part) => string.Concat(part.Select(b => b.ToString(System.Globalization.CultureInfo.InvariantCulture) + "."));
+
+    private async Task NetworkChanged(ChangeEventArgs e)
+    {
+        if (Net is not { } net || Shown(net) is not { } shown) return;
+        var text = (e.Value as string)?.Trim() ?? "";
+        if (net.ParsePart(text) is not { } part)
+        {
+            // a whole address pasted into the network part
+            if (Networks.IsAddress(text))
+            {
+                await Take(text);
+                return;
+            }
+            (_error, _netError) = (L["Write the network part like {0}", net.Part], true);
+            return;
+        }
+        (_error, _netError) = (null, false);
+        if (shown.Host.Length == 0)
+        {
+            // no address yet: the host part typed next goes after it
+            _draft = net.SamePart(part) ? null : part;
+            return;
+        }
+        if (net.Address(part, shown.Host) is not { } ip) return;
+        if (net.SamePart(part)) await Take(ip);
+        else await Move(ip, net, part);
+    }
+
+    private async Task HostChanged(ChangeEventArgs e)
+    {
+        if (Net is not { } net || Shown(net) is not { } shown) return;
+        var text = (e.Value as string)?.Trim() ?? "";
+        (_error, _netError) = (null, false);
+        if (text.Length == 0)
+        {
+            await Take(null);
+            return;
+        }
+        var part = net.ParsePart(shown.Network) ?? net.ParsePart(net.Part)!;
+        if (net.Address(part, text) is not { } ip)
+        {
+            _error = L["{0} is not an IP address", text];
+            return;
+        }
+        // after a new network part (typed ahead, or while the question waits) the question comes (again)
+        if (!net.SamePart(part) && ip.StartsWith(Text(part), StringComparison.Ordinal)) await Move(ip, net, part);
+        else await Take(ip);
+    }
+
+    private Task PlainChanged(ChangeEventArgs e)
+    {
+        var s = (e.Value as string)?.Trim();
+        return Take(string.IsNullOrEmpty(s) ? null : s);
+    }
+
+    private async Task Take(string? ip)
+    {
+        _draft = null;
+        await ValueChanged.InvokeAsync(ip);
+    }
+
+    /// <summary>The network part changed: the card moves now, then the question.</summary>
+    private async Task Move(string ip, Networks.IpSplit net, byte[] part)
+    {
+        var before = State.Project;
+        // a second change while the question waits continues it: Renumber then undoes both
+        var chain = _pending is { } old && ReferenceEquals(before, old.After) ? old : null;
+        await Take(ip);
+        if (ReferenceEquals(State.Project, before) || Network is null || Vlan is not { } v) return;
+        _pending = new Pending(chain?.Before ?? before, State.Project, (chain?.Steps ?? 0) + 1, ip, net.NetworkWith(part),
+            net.With(part).Subnet, net.Subnet, v.Name, Networks.AddressCount(State.Project, Network) + 1);
+    }
+
+    private void OnlyThis()
+    {
+        _pending = null;
+        _focus = true;
+    }
+
+    private void ChoiceKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") OnlyThis();
+    }
+
+    /// <summary>Undo this card's move and do it again together with the network's: one step.</summary>
+    private void Renumber()
+    {
+        if (_pending is not { } pd || Network is null || !ReferenceEquals(State.Project, pd.After))
+        {
+            _pending = null;
+            return;
+        }
+        _pending = null;
+        _focus = true;
+        if (Networks.Renumber(pd.Before, Network, pd.NewNetwork) is not { } batch) return;
+        // this card ends where it was moved, also when it had no address in the subnet before
+        if (batch.Apply(pd.Before) is not { Ok: true, Project: { } result }) return;
+        if (IpOf(result.Find(NodeId)) != pd.Ip)
+            batch = batch with { Commands = batch.Commands.Add(new SetNodeProps { Id = NodeId, Props = new JsonObject { ["ip"] = pd.Ip } }) };
+        for (var i = 0; i < pd.Steps; i++) State.Undo();
+        if (!ReferenceEquals(State.Project, pd.Before))
+        {
+            // not the steps this field made: put them back and leave it at this card
+            for (var i = 0; i < pd.Steps; i++) State.Redo();
+            return;
+        }
+        State.Dispatch(batch);
+    }
+
+    private static string? IpOf(Node? n) => n switch { DeviceNode d => d.Ip, ItemNode i => i.Ip, _ => null };
+}
