@@ -356,7 +356,10 @@
         var text = await Js.Invoke<string?>("clipRead");
         if (string.IsNullOrWhiteSpace(text))
         {
-            State.Fail(L["The clipboard is empty, or the browser blocked it."]);
+            // a self-hosted server opened as plain http (http://nas:8080) is no secure context: the clipboard can't be read there
+            State.Fail(await Js.Invoke<bool>("secureContext")
+                ? L["The clipboard is empty, or the browser blocked it."]
+                : L["Over plain http the browser doesn't let the editor read the clipboard. Save the JSON as a file and open it."]);
             return;
         }
         HomelabDiagram.Core.Model.Project p;

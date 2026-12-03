@@ -373,13 +373,28 @@ function visibleWidth(r) {
 }
 
 /** System clipboard (falls back silently when the browser refuses). Reading is for the menus' Paste only: Ctrl+V gets the
- *  text from the paste event, without the browser's prompt. */
+ *  text from the paste event, without the browser's prompt. Plain http on a LAN address (a self-hosted server) is not a
+ *  secure context and has no navigator.clipboard: writing goes through the copy command there, which the browser allows
+ *  right after a key press or a click; reading has no way there, so the menus' Paste takes the last copy. */
 export async function clipWrite(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { }
+  }
+  return copyCommand(text);
+}
+
+function copyCommand(text) {
+  let done = false;
+  const onCopy = e => { e.clipboardData.setData('text/plain', text); e.preventDefault(); done = true; };
+  document.addEventListener('copy', onCopy, true);
+  try { document.execCommand('copy'); } catch { } finally { document.removeEventListener('copy', onCopy, true); }
+  return done;
 }
 export async function clipRead() {
   try { return await navigator.clipboard.readText(); } catch { return null; }
 }
+/** False over plain http on a LAN address: no clipboard reading, no file picker there. */
+export function secureContext() { return window.isSecureContext !== false; }
 
 // ---------------------------------------------------------------- menus
 
