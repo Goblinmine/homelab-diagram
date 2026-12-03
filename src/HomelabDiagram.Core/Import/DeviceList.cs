@@ -284,7 +284,7 @@ public static class DeviceList
 
     /// <summary>
     /// One new device, as the inventory's add row makes it: from the device template <paramref name="template"/> (null: Other
-    /// device), with its IP and network (a network's key, name or VLAN number; one the diagram doesn't have yet is added), and
+    /// device, with the tab text its name suggests: "printer-office" → printer), with its IP and network (a network's key, name or VLAN number; one the diagram doesn't have yet is added), and
     /// linked from <paramref name="upstream"/> (a card's key) when given, by the link <see cref="UpstreamLink"/> picks (a cable
     /// goes into a free port at each end). Unlike a device list's row it never updates a card with the same name, IP or MAC.
     /// The new card is placed near its upstream (<see cref="AutoPlace.PlaceNew"/>). One batch, so one undo step.
@@ -357,7 +357,6 @@ public static class DeviceList
         ["ipad"] = "client",
         ["pixel"] = "client",
         ["android"] = "client",
-        ["printer"] = "client",
         ["macbook"] = "workstation",
         ["imac"] = "workstation",
         ["kvm"] = "kvm",
@@ -367,16 +366,43 @@ public static class DeviceList
     };
 
     /// <summary>
-    /// The template a device's name suggests ("core-switch" → switch, "nas01" → nas, "Jonas iPhone" → client): a word of the
-    /// name (digits dropped) that is a device-list kind or a well-known product; null when no word says.
+    /// Words in a device's name for things without a template of their own: an Other device with this tab text
+    /// ("printer-office" → printer, "cam-door" → camera).
     /// </summary>
-    public static string? GuessTemplate(string name)
+    private static readonly Dictionary<string, string> TypeWords = new()
+    {
+        ["printer"] = "printer",
+        ["camera"] = "camera",
+        ["cam"] = "camera",
+        ["ipcam"] = "camera",
+        ["webcam"] = "camera",
+        ["tv"] = "tv",
+        ["television"] = "tv",
+    };
+
+    /// <summary>
+    /// The template a device's name suggests ("core-switch" → switch, "nas01" → nas, "Jonas iPhone" → client): a word of the
+    /// name (digits dropped) that is a device-list kind or a well-known product; null when no word says, or when the first word
+    /// that says something names a thing without a template (<see cref="GuessType"/>).
+    /// </summary>
+    public static string? GuessTemplate(string name) => Guess(name).Template;
+
+    /// <summary>
+    /// The tab text a device's name suggests for an Other device, when its first telling word names a thing without a template
+    /// of its own ("printer-office" → printer, "cam-door" → camera); null otherwise.
+    /// </summary>
+    public static string? GuessType(string name) => Guess(name).Type;
+
+    private static (string? Template, string? Type) Guess(string name)
     {
         var words = new string([.. name.ToLowerInvariant().Select(c => char.IsLetter(c) ? c : ' ')])
             .Split(' ', StringSplitOptions.RemoveEmptyEntries);
         foreach (var w in words)
-            if (Planner.DeviceKinds.TryGetValue(w, out var id) || NameWords.TryGetValue(w, out id)) return id;
-        return null;
+        {
+            if (Planner.DeviceKinds.TryGetValue(w, out var id) || NameWords.TryGetValue(w, out id)) return (id, null);
+            if (TypeWords.TryGetValue(w, out var type)) return (null, type);
+        }
+        return (null, null);
     }
 
     private static string MediumFor(LinkKind kind) => kind switch
@@ -955,7 +981,7 @@ public static class DeviceList
                     else Note(N("{0} can't hold items, so it is added as a device"), Named(parent));
                 }
             }
-            Node n = holder is not null ? NewItem(row, name, holder) : NewDevice(row, name);
+            Node n = holder is not null ? NewItem(row, name, holder) : NewDevice(NamedKind(row, name), name);
             n = WithNetwork(n, row, linked: parent is not null && via == Via.Vpn);
             n = WithDetails(n, row, fresh: true);
             if (!Do(new AddNode { Node = n }, out var r)) return null;
@@ -980,6 +1006,13 @@ public static class DeviceList
                 Details = [.. _details],
             });
         }
+
+        /// <summary>
+        /// A row without a kind or template whose name says what it is beyond the templates ("cam-door"): that word as its kind,
+        /// so the new device's tab says it (camera), as a kind without a template does.
+        /// </summary>
+        private static DeviceListRow NamedKind(DeviceListRow row, string name) =>
+            row.Kind is null && row.Template is null && GuessType(name) is { } type ? row with { Kind = type } : row;
 
         /// <summary>"nas › Docker": the containers around a node and the node, by name.</summary>
         private string PathOf(Node n)
@@ -1060,7 +1093,6 @@ public static class DeviceList
             ["tablet"] = "client",
             ["client"] = "client",
             ["mobile"] = "client",
-            ["tv"] = "client",
             ["ups"] = "ups",
             ["pdu"] = "pdu",
             ["vps"] = "cloud",

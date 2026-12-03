@@ -112,10 +112,16 @@
     /// <summary>The template the device will be made from: the chosen one, else what the name says, else "Other device".</summary>
     private string TemplateId => _type ?? DeviceList.GuessTemplate(_name) ?? "device";
 
+    /// <summary>No type chosen and the name says a thing without a template ("printer-office"): the Other device's tab text.</summary>
+    private string? GuessedType => _type is null ? DeviceList.GuessType(_name) : null;
+
+    private string OtherDevice => L[TemplateSet.BuiltIn.Find("device")?.Name ?? "Other device"];
+
     private string TypePlaceholder =>
         _type is null && DeviceList.GuessTemplate(_name) is { } guess && TemplateSet.BuiltIn.Find(guess) is { } t
             ? L["{0} (from the name)", L[t.Name].Value]
-            : L[TemplateSet.BuiltIn.Find("device")?.Name ?? "Other device"];
+            : GuessedType is { } type ? L["{0} “{1}” (from the name)", OtherDevice, type]
+            : OtherDevice;
 
     /// <summary>The chosen network's subnet as a reminder, else an example address.</summary>
     private string IpPlaceholder => _network is { } id && State.Project.FindVlan(id)?.Subnet is { Length: > 0 } subnet ? L["in {0}", subnet] : L["e.g. {0}", "192.168.1.10"];
@@ -173,7 +179,8 @@
         var network = _network is { } n && n.StartsWith("\u0001new:", StringComparison.Ordinal) ? n["\u0001new:".Length..] : _network;
         var template = TemplateId;
         var before = State.Project.Nodes.Select(x => x.Id).ToHashSet();
-        var result = DeviceList.AddDevice(State.Project, name, template, ip, network, _upstream);
+        // a printer or camera: no template, so the Other device takes its tab text from the name
+        var result = DeviceList.AddDevice(State.Project, name, GuessedType is null ? template : null, ip, network, _upstream);
         if (result.Command is not { } cmd || !State.Dispatch(cmd).Ok)
         {
             _error = L["{0} couldn't be added.", name];

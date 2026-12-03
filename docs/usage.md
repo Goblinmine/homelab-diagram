@@ -115,7 +115,7 @@ The list opens for reading. **Edit** (then **Done**, or <kbd>Esc</kbd>) switches
 
 The quickest way to start a diagram of your own lab: **Start with a list of your devices** on the empty canvas (or **Add devices** in an empty inventory, or the add row at the foot of the list while editing). Each device needs a name; the rest is optional:
 
-- **Type**: a list of the device types (Firewall, Switch, Access point, NAS, Server, Phone / client…). Left empty, the name decides when it says what it is (`core-switch`, `nas01`, `pfsense`, `ap-hall`, `pixel`), else it is an Other device; the field shows the guess.
+- **Type**: a list of the device types (Firewall, Switch, Access point, NAS, Server, Phone / client…). Left empty, the name decides when it says what it is (`core-switch`, `nas01`, `pfsense`, `ap-hall`, `pixel`), else it is an Other device; the field shows the guess. A printer, camera or TV (`printer-office`, `cam-door`, `tv-living`) is an Other device with that word on its tab.
 - **IP** and **Network** (a network you have, or a new one by name).
 - **Connected to**: the device it hangs off (the switch, the access point, the router). It gets a network cable on a free port at each end, Wi-Fi from an access point (for phones and clients, also from a router with Wi-Fi), or a tunnel to a cloud host. The line under the form says which before you add.
 
@@ -138,7 +138,7 @@ Select several cards, chips or rows (on the canvas, in the outline or in the inv
 | `parent` | the device it is connected to (upstream: the switch, access point or router it hangs off), or, without a medium, the device it runs on. Another row's `id` or name (the rows can be in any order), else a card of the diagram by name or key |
 | `medium` | how it reaches its parent, see below. Without a parent, `wifi` links it to the access point that sends its network, and `vpn` makes it a member of the overlay network |
 | `network` | a network's name, key or VLAN number; networks the diagram doesn't have yet are added |
-| `kind` | what it is (also `role`): `server`, `nas`, `ap`, `switch`, `router`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`) |
+| `kind` | what it is (also `role`): `server`, `nas`, `ap`, `switch`, `router`, `pi`, `phone`, `vps`… for a device; `vm`, `ct`/`lxc`, `docker`, `app`, `pod`, `pool` for an item; anything else becomes the tab text (`printer`). Without a kind, a name such as `printer-office`, `cam-door` or `tv-living` gives the tab text (printer, camera, tv) |
 
 What a row with a `parent` becomes:
 
