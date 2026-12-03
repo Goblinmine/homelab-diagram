@@ -98,12 +98,21 @@ public static class AutoPlace
             unplaced = [.. unplaced.Where(n => !IsCloud(n))];
         }
 
+        // what has a place so far: the placed nodes and those just put beside them
+        Dictionary<string, Rect> Taken()
+        {
+            var t = placed.ToDictionary(n => n.Id, n => NodeRenderer.Render(ctx, n).Bounds);
+            foreach (var m in cmds.OfType<MoveNode>())
+                if (size.TryGetValue(m.Id, out var s)) t[m.Id] = new Rect(m.X, m.Y, s.Width, s.Height);
+            return t;
+        }
+
         // devices on Wi-Fi only go in their access point's row, right of it, so their links stay short (or below it, never left)
         var clients = WirelessClients(p, unplaced);
         var placedAps = clients.Where(c => only is null && p.Find(c.Value) is { X: not null, Y: not null }).GroupBy(c => c.Value).ToList();
         if (placedAps.Count > 0)
         {
-            var taken = p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToDictionary(n => n.Id, n => NodeRenderer.Render(ctx, n).Bounds);
+            var taken = Taken();
             foreach (var g in placedAps)
             {
                 foreach (var c in g)
@@ -115,6 +124,21 @@ public static class AutoPlace
                 }
             }
             unplaced = [.. unplaced.Where(n => !placedAps.Any(g => g.Any(c => c.Key == n.Id)))];
+        }
+
+        // a cluster whose nodes are placed goes below them, not below everything
+        var clusters = only is null ? unplaced.Where(n => n is DeviceNode { Members.Count: > 0 }).ToList() : [];
+        if (clusters.Count > 0)
+        {
+            var taken = Taken();
+            foreach (var c in clusters)
+            {
+                var (w, h) = size[c.Id];
+                if (BelowMembers(p, c, w, h, taken) is not { } spot) continue;
+                cmds.Add(new MoveNode { Id = c.Id, X = spot.X, Y = spot.Y });
+                taken[c.Id] = new Rect(spot.X, spot.Y, w, h);
+                unplaced.Remove(c);
+            }
         }
         var rowOf = unplaced.ToDictionary(n => n.Id, n => clients.TryGetValue(n.Id, out var ap) && unplaced.Any(u => u.Id == ap) ? Tier(p.Find(ap)!) : Tier(n));
         var rows = unplaced.Where(n => rowOf[n.Id] >= 0).GroupBy(n => rowOf[n.Id]).OrderBy(g => g.Key)
@@ -179,7 +203,7 @@ public static class AutoPlace
     /// <summary>
     /// Moves for cards added to a diagram that is laid out already (an imported device list), one by one and never into the
     /// panels' column: a device on Wi-Fi only goes right of its access point, or below it, never left (<see cref="WifiSpot"/>);
-    /// a device whose only tie is an overlay network
+    /// a cluster whose nodes are placed goes below them (<see cref="BelowMembers"/>); a device whose only tie is an overlay network
     /// (Tailscale) goes next to a placed member of that network, the one nearest its own tier; a device cabled (or tunnelled)
     /// to a placed card goes near that upstream card (<see cref="NearUpstream"/>); anything else at the end of its tier's row,
     /// as a palette click would place it (<see cref="SpotFor"/>). With no card placed yet, everything is arranged as on open
@@ -212,8 +236,10 @@ public static class AutoPlace
                 beside = work.TopLevel.Where(m => m.Id != n.Id && m.OverlayIds.Intersect(n.OverlayIds).Any() && bounds.ContainsKey(m.Id))
                     .OrderBy(m => Math.Abs(Tier(m) - Tier(n))).ThenByDescending(m => bounds[m.Id].Right)
                     .Select(m => (Rect?)bounds[m.Id]).FirstOrDefault();
-            var up = beside is null && wifiFrom is null ? Upstream(work, n, links, bounds) : null;
-            var at = wifiFrom is not null ? WifiSpot(work, wifiFrom, w, h, bounds)
+            var cluster = BelowMembers(work, n, w, h, bounds);
+            var up = beside is null && wifiFrom is null && cluster is null ? Upstream(work, n, links, bounds) : null;
+            var at = cluster is { } c ? c
+                : wifiFrom is not null ? WifiSpot(work, wifiFrom, w, h, bounds)
                 : beside is { } b
                 ? FreeSpot(new Pt(Snap(b.Right + NodeGap), Snap(b.Y)), w, h, obstacles, rowFirst: true)
                 : up is not null ? NearUpstream(work, n, up, w, h, bounds, obstacles)
@@ -502,6 +528,23 @@ public static class AutoPlace
             _ => false,
         }).Select(n => n.Id),
     ];
+
+    /// <summary>
+    /// Where a cluster card goes when its nodes are placed: centred below them (the clusters' tier is below the servers'), on
+    /// the nearest free spot along that row. A node that is a VM counts as its host's card. Null for anything else, and for a
+    /// cluster none of whose nodes is placed.
+    /// </summary>
+    /// <param name="placed">Rectangles of the placed top-level nodes.</param>
+    private static Pt? BelowMembers(Project p, Node n, double w, double h, IReadOnlyDictionary<string, Rect> placed)
+    {
+        if (n is not DeviceNode { Members: { Count: > 0 } members }) return null;
+        var hosts = members.Where(m => p.Find(m) is not null).Select(m => DiagramLayout.TopLevelOf(p, m)).Distinct()
+            .Where(id => id != n.Id && placed.ContainsKey(id) && p.Find(id) is { } c && !IsPanelOrPlace(c))
+            .Select(id => placed[id]).ToList();
+        if (hosts.Count == 0) return null;
+        var want = new Pt((hosts.Min(r => r.X) + hosts.Max(r => r.Right)) / 2 - w / 2, hosts.Max(r => r.Bottom) + RowGap);
+        return FreeSpot(new Pt(Snap(want.X), Snap(want.Y)), w, h, [.. placed.Values.Select(r => r.Inflate(FreeGap))], rowFirst: true);
+    }
 
     /// <summary>How far (in search steps) a Wi-Fi client may slide past where another card is in the way, to clear a small overlap.</summary>
     private const int Slide = 3;
