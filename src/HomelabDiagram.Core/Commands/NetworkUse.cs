@@ -12,14 +12,17 @@ public static class NetworkUse
 {
     /// <summary>Ports with no network (untagged or tagged), internet side left out.</summary>
     public static IEnumerable<(DeviceNode Device, Port Port)> UnsetPorts(Project p) =>
-        p.Nodes.OfType<DeviceNode>().Where(d => !IsEdge(d))
-            .SelectMany(d => d.Ports.Where(x => x.Untagged is null && x.Tagged.IsEmpty && !IsWanSide(p, d, x)).Select(x => (d, x)));
+        p.Nodes.OfType<DeviceNode>().Where(d => !IsEdge(d)).SelectMany(d => UnsetPorts(p, d).Select(x => (d, x)));
+
+    /// <summary>The ports of <paramref name="d"/> with no network, WAN side left out. An ISP box's count too: its own port table asks.</summary>
+    public static IEnumerable<Port> UnsetPorts(Project p, DeviceNode d) =>
+        d.Ports.Where(x => x.Untagged is null && x.Tagged.IsEmpty && !IsWanSide(p, d, x));
 
     /// <summary>Cards that aren't on a trunk and have no network, ISP box left out.</summary>
     public static IEnumerable<DeviceNode> UnsetCards(Project p) =>
         p.Nodes.OfType<DeviceNode>().Where(d => !IsEdge(d) && !d.Trunk && d.Vlan is null);
 
-    /// <summary>Gives <paramref name="vlan"/> to every port and card from <see cref="UnsetPorts"/> and <see cref="UnsetCards"/>. One undo step.</summary>
+    /// <summary>Gives <paramref name="vlan"/> to every port and card from <see cref="UnsetPorts(Project)"/> and <see cref="UnsetCards"/>. One undo step.</summary>
     public static Batch UseEverywhere(Project p, string vlan)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();

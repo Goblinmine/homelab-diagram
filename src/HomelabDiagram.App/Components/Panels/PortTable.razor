@@ -31,6 +31,14 @@
     }
     else
     {
+        @if (State.Project.Vlans.Count == 0)
+        {
+            @* once for the table, not per port: the rows' network lists have nothing to offer yet *@
+            <div class="port-no-networks">
+                <p class="field-hint">@L["No networks yet. Add your LAN to colour these ports and their cables; more networks go in the Networks tab."]</p>
+                <button type="button" class="btn small" @onclick="AddLan">@L["Add LAN and use it here"]</button>
+            </div>
+        }
         <div class="port-table" role="table" aria-label="@L["Ports"]">
             <div class="port-row head" role="row">
                 <span role="columnheader">@L["Port"]</span>
@@ -51,16 +59,8 @@
                      @onclick="e => State.SelectPort(Device.Id, p.Id, add: e.ShiftKey || e.CtrlKey || e.MetaKey, reveal: false)">
                     <input type="text" value="@p.Label" placeholder="@p.Id" aria-label="@L["Label of port {0}", p.Label ?? p.Id]"
                            @onchange="e => SetPort(p, p with { Label = Clean(e.Value) })" />
-                    @if (p.Tagged.Count > 0)
-                    {
-                        @* a trunk doesn't fit a single choice: show it as one, its VLANs are edited in the details *@
-                        <button type="button" class="trunk-cell" title="@TrunkText(p)" aria-expanded="@(open ? "true" : "false")"
-                                aria-label="@L["Network of port {0}: {1}", p.Label ?? p.Id, TrunkText(p)]" @onclick="() => Toggle(p.Id)">
-                            <span>@L["Trunk"]</span><span class="tag-count">@p.Tagged.Count</span>
-                        </button>
-                    }
-                    else
-                    {
+                    @* the untagged network is chosen here, also on a trunk; its tagged VLANs are a count that opens the details *@
+                    <span class="port-net">
                         <select aria-label="@L["Network of port {0}", p.Label ?? p.Id]" @onchange="e => SetNetwork(p, Clean(e.Value))">
                             <option value="" selected="@(p.Untagged is null)">@L["None"]</option>
                             @foreach (var v in State.Project.Vlans)
@@ -68,7 +68,16 @@
                                 <option value="@v.Id" selected="@(v.Id == p.Untagged)">@v.Name</option>
                             }
                         </select>
-                    }
+                        @if (p.Tagged.Count > 0)
+                        {
+                            var tagged = TaggedNames(p);
+                            <button type="button" class="tag-badge" title="@L["Tagged VLANs: {0}", tagged]" aria-expanded="@(open ? "true" : "false")"
+                                    aria-label="@(p.Tagged.Count == 1 ? L["+1 tagged VLAN on port {0}: {1}", p.Label ?? p.Id, tagged] : L["+{0} tagged VLANs on port {1}: {2}", p.Tagged.Count, p.Label ?? p.Id, tagged])"
+                                    @onclick="() => Toggle(p.Id)">
+                                <span class="short">+@p.Tagged.Count</span><span class="long">@L["+{0} tagged", p.Tagged.Count]</span>
+                            </button>
+                        }
+                    </span>
                     <span class="peer @(peer is null ? "free" : null)" title="@peer">@(peer ?? L["free"])</span>
                     <button type="button" class="icon-btn small" aria-expanded="@(open ? "true" : "false")" aria-label="@L["Details of port {0}", p.Label ?? p.Id]"
                             @onclick="() => Toggle(p.Id)">
@@ -81,8 +90,11 @@
                         <SelectField Label="@L["Type"]" Value="@p.Type.ToString()" Options="Types"
                                      ValueChanged="v => SetPort(p, p with { Type = Enum.Parse<PortType>(v ?? nameof(PortType.Rj45)) })" />
                         <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
-                        <VlanPicker Label="@L["Networks"]" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
-                                    Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" AddNetwork="() => AddNetwork(p)" />
+                        @if (State.Project.Vlans.Count > 0)
+                        {
+                            <VlanPicker Label="@L["Tagged VLANs (trunk)"]" ShowUntagged="false" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
+                                        Changed="v => SetPort(p, p with { Untagged = v.Untagged, Tagged = [.. v.Tagged] })" />
+                        }
                         <div class="item-actions">
                             <span class="node-id" title="@L["Key in the project file: {0}", p.Id]">@L["Key"] <span class="mono">@p.Id</span></span>
                             <span class="button-row">
@@ -148,13 +160,8 @@
 
     private static string? Clean(object? v) => (v as string)?.Trim() is { Length: > 0 } s ? s : null;
 
-    /// <summary>"Trunk · tagged HOME, IoT" (with the untagged network first when there is one).</summary>
-    private string TrunkText(Port p)
-    {
-        string Name(string id) => State.Project.FindVlan(id)?.Name ?? id;
-        var tagged = string.Join(", ", p.Tagged.Select(Name));
-        return p.Untagged is { } u ? L["Trunk · untagged {0} · tagged {1}", Name(u), tagged] : L["Trunk · tagged {0}", tagged];
-    }
+    /// <summary>"HOME, IoT, GUEST": the names of the port's tagged VLANs.</summary>
+    private string TaggedNames(Port p) => string.Join(", ", p.Tagged.Select(id => State.Project.FindVlan(id)?.Name ?? id));
 
     private void Toggle(string id)
     {
@@ -166,15 +173,16 @@
         if (Patch.Port(Device.Id, before, after) is { } cmd) State.Dispatch(cmd);
     }
 
-    /// <summary>No networks yet: add the LAN and put this port (and the port at the other end of its cable) in it, as one undo step.</summary>
-    private void AddNetwork(Port p)
+    /// <summary>
+    /// No networks yet: add the LAN and put this device's ports in it (and the port at the other end of each cable), the WAN side
+    /// left out, as one undo step.
+    /// </summary>
+    private void AddLan()
     {
         var lan = HomelabDiagram.Core.Templates.Template.NewNetwork(State.Project, i => L["Network {0}", i]);
-        State.Dispatch(new Batch
-        {
-            Commands = [new AddVlan { Vlan = lan }, new SetPort { Node = Device.Id, Port = p.Id, Props = new() { ["untagged"] = lan.Id }, SyncPeer = true }],
-            Name = "Add network",
-        });
+        var ports = NetworkUse.UnsetPorts(State.Project, Device)
+            .Select(p => (Command)new SetPort { Node = Device.Id, Port = p.Id, Props = new() { ["untagged"] = lan.Id }, SyncPeer = true });
+        State.Dispatch(new Batch { Commands = [new AddVlan { Vlan = lan }, .. ports], Name = "Add network" });
     }
 
     private void SetNetwork(Port p, string? network) =>

@@ -1,5 +1,6 @@
 @using HomelabDiagram.Core.Model
-@* The port's own network (untagged) + tagged VLANs (only networks with a VLAN ID can be tagged). *@
+@* The port's own network (untagged) + tagged VLANs (only networks with a VLAN ID can be tagged).
+   ShowUntagged="false": only the tagged part, where the untagged network is edited next to it (a port table's row). *@
 <fieldset class="vlan-picker">
     <legend>@Label</legend>
     @if (Vlans.Count == 0 && AddNetwork.HasDelegate)
@@ -13,21 +14,28 @@
     }
     else
     {
-        <div class="field">
-            <label for="@_id">@L["Network"]</label>
-            <select id="@_id" @onchange="UntaggedChanged">
-                <option value="" selected="@(Untagged is null)">@L["None"]</option>
-                @foreach (var v in Vlans)
-                {
-                    <option value="@v.Id" selected="@(v.Id == Untagged)">@Name(v)</option>
-                }
-            </select>
-            <p class="field-hint">@L["The network devices on this port are in (untagged / access)."]</p>
-        </div>
+        @if (ShowUntagged)
+        {
+            <div class="field">
+                <label for="@_id">@L["Network"]</label>
+                <select id="@_id" @onchange="UntaggedChanged">
+                    <option value="" selected="@(Untagged is null)">@L["None"]</option>
+                    @foreach (var v in Vlans)
+                    {
+                        <option value="@v.Id" selected="@(v.Id == Untagged)">@Name(v)</option>
+                    }
+                </select>
+                <p class="field-hint">@L["The network devices on this port are in (untagged / access)."]</p>
+            </div>
+        }
         @if (ShowTagged && Taggable.Count > 0)
         {
             <div class="field">
-                <span class="label">@L["Tagged VLANs (trunk)"]</span>
+                @* without the untagged select, the legend names this part *@
+                @if (ShowUntagged)
+                {
+                    <span class="label">@L["Tagged VLANs (trunk)"]</span>
+                }
                 <div class="chips" role="group" aria-label="@L["Tagged VLANs"]">
                     @foreach (var v in Taggable)
                     {
@@ -40,6 +48,10 @@
                 </div>
             </div>
         }
+        else if (ShowTagged && !ShowUntagged)
+        {
+            <p class="field-hint">@L["Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab."]</p>
+        }
     }
 </fieldset>
 
@@ -50,6 +62,8 @@
     [Parameter] public string? Untagged { get; set; }
     [Parameter] public IReadOnlyList<string> Tagged { get; set; } = [];
     [Parameter] public bool ShowTagged { get; set; } = true;
+    /// <summary>False: only the tagged VLANs. Pass <see cref="Untagged"/> anyway: tagging the untagged network takes it off.</summary>
+    [Parameter] public bool ShowUntagged { get; set; } = true;
     [Parameter] public EventCallback<(string? Untagged, IReadOnlyList<string> Tagged)> Changed { get; set; }
     /// <summary>Shown as a button while there are no networks: adds one and uses it on this port.</summary>
     [Parameter] public EventCallback AddNetwork { get; set; }
