@@ -12,8 +12,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="+1 tagged VLAN on port {0}: {1}" xml:space="preserve">
+    <value>+1 tagged VLAN on port {0}: {1}</value>
+  </data>
   <data name="+{0} tagged" xml:space="preserve">
     <value>+{0} tagged</value>
+  </data>
+  <data name="+{0} tagged VLANs on port {1}: {2}" xml:space="preserve">
+    <value>+{0} tagged VLANs on port {1}: {2}</value>
   </data>
   <data name="1 SSID" xml:space="preserve">
     <value>1 SSID</value>
@@ -1617,9 +1623,6 @@
   <data name="Network of port {0}" xml:space="preserve">
     <value>Network of port {0}</value>
   </data>
-  <data name="Network of port {0}: {1}" xml:space="preserve">
-    <value>Network of port {0}: {1}</value>
-  </data>
   <data name="Network table" xml:space="preserve">
     <value>Network table</value>
   </data>
@@ -1691,6 +1694,9 @@
   </data>
   <data name="No networks yet" xml:space="preserve">
     <value>No networks yet</value>
+  </data>
+  <data name="No networks yet. Add your LAN to colour these ports and their cables; more networks go in the Networks tab." xml:space="preserve">
+    <value>No networks yet. Add your LAN to colour these ports and their cables; more networks go in the Networks tab.</value>
   </data>
   <data name="No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab." xml:space="preserve">
     <value>No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab.</value>
@@ -1781,6 +1787,9 @@
   </data>
   <data name="One row per dataset or share, with SMB, NFS or its size as the note." xml:space="preserve">
     <value>One row per dataset or share, with SMB, NFS or its size as the note.</value>
+  </data>
+  <data name="Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab." xml:space="preserve">
+    <value>Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab.</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
@@ -2520,6 +2529,9 @@
   <data name="Tagged VLANs (trunk)" xml:space="preserve">
     <value>Tagged VLANs (trunk)</value>
   </data>
+  <data name="Tagged VLANs: {0}" xml:space="preserve">
+    <value>Tagged VLANs: {0}</value>
+  </data>
   <data name="Tagged {0} rows “{1}”." xml:space="preserve">
     <value>Tagged {0} rows “{1}”.</value>
   </data>
@@ -2730,9 +2742,6 @@
   <data name="Took {0} rows off their network." xml:space="preserve">
     <value>Took {0} rows off their network.</value>
   </data>
-  <data name="Trunk" xml:space="preserve">
-    <value>Trunk</value>
-  </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Trunk cable</value>
   </data>
@@ -2741,12 +2750,6 @@
   </data>
   <data name="Trunk port" xml:space="preserve">
     <value>Trunk port</value>
-  </data>
-  <data name="Trunk · tagged {0}" xml:space="preserve">
-    <value>Trunk · tagged {0}</value>
-  </data>
-  <data name="Trunk · untagged {0} · tagged {1}" xml:space="preserve">
-    <value>Trunk · untagged {0} · tagged {1}</value>
   </data>
   <data name="Try the preview of the next version" xml:space="preserve">
     <value>Try the preview of the next version</value>
