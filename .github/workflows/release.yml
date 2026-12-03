@@ -153,3 +153,15 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/pages.yml
+
+  # the Docker image ghcr.io/<owner>/homelab-diagram:X.Y.Z, X.Y and latest (.github/workflows/image.yml), built from
+  # the release's commit; a dry run builds it for both platforms without pushing
+  image:
+    needs: release
+    permissions:
+      contents: read
+      packages: write   # push to ghcr.io (a dry run doesn't log in)
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ inputs.version }}
+      push: ${{ !inputs.dry_run }}
