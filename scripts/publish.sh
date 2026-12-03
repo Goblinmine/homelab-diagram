@@ -68,8 +68,8 @@ SH
       start="  In a terminal, in this folder:  ./start.sh
   Ctrl+C there stops it at once."
       first="  If your unzip tool lost the exec bits:  chmod +x start.sh HomelabDiagram.Server
-  Without a desktop (a server over SSH), add --no-browser and open the address it
-  prints, or run it for the whole LAN (above)."
+  On a machine without a desktop (over SSH): start it with --no-browser, connect with
+  ssh -L 4780:127.0.0.1:4780 <machine> and open http://127.0.0.1:4780/ on your computer."
       ;;
   esac
   cat > "$out/README.txt" <<TXT
@@ -96,11 +96,14 @@ Options, after the start script
 
 On a home server, for every device in your LAN
   $script --hosted --port 8080
-  Then open http://<the server's address>:8080/ on any device. It listens on all of
-  the server's addresses, opens no browser and keeps running when tabs close. Each
-  browser keeps its own diagrams; the server stores nothing. There is no login: run
-  it only in a network you trust. To keep it running, start it as a service with
-  the same options.
+  It listens on all of the server's addresses, opens no browser and keeps running
+  when tabs close. Browsers run the editor only over HTTPS or on the computer itself
+  (http://127.0.0.1:8080/); from another device, plain http://<server>:8080/ stays
+  at "Loading the editor...". So put it behind your reverse proxy with a certificate
+  (Caddy, Traefik, nginx ...) and open its https:// address on any device.
+  Each browser keeps its own diagrams; the server stores nothing. There is no login:
+  run it only in a network you trust. To keep it running, start it as a service
+  with the same options.
 
 First start
 $first
