@@ -28,6 +28,12 @@
         <a href="." class="reload">Reload the editor</a>
         <button type="button" class="dismiss" aria-label="Dismiss">×</button>
     </div>
+    <script>
+        // Plain http on another address than this computer's (http://nas:8080, a self-hosted container) is not a
+        // secure context: the browser leaves out crypto.subtle there, and the .NET runtime refuses to start without
+        // it, although it uses it only for an optional cache that is off. The editor itself doesn't need it.
+        if (window.crypto && !window.crypto.subtle) Object.defineProperty(window.crypto, 'subtle', { value: {}, configurable: true });
+    </script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
