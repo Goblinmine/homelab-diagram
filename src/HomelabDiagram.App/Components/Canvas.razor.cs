@@ -576,6 +576,8 @@ public partial class Canvas
     {
         var (dx, dy) = MoveOffset(p, snap, guides);
         var cmds = _moveStart.Select(kv => (Command)new MoveNode { Id = kv.Key, X = Math.Round(kv.Value.X + dx, 1), Y = Math.Round(kv.Value.Y + dy, 1) }).ToList();
+        // the corners of cables between cards that all move go along (a room dragged with its cards)
+        cmds.AddRange(Areas.CarriedRoutes(State.Project, _moveStart.Keys, dx, dy));
         return new Batch { Commands = [.. cmds], Name = "Move" };
     }
 

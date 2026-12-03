@@ -161,14 +161,43 @@ public static class Areas
     /// One step that moves <paramref name="ids"/> by (dx, dy): an area takes what is inside it along, unless
     /// <paramref name="withContent"/> is false (Alt: the frame alone).
     /// </summary>
-    public static Batch Move(Project p, AreaMap map, IEnumerable<string> ids, double dx, double dy, bool withContent = true) => new()
+    public static Batch Move(Project p, AreaMap map, IEnumerable<string> ids, double dx, double dy, bool withContent = true)
     {
-        Name = "Move",
-        Commands = [.. Moving(p, map, ids, withContent).Select(id => p.Find(id)!).Select(n => (Command)new MoveNode
+        var moving = Moving(p, map, ids, withContent);
+        return new()
         {
-            Id = n.Id,
-            X = Math.Round((n.X ?? 0) + dx, 1),
-            Y = Math.Round((n.Y ?? 0) + dy, 1),
-        })],
-    };
+            Name = "Move",
+            Commands =
+            [
+                .. moving.Select(id => p.Find(id)!).Select(n => (Command)new MoveNode
+                {
+                    Id = n.Id,
+                    X = Math.Round((n.X ?? 0) + dx, 1),
+                    Y = Math.Round((n.Y ?? 0) + dy, 1),
+                }),
+                .. CarriedRoutes(p, moving, dx, dy),
+            ],
+        };
+    }
+
+    /// <summary>
+    /// The hand-made corners of the links between nodes that all move by (dx, dy) move with them, so a route keeps its shape
+    /// when a room is dragged with its cards. A link with one end staying put keeps its corners where they are.
+    /// </summary>
+    public static IEnumerable<Command> CarriedRoutes(Project p, IReadOnlyCollection<string> moving, double dx, double dy)
+    {
+        if (dx == 0 && dy == 0) yield break;
+        var set = moving as IReadOnlySet<string> ?? moving.ToHashSet();
+        foreach (var c in p.Links)
+            if (c.Waypoints.Count > 0 && set.Contains(DiagramLayout.TopLevelOf(p, c.A.Node)) && set.Contains(DiagramLayout.TopLevelOf(p, c.B.Node)))
+                yield return new SetLinkRoute
+                {
+                    Id = c.Id,
+                    Waypoints = [.. c.Waypoints.Select(w => new Pt(Math.Round(w.X + dx, 1), Math.Round(w.Y + dy, 1)))],
+                    SideA = c.A.Side,
+                    AtA = c.A.At,
+                    SideB = c.B.Side,
+                    AtB = c.B.At,
+                };
+    }
 }
