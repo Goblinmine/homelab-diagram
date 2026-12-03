@@ -67,7 +67,12 @@ public sealed record Template
     {
         (DeviceNode d, DeviceNode f) => d with
         {
-            Role = f.Role, Type = f.Type, Icons = IconsAfter(d.Icons, f.Icons), ShowPortRow = f.ShowPortRow, Template = Id, Hide = f.Hide,
+            Role = f.Role,
+            Type = f.Type,
+            Icons = IconsAfter(d.Icons, f.Icons),
+            ShowPortRow = f.ShowPortRow,
+            Template = Id,
+            Hide = f.Hide,
         },
         (ItemNode i, ItemNode f) => i with { Type = f.Type, Icons = IconsAfter(i.Icons, f.Icons) },
         // a plain area picked on purpose is "other": its name no longer says what it is ("Rack 2" stays an area)
