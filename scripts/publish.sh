@@ -97,10 +97,11 @@ Options, after the start script
 On a home server, for every device in your LAN
   $script --hosted --port 8080
   It listens on all of the server's addresses, opens no browser and keeps running
-  when tabs close. Browsers run the editor only over HTTPS or on the computer itself
-  (http://127.0.0.1:8080/); from another device, plain http://<server>:8080/ stays
-  at "Loading the editor...". So put it behind your reverse proxy with a certificate
-  (Caddy, Traefik, nginx ...) and open its https:// address on any device.
+  when tabs close. Other devices open http://<server>:8080/. Over plain http the
+  browser doesn't let the editor read the clipboard (Open project from clipboard) or
+  show a save dialog (Chrome and Edge download the file instead); behind your reverse
+  proxy with a certificate (Caddy, Traefik, nginx ...) both work. Each address has
+  its own autosave: save your diagram as a file before you switch addresses.
   Each browser keeps its own diagrams; the server stores nothing. There is no login:
   run it only in a network you trust. To keep it running, start it as a service
   with the same options.

@@ -31,7 +31,7 @@ flowchart LR
 | Folder | What's in it |
 |---|---|
 | `src/HomelabDiagram.Core` | The model, the commands (every change is a command, which gives undo/redo), the built-in templates (`Templates/builtin.templates.json`), layout, cable routing, the SVG renderer and the export. No UI dependency. |
-| `src/HomelabDiagram.App` | The Blazor WebAssembly editor: canvas, panels, dialogs. The only JavaScript is `wwwroot/js/editor.js` (pan/zoom, pointer input, files, clipboard). |
+| `src/HomelabDiagram.App` | The Blazor WebAssembly editor: canvas, panels, dialogs. The only JavaScript is `wwwroot/js/editor.js` (pan/zoom, pointer input, files, clipboard), and a line in `index.html` that lets the runtime start over plain http on a LAN address. |
 | `src/HomelabDiagram.Server` | A small ASP.NET Core host. It serves the app and, in local mode, stops when the last tab closes. |
 | `tests/` | xUnit tests for Core and the server. |
 | `schema/` | The JSON Schemas of the project file (`homelab-diagram.schema.json`) and of template files (`homelab-templates.schema.json`), both generated. |
@@ -75,11 +75,14 @@ To release a version:
 
 The workflow checks that the version is `X.Y.Z`, that its tag doesn't exist and that it is higher than the latest tag. It then runs the format check and the tests. It builds `homelab-diagram-vX.Y.Z-web.zip` (the editor as a static site with the version baked in) and the downloads `homelab-diagram-vX.Y.Z-<rid>.zip` for `linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64` and `osx-x64` (the editor with a server of its own, no .NET needed), and creates the GitHub release `vX.Y.Z` on the commit it ran on, with the six zips attached. Finally it deploys Pages, so the new version is at the root a few minutes later.
 
+At the same time it builds the Docker image (`Dockerfile`, `.github/workflows/image.yml`) for `linux/amd64` and `linux/arm64` and pushes it to `ghcr.io/<owner>/homelab-diagram` as `X.Y.Z`, `X.Y` and `latest`; a dry run builds it for both platforms without pushing. The first push creates the package as private: make it public once on its page (the repository's **Packages**, or your profile's) under **Package settings → Danger Zone → Change visibility → Public**. That can't be undone.
+
 Locally:
 
 ```bash
 scripts/web-zip.sh 0.2.1                                                   # → dist/homelab-diagram-v0.2.1-web.zip
 VERSION=0.2.0-next+abc1234 CHANNEL=next scripts/build-pages.sh /homelab-diagram/next/   # the preview, → dist/pages
+docker buildx build --build-arg VERSION=0.2.1 -t homelab-diagram .         # the image (needs BuildKit), port 8080
 ```
 
 `scripts/publish.sh [rid …]` builds those self-contained zips (all five by default) into `dist/`: the server as a single file, the editor, a start script and a `README.txt`. The macOS executables get an ad-hoc signature from the SDK, also when built on Linux; that is all Apple silicon needs to run them. They are not notarized, so macOS asks once on the first start (the `README.txt` says how).

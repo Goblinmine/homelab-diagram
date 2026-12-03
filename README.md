@@ -94,6 +94,8 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 **On your own web server:** every [release](https://github.com/Goblinmine/homelab-diagram/releases) has the editor as a static site, `homelab-diagram-vX.Y.Z-web.zip`. Any web server can host it; the `README.txt` inside says how to serve it under a sub-path.
 
+**With Docker:** on a NAS, a Pi or any Docker host, see [Self-host with Docker](#self-host-with-docker) below.
+
 **On your computer:** download the zip for your system from the [latest release](https://github.com/Goblinmine/homelab-diagram/releases/latest), extract it and start the script in it. Nothing to install, no .NET needed.
 
 | System | Zip | Start |
@@ -115,14 +117,39 @@ cd homelab-diagram
 dotnet run --project src/HomelabDiagram.Server
 ```
 
-**Options** (after the start script, or after `--` with `dotnet run`): `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser. `--hosted --port 8080` runs it as a server for your LAN: it listens on all addresses and keeps running when tabs close. Browsers run the editor only over HTTPS or on the machine itself, so for other devices put it behind a reverse proxy with a certificate.
+**Options** (after the start script, or after `--` with `dotnet run`): `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser. `--hosted --port 8080` runs it as a server for your LAN: it listens on all addresses and keeps running when tabs close, and other devices open it as `http://<server>:8080`. Over plain `http://` the browser doesn't let the editor read the clipboard or show a save dialog; behind a reverse proxy with HTTPS it can (see [Self-host with Docker](#self-host-with-docker)).
 
 How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](docs/usage.md)**. In the app, press <kbd>?</kbd> for the keyboard overview.
+
+### Self-host with Docker
+
+Releases after v0.3.0 also come as a Docker image for `linux/amd64` and `linux/arm64` (a Raspberry Pi with a 64-bit OS): `ghcr.io/goblinmine/homelab-diagram`. It serves the editor on port 8080:
+
+```bash
+docker run -d --name homelab-diagram -p 8080:8080 --restart unless-stopped ghcr.io/goblinmine/homelab-diagram:latest
+```
+
+Then open `http://<your-server>:8080`. With Docker Compose, in a `compose.yaml` (or your existing stack):
+
+```yaml
+services:
+  homelab-diagram:
+    image: ghcr.io/goblinmine/homelab-diagram:latest
+    ports:
+      - "8080:8080"   # another port on the host: "9000:8080"
+    restart: unless-stopped
+```
+
+**Update:** `docker compose pull && docker compose up -d`, or `docker pull ghcr.io/goblinmine/homelab-diagram:latest` and create the container again. Instead of `latest` you can pin a version (`X.Y.Z`) or follow a minor version's fixes (`X.Y`).
+
+**Your diagrams stay in each browser.** The server only hands out the editor: it stores nothing, has no accounts and needs no volume. Every visitor's diagrams are autosaved in their own browser and in the `.homelab.json` files they save, so back up those files, not the container. Each address has its own autosave: before you switch from `http://nas:8080` to `https://diagram.example.com`, save your diagram as a file and open it there. The container runs as a non-root user and also with `--read-only`.
+
+**HTTPS and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager like any web app, pointed at port 8080; nothing to configure in the container. Serve it at the root of a (sub)domain (`https://diagram.example.com/`); a sub-path (`https://example.com/diagram/`) doesn't work with the image yet, the static `-web.zip` above can do that. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
 
 ## Your data stays with you
 
 - The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
-- The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab.
+- The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab. The Docker image serves it to your network and keeps running; it stores nothing either, and diagrams stay in each visitor's browser.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
 
@@ -130,6 +157,7 @@ How to work in the editor (adding devices, connecting ports, keyboard shortcuts)
 
 - An MCP connection, so an AI assistant can edit the open diagram live
 - A light theme, a hosted version
+- The Docker image under a sub-path (`https://example.com/diagram/`), set by an environment variable
 
 Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The direction of the editor is discussed in [#8](https://github.com/Goblinmine/homelab-diagram/discussions/8), and the project's logo and name in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Issues are for bugs, with steps to reproduce.
 
@@ -143,6 +171,7 @@ The original Python script (`build.py` + `inventory.yaml`) is still available on
 dotnet test                                        # all tests
 dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser
 scripts/publish.sh linux-x64                       # → dist/homelab-diagram-v<version>-linux-x64.zip
+docker buildx build -t homelab-diagram .           # the Docker image (BuildKit), then: docker run -p 8080:8080 homelab-diagram
 ```
 
 How the code is organised, the rules for changes, and how to add a translation: [CONTRIBUTING.md](CONTRIBUTING.md).
