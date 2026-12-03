@@ -16,6 +16,11 @@
     <ProjectReference Include="..\HomelabDiagram.App\HomelabDiagram.App.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- MCP at /mcp (Streamable HTTP); the tools themselves are in Core (HomelabDiagram.Core.Mcp) -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+  </ItemGroup>
+
   <!-- The editor is an executable project (WebAssembly), so the SDK hands its runtimeconfig.json to this project's
        publish. The server doesn't run it, and the single-file bundler drops it with warning NETSDK1236. -->
   <Target Name="DropEditorRuntimeConfigFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">

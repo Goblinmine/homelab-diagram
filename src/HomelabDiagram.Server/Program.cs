@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using HomelabDiagram.Server;
+using HomelabDiagram.Server.Mcp;
 
 // Homelab Diagram server: serves the editor (Blazor WebAssembly) and, in local mode, stops itself
 // when the last browser tab is closed.
@@ -60,6 +61,7 @@ else if (fixedPort is not null)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new TabTracker(sp.GetRequiredService<TimeProvider>(),
     () => sp.GetRequiredService<IHostApplicationLifetime>().StopApplication()));
+if (McpSpike.Enabled) builder.Services.AddMcpSpike(version);   // WP1 spike, WP3 replaces it
 
 var app = builder.Build();
 
@@ -67,6 +69,7 @@ app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSecond
 app.MapStaticAssets();
 app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version }));
 app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version }));
+if (McpSpike.Enabled) app.MapMcpSpike();
 
 app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
 {
