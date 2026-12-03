@@ -580,12 +580,15 @@
         else await ShowNode(id);
     }
 
-    /// <summary>A row opened in the inventory's view mode: its details in the properties panel, shown if it was hidden.</summary>
-    private void ShowDetails()
+    /// <summary>
+    /// A row picked in the inventory's view mode: its details in the properties panel. Opened (Enter, a double-click), the
+    /// panel shows if it was hidden; clicked, a panel hidden by hand stays hidden, while the floating one follows the selection.
+    /// </summary>
+    private void ShowDetails(bool open)
     {
         if (!RightHidden) return;
         if (_overlay) _overlayPick = true;
-        else _rightPick = false;
+        else if (open) _rightPick = false;
     }
 
     /// <summary>Edit in the details pane: the inventory's edit mode at that row.</summary>

@@ -661,7 +661,8 @@ function invNextEditable(table, td, back) {
   return back ? all.filter(c => !after.includes(c)).pop() ?? null : after[0] ?? null;
 }
 
-/** Clicks on rows (the details, or the row to edit), checkboxes (tick), the Show button, and double-clicks (edit a cell). */
+/** Clicks on rows (the details, or the row to edit), checkboxes (tick), the Show button, and double-clicks (open a row's
+ *  details while reading, edit a cell while editing). */
 export function initInventory(root, dotnetRef) {
   // called after every drawing: only an element it hasn't seen yet gets the listeners
   if (inv?.root === root) return;
@@ -702,8 +703,15 @@ export function initInventory(root, dotnetRef) {
     dotnetRef.invokeMethodAsync('OnRowClick', id, ctrl, e.shiftKey);
   });
   root.addEventListener('dblclick', e => {
+    if (e.target.closest('.inv-editor, .combo, .inv-check, .inv-show')) return;
+    // reading: the row's details, the properties panel shown also when it was hidden (a click leaves a hidden panel alone)
+    const tr = e.target.closest('tbody tr[data-id]');
+    if (tr && !invEditing()) {
+      dotnetRef.invokeMethodAsync('OnRowOpen', tr.dataset.id);
+      return;
+    }
     const td = e.target.closest('tbody td[data-col]');
-    if (!td || !invEditing() || e.target.closest('.inv-editor, .combo, .inv-check, .inv-show')) return;
+    if (!td || !invEditing()) return;
     dotnetRef.invokeMethodAsync('OnCellKey', td.parentElement.dataset.id, td.dataset.col, 'dblclick');
   });
 }

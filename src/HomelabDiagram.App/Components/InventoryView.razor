@@ -325,8 +325,12 @@
     /// <summary>"Edit them together…": the properties panel shows the form for the ticked rows.</summary>
     [Parameter] public EventCallback OnEditSelected { get; set; }
     [Parameter] public EventCallback OnImport { get; set; }
-    /// <summary>A row was opened to read (clicked, Enter): the properties panel shows its details, also when it was hidden.</summary>
-    [Parameter] public EventCallback OnDetails { get; set; }
+    /// <summary>
+    /// A row was picked to read: its details in the properties panel. True when it was opened (Enter, a double-click, a
+    /// problem): the panel shows also when it was hidden by hand. False for a click: a hidden panel stays hidden (the floating
+    /// one of a narrow window follows the selection).
+    /// </summary>
+    [Parameter] public EventCallback<bool> OnDetails { get; set; }
     /// <summary>Devices added here, which the diagram hasn't shown yet: it fits them into view when it comes back.</summary>
     [Parameter] public EventCallback<string> OnAdded { get; set; }
     /// <summary>The view is on screen (else the diagram is).</summary>
@@ -813,7 +817,7 @@
         _anchor = id;
         _revealed = id;
         if (State.Selection.Single != id) State.SelectNode(id);
-        if (!Editing) await OnDetails.InvokeAsync();
+        if (!Editing) await OnDetails.InvokeAsync(false);
     }
 
     /// <summary>The keyboard moved to another row (arrow keys): it is selected, so the panel follows.</summary>
@@ -825,13 +829,14 @@
         State.SelectNode(id);
     }
 
-    /// <summary>Enter on a row while reading: its details, the properties panel shown if it was hidden.</summary>
+    /// <summary>Enter or a double-click on a row while reading: its details, the properties panel shown if it was hidden.</summary>
     [JSInvokable]
     public async Task OnRowOpen(string id)
     {
+        if (Editing) return;
         _revealed = id;
         if (State.Selection.Single != id) State.SelectNode(id);
-        await OnDetails.InvokeAsync();
+        await OnDetails.InvokeAsync(true);
     }
 
     /// <summary>A row's box, Space, or Ctrl+click: tick it or take the tick off. Shift: tick every row from the last one to it.</summary>
@@ -907,7 +912,7 @@
         if (!_shown.Any(r => r.Id == row)) _query = "";
         _revealed = null;
         State.SelectNode(row);
-        if (!Editing) await OnDetails.InvokeAsync();
+        if (!Editing) await OnDetails.InvokeAsync(true);
     }
 
     private string? RowFor(string id)
