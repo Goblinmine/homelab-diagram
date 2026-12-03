@@ -71,9 +71,9 @@ The GitHub Pages site has two builds of the editor. The latest release is at the
 To release a version:
 
 1. Write the release notes in `docs/releases/vX.Y.Z.md`: what changed for users. Merge them into `main`. Without the file, GitHub generates the notes from the merged pull requests. A line that starts with `TODO` stops the release.
-2. **Actions → Release → Run workflow** on `main`. Enter the version without the v (`0.2.1`). Tick **dry run** first if you like: it runs every check and builds the zip, which you can download from the run, but makes no tag, release or deploy. A dry run works on any branch.
+2. **Actions → Release → Run workflow** on `main`. Enter the version without the v (`0.2.1`). Tick **dry run** first if you like: it runs every check and builds the zips, which you can download from the run, but makes no tag, release or deploy. A dry run works on any branch.
 
-The workflow checks that the version is `X.Y.Z`, that its tag doesn't exist and that it is higher than the latest tag. It then runs the format check and the tests. It builds `homelab-diagram-vX.Y.Z-web.zip` (the editor as a static site with the version baked in) and creates the GitHub release `vX.Y.Z` on the commit it ran on, with the zip attached. Finally it deploys Pages, so the new version is at the root a few minutes later.
+The workflow checks that the version is `X.Y.Z`, that its tag doesn't exist and that it is higher than the latest tag. It then runs the format check and the tests. It builds `homelab-diagram-vX.Y.Z-web.zip` (the editor as a static site with the version baked in) and the downloads `homelab-diagram-vX.Y.Z-<rid>.zip` for `linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64` and `osx-x64` (the editor with a server of its own, no .NET needed), and creates the GitHub release `vX.Y.Z` on the commit it ran on, with the six zips attached. Finally it deploys Pages, so the new version is at the root a few minutes later.
 
 Locally:
 
@@ -82,4 +82,4 @@ scripts/web-zip.sh 0.2.1                                                   # →
 VERSION=0.2.0-next+abc1234 CHANNEL=next scripts/build-pages.sh /homelab-diagram/next/   # the preview, → dist/pages
 ```
 
-`scripts/publish.sh [rid …]` builds self-contained zips (`linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64`, `osx-x64` by default) into `dist/`. Each zip holds the server as a single file, the editor, and a start script. The release workflow doesn't build them yet.
+`scripts/publish.sh [rid …]` builds those self-contained zips (all five by default) into `dist/`: the server as a single file, the editor, a start script and a `README.txt`. The macOS executables get an ad-hoc signature from the SDK, also when built on Linux; that is all Apple silicon needs to run them. They are not notarized, so macOS asks once on the first start (the `README.txt` says how).

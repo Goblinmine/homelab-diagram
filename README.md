@@ -94,7 +94,20 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 **On your own web server:** every [release](https://github.com/Goblinmine/homelab-diagram/releases) has the editor as a static site, `homelab-diagram-vX.Y.Z-web.zip`. Any web server can host it; the `README.txt` inside says how to serve it under a sub-path.
 
-**On your computer:** there is no ready-made app download yet. Run it from source with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
+**On your computer:** download the zip for your system from the [latest release](https://github.com/Goblinmine/homelab-diagram/releases/latest), extract it and start the script in it. Nothing to install, no .NET needed.
+
+| System | Zip | Start |
+|---|---|---|
+| Windows | `homelab-diagram-vX.Y.Z-win-x64.zip` | double-click `start.bat` |
+| macOS, Apple silicon (M1 and later) | `…-osx-arm64.zip` | double-click `start.command` |
+| macOS, Intel | `…-osx-x64.zip` | double-click `start.command` |
+| Linux | `…-linux-x64.zip`, or `…-linux-arm64.zip` (Raspberry Pi OS 64-bit, ARM) | `./start.sh` in a terminal |
+
+A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, **Start with a list of your devices** to type in your own lab, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
+
+The app isn't signed with a certificate, so Windows and macOS ask once on the first start. **Windows** ("Windows protected your PC"): **More info** → **Run anyway**. **macOS** refuses `start.command` the first time: on macOS 15 and later click **Done**, then **System Settings → Privacy & Security → Open Anyway**; on older versions right-click `start.command` → **Open**. The `README.txt` in the zip has the details.
+
+**From source,** with the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 
 ```bash
 git clone https://github.com/Goblinmine/homelab-diagram.git
@@ -102,25 +115,21 @@ cd homelab-diagram
 dotnet run --project src/HomelabDiagram.Server
 ```
 
-A small local server starts on `http://127.0.0.1:4780` and opens the editor in your browser. Click **Load example lab** to see how a finished diagram is built, **Start with a list of your devices** to type in your own lab, or start with an empty one. When you close the tab, the server stops by itself after about 10 seconds.
-
-**Planned:** a zip per OS. Extract it and start `start.bat` (Windows), `start.sh` (Linux) or `start.command` (macOS); no .NET installation needed.
-
-**Options:** `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser.
+**Options** (after the start script, or after `--` with `dotnet run`): `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser. `--hosted --port 8080` runs it as a server for your LAN: it listens on all addresses and keeps running when tabs close. Browsers run the editor only over HTTPS or on the machine itself, so for other devices put it behind a reverse proxy with a certificate.
 
 How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](docs/usage.md)**. In the app, press <kbd>?</kbd> for the keyboard overview.
 
 ## Your data stays with you
 
 - The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
-- The local version's server only serves the app on `127.0.0.1` and stops when you close the tab.
+- The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
 
 ## Roadmap
 
 - An MCP connection, so an AI assistant can edit the open diagram live
-- Ready-made downloads for Windows, Linux and macOS, a light theme, a hosted version
+- A light theme, a hosted version
 
 Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The direction of the editor is discussed in [#8](https://github.com/Goblinmine/homelab-diagram/discussions/8), and the project's logo and name in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Issues are for bugs, with steps to reproduce.
 
