@@ -1,0 +1,127 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Components.Fields
+@inherits NodePropsBase<ItemNode>
+
+@{
+    var g = Node;
+    // a pool, a share or a Zigbee device has no web UI and runs nothing: those fields only show when they hold something
+    var plain = PlainItem(g);
+    var rows = RowWords(g);
+}
+<section class="panel-section">
+    <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
+    <SelectField Label="@L["Type"]" Value="@(g.Type.Length == 0 ? null : g.Type)" Options="Loc(NodeKinds.ItemTypes)" AllowEmpty AllowCustom
+                 CustomPlaceholder="@L["e.g. LXC, Jail, VOLUME"]" Hint="@L["Shown before the ID, e.g. CT 149. Change type… also sets the icon."]"
+                 ValueChanged='v => Set(g, g with { Type = v ?? "" })' />
+    <TextField Label="@L["ID"]" Mono Value="@g.Ref" Placeholder="@L["e.g. {0}", "149"]" Hint="@L["Proxmox VMID, pod or container name; shown after the type"]"
+               ValueChanged="v => Set(g, g with { Ref = v })" />
+    <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", NotePlaceholder(g)]" ValueChanged="v => Set(g, g with { Note = v })" />
+    <IconList Icons="g.Icons" Max="4" IconsChanged="v => Set(g, g with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(g, g with { Icons = g.Icons.Add(n) }))" />
+    @if (CanRunDocker(g) || g.Docker)
+    {
+        <CheckField Label="@L["Runs Docker"]" Value="g.Docker" Hint="@L["Adds the Docker badge"]" ValueChanged="v => Set(g, g with { Docker = v })" />
+    }
+    @if (State.Project.Find(g.Parent ?? "") is ZoneNode)
+    {
+        <NumberField Label="@L["Column"]" Value="g.Column + 1" Min="1" Max="12" Hint="@L["Or drag the chip to another column"]"
+                     ValueChanged="v => Set(g, g with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
+    }
+</section>
+<section class="panel-section">
+    <h3>@L["Address"]</h3>
+    <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Inside a zone: only when it differs from the zone's network"]" ValueChanged="v => Set(g, g with { Vlan = v })" />
+    @if (!plain || g.Host is not null)
+    {
+        <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
+    }
+    @if (!plain || g.Exposure is not null)
+    {
+        <SelectField Label="@L["Reachable from"]" Value="@g.Exposure" Options="@(Loc([("public", N("Internet (via reverse proxy)")), ("local", N("LAN / VPN only"))]))" AllowEmpty EmptyText="@L["Not set"]"
+                     ValueChanged="v => Set(g, g with { Exposure = v })" />
+    }
+    @if (!plain || g.Internal is not null)
+    {
+        <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
+    }
+    @if (!plain || g.ClusterNode is not null)
+    {
+        <TextField Label="@L["Cluster node"]" Value="@g.ClusterNode" Placeholder="@L["e.g. {0}", "pve2"]" ValueChanged="v => Set(g, g with { ClusterNode = v })" />
+    }
+    <OverlayPicker Overlays="OverlayNetworks" Selected="g.Overlays" Changed="v => Set(g, g with { Overlays = v })" />
+</section>
+<ConnectForm NodeId="@g.Id" />
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L[rows.Heading] <span class="count">@g.Rows.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick='() => Set(g, g with { Rows = g.Rows.Add(new ItemRow { Name = rows.Stem }) })'>@L[rows.Add]</button>
+    </div>
+    @if (g.Rows.Count == 0)
+    {
+        <p class="empty-inline">@L[rows.Empty]</p>
+    }
+    @for (var i = 0; i < g.Rows.Count; i++)
+    {
+        var idx = i;
+        var a = g.Rows[i];
+        <details class="item">
+            <summary><span class="item-title">@a.Name</span><span class="item-sub">@(a.Host ?? a.Note)</span></summary>
+            <div class="item-body">
+                <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Name = v ?? "" }) })' />
+                @if (!plain || a.Host is not null)
+                {
+                    <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
+                }
+                <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"] : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
+                <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
+                          IconsChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
+                          Pick="() => PickIcon(n => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = n }) }))" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, g with { Rows = Move(g.Rows, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, g with { Rows = g.Rows.RemoveAt(idx) })">@L[rows.Delete]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    /// <summary>A chip in a zone without an IP shows ".ref": say so where the IP is typed, so the address can be found and changed.</summary>
+    private string? DerivedIp(ItemNode g) => g.Ip is null ? Search.ShownIp(State.Project, g) : null;
+
+    private string IpPlaceholder(ItemNode g) =>
+        DerivedIp(g) is { } ip ? L["from the ID: {0}", ip] : InZone(g) ? L["e.g. {0}", ".49"] : L["e.g. {0}", "10.0.20.49"];
+
+    private string? IpHint(ItemNode g)
+    {
+        if (DerivedIp(g) is { } ip)
+            return Search.FullIp(State.Project, g) is { } full
+                ? L["Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.", ip, full]
+                : L["Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.", ip];
+        return InZone(g) ? L["Inside a zone, the last part is enough: .49"] : null;
+    }
+
+    private bool InZone(ItemNode g) => Search.InZone(State.Project, g);
+
+    /// <summary>Pools, shares and Zigbee devices: no web UI, no Docker, nothing reachable by name.</summary>
+    private static bool PlainItem(ItemNode g) => g.Type.Trim().ToUpperInvariant() is "POOL" or "SHARE" or "ZB";
+
+    /// <summary>"Runs Docker" (the badge on a VM or container that runs its apps in Docker): containers, VMs and own types.</summary>
+    private static bool CanRunDocker(ItemNode g) => g.Type.Trim().ToUpperInvariant() is not ("DOCKER" or "APP" or "POD" or "POOL" or "SHARE" or "ZB");
+
+    /// <summary>What an item's rows are: apps in a container or VM, datasets and shares in a pool, plain rows otherwise.</summary>
+    private static (string Heading, string Add, string Delete, string Stem, string Empty) RowWords(ItemNode g) => g.Type.Trim().ToUpperInvariant() switch
+    {
+        "CT" or "VM" or "DOCKER" or "APP" or "POD" =>
+            (N("Apps"), N("Add app"), N("Delete app"), "App", N("Several apps in one container or VM (e.g. Docker) get one row each.")),
+        "POOL" => (N("Datasets and shares"), N("Add share"), N("Delete share"), "share", N("One row per dataset or share, with SMB, NFS or its size as the note.")),
+        _ => (N("Rows"), N("Add row"), N("Delete row"), "Row", N("One row per app in a container (e.g. Docker), or per dataset or share in a storage pool.")),
+    };
+
+    private string NotePlaceholder(ItemNode g) => g.Type switch
+    {
+        "POOL" => "RAIDZ1 · 4 × 8 TB",
+        "APP" or "DOCKER" => L["DNS ad blocker"],
+        _ => L["reverse proxy · SSO"],
+    };
+}

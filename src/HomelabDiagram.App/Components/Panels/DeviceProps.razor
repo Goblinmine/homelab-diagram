@@ -1,0 +1,176 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Components.Fields
+@inherits NodePropsBase<DeviceNode>
+
+@{
+    var d = Node;
+    // a cluster is no box of its own: no model, port row, ports, Wi-Fi or hardware, unless it already has them
+    var cluster = d.IsCluster;
+}
+<section class="panel-section">
+    <h3>@L["Card"]</h3>
+    <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
+    <TextField Label="@L["Type"]" Value="@d.Type" Hint="@(cluster ? L["Shown in the tab, e.g. Proxmox cluster, k3s"] : L["Shown in the tab, e.g. switch, server"])" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
+    @if (!cluster || d.Model is not null)
+    {
+        <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
+    }
+    <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(NodeKinds.Roles)" AllowCustom CustomPlaceholder="@L["e.g. printer, camera"]" Hint="@L["Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text."]"
+                 ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
+    <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
+</section>
+@if (cluster || d.Members is { Count: > 0 })
+{
+    <MemberPicker Cluster="d" />
+}
+<section class="panel-section">
+    <h3>@L["Address"]</h3>
+    <TextField Label="@L["IP address"]" Mono Value="@d.Ip" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
+    <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
+    <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
+    <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
+    <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
+</section>
+<section class="panel-section">
+    <h3>@L["Network"]</h3>
+    <SelectField Label="@L["Network"]" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Colours the border and the address"]"
+                 ValueChanged="v => Set(d, d with { Vlan = v })" />
+    <CheckField Label="@L["On a trunk"]" Value="d.Trunk" Hint="@L["Neutral border: the device carries several networks (tagged VLANs)"]" ValueChanged="v => Set(d, d with { Trunk = v })" />
+    @if (!cluster || d.ShowPortRow)
+    {
+        <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
+    }
+    <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
+    <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
+</section>
+<ConnectForm NodeId="@d.Id" />
+@if (!cluster || d.Ports.Count > 0)
+{
+    <PortTable Device="d" />
+}
+@* any device can have Wi-Fi (an access point, or a router with Wi-Fi built in): open on an access point or when
+   there are SSIDs, a closed row otherwise *@
+@if (!cluster || d.Ssids.Count > 0)
+{
+<section class="panel-section info-section">
+    <Disclosure Title="@L["Wi-Fi"]" Summary="@SsidSummary(d)" Open="_wifiOpen" OpenChanged="v => _wifiOpen = v">
+        @if (d.Ssids.Count == 0)
+        {
+            <p class="empty-inline">@L["The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names."]</p>
+        }
+        @for (var i = 0; i < d.Ssids.Count; i++)
+        {
+            var idx = i;
+            var s = d.Ssids[i];
+            <details class="item">
+                <summary><span class="item-title">@s.Name</span><span class="item-sub">@(State.Project.FindVlan(s.Vlan ?? "")?.Name)</span></summary>
+                <div class="item-body">
+                    <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
+                    <TextField Label="@L["Name when redacted"]" Value="@s.RedactedName" Hint="@L["Shown in redacted exports instead of the real name"]"
+                               ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { RedactedName = v }) })" />
+                    <SelectField Label="@L["Network"]" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
+                                 ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Vlan = v }) })" />
+                    <div class="item-actions">
+                        <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Ssids = d.Ssids.RemoveAt(idx) })">@L["Delete SSID"]</button>
+                    </div>
+                </div>
+            </details>
+        }
+        <div>
+            <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Ssids = d.Ssids.Add(new Ssid { Name = NextName(d.Ssids.Select(s => s.Name), "Wi-Fi") }) })'>@L["Add SSID"]</button>
+        </div>
+    </Disclosure>
+</section>
+}
+@if (!cluster || d.Hardware.Count > 0)
+{
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Hardware"] <span class="count">@d.Hardware.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Hardware = d.Hardware.Add(new HardwareItem { Icon = "glyph-cpu", Label = "CPU", Value = "New part" }) })'>@L["Add part"]</button>
+    </div>
+    @for (var i = 0; i < d.Hardware.Count; i++)
+    {
+        var idx = i;
+        var h = d.Hardware[i];
+        <details class="item">
+            <summary><span class="item-title">@h.Value</span><span class="item-sub">@h.Label</span></summary>
+            <div class="item-body">
+                <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)" AllowCustom CustomPlaceholder="@L["e.g. PSU, UPS, TPU"]"
+                             ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Label = v ?? h.Label, Icon = GlyphFor(v) ?? h.Icon }) })" />
+                <TextField Label="@L["Part"]" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
+                <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["e.g. {0}", L["passthrough → TrueNAS"]]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(d, d with { Hardware = Move(d.Hardware, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Hardware = d.Hardware.RemoveAt(idx) })">@L["Delete part"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+}
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Services"] <span class="count">@d.Services.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Services = d.Services.Add(new Service { Name = "Service" }) })'>@L["Add service"]</button>
+    </div>
+    @for (var i = 0; i < d.Services.Count; i++)
+    {
+        var idx = i;
+        var s = d.Services[i];
+        <details class="item">
+            <summary><span class="item-title">@s.Name</span><span class="item-sub">@s.Note</span></summary>
+            <div class="item-body">
+                <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged='v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Name = v ?? "" }) })' />
+                <TextField Label="@L["Note"]" Value="@s.Note" ValueChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Note = v }) })" />
+                <IconList Label="@L["Icon"]" Icons="@(s.Icon is null ? [] : [s.Icon])" Max="1"
+                          IconsChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = v.FirstOrDefault() }) })"
+                          Pick="() => PickIcon(n => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = n }) }))" />
+                <div class="item-actions">
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Services = d.Services.RemoveAt(idx) })">@L["Delete service"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    private static readonly (string, string)[] HardwareKinds =
+        [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
+
+    /// <summary>Placeholder examples that fit the card's role (product names, not translated).</summary>
+    private static string ModelExample(string role) => role switch
+    {
+        "isp" => "FRITZ!Box 5590 Fiber", "firewall" => "Protectli VP2420", "switch" => "MikroTik CRS310-8G+2S+IN", "ap" => "UniFi U7 Pro",
+        "server" => "Minisforum MS-01", "nas" => "Synology DS923+", "workstation" => "ThinkPad T14", "kvm" => "PiKVM V4 Plus", "cloud" => "Hetzner CX22",
+        "ups" => "APC Back-UPS 700", "pdu" => "APC AP7920B", _ => "Raspberry Pi 5",
+    };
+
+    private static string OsExample(string role) => role switch
+    {
+        "isp" => "FRITZ!OS 8.0", "firewall" => "pfSense 2.8", "switch" => "RouterOS 7.16", "ap" => "UniFi 8.6", "server" or "cluster" => "Proxmox VE 9.2",
+        "nas" => "DSM 7.2", "workstation" => "Fedora 43", "kvm" => "PiKVM OS", "ups" or "pdu" => "NMC firmware 7.1", _ => "Debian 13",
+    };
+
+    private static string? GlyphFor(string? kind) => kind switch
+    {
+        "CPU" => "glyph-cpu", "MEMORY" => "glyph-ram", "GPU" => "glyph-gpu", "NETWORK" => "glyph-nic",
+        "SSD" => "glyph-ssd", "HDD" => "glyph-hdd", _ => null,
+    };
+
+    /// <summary>Wi-Fi row: open on an access point or a device with SSIDs when it is selected, then as the user leaves it
+    /// (deleting the last SSID doesn't close it under the pointer). A new instance per selected node (@key on NodeProps).</summary>
+    private bool _wifiOpen;
+
+    protected override void OnInitialized() => _wifiOpen = Node is { Role: "ap" } or { Ssids.Count: > 0 };
+
+    private string SsidSummary(DeviceNode d) =>
+        d.Ssids.Count == 0 ? L["none yet"] : d.Ssids.Count == 1 ? L["1 SSID"] : L["{0} SSIDs", d.Ssids.Count];
+
+    private static string NextName(IEnumerable<string> existing, string stem)
+    {
+        var set = existing.ToHashSet();
+        for (var i = 1; ; i++)
+            if (!set.Contains($"{stem} {i}")) return $"{stem} {i}";
+    }
+}
