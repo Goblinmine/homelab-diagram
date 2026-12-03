@@ -4,6 +4,8 @@
 
 @{ var ar = Node; }
 <section class="panel-section">
+    @* what the place is (room, rack, site, cloud provider): its kind's name and its border; never its name or size *@
+    <TypeField Node="ar" />
     <TextField Label="@L["Name"]" Value="@ar.Name" Placeholder="@L["e.g. {0}", L["Rack 1"]]" ValueChanged='v => Set(ar, ar with { Name = v ?? "" })' />
     <TextField Label="@L["Note"]" Value="@ar.Note" ValueChanged="v => Set(ar, ar with { Note = v })" />
     <SelectField Label="@L["Network"]" Value="@ar.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Gives the frame the network's colour"]" ValueChanged="v => Set(ar, ar with { Vlan = v })" />

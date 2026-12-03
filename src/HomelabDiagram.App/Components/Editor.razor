@@ -192,7 +192,7 @@
 <ConfirmDialog @ref="_confirm" />
 <ShortcutsDialog @bind-Open="_keys" />
 <ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
-<ChangeTypeDialog />
+<ChangeTypeDialog Templates="HomelabDiagram.Core.Templates.TemplateSet.BuiltIn" />
 <MoveToDialog OnMoved="ShowNode" />
 <DeviceListDialog @bind-Open="_deviceList" Result="_deviceListResult" FileName="@(_deviceListFile ?? "")" OnApply="ApplyDeviceList" />
 

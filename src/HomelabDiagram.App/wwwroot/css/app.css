@@ -428,6 +428,18 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .field .ip-split .ip-host { flex: 1; min-width: 0; margin-left: -1px; border-radius: 0 var(--r-md) var(--r-md) 0; }
 .field .ip-split input:hover, .field .ip-split input:focus-visible { position: relative; z-index: 1; }
 .ip-renumber-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* Type (a device's or a place's template): looks like the inputs below it, opens Change type */
+.type-field {
+    display: flex; align-items: center; gap: var(--s2); width: 100%; height: 36px; padding: 0 var(--s3);
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); text-align: left; cursor: pointer;
+    transition: border-color .12s, box-shadow .12s, background-color .12s;
+}
+.type-field img { width: 20px; height: 20px; flex: none; }
+.type-field-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.type-field-action { flex: none; font-size: var(--fs-caption); font-weight: 600; color: var(--accent-text); }
+.type-field:hover { border-color: #475569; }
+.type-field:active { background: var(--surface-2); }
+.type-field:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #3b82f640; }
 
 /* ---------------------------------------------------------------- forms */
 .field { display: grid; gap: var(--s1); border: none; padding: 0; margin: 0; min-width: 0; }

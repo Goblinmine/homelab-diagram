@@ -181,7 +181,7 @@
         }
         else
         {
-            <p class="field-hint">@L["To change the type, select only devices or only items."]</p>
+            <p class="field-hint">@L["To change the type, select only devices, only items or only places."]</p>
         }
     }
 </section>
@@ -250,7 +250,8 @@
         _ => null,
     };
 
-    /// <summary>"t:nas" for a node made from a template (same role and tab text, or item type), else "own:printer".</summary>
+    /// <summary>"t:nas" for a node made from a template (the one it remembers, else the same role and tab text; an item's
+    /// type; a place's kind), else "own:printer".</summary>
     private static string TypeOf(Node n) =>
         (n is DeviceNode d ? TemplateSet.BuiltIn.For(d).FirstOrDefault(t => t.Matches(d)) : TemplateSet.BuiltIn.Current(n)) is { } t
             ? "t:" + t.Id

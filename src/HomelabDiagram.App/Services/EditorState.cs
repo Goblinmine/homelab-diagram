@@ -92,7 +92,7 @@ public sealed class EditorState
     {
         get
         {
-            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project, Areas), Project);
+            if (!ReferenceEquals(_rowsFor, Project)) (_rows, _rowsFor) = (Inventory.Rows(Project, Areas, s => L[s].Value), Project);
             return _rows;
         }
     }

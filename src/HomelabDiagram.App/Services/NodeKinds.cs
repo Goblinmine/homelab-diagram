@@ -7,7 +7,7 @@ namespace HomelabDiagram.App.Services;
 /// <summary>What the editor calls things: device roles, item types and node kinds (English, translated where shown).</summary>
 public static class NodeKinds
 {
-    /// <summary>Device roles for the role list (any other text is a custom role).</summary>
+    /// <summary>Device roles for the "Arranged as" list (any other text is a role of the user's own, arranged as other).</summary>
     public static readonly (string Value, string Text)[] Roles =
     [
         ("isp", N("ISP router / modem")), ("firewall", N("Firewall / router")), ("switch", N("Switch")), ("ap", N("Access point")),
@@ -22,28 +22,17 @@ public static class NodeKinds
         ("POD", N("Pod")), ("POOL", N("Storage pool")), ("SHARE", N("Share")), ("ZB", N("Zigbee device")),
     ];
 
-    /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board PC", "VM", "Storage pool", "Zone"…</summary>
+    /// <summary>Short name of a node for headings and tooltips: "NAS", "Single-board PC", "VM", "Storage pool", "Rack", "Zone"…
+    /// For a device or a place: the template it was made from or changed to, where it has one.</summary>
     public static string Of(Node n) => TemplateSet.BuiltIn.KindName(n);
 
-    /// <summary>Built-in glyph for a node without an icon of its own (outline rows, dialogs).</summary>
+    /// <summary>Built-in glyph for a node without an icon of its own (outline rows, dialogs): a device's or a place's is its
+    /// template's (a rack, a site, a single-board PC).</summary>
     public static string Glyph(Node n) => n switch
     {
         InternetNode => "glyph-cloud",
-        DeviceNode d => d.Role switch
-        {
-            "isp" => "glyph-router",
-            "firewall" => "glyph-shield",
-            "switch" => "glyph-switch",
-            "ap" => "glyph-antenna",
-            "server" => "glyph-server",
-            "nas" => "glyph-hdd",
-            "workstation" => "glyph-desktop",
-            "cloud" => "glyph-cloud",
-            "cluster" => "glyph-cluster",
-            "ups" => "glyph-ups",
-            "pdu" => "glyph-pdu",
-            _ => "glyph-nic",
-        },
+        DeviceNode or AreaNode when TemplateSet.BuiltIn.Current(n)?.Icon is { Length: > 0 } icon => icon,
+        DeviceNode => "glyph-nic",
         ZoneNode => "glyph-zone",
         GroupNode => "glyph-folder",
         ItemNode i => Template.ItemGlyph(i.Type),   // the same glyph the canvas draws for an item without an icon

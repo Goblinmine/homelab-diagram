@@ -1,28 +1,35 @@
 @using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Templates
 @using HomelabDiagram.App.Components.Fields
 @inherits NodePropsBase<DeviceNode>
 
 @{
     var d = Node;
-    // a cluster is no box of its own: no model, port row, ports, Wi-Fi or hardware, unless it already has them
     var cluster = d.IsCluster;
+    // what its type hides (a switch: Wi-Fi and what runs inside; a cluster: model, ports, Wi-Fi, hardware) shows when it
+    // holds something, or with Show all options
+    var inside = State.Project.Nodes.Where(n => n.Parent == d.Id).ToList();
+    var folded = Folded(d, inside.Count > 0);
 }
 <section class="panel-section">
     <h3>@L["Card"]</h3>
+    <TypeField Node="d" Hint="@(folded.Count > 0 && !_all ? L["Options this type doesn't need are under Show all options, at the end."].Value : null)" />
     <TextField Label="@L["Name"]" Value="@d.Name" ValueChanged="v => Set(d, d with { Name = v ?? d.Name })" />
-    <TextField Label="@L["Type"]" Value="@d.Type" Hint="@(cluster ? L["Shown in the tab, e.g. Proxmox cluster, k3s"] : L["Shown in the tab, e.g. switch, server"])" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
-    @if (!cluster || d.Model is not null)
+    <TextField Label="@L["Tab text"]" Value="@d.Type" Hint="@(cluster ? L["Shown in the tab, e.g. Proxmox cluster, k3s"] : L["Shown in the tab, e.g. switch, server"])" ValueChanged="v => Set(d, d with { Type = v ?? d.Type })" />
+    @if (Shown("model", d.Model is not null))
     {
         <TextField Label="@L["Model"]" Value="@d.Model" Placeholder="@L["e.g. {0}", ModelExample(d.Role)]" Hint="@L["Leave empty for a self-built machine"]" ValueChanged="v => Set(d, d with { Model = v })" />
     }
-    <SelectField Label="@L["Role"]" Value="@d.Role" Options="Loc(NodeKinds.Roles)" AllowCustom CustomPlaceholder="@L["e.g. printer, camera"]" Hint="@L["Used to arrange new files and pick defaults. Change type… sets it with the icon and tab text."]"
-                 ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
     <IconList Icons="d.Icons" Max="3" IconsChanged="v => Set(d, d with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(d, d with { Icons = d.Icons.Add(n) }))" />
 </section>
-@if (cluster || d.Members is { Count: > 0 })
+@* a cluster's nodes: only on a cluster, or on a card that has some *@
+@if ((cluster || d.Members is { Count: > 0 }) && Shown("members", d.Members is { Count: > 0 }))
 {
     <MemberPicker Cluster="d" />
 }
+@if (Shown("address", d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
+{
 <section class="panel-section">
     <h3>@L["Address"]</h3>
     <IpField Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
@@ -31,12 +38,13 @@
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
     <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
 </section>
+}
 <section class="panel-section">
     <h3>@L["Network"]</h3>
     <SelectField Label="@L["Network"]" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Colours the border and the address"]"
                  ValueChanged="v => Set(d, d with { Vlan = v })" />
     <CheckField Label="@L["On a trunk"]" Value="d.Trunk" Hint="@L["Neutral border: the device carries several networks (tagged VLANs)"]" ValueChanged="v => Set(d, d with { Trunk = v })" />
-    @if (!cluster || d.ShowPortRow)
+    @if (Shown("ports", d.ShowPortRow))
     {
         <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
     }
@@ -44,13 +52,13 @@
     <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
 </section>
 <ConnectForm NodeId="@d.Id" />
-@if (!cluster || d.Ports.Count > 0)
+@if (Shown("ports", d.Ports.Count > 0))
 {
     <PortTable Device="d" />
 }
 @* any device can have Wi-Fi (an access point, or a router with Wi-Fi built in): open on an access point or when
    there are SSIDs, a closed row otherwise *@
-@if (!cluster || d.Ssids.Count > 0)
+@if (Shown("wifi", d.Ssids.Count > 0))
 {
 <section class="panel-section info-section">
     <Disclosure Title="@L["Wi-Fi"]" Summary="@SsidSummary(d)" Open="_wifiOpen" OpenChanged="v => _wifiOpen = v">
@@ -82,7 +90,7 @@
     </Disclosure>
 </section>
 }
-@if (!cluster || d.Hardware.Count > 0)
+@if (Shown("hardware", d.Hardware.Count > 0))
 {
 <section class="panel-section">
     <div class="section-head">
@@ -109,6 +117,8 @@
     }
 </section>
 }
+@if (Shown("services", d.Services.Count > 0))
+{
 <section class="panel-section">
     <div class="section-head">
         <h3>@L["Services"] <span class="count">@d.Services.Count</span></h3>
@@ -133,8 +143,82 @@
         </details>
     }
 </section>
+}
+@* what runs on it: VMs, containers, apps, pools, and the zones that group them *@
+@if (Shown("items", inside.Count > 0))
+{
+<section class="panel-section">
+    <h3>@L["Inside"] <span class="count">@inside.Count</span></h3>
+    @if (inside.Count == 0)
+    {
+        <p class="empty-inline">@L["VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage."]</p>
+    }
+    else
+    {
+        <p class="area-inside">@string.Join(", ", inside.Select(n => n.DisplayName))</p>
+    }
+    <div class="button-row">
+        <button type="button" class="btn ghost small" @onclick="() => AddChild(TemplateSet.BuiltIn.ContainerFor(State.Project, d.Id).Create() with { Parent = d.Id })">@L["Add container or app"]</button>
+        <button type="button" class="btn ghost small" @onclick='() => AddChild(new ZoneNode { Id = "", Name = "Zone", Columns = 2, Parent = d.Id })'>@L["Add zone"]</button>
+    </div>
+</section>
+}
+@* the end of the form: what the type hides, and how the editor arranges the card *@
+<section class="panel-section info-section">
+    <Disclosure Title="@(_all ? L["Show fewer options"] : L["Show all options"])" Summary="@(_all ? null : string.Join(", ", folded.Select(k => L[SectionName(k)].Value).Append(L["Arranged as"].Value)))"
+                Open="_all" OpenChanged="v => _all = v">
+        <SelectField Label="@L["Arranged as"]" Value="@d.Role" Options="Loc(NodeKinds.Roles)" AllowCustom CustomPlaceholder="@L["e.g. printer, camera"]"
+                     Hint="@L["Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other."]"
+                     ValueChanged="v => Set(d, d with { Role = v ?? d.Role })" />
+    </Disclosure>
+</section>
 
 @code {
+    /// <summary>The sections the card's type hides (<see cref="TemplateSet.Hidden"/>), again with every change of the card.</summary>
+    private IReadOnlyList<string> _hidden = [];
+
+    protected override void OnParametersSet() => _hidden = TemplateSet.BuiltIn.Hidden(Node);
+
+    /// <summary>Show all options: every section, and Arranged as. Not saved; a new instance per selected node (@key on
+    /// NodeProps), so it starts closed for each card.</summary>
+    private bool _all;
+
+    /// <summary>A section shows unless the type hides it; a hidden one still shows when it holds something, or with Show all options.</summary>
+    private bool Shown(string key, bool hasContent) => _all || hasContent || !_hidden.Contains(key);
+
+    /// <summary>The sections hidden right now (hidden by the type and empty), in the form's order, for Show all options' summary.</summary>
+    private List<string> Folded(DeviceNode d, bool hasInside)
+    {
+        bool Has(string key) => key switch
+        {
+            "model" => d.Model is not null,
+            "members" => d.Members is { Count: > 0 } || !d.IsCluster,   // only a cluster has nodes to pick
+            "address" => d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
+            "ports" => d.Ports.Count > 0 || d.ShowPortRow,
+            "wifi" => d.Ssids.Count > 0,
+            "hardware" => d.Hardware.Count > 0,
+            "services" => d.Services.Count > 0,
+            "items" => hasInside,
+            _ => true,
+        };
+        return [.. SectionOrder.Where(k => _hidden.Contains(k) && !Has(k))];
+    }
+
+    private static readonly string[] SectionOrder = ["model", "members", "address", "ports", "wifi", "hardware", "services", "items"];
+
+    private static string SectionName(string key) => key switch
+    {
+        "model" => N("Model"), "members" => N("Nodes"), "address" => N("Address"), "ports" => N("Ports"), "wifi" => N("Wi-Fi"),
+        "hardware" => N("Hardware"), "services" => N("Services"), _ => N("Inside"),
+    };
+
+    /// <summary>Add container or app, Add zone: the new one is selected.</summary>
+    private void AddChild(Node child)
+    {
+        var r = State.Dispatch(new AddNode { Node = child });
+        if (r.Ok) State.SelectNode(r.Created[0]);
+    }
+
     private static readonly (string, string)[] HardwareKinds =
         [("CPU", "CPU"), ("MEMORY", N("Memory")), ("GPU", "GPU"), ("NETWORK", N("Network")), ("SSD", "SSD"), ("HDD", "HDD"), ("OTHER", N("Other"))];
 

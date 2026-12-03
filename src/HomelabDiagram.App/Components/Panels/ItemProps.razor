@@ -11,8 +11,8 @@
 <section class="panel-section">
     <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
     <SelectField Label="@L["Type"]" Value="@(g.Type.Length == 0 ? null : g.Type)" Options="Loc(NodeKinds.ItemTypes)" AllowEmpty AllowCustom
-                 CustomPlaceholder="@L["e.g. LXC, Jail, VOLUME"]" Hint="@L["Shown before the ID, e.g. CT 149. Change type… also sets the icon."]"
-                 ValueChanged='v => Set(g, g with { Type = v ?? "" })' />
+                 CustomPlaceholder="@L["e.g. LXC, Jail, VOLUME"]" Hint="@L["Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one."]"
+                 ValueChanged='v => Set(g, HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.WithType(g, v ?? ""))' />
     <TextField Label="@L["ID"]" Mono Value="@g.Ref" Placeholder="@L["e.g. {0}", "149"]" Hint="@L["Proxmox VMID, pod or container name; shown after the type"]"
                ValueChanged="v => Set(g, g with { Ref = v })" />
     <TextField Label="@L["Note"]" Value="@g.Note" Placeholder="@L["e.g. {0}", NotePlaceholder(g)]" ValueChanged="v => Set(g, g with { Note = v })" />

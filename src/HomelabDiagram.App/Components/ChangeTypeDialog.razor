@@ -5,10 +5,11 @@
 @inject EditorState State
 @implements IDisposable
 
-@* Change type…: turns a device or item into another kind of the same (Other device → Single-board PC, CT → VM). *@
-@if (State.NodeDialog is ("type", var id) && State.Project.Find(id) is { } node && TemplateSet.BuiltIn.For(node) is { Count: > 0 } options)
+@* Change type…: turns a device, item or place into another kind of the same (Other device → Single-board PC, CT → VM,
+   Room → Rack). The panel's Type field and the right-click menu open it. *@
+@if (State.NodeDialog is ("type", var id) && State.Project.Find(id) is { } node && Templates.For(node) is { Count: > 0 } options)
 {
-    var current = TemplateSet.BuiltIn.Current(node);
+    var current = Templates.Current(node);
     var shown = Shown(options);
     <div class="modal-backdrop" @onclick="Close">
         <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="type-title" aria-describedby="type-hint" @onclick:stopPropagation="true">
@@ -18,12 +19,16 @@
             </header>
             <div class="modal-search field">
                 <label for="type-search">@L["Find a type"]</label>
-                <input id="type-search" type="search" autofocus autocomplete="off" spellcheck="false" placeholder="@(node is ItemNode ? L["VM, Docker, pool…"] : L["NAS, switch, single-board…"])"
+                <input id="type-search" type="search" autofocus autocomplete="off" spellcheck="false"
+                       placeholder="@(node switch { ItemNode => L["VM, Docker, pool…"], AreaNode => L["Room, rack, site…"], _ => L["NAS, switch, single-board…"] })"
                        value="@_query" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeyup="e => SearchKey(e, node, shown)" />
                 <p id="type-hint" class="field-hint">
-                    @(node is ItemNode
-                        ? L["Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay."]
-                        : L["Sets the role, the text in the tab, the port row and the icon (an icon you picked yourself stays). Name, addresses, ports, cables and everything inside stay."])
+                    @(node switch
+                    {
+                        ItemNode => L["Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay."],
+                        AreaNode => L["Sets what the place is called and its border (solid for a rack). Name, size and what is inside stay."],
+                        _ => L["Sets the text in the tab, the port row, the icon (an icon you picked yourself stays) and the options the panel shows. Name, addresses, ports, cables and everything inside stay."],
+                    })
                 </p>
             </div>
             <div class="modal-body choice-body">
@@ -67,6 +72,9 @@
 }
 
 @code {
+    /// <summary>The types it offers (the built-in templates; later also the user's own).</summary>
+    [Parameter] public TemplateSet Templates { get; set; } = TemplateSet.BuiltIn;
+
     private string _query = string.Empty;
     private string? _for;
 
@@ -132,8 +140,20 @@
     private void Apply(Node node, Template t)
     {
         State.CloseNodeDialog();
-        if (ReferenceEquals(t, TemplateSet.BuiltIn.Current(node))) return;
+        if (Already(node, t)) return;
         if (State.Dispatch(new ApplyTemplate { Id = node.Id, Template = t.Id }).Ok)
             State.Notify(L["Changed “{0}” to {1}.", node.DisplayName, L[t.Name]], undoable: true);
     }
+
+    /// <summary>
+    /// It is that type already, by what it stores: a device made from or changed to the template, a place of that kind with
+    /// its border, an item of that type. A card of an older file that only looks like it (role and tab text) takes the
+    /// template, so it remembers it from now on.
+    /// </summary>
+    private bool Already(Node node, Template t) => (node, t.Node) switch
+    {
+        (DeviceNode d, _) => d.Template == t.Id,
+        (AreaNode a, AreaNode f) => a.Place is not null && a.Place == (f.Place ?? TemplateSet.OtherPlace) && a.Dashed == f.Dashed,
+        _ => ReferenceEquals(t, Templates.Current(node)),
+    };
 }

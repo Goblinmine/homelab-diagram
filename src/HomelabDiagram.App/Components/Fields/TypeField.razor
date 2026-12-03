@@ -1,0 +1,29 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Rendering
+@using HomelabDiagram.Core.Templates
+@inject EditorState State
+
+@* What a device or a place is: the template's name with its icon, like a select; it opens Change type. *@
+<div class="field">
+    <span class="label" id="@(_id)-label">@L["Type"]</span>
+    <button type="button" class="type-field" aria-haspopup="dialog" aria-labelledby="@(_id)-label @(_id)-value" aria-describedby="@(Hint is null ? null : _id + "-hint")"
+            title="@L["Change type…"]" @onclick='() => State.OpenNodeDialog("type", Node.Id)'>
+        <img src="@IconStore.DataUri(State.Project, Icon)" alt="" />
+        <span class="type-field-name" id="@(_id)-value">@L[NodeKinds.Of(Node)]</span>
+        <span class="type-field-action" aria-hidden="true">@L["Change…"]</span>
+    </button>
+    @if (Hint is not null)
+    {
+        <p class="field-hint" id="@(_id)-hint">@Hint</p>
+    }
+</div>
+
+@code {
+    private readonly string _id = "tf" + Guid.NewGuid().ToString("N")[..6];
+
+    [Parameter, EditorRequired] public Node Node { get; set; } = null!;
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>The template's icon (what the palette shows for it), else the kind's glyph.</summary>
+    private string Icon => TemplateSet.BuiltIn.Current(Node)?.Icon is { Length: > 0 } icon ? icon : NodeKinds.Glyph(Node);
+}
