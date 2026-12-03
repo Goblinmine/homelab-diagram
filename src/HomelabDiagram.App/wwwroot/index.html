@@ -30,9 +30,12 @@
     </div>
     <script>
         // Plain http on another address than this computer's (http://nas:8080, a self-hosted container) is not a
-        // secure context: the browser leaves out crypto.subtle there, and the .NET runtime refuses to start without
-        // it, although it uses it only for an optional cache that is off. The editor itself doesn't need it.
-        if (window.crypto && !window.crypto.subtle) Object.defineProperty(window.crypto, 'subtle', { value: {}, configurable: true });
+        // secure context: the browser leaves out crypto.subtle there. The .NET runtime's dotnet.js checks for it as
+        // soon as it loads, before any option is read, and stops ("This engine doesn't support crypto.subtle"),
+        // although it only uses it for the interpreter PGO cache, which is off. The editor doesn't use it either.
+        // An empty stand-in lets it start; HTTPS, localhost and 127.0.0.1 are unchanged.
+        if (!window.isSecureContext && window.crypto && !window.crypto.subtle)
+            Object.defineProperty(window.crypto, 'subtle', { value: {}, configurable: true });
     </script>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
