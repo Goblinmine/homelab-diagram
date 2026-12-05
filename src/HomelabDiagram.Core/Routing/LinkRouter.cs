@@ -244,6 +244,8 @@ public static class LinkRouter
         }
         foreach (var card in new[] { x.A, x.B }.Where(e => e.Nested).Select(e => e.Card).Distinct())
             list.AddRange(s.Inner(card).Where(i => i.Id != x.A.Ref.Node && i.Id != x.B.Ref.Node).Select(i => i.Rect));
+        // and the chips and zones it ends on: it reaches them at their edge, not across them (a pool's disks, a zone's chips)
+        foreach (var e in new[] { x.A, x.B }.Where(e => e.Nested)) list.Add(e.Box);
         return list;
     }
 
