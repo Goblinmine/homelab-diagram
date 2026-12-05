@@ -197,6 +197,9 @@ public static class MakeRoom
         for (var steps = 0; queue.Count > 0 && steps < 2000; steps++)
         {
             var (id, was, now, down, right) = queue.Dequeue();
+            // pushed again since (two cards pushed onto one spot push each other once more): only its latest push counts, or
+            // the two would leapfrog each other to the right for ever
+            if (units.TryGetValue(id, out var cur) && cur != now) continue;
             foreach (var other in order)
             {
                 if (other == id) continue;
