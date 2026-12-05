@@ -189,33 +189,50 @@
     protected override void OnParametersSet()
     {
         _hidden = TemplateSet.BuiltIn.Hidden(Node);
-        // a tile clicked on the canvas opens its entry; a tile moved (canvas or Move up / down) takes its open entry along
+        // a tile clicked on the canvas opens its entry
         if (State.FocusedTile is { } f && f.Node == Node.Id && f.Click > _tileClick)
         {
             _tileClick = f.Click;
             _reveal = TileId(f.Kind, f.Index);
         }
-        if (State.TileMoved is { } m && m.Node == Node.Id && m.Seq > _tileMove)
+        // a service or part moved to another place (a drag on the canvas, Move up / down, undo): its open entry goes along
+        if (_before is { } before && !ReferenceEquals(before, Node))
         {
-            _tileMove = m.Seq;
-            _moveOpen = (TileId(m.Kind, null), m.From, m.To);
+            if (MovedOne(before.Services, Node.Services) is { } s) _moves.Add((TileId("service", null), s.From, s.To));
+            if (MovedOne(before.Hardware, Node.Hardware) is { } h) _moves.Add((TileId("hardware", null), h.From, h.To));
         }
+        _before = Node;
     }
 
     /// <summary>The panel entry of a service or hardware part (without an index: what all of that kind start with).</summary>
     private string TileId(string kind, int? index) => $"{(kind == "service" ? "svc" : "hw")}-{Node.Id}-{index}";
 
-    private int _tileClick, _tileMove;
+    private int _tileClick;
     private string? _reveal;
-    private (string Prefix, int From, int To)? _moveOpen;
+    private DeviceNode? _before;
+    private readonly List<(string Prefix, int From, int To)> _moves = [];
+
+    /// <summary>When <paramref name="b"/> is <paramref name="a"/> with one entry moved elsewhere: from where, to before which
+    /// (as in <see cref="Edits.MoveTile"/>). Null for any other change.</summary>
+    private static (int From, int To)? MovedOne<T>(IReadOnlyList<T> a, IReadOnlyList<T> b)
+    {
+        if (a.Count != b.Count) return null;
+        var i = 0;
+        while (i < a.Count && Equals(a[i], b[i])) i++;
+        if (i == a.Count) return null;
+        var j = a.Count - 1;
+        while (Equals(a[j], b[j])) j--;
+        // a[i] went down to j, or a[j] came up to i
+        if (Equals(b[j], a[i]) && Enumerable.Range(i, j - i).All(k => Equals(b[k], a[k + 1]))) return (i, j + 1);
+        if (Equals(b[i], a[j]) && Enumerable.Range(i + 1, j - i).All(k => Equals(b[k], a[k - 1]))) return (j, i);
+        return null;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_moveOpen is { } mo)
-        {
-            _moveOpen = null;
-            await Js.InvokeVoid("moveOpen", mo.Prefix, mo.From, mo.To);
-        }
+        foreach (var (prefix, from, to) in _moves.ToList())
+            await Js.InvokeVoid("moveOpen", prefix, from, to);
+        _moves.Clear();
         if (_reveal is { } id)
         {
             _reveal = null;
@@ -290,11 +307,7 @@
     /// (deleting the last SSID doesn't close it under the pointer). A new instance per selected node (@key on NodeProps).</summary>
     private bool _wifiOpen;
 
-    protected override void OnInitialized()
-    {
-        _wifiOpen = Node is { Role: "ap" } or { Ssids.Count: > 0 };
-        _tileMove = State.TileMoved?.Seq ?? 0;
-    }
+    protected override void OnInitialized() => _wifiOpen = Node is { Role: "ap" } or { Ssids.Count: > 0 };
 
     private string SsidSummary(DeviceNode d) =>
         d.Ssids.Count == 0 ? L["none yet"] : d.Ssids.Count == 1 ? L["1 SSID"] : L["{0} SSIDs", d.Ssids.Count];

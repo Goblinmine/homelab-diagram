@@ -68,11 +68,13 @@ public partial class Canvas
         string F(double v) => SvgEl.F(v);
         if (_tileDrop is { } d)
         {
-            var r = d.Tiles.Inflate(6);
+            var r = d.Tiles.Inflate(8);
             sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"10\" fill=\"{sel}\" fill-opacity=\"0.06\" stroke=\"{sel}\" stroke-opacity=\"0.5\" pointer-events=\"none\"/>");
-            sb.Append($"<line x1=\"{F(d.A.X)}\" y1=\"{F(d.A.Y)}\" x2=\"{F(d.B.X)}\" y2=\"{F(d.B.Y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
         }
         if (_ghost is { } g)
             sb.Append($"<rect x=\"{F(g.X)}\" y=\"{F(g.Y)}\" width=\"{F(g.W)}\" height=\"{F(g.H)}\" rx=\"9\" fill=\"{sel}\" fill-opacity=\"0.12\" stroke=\"{sel}\" stroke-dasharray=\"5 4\" pointer-events=\"none\"/>");
+        // the line on top, so the ghost never hides it
+        if (_tileDrop is { } at)
+            sb.Append($"<line x1=\"{F(at.A.X)}\" y1=\"{F(at.A.Y)}\" x2=\"{F(at.B.X)}\" y2=\"{F(at.B.Y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
     }
 }

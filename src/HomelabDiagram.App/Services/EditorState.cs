@@ -273,21 +273,11 @@ public sealed class EditorState
 
     private int _tileClicks;
 
-    /// <summary>The last service or hardware part moved to another place in its list (canvas or panel), so the panel's open
-    /// entries move along. <c>Seq</c> counts up with every move.</summary>
-    public (string Node, string Kind, int From, int To, int Seq)? TileMoved { get; private set; }
-
-    /// <summary>Move a device's service or hardware part from <paramref name="from"/> to before the one at <paramref name="to"/>
-    /// (count = to the end), in one undo step. False when it stays where it is.</summary>
-    public bool MoveTile(string node, string kind, int from, int to)
-    {
-        if (Project.Find(node) is not DeviceNode d || Edits.MoveTile(d, kind, from, to) is not { } cmd) return false;
-        var before = TileMoved;
-        TileMoved = (node, kind, from, to, (before?.Seq ?? 0) + 1);
-        if (Dispatch(cmd).Ok) return true;
-        TileMoved = before;
-        return false;
-    }
+    /// <summary>Move a device's service or hardware part (<paramref name="kind"/> "service" or "hardware") from
+    /// <paramref name="from"/> to before the one at <paramref name="to"/> (count = to the end), in one undo step. False when it
+    /// stays where it is.</summary>
+    public bool MoveTile(string node, string kind, int from, int to) =>
+        Project.Find(node) is DeviceNode d && Edits.MoveTile(d, kind, from, to) is { } cmd && Dispatch(cmd).Ok;
 
     public void SelectNode(string id, bool add = false)
     {
