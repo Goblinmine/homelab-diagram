@@ -13,7 +13,7 @@ public sealed record InventoryRow
 {
     public required Node Node { get; init; }
     public string Id => Node.Id;
-    /// <summary>0 for a top-level card, 1 for an item (whatever zone or group it sits in).</summary>
+    /// <summary>0 for a top-level card, 1 for an item (whatever zone or group it sits in), 2 for an item inside an item.</summary>
     public int Depth { get; init; }
     public required string Name { get; init; }
     /// <summary>What it is, as the editor calls it ("NAS", "Docker container"; English, translated where it is shown), or a
@@ -30,14 +30,16 @@ public sealed record InventoryRow
     public bool IpFromSubnet { get; init; }
     /// <summary>"photos.example.com" for a public host, "nas.internal" for a local name.</summary>
     public string? Hostname { get; init; }
-    /// <summary>Network id: the node's own, else (items) its zone's, else the device's when that isn't on a trunk.</summary>
+    /// <summary>Network id: the node's own, else (items) that of the item it is inside, else its zone's, else the device's when
+    /// that isn't on a trunk.</summary>
     public string? Network { get; init; }
     public string? NetworkName { get; init; }
     /// <summary>The network comes from the zone or device around the item, not the item itself.</summary>
     public bool NetworkInherited { get; init; }
     /// <summary>Overlay networks the node is a member of (ids and names, those that exist).</summary>
     public IReadOnlyList<Vlan> Overlays { get; init; } = [];
-    /// <summary>The nearest device around an item (id and name). For a cluster: no id, and its nodes' names as the name.</summary>
+    /// <summary>The nearest device around an item (id and name; for an item inside an item, "terra / TrueNAS SCALE"). For a
+    /// cluster: no id, and its nodes' names as the name.</summary>
     public string? RunsOn { get; init; }
     public string? RunsOnName { get; init; }
     /// <summary>The clusters a device or an item is a node of (names).</summary>
@@ -169,7 +171,7 @@ public static class Inventory
         var rows = new List<InventoryRow>();
         var done = new HashSet<string>();
 
-        InventoryRow Row(Node n, int depth, DeviceNode? host, ZoneNode? zone)
+        InventoryRow Row(Node n, int depth, DeviceNode? host, ZoneNode? zone, ItemNode? holder)
         {
             string? network = null, ip = null, hostname = null;
             var inherited = false;
@@ -182,7 +184,7 @@ public static class Inventory
                     hostname = Hostname(d.Host, d.Internal, domain);
                     break;
                 case ItemNode i:
-                    network = i.Vlan ?? zone?.Vlan ?? (host is { Trunk: false } ? host.Vlan : null);
+                    network = i.Vlan ?? holder?.Vlan ?? zone?.Vlan ?? (host is { Trunk: false } ? host.Vlan : null);
                     inherited = i.Vlan is null && network is not null;
                     var shown = Search.ShownIp(p, i);
                     var full = Search.FullIp(p, i);
@@ -209,7 +211,7 @@ public static class Inventory
                 Overlays = [.. n.OverlayIds.Select(o => vlans.GetValueOrDefault(o)).OfType<Vlan>()],
                 RunsOn = n is ItemNode ? host?.Id : null,
                 // a cluster runs on its nodes
-                RunsOnName = n is ItemNode && host is not null ? Named(host)
+                RunsOnName = n is ItemNode && host is not null ? holder is null ? Named(host) : $"{Named(host)} / {Named(holder)}"
                     : n is DeviceNode { Members.Count: > 0 } cluster ? string.Join(", ", cluster.Members.Select(NameOf)) : null,
                 Clusters = clustersOf.TryGetValue(n.Id, out var cl) ? cl : [],
                 ConnectedTo = peers.TryGetValue(n.Id, out var c) ? c : [],
@@ -218,22 +220,22 @@ public static class Inventory
             };
         }
 
-        void Walk(Node n, int depth, DeviceNode? host, ZoneNode? zone)
+        void Walk(Node n, int depth, DeviceNode? host, ZoneNode? zone, ItemNode? holder)
         {
             if (!done.Add(n.Id)) return;
-            if (n is DeviceNode or InternetNode or ItemNode) rows.Add(Row(n, Math.Min(depth, 1), host, zone));
+            if (n is DeviceNode or InternetNode or ItemNode) rows.Add(Row(n, holder is null ? Math.Min(depth, 1) : 2, host, zone, holder));
             foreach (var child in children[n.Id])
-                Walk(child, depth + 1, n as DeviceNode ?? host, child is ZoneNode z ? z : zone);
+                Walk(child, depth + 1, n as DeviceNode ?? host, child is ZoneNode z ? z : zone, n as ItemNode ?? holder);
         }
 
         foreach (var (top, _) in p.Nodes.Select((n, i) => (n, i)).Where(x => x.n.Parent is null && x.n is DeviceNode or InternetNode)
                      .OrderBy(x => Layout.AutoPlace.Tier(x.n)).ThenBy(x => x.i))
-            Walk(top, 0, top as DeviceNode, null);
+            Walk(top, 0, top as DeviceNode, null, null);
         // items whose parent is missing (Problems reports them), and items in a top-level node that isn't a card
         foreach (var n in p.Nodes.Where(n => n is DeviceNode or InternetNode or ItemNode && !done.Contains(n.Id)))
         {
             done.Add(n.Id);
-            rows.Add(Row(n, 0, null, null));
+            rows.Add(Row(n, 0, null, null, null));
         }
         return rows;
     }

@@ -173,7 +173,8 @@ public sealed record GroupNode : Node
 
 /// <summary>
 /// Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage
-/// pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.
+/// pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device. An item may hold
+/// items, one level deep (a TrueNAS VM its pools, a Docker VM its containers): it is then drawn as a guest card with them inside.
 /// </summary>
 public sealed record ItemNode : Node
 {
@@ -199,6 +200,9 @@ public sealed record ItemNode : Node
     public ImmutableList<ItemRow> Rows { get; init; } = [];
     /// <summary>Zone column (0-based) when the item sits directly in a zone, without a group.</summary>
     public int Column { get; init; }
+    /// <summary>How many columns the items inside it are laid out in, on a wide card directly in a device (1–4; missing: one).
+    /// As a chip in a zone column they are always one below the other.</summary>
+    public int? Columns { get; init; }
     /// <summary>Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.</summary>
     public ImmutableList<string>? Overlays { get; init; }
     /// <summary>A storage pool's disks and how full it is (on a POOL item): drawn as a box with a usage bar and a drawing per

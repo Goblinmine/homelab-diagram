@@ -134,7 +134,7 @@ public static class Search
         if (ip is null || !ip.StartsWith('.')) return null;
         string? vlan = g.Vlan;
         for (var cur = p.Find(g.Parent ?? ""); vlan is null && cur is not null; cur = p.Find(cur.Parent ?? ""))
-            vlan = cur switch { ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
+            vlan = cur switch { ItemNode holder => holder.Vlan, ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
         var subnet = p.FindVlan(vlan ?? "")?.Subnet;
         if (subnet is null) return null;
         var net = subnet.Split('/')[0].Trim().Split('.');
@@ -144,8 +144,9 @@ public static class Search
     }
 
     /// <summary>
-    /// The network (id) a device or an item is on: its own; for an item without one, its zone's, else its device's while that
-    /// device isn't on a trunk (on a trunk, which network an item uses is unknown). The inventory's Network column.
+    /// The network (id) a device or an item is on: its own; for an item without one, that of the item it is inside (a VM's
+    /// pool or container), else its zone's, else its device's while that device isn't on a trunk (on a trunk, which network an
+    /// item uses is unknown). The inventory's Network column.
     /// </summary>
     public static string? NetworkOf(Project p, Node n)
     {
@@ -157,6 +158,7 @@ public static class Search
                 for (var cur = p.Find(n.Parent ?? ""); cur is not null; cur = p.Find(cur.Parent ?? ""))
                     switch (cur)
                     {
+                        case ItemNode { Vlan: { } hv }: return hv;
                         case ZoneNode { Vlan: { } zv }: return zv;
                         case DeviceNode d: return d.Trunk ? null : d.Vlan;
                     }

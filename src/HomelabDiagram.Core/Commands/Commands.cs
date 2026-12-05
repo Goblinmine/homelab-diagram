@@ -83,15 +83,40 @@ public abstract record Command
         _ => throw Err($"'{n.Id}' ({n.Kind}) has no ports"),
     };
 
-    /// <summary>Which child kinds a parent kind accepts (null = top level).</summary>
+    /// <summary>Which child kinds a parent kind accepts (null = top level). An item holds items, one level deep: see
+    /// <see cref="CanHold"/> for the rule that needs the project.</summary>
     public static bool Accepts(string? parentKind, string childKind) => (parentKind, childKind) switch
     {
         (null, "internet" or "device" or "title" or "vlanTable" or "legend" or "note" or "area") => true,
         ("device", "zone" or "item") => true,
         ("zone", "group" or "item") => true,
         ("group", "item") => true,
+        ("item", "item") => true,
         _ => false,
     };
+
+    /// <summary>
+    /// Can <paramref name="parent"/> (null: the top level) hold <paramref name="child"/>? The kinds must fit
+    /// (<see cref="Accepts"/>), and items hold items one level deep: an item inside an item holds nothing, and an item that holds
+    /// items (<paramref name="holds"/>; null: it has children in the project) can't go into an item.
+    /// </summary>
+    public static bool CanHold(Project p, Node? parent, Node child, bool? holds = null) => WhyNot(p, parent, child, holds) is null;
+
+    /// <summary>Why <paramref name="parent"/> can't hold <paramref name="child"/> (English, naming the cards), or null when it can.</summary>
+    public static string? WhyNot(Project p, Node? parent, Node child, bool? holds = null)
+    {
+        if (!Accepts(parent?.Kind, child.Kind))
+            return parent is null ? $"a {child.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {child.Kind}";
+        if (parent is not ItemNode item) return null;
+        if (item.Parent is { } up && p.Find(up) is ItemNode outer)
+            return $"{item.DisplayName} is inside {outer.DisplayName}, and an item inside an item can't hold items (one level deep)";
+        if (holds ?? HoldsItems(p, child.Id))
+            return $"{child.DisplayName} holds items itself, so it can't go into an item (items hold items one level deep)";
+        return null;
+    }
+
+    /// <summary>Does the node hold anything (an item: the items inside it)?</summary>
+    public static bool HoldsItems(Project p, string id) => p.Nodes.Any(n => n.Parent == id);
 
     protected static void CheckVlanRefs(Project p, IEnumerable<string?> ids)
     {
@@ -108,6 +133,9 @@ public abstract record Command
 
     /// <summary>Longest item ref (a VMID, a pod or container name).</summary>
     public const int MaxRefLength = 64;
+
+    /// <summary>Most columns the items inside an item are laid out in.</summary>
+    public const int MaxItemColumns = 4;
 
     /// <summary>An absolute http:// or https:// address.</summary>
     public static bool IsWebUrl(string? s) =>
@@ -152,6 +180,7 @@ public abstract record Command
                 if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
                 if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
                 if (i.Column < 0) throw Err("item column must be ≥ 0");
+                if (i.Columns is < 1 or > MaxItemColumns) throw Err($"an item's columns must be 1–{MaxItemColumns}");
                 if (i.Pool is { } pool) CheckPool(pool);
                 break;
         }
@@ -329,8 +358,8 @@ public sealed record AddNode : Command
         if (!Ids.IsValid(n.Id)) throw Err($"invalid id '{n.Id}' (letters, digits, - _ .)");
         if (p.HasId(n.Id)) throw Err($"id '{n.Id}' is already used");
         var parent = n.Parent is null ? null : Need(p, n.Parent);
-        if (!Accepts(parent?.Kind, n.Kind))
-            throw Err(parent is null ? $"a {n.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {n.Kind}");
+        // a new node holds nothing yet (what goes inside it is added after it)
+        if (WhyNot(p, parent, n, holds: false) is { } why) throw Err(why);
         if (parent is not null) n = n with { X = null, Y = null, W = null, Locked = false };
         CheckNode(p, n);
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes, n, Index) }, n.Id);
@@ -432,8 +461,7 @@ public sealed record ReparentNode : Command
         var parent = Parent is null ? null : Need(p, Parent);
         if (Parent is not null && (Parent == Id || p.Descendants(Id).Any(d => d.Id == Parent)))
             throw Err("can't move a node into itself");
-        if (!Accepts(parent?.Kind, n.Kind))
-            throw Err(parent is null ? $"a {n.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {n.Kind}");
+        if (WhyNot(p, parent, n) is { } why) throw Err(why);
         var moved = parent is null ? n with { Parent = null, X = X ?? n.X ?? 0, Y = Y ?? n.Y ?? 0 }
                                    : n with { Parent = Parent, X = null, Y = null, W = null, Locked = false };
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes.Remove(n), moved, Index) });

@@ -46,14 +46,14 @@ public class TreeMoveTests
     {
         var p = Example();
         Assert.Null(TreeMove.For(p, "apps", "grp-dev", DropPosition.Into));        // a group can't hold a zone
-        Assert.Null(TreeMove.For(p, "grp-edge", "ct-201", DropPosition.Into));     // a chip can't hold anything
+        Assert.Null(TreeMove.For(p, "grp-edge", "ct-201", DropPosition.Into));     // a chip holds no group
         Assert.Null(TreeMove.For(p, "apps", "grp-edge", DropPosition.After));      // into its own subtree
         Assert.Null(TreeMove.For(p, "ct-201", "nas", DropPosition.Before));        // top level takes no chips
         Assert.Null(TreeMove.For(p, "ct-201", "ct-201", DropPosition.After));
         Assert.Null(TreeMove.For(p, "ct-201", "ct-202", DropPosition.Before));     // already there
         Assert.Null(TreeMove.For(p, "ct-201", "missing", DropPosition.Before));
         Assert.Equal(["zone", "item"], TreeMove.ChildKinds("device"));
-        Assert.Empty(TreeMove.ChildKinds("item"));
+        Assert.Equal(["item"], TreeMove.ChildKinds("item"));   // one level deep: see Command.CanHold
     }
 
     [Fact]

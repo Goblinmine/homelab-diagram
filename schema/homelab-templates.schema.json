@@ -567,7 +567,7 @@
                 }
               },
               {
-                "description": "Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device.",
+                "description": "Anything with its own name, address or ID that runs on or lives in a device: a VM, a container, an app, a pod, a storage pool, a share, a Zigbee device. A chip inside a zone or group, a wider card directly inside a device. An item may hold items, one level deep (a TrueNAS VM its pools, a Docker VM its containers): it is then drawn as a guest card with them inside.",
                 "properties": {
                   "kind": {
                     "const": "item"
@@ -675,6 +675,13 @@
                   "column": {
                     "description": "Zone column (0-based) when the item sits directly in a zone, without a group.",
                     "type": "integer"
+                  },
+                  "columns": {
+                    "description": "How many columns the items inside it are laid out in, on a wide card directly in a device (1–4; missing: one). As a chip in a zone column they are always one below the other.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   },
                   "overlays": {
                     "description": "Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.",

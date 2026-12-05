@@ -72,9 +72,10 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
     /// <summary>
     /// The pool box at (<paramref name="x"/>, <paramref name="y"/>), <paramref name="w"/> wide: a wide card in a device
     /// (<paramref name="card"/>: the item card's frame and name size) or a chip in a zone (with a network bar on the left when
-    /// its network differs from <paramref name="zoneVlan"/>). Returns the element and its height.
+    /// its network differs from <paramref name="zoneVlan"/>). Returns the element and its height. The frame is
+    /// <paramref name="extra"/> taller (items inside the pool go there); the height returned is without it.
     /// </summary>
-    public (SvgEl El, double H) Box(ItemNode g, double x, double y, double w, bool card, string? zoneVlan)
+    public (SvgEl El, double H) Box(ItemNode g, double x, double y, double w, bool card, string? zoneVlan, double extra = 0)
     {
         var pool = g.Pool ?? new PoolInfo();
         var body = new List<SvgEl?>();
@@ -225,11 +226,11 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
 
         var el = d.Group(card ? "item-card pool" : "chip pool");
         if (card)
-            el.Add(d.Rect(x, y, w, h, rx: 12, fill: T.Panel, stroke: Ctx.VlanColor(g.Vlan, T.TrunkBorder) + "99", sw: 1.5));
+            el.Add(d.Rect(x, y, w, h + extra, rx: 12, fill: T.Panel, stroke: Ctx.VlanColor(g.Vlan, T.TrunkBorder) + "99", sw: 1.5));
         else
         {
-            el.Add(d.Rect(x, y, w, h, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
-            if (g.Vlan is not null && g.Vlan != zoneVlan) el.Add(d.Fill(x, y + 8, 4, h - 16, Ctx.VlanColor(g.Vlan), 2));
+            el.Add(d.Rect(x, y, w, h + extra, rx: 9, fill: extra > 0 ? T.Panel : T.Chip, stroke: T.Border, sw: 1));
+            if (g.Vlan is not null && g.Vlan != zoneVlan) el.Add(d.Fill(x, y + 8, 4, h + extra - 16, Ctx.VlanColor(g.Vlan), 2));
         }
         el.AddRange(body.OfType<SvgEl>());
         return (el, h);

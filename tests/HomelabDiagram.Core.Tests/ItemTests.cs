@@ -109,7 +109,10 @@ public class ItemTests
         Assert.Contains(pc.Regions, r => r is { Id: "dns", Kind: "item" });
         Assert.Contains(pc.Regions, r => r.Kind == "itemList" && r.Takes("item"));
         Assert.Contains("Pi-hole", pc.Element.ToMarkup());
-        Assert.Contains("can't hold", p.Fails(new AddNode { Node = new ItemNode { Id = "nested", Parent = "dns" } }));   // no item in an item
+        // an item holds items one level deep
+        p = p.Run(new AddNode { Node = new ItemNode { Id = "nested", Parent = "dns" } });
+        Assert.Contains("one level deep", p.Fails(new AddNode { Node = new ItemNode { Id = "deeper", Parent = "nested" } }));
+        Assert.Contains("can't hold", p.Fails(new AddNode { Node = new ZoneNode { Id = "z", Parent = "dns" } }));
     }
 
     [Fact]

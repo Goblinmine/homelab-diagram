@@ -257,12 +257,17 @@ public static class LinkRouter
             var own = id == x.A.Card || id == x.B.Card;
             list.Add(own ? r : r.Inflate(5));
         }
+        // (not the guest card an end is inside of, a VM around its pool: the link leaves through it)
         foreach (var card in new[] { x.A, x.B }.Where(e => e.Nested).Select(e => e.Card).Distinct())
-            list.AddRange(s.Inner(card).Where(i => i.Id != x.A.Ref.Node && i.Id != x.B.Ref.Node).Select(i => i.Rect));
+            list.AddRange(s.Inner(card).Where(i => i.Id != x.A.Ref.Node && i.Id != x.B.Ref.Node && !Around(i.Rect, x.A) && !Around(i.Rect, x.B))
+                .Select(i => i.Rect));
         // and the chips and zones it ends on: it reaches them at their edge, not across them (a pool's disks, a zone's chips)
         foreach (var e in new[] { x.A, x.B }.Where(e => e.Nested)) list.Add(e.Box);
         return list;
     }
+
+    /// <summary>Is a nested end inside this box (a pool inside its VM's card)?</summary>
+    private static bool Around(Rect r, End e) => e.Nested && e.Box != r && Holds(r, e.Box);
 
     /// <summary>How many blockers the stretches run through; counting stops once it is past <paramref name="enough"/>.</summary>
     private static int Crossings(IReadOnlyList<Pt> pts, List<Rect> blockers, double enough = double.MaxValue)

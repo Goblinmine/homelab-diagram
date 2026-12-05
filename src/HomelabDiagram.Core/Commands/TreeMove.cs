@@ -18,8 +18,8 @@ public static class TreeMove
         if (id == target || p.Find(id) is not { } n || p.Find(target) is not { } t) return null;
         var parentId = at == DropPosition.Into ? t.Id : t.Parent;
         if (parentId is null || p.Find(parentId) is not { } parent) return null;
-        if (!Command.Accepts(parent.Kind, n.Kind)) return null;
         if (parentId == id || p.Descendants(id).Any(d => d.Id == parentId)) return null;
+        if (!Command.CanHold(p, parent, n)) return null;
 
         // index among the new siblings, counted without the moving node (as ReorderNode and ReparentNode count)
         var siblings = p.Children(parentId).Where(s => s.Id != id).ToList();
@@ -42,19 +42,21 @@ public static class TreeMove
     }
 
     /// <summary>
-    /// Where a nested node can go with <b>Move to…</b>: every container whose kind takes it (any device for an item or a zone,
-    /// a zone for a group, a zone or group for an item), except the node and what is inside it. Its own container is in the
-    /// list too, so a picker can show it as the current place. Top-level devices first, each followed by what is inside it.
+    /// Where a nested node can go with <b>Move to…</b>: every container that can hold it (any device for an item or a zone,
+    /// a zone for a group, a zone, group or item for an item; an item only while neither of them goes deeper than one level,
+    /// see <see cref="Command.CanHold"/>), except the node and what is inside it. Its own container is in the list too, so a
+    /// picker can show it as the current place. Top-level devices first, each followed by what is inside it.
     /// </summary>
     public static IReadOnlyList<string> Targets(Project p, string id)
     {
         if (p.Find(id) is not { Parent: not null } n) return [];
         var inside = p.Descendants(id).Select(d => d.Id).Append(id).ToHashSet();
+        var holds = Command.HoldsItems(p, id);
         var result = new List<string>();
         void Walk(Node c)
         {
             if (inside.Contains(c.Id)) return;
-            if (Command.Accepts(c.Kind, n.Kind)) result.Add(c.Id);
+            if (Command.CanHold(p, c, n, holds)) result.Add(c.Id);
             foreach (var k in p.Children(c.Id)) Walk(k);
         }
         foreach (var top in p.TopLevel) Walk(top);
@@ -71,6 +73,26 @@ public static class TreeMove
     /// <summary>Child kinds a node of this kind can hold (for drop targets in a tree).</summary>
     public static IEnumerable<string> ChildKinds(string? parentKind) =>
         new[] { "zone", "group", "item" }.Where(k => Command.Accepts(parentKind, k));
+
+    /// <summary>
+    /// What a node is when it is dragged in a tree: its kind, or <c>holder</c> for an item that holds items (it can't go into
+    /// another item). Matches the words of <see cref="DropKinds"/>.
+    /// </summary>
+    public static string DragKind(Project p, Node n) => n is ItemNode && Command.HoldsItems(p, n.Id) ? "holder" : n.Kind;
+
+    /// <summary>
+    /// What may be dropped into a node in a tree, as <see cref="DragKind"/> words: a device takes zones and items, a zone groups
+    /// and items, a group items, an item other items (not ones that hold items themselves) unless it is inside an item. Null
+    /// <paramref name="n"/>: the top level, which takes none of them.
+    /// </summary>
+    public static IEnumerable<string> DropKinds(Project p, Node? n)
+    {
+        if (n is null) return [];
+        if (n is ItemNode) return Command.CanHold(p, n, n, holds: false) ? ["item"] : [];
+        var kinds = ChildKinds(n.Kind).ToList();
+        if (kinds.Contains("item")) kinds.Add("holder");
+        return kinds;
+    }
 
     private static int? ColumnOf(Node n) => n switch { GroupNode g => g.Column, ItemNode i => i.Column, _ => null };
 }

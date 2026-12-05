@@ -37,6 +37,13 @@ public static class ProjectValidator
         {
             if (n.Parent is { } parent && !byId.ContainsKey(parent))
                 yield return new Problem(N("{0} is inside “{1}”, which isn't in the diagram"), [Name(n), parent], n.Id);
+            else if (n.Parent is { } up && byId[up] is var holder && !Commands.Command.Accepts(holder.Kind, n.Kind))
+                yield return new Problem(N("{0} is inside {1}, which can't hold it, so it isn't drawn"), [Name(n), Name(holder)], n.Id);
+            // items hold items one level deep: what is inside an item inside an item isn't drawn
+            else if (n.Parent is { } inner && byId[inner] is ItemNode holderItem && holderItem.Parent is { } outer
+                     && byId.TryGetValue(outer, out var outerNode) && outerNode is ItemNode)
+                yield return new Problem(N("{0} is inside {1}, which is inside {2}: items hold items one level deep, so it isn't drawn"),
+                    [Name(n), Name(holderItem), Name(outerNode)], n.Id);
             var ports = n switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
             foreach (var port in ports)
                 foreach (var v in port.Tagged.Prepend(port.Untagged).OfType<string>().Where(v => !vlans.ContainsKey(v)))
@@ -143,8 +150,9 @@ public static class Problems
             var text = n switch { DeviceNode d => d.Ip, ItemNode i => Search.FullIp(p, i) ?? i.Ip, _ => null };
             if (Redactor.ParseIp(text) is not { } ip) continue;
             var key = ip.ToString();
-            // on the host's address: the host owns it
+            // on the host's address: the host owns it (an app in a VM on the VM's address: the VM does)
             if (n is ItemNode && hostOf.TryGetValue(n.Id, out var host) && host.Ip == key) continue;
+            if (n is ItemNode { Parent: { } up } && p.Find(up) is ItemNode holder && Redactor.ParseIp(Search.FullIp(p, holder) ?? holder.Ip)?.ToString() == key) continue;
             if (!byAddress.TryGetValue(key, out var list)) byAddress[key] = list = [];
             list.Add(n);
         }
@@ -190,7 +198,8 @@ public static class Problems
                     break;
                 case ItemNode i when i.Ip is { } own && !own.TrimStart().StartsWith('.'):
                     text = own;
-                    network = i.Vlan ?? ZoneVlan(p, i);
+                    // inside a VM or container: like on a device, its addresses may be the guest's own (Docker's bridge)
+                    network = i.Vlan ?? (p.Find(i.Parent ?? "") is ItemNode ? null : ZoneVlan(p, i));
                     break;
                 default:
                     continue;

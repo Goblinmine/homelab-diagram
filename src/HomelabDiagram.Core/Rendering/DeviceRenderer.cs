@@ -297,22 +297,27 @@ internal sealed class DeviceRenderer(Draw d)
                 var gy = y0;
                 var slots = new List<Slot>();
                 var siblings = p.Children(n.Id).ToList();
+                // one width for the list: an item card's, or more for a guest card with its items in columns
+                var listW = items.Aggregate(ItemW, (m, i) => Math.Max(m, Guests.CardWidth(i, ItemW)));
                 foreach (var item in items)
                 {
                     slots.Add(new Slot(gy - 7, siblings.IndexOf(item)));
-                    var (el, h) = ItemCard(item, x, gy, ItemW);
+                    var at = regions.Count;
+                    var (el, h) = ItemCard(item, x, gy, listW, regions);
                     body.Add(el);
-                    regions.Add(new HitRegion(item.Id, "item", new Rect(x, gy, ItemW, h)));
+                    // its own region before those of the items inside it
+                    if (Guests.Holds(item)) regions.Insert(at, new HitRegion(item.Id, "item", new Rect(x, gy, listW, h)));
+                    else Guests.Regions(item, new Rect(x, gy, listW, h), regions);
                     gy += h + 14;
                 }
                 var listBottom = items.Count > 0 ? gy - 14 : gy + 60;
                 if (items.Count == 0)
-                    body.Add(EmptyHint(x, gy, ItemW, 60, n.IsCluster ? Ctx.L("drop workloads or zones here") : Ctx.L("drop VMs, containers or apps here")));
+                    body.Add(EmptyHint(x, gy, listW, 60, n.IsCluster ? Ctx.L("drop workloads or zones here") : Ctx.L("drop VMs, containers or apps here")));
                 slots.Add(new Slot(items.Count > 0 ? listBottom + 7 : gy + 30, siblings.Count));
-                regions.Add(new HitRegion(n.Id + ":items", "itemList", new Rect(x, y0, ItemW, listBottom - y0 + 7))
+                regions.Add(new HitRegion(n.Id + ":items", "itemList", new Rect(x, y0, listW, listBottom - y0 + 7))
                 { Slots = slots, Container = n.Id, Accepts = "item" });
                 contentBottom = Math.Max(contentBottom, listBottom);
-                x += ItemW + ColGap;
+                x += listW + ColGap;
             }
             var zoneTop = y0;
             var zoneLayouts = zones.Select(z => new ZoneRenderer(d, this).Layout(z)).ToList();
@@ -491,14 +496,32 @@ internal sealed class DeviceRenderer(Draw d)
             .Add(d.Rect(x, y, w, h, rx: 9, fill: "none", stroke: T.Faint, sw: 1, dash: "4 4"))
             .Add(d.Text(x + w / 2, y + h / 2 + 4, text, 11.5, T.Faint, 400, "middle"));
 
-    /// <summary>Item card directly inside a device (an item outside any zone): a VM, a container, an app, a pool…</summary>
-    public (SvgEl El, double H) ItemCard(ItemNode gst, double x, double y, double w)
+    /// <summary>Draws the items inside an item (a VM's pools, a Docker VM's containers).</summary>
+    internal GuestRenderer Guests => _guests ??= new GuestRenderer(d, this, new ZoneRenderer(d, this));
+    private GuestRenderer? _guests;
+
+    /// <summary>
+    /// Item card directly inside a device (an item outside any zone): a VM, a container, an app, a pool… An item that holds
+    /// items is a guest card with them inside; <paramref name="regions"/> then takes theirs (and where more can be dropped).
+    /// </summary>
+    public (SvgEl El, double H) ItemCard(ItemNode gst, double x, double y, double w, List<HitRegion>? regions = null)
     {
-        if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null);
+        if (Guests.Holds(gst)) return Guests.Card(gst, x, y, w, regions);
+        return ItemFace(gst, x, y, w);
+    }
+
+    /// <summary>
+    /// The item card's frame and header: icon, name, network pill, address, the note (or the type), the rows. The frame is
+    /// <paramref name="extra"/> taller than the header (a guest card's items go there); <paramref name="noteBelow"/>: the note
+    /// is drawn under them instead, and the type takes its line. Returns the element and the header's height.
+    /// </summary>
+    internal (SvgEl El, double H) ItemFace(ItemNode gst, double x, double y, double w, double extra = 0, bool noteBelow = false)
+    {
+        if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null, extra);
         var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
         var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
-        g.Add(d.Rect(x, y, w, h, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
+        g.Add(d.Rect(x, y, w, h + extra, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
         g.Add(d.Icon(ZoneRenderer.IconOf(gst), x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
         var pillW = 0.0;
@@ -513,9 +536,9 @@ internal sealed class DeviceRenderer(Draw d)
             g.Add(d.OverlayDots(x + 60 + Math.Min(d.Width(gst.Name, 17, 600), w - 74 - pillW - Draw.DotsWidth(ov.Count)) + 8, y + 26, ov));
         g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
         // the note, else the type ("CT 101", "DOCKER"); with a note, the type goes to the right unless the note starts with it
-        var note = gst.Note ?? gst.TypeLabel;
+        var note = noteBelow ? gst.TypeLabel : gst.Note ?? gst.TypeLabel;
         var typeW = 0.0;
-        if (gst.Note is not null && gst.TypeLabel is { } type && !gst.Note.StartsWith(type, StringComparison.OrdinalIgnoreCase))
+        if (!noteBelow && gst.Note is not null && gst.TypeLabel is { } type && !gst.Note.StartsWith(type, StringComparison.OrdinalIgnoreCase))
         {
             g.Add(d.Text(x + w - 14, y + 69, type, 12, T.Faint, 500, "end", mono: true));
             typeW = d.Width(type, 12, 500, true) + 12;
@@ -524,6 +547,15 @@ internal sealed class DeviceRenderer(Draw d)
         for (var k = 0; k < gst.Rows.Count; k++)
             g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
         return (g, h);
+    }
+
+    /// <summary>Room for the note on an item card <paramref name="w"/> wide (the type at the right takes some, unless the note
+    /// starts with it).</summary>
+    internal double NoteRoom(ItemNode gst, double w)
+    {
+        var typeW = gst.Note is not null && gst.TypeLabel is { } type && !gst.Note.StartsWith(type, StringComparison.OrdinalIgnoreCase)
+            ? d.Width(type, 12, 500, true) + 12 : 0;
+        return w - 74 - typeW;
     }
 
     /// <summary>One row of an item: an app, a dataset or a share (icon, name, then its public host or a note).</summary>

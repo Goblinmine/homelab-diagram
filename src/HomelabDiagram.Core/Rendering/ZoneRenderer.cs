@@ -22,8 +22,13 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         public SvgEl Render(double x, double y, double h, List<HitRegion> regions) => Draw(x, y, h, regions);
     }
 
-    /// <summary>A chip's height in a zone column: a pool with details is as tall as its disks and rows need.</summary>
-    public double ChipHeight(ItemNode g) => g.HasPool ? _pool.Height(g, ColW, card: false) : g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH;
+    /// <summary>A chip's height in a zone column: a pool with details is as tall as its disks and rows need, an item that holds
+    /// items as tall as they are.</summary>
+    public double ChipHeight(ItemNode g, double w = ColW) =>
+        dev.Guests.Holds(g) ? dev.Guests.Chip(g, 0, 0, w, null, null).H : FaceHeight(g, w);
+
+    /// <summary>The height of a chip's frame and header (without the items inside it).</summary>
+    private double FaceHeight(ItemNode g, double w) => g.HasPool ? _pool.Height(g, w, card: false) : g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH;
 
     public ZoneLayout Layout(ZoneNode z)
     {
@@ -86,9 +91,8 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         colSlots.Add(new Slot(y - ChipGap / 2, siblings.IndexOf(item)));
                         if (item is ItemNode loose)
                         {
-                            var lh = ChipHeight(loose);
-                            el.Add(Chip(loose, x, y, ColW, z.Vlan));
-                            regions.Add(new HitRegion(loose.Id, "item", new Rect(x, y, ColW, lh)));
+                            var (chip, lh) = Placed(loose, x, y, ColW, z.Vlan, regions);
+                            el.Add(chip);
                             y += lh + ChipGap;
                             continue;
                         }
@@ -102,9 +106,8 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                         for (var i = 0; i < chips.Count; i++)
                         {
                             slots.Add(new Slot(y - ChipGap / 2, i));
-                            var h = ChipHeight(chips[i]);
-                            el.Add(Chip(chips[i], x, y, ColW, z.Vlan));
-                            regions.Add(new HitRegion(chips[i].Id, "item", new Rect(x, y, ColW, h)));
+                            var (chip, h) = Placed(chips[i], x, y, ColW, z.Vlan, regions);
+                            el.Add(chip);
                             y += h + ChipGap;
                         }
                         if (chips.Count == 0 && Ctx.Options.Editor)
@@ -162,14 +165,41 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
     /// <summary>The item's first icon, or the glyph of its type when it has none.</summary>
     public static string IconOf(ItemNode g) => g.Icons.Count > 0 ? g.Icons[0] : Templates.Template.ItemGlyph(g.Type);
 
-    public SvgEl Chip(ItemNode g, double x, double y, double w, string? zoneVlan)
+    /// <summary>A chip drawn at its place in a column, with its region (and those of the items inside it, and where items can be
+    /// dropped into it); returns the element and its height.</summary>
+    private (SvgEl El, double H) Placed(ItemNode g, double x, double y, double w, string? zoneVlan, List<HitRegion> regions)
     {
-        if (g.HasPool) return _pool.Box(g, x, y, w, card: false, zoneVlan).El;
+        if (dev.Guests.Holds(g))
+        {
+            var at = regions.Count;
+            var guest = dev.Guests.Chip(g, x, y, w, zoneVlan, regions);
+            // its own region before those of the items inside it
+            regions.Insert(at, new HitRegion(g.Id, "item", new Rect(x, y, w, guest.H)));
+            return guest;
+        }
+        var h = ChipHeight(g, w);
+        dev.Guests.Regions(g, new Rect(x, y, w, h), regions);
+        return (Chip(g, x, y, w, zoneVlan), h);
+    }
+
+    public SvgEl Chip(ItemNode g, double x, double y, double w, string? zoneVlan) =>
+        dev.Guests.Holds(g) ? dev.Guests.Chip(g, x, y, w, zoneVlan, null).El : Face(g, x, y, w, zoneVlan).El;
+
+    /// <summary>
+    /// The chip's frame and header: icons, name, note, host, the id column, the rows. The frame is <paramref name="extra"/>
+    /// taller than the header (the items inside a guest go there), and darker then, like a card; <paramref name="noteBelow"/>:
+    /// the note is drawn under them instead. Returns the element and the header's height.
+    /// </summary>
+    internal (SvgEl El, double H) Face(ItemNode g, double x, double y, double w, string? zoneVlan, double extra = 0, bool noteBelow = false)
+    {
+        if (g.HasPool) return _pool.Box(g, x, y, w, card: false, zoneVlan, extra);
         var el = d.Group("chip");
+        var fill = extra > 0 ? T.Panel : T.Chip;
+        var note = noteBelow ? null : g.Note;
         if (g.Rows.Count > 0)
         {
-            var h = ChipHeight(g);
-            el.Add(d.Rect(x, y, w, h, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
+            var h = FaceHeight(g, w);
+            el.Add(d.Rect(x, y, w, h + extra, rx: 9, fill: fill, stroke: T.Border, sw: 1));
             var idsW = IdsWidth(g);
             // rows without icons of their own (a pool's shares): the item's icon goes in the header instead
             var tx = x + 14;
@@ -179,21 +209,18 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 tx = x + 46;
             }
             el.Add(Name(g, tx, y + 22, x + w - tx - 6 - idsW));
-            el.Add(d.Text(tx, y + 38, g.Note, 11.5, T.Muted, maxWidth: x + w - tx - 6 - idsW));
-            ChipIds(el, g, x, y, w, h, zoneVlan);
+            el.Add(d.Text(tx, y + 38, note, 11.5, T.Muted, maxWidth: x + w - tx - 6 - idsW));
+            ChipIds(el, g, x, y, w, h + extra, zoneVlan);
             for (var k = 0; k < g.Rows.Count; k++)
                 el.Add(dev.Row(g.Rows[k], x + 14, y + 50 + k * 21, 126, w - 26));
             if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
-            return el;
+            return (el, h);
         }
-        el.Add(d.Rect(x, y, w, ChipH, rx: 9, fill: T.Chip, stroke: T.Border, sw: 1));
-        double nx;
+        el.Add(d.Rect(x, y, w, ChipH + extra, rx: 9, fill: fill, stroke: T.Border, sw: 1));
+        var nx = NameX(g, x);
         var icons = g.Icons.Count > 0 ? g.Icons.Take(4).ToList() : [IconOf(g)];
         if (icons.Count == 4)
-        {
             for (var k = 0; k < 4; k++) el.Add(d.Icon(icons[k], x + 12 + k % 2 * 23, y + 13 + k / 2 * 21, 19));
-            nx = x + 68;
-        }
         else
         {
             var isz = icons.Count <= 1 ? 32 : 26;
@@ -203,11 +230,10 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Icon(ic, ix, y + (ChipH - isz) / 2, isz));
                 ix += isz + 4;
             }
-            nx = icons.Count == 0 ? x + 14 : ix + 6;
         }
         var avail = x + w - nx - IdsWidth(g);
         el.Add(Name(g, nx, y + 21, avail));
-        el.Add(d.Text(nx, y + 37, g.Note, 11.5, T.Muted, maxWidth: avail));
+        el.Add(d.Text(nx, y + 37, note, 11.5, T.Muted, maxWidth: avail));
         var (name, ncol) = Ctx.Hostname(g.Host, g.Internal);
         if (name is not null)
         {
@@ -220,8 +246,25 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Pill(nx + hw + 8, y + 44, "LAN", T.Muted, 9.5, mono: true, pad: 4, h: 14).El);
             }
         }
-        ChipIds(el, g, x, y, w, ChipH, zoneVlan);
+        ChipIds(el, g, x, y, w, ChipH + extra, zoneVlan);
         if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
-        return el;
+        return (el, ChipH);
+    }
+
+    /// <summary>Where a plain chip's name starts: right of its icons.</summary>
+    private static double NameX(ItemNode g, double x)
+    {
+        var icons = g.Icons.Count > 0 ? Math.Min(4, g.Icons.Count) : 1;
+        if (icons == 4) return x + 68;
+        var isz = icons <= 1 ? 32 : 26;
+        return x + 10 + icons * (isz + 4) + 6;
+    }
+
+    /// <summary>Room for the note on a chip <paramref name="w"/> wide (its name's room: the id column takes the rest).</summary>
+    internal double NoteRoom(ItemNode g, double w)
+    {
+        if (g.HasPool) return double.MaxValue;
+        var tx = g.Rows.Count > 0 ? g.Rows.All(r => r.Icon is null) ? 46 : 14 : NameX(g, 0);
+        return w - tx - IdsWidth(g) - (g.Rows.Count > 0 ? 6 : 0);
     }
 }

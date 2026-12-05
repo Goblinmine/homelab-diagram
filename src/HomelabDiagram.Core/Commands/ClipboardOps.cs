@@ -63,6 +63,10 @@ public static class ClipboardOps
         foreach (var n in clip.Nodes) map[n.Id] = NewId(n.Id);
 
         var targetNode = target is null ? null : p.Find(target);
+        // items hold items one level deep: a copy that holds items (with what was copied inside it) doesn't go into an item
+        bool Fits(Node? into, Node n) => Command.CanHold(p, into, n, holds: clip.Nodes.Any(c => c.Parent == n.Id));
+        // an item takes the copy only when it holds items already; pasted with any other chip selected, it goes beside it
+        bool Takes(Node into, Node n) => Fits(into, n) && (into is not ItemNode || Command.HoldsItems(p, into.Id));
         var cmds = new List<Command>();
         var newRoots = new List<string>();
         var skipped = new HashSet<string>();
@@ -74,9 +78,9 @@ public static class ClipboardOps
             {
                 string? parent;
                 if (n.Parent is null && targetNode is null) parent = null;
-                else if (targetNode is not null && Command.Accepts(targetNode.Kind, n.Kind)) parent = targetNode.Id;
-                else if (targetNode is not null && targetNode.Parent is { } tp && Command.Accepts(p.Find(tp)?.Kind, n.Kind)) parent = tp;
-                else if (n.Parent is { } op && p.Find(op) is not null) parent = op;
+                else if (targetNode is not null && Takes(targetNode, n)) parent = targetNode.Id;
+                else if (targetNode is not null && targetNode.Parent is { } tp && p.Find(tp) is { } around && Fits(around, n)) parent = tp;
+                else if (n.Parent is { } op && p.Find(op) is { } was && Fits(was, n)) parent = op;
                 else if (Command.Accepts(null, n.Kind)) parent = null;
                 else { skipped.Add(n.Id); continue; }
                 copy = n with { Id = map[n.Id], Parent = parent, Locked = false };   // a copy is placed by hand
