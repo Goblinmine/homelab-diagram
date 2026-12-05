@@ -28,6 +28,10 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
     /// <summary>How long the calls of a tab whose socket closed wait for it to reconnect.</summary>
     public TimeSpan ReconnectGrace { get; init; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>Local mode: how a stdio-only client starts this executable (<see cref="StdioBridge.LaunchCommand"/>), for the
+    /// tab's Connect dialog; null when hosted.</summary>
+    public IReadOnlyList<string>? StdioCommand { get; init; }
+
     /// <summary>The longest message a tab may send (a render's PNG as base64 is the big one).</summary>
     private const int MaxMessage = 32 * 1024 * 1024;
 
@@ -84,7 +88,12 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
                 {
                     case WireHello hello:
                         tab = Register(socket, hello);
-                        await SendAsync(socket, tab.SendLock, new WireWelcome { Server = version, Hosted = hosted }, ct);
+                        await SendAsync(socket, tab.SendLock, new WireWelcome
+                        {
+                            Server = version,
+                            Hosted = hosted,
+                            StdioCommand = StdioCommand is null ? null : [.. StdioCommand],
+                        }, ct);
                         // calls sent before the socket dropped: again (the tab answers one it already ran from its memory)
                         foreach (var p in _pending.Values.Where(p => p.TabId == tab.Id))
                             await SendAsync(socket, tab.SendLock, p.Call, ct);

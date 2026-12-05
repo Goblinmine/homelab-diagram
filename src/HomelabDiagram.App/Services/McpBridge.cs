@@ -41,6 +41,10 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
     /// <summary>Where assistants connect (<c>http://127.0.0.1:4780/mcp</c>).</summary>
     public string Url { get; private set; } = "";
 
+    /// <summary>Local mode, from the server: how Claude Desktop starts its executable (path, or dotnet and the dll), before
+    /// <c>--mcp-stdio</c>; null until the server said, and when hosted.</summary>
+    public IReadOnlyList<string>? StdioCommand { get; private set; }
+
     /// <summary>The socket to the server is open.</summary>
     public bool Connected { get; private set; }
 
@@ -141,8 +145,8 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
         }
         switch (m)
         {
-            case WireWelcome w when w.Hosted != Hosted:
-                Hosted = w.Hosted;
+            case WireWelcome w:
+                (Hosted, StdioCommand) = (w.Hosted, w.StdioCommand);
                 Changed?.Invoke();
                 break;
             case WireCall call:

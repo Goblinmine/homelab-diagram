@@ -1024,3 +1024,6 @@ button.inv-box:active { transform: scale(.94); }
 .field .ol-search-box input[type=search] { padding-left: var(--s6); padding-right: var(--s6); }
 .field .ol-search-box .ol-search-icon { top: 50%; transform: translateY(-50%); }
 .field .ol-search-box .ol-clear { top: 50%; transform: translateY(-50%); }
+
+/* ---------------------------------------------------------------- Connect an assistant: Claude Desktop's config entry */
+.command.snippet { margin: 0; white-space: pre-wrap; }

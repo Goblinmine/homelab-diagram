@@ -40,7 +40,11 @@ public static class McpEndpoint
         services.AddSingleton(settings);
         if (!settings.Enabled) return services;
         services.AddHttpContextAccessor();
-        services.AddSingleton(sp => new McpRelay(settings.Version, settings.Hosted, sp.GetRequiredService<ILogger<McpRelay>>()));
+        services.AddSingleton(sp => new McpRelay(settings.Version, settings.Hosted, sp.GetRequiredService<ILogger<McpRelay>>())
+        {
+            // the path goes only to the editor's own page (the socket's guard), never to /api/config
+            StdioCommand = settings.Hosted ? null : StdioBridge.LaunchCommand(),
+        });
         services.AddMcpServer(o =>
             {
                 o.ServerInfo = new Implementation { Name = "homelab-diagram", Title = "Homelab Diagram", Version = settings.Version };
@@ -168,7 +172,8 @@ public static class McpEndpoint
         return req is null ? "the editor" : $"{req.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? req.Scheme}://{req.Host}/";
     }
 
-    private static Tool ToSdk(McpTool t) => new()
+    /// <summary>A tool of the contract as the SDK lists it (also the stdio bridge's list).</summary>
+    internal static Tool ToSdk(McpTool t) => new()
     {
         Name = t.Name,
         Title = t.Title,

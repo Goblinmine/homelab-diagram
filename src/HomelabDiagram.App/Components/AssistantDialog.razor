@@ -1,13 +1,16 @@
+@using System.Text.Encodings.Web
+@using System.Text.Json
 @using HomelabDiagram.App.Services
 @inject McpBridge Mcp
 @inject JsBridge Js
 @implements IDisposable
 
-@* Connect an assistant (from the status bar): the command that adds this editor to Claude Code, and how access works. *@
+@* Connect an assistant (from the status bar): the command that adds this editor to Claude Code, the config entry for Claude
+   Desktop (which starts this server's executable with --mcp-stdio), and how access works. *@
 @if (Open)
 {
     <div class="modal-backdrop" @onclick="Close">
-        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="assistant-title" @onclick:stopPropagation="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="assistant-title" @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="assistant-title">@L["Connect an assistant"]</h2>
                 <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
@@ -18,12 +21,24 @@
                     <label for="assistant-command">@L["Claude Code: run this in a terminal"]</label>
                     <div class="command-row">
                         <code id="assistant-command" class="command">@Command</code>
-                        <button type="button" class="btn primary" @onclick="Copy">@(_copied ? L["Copied"] : L["Copy"])</button>
+                        <button type="button" class="btn primary" @onclick="() => Copy(nameof(Command), Command)">@(_copied == nameof(Command) ? L["Copied"] : L["Copy"])</button>
                     </div>
                     @if (Mcp.Hosted)
                     {
                         <p class="field-hint">@L["Put in the token that is set as HOMELAB_MCP_TOKEN on the server."]</p>
                     }
+                </div>
+                <div class="field">
+                    <label for="assistant-desktop">@L["Claude Desktop: add this to claude_desktop_config.json"]</label>
+                    <div class="command-row">
+                        <pre id="assistant-desktop" class="command snippet">@DesktopConfig</pre>
+                        <button type="button" class="btn" @onclick="() => Copy(nameof(DesktopConfig), DesktopConfig)">@(_copied == nameof(DesktopConfig) ? L["Copied"] : L["Copy"])</button>
+                    </div>
+                    @if (Launch is null)
+                    {
+                        <p class="field-hint">@L["Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor."]</p>
+                    }
+                    <p class="field-hint">@L["The file is in ~/Library/Application Support/Claude on macOS, %APPDATA%\\Claude on Windows and ~/.config/Claude on Linux; Claude Desktop opens it under Settings → Developer → Edit Config. Keep the servers listed there already, then quit Claude Desktop completely and start it again."]</p>
                 </div>
                 <div class="field">
                     <span class="label">@L["Other assistants"]</span>
@@ -45,28 +60,51 @@
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
-    private bool _copied;
+    /// <summary>Which command was just copied (its name), for the button's "Copied".</summary>
+    private string? _copied;
 
     private string Command => Mcp.Hosted
         ? $"claude mcp add --transport http homelab-diagram {Mcp.Url} --header \"Authorization: Bearer <your token>\""
         : $"claude mcp add --transport http homelab-diagram {Mcp.Url}";
 
+    /// <summary>How Claude Desktop starts this server's executable, when the server said (local mode); else the user puts in
+    /// the path of their download.</summary>
+    private IReadOnlyList<string>? Launch => !Mcp.Hosted && Mcp.StdioCommand is { Count: > 0 } c ? c : null;
+
+    /// <summary>The <c>mcpServers</c> entry: this executable with <c>--mcp-stdio</c>, relaying to this editor's MCP.</summary>
+    private string DesktopConfig
+    {
+        get
+        {
+            var command = Launch?[0] ?? "/full/path/to/HomelabDiagram.Server";
+            var args = (Launch?.Skip(1) ?? []).Concat(["--mcp-stdio", "--url", Mcp.Url]);
+            var env = Mcp.Hosted ? ",\n      \"env\": { \"HOMELAB_MCP_TOKEN\": \"<your token>\" }" : "";
+            return "{\n  \"mcpServers\": {\n    \"homelab-diagram\": {\n"
+                   + $"      \"command\": {Json(command)},\n"
+                   + $"      \"args\": [{string.Join(", ", args.Select(Json))}]{env}\n"
+                   + "    }\n  }\n}";
+        }
+    }
+
+    private static string Json(string text) => $"\"{JsonEncodedText.Encode(text, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
+
     protected override void OnInitialized() => Mcp.Changed += Refresh;
     public void Dispose() => Mcp.Changed -= Refresh;
     private void Refresh() => InvokeAsync(StateHasChanged);
 
-    private async Task Copy()
+    private async Task Copy(string which, string text)
     {
-        _copied = await Js.Invoke<bool>("clipWrite", Command);
+        _copied = await Js.Invoke<bool>("clipWrite", text) ? which : null;
         StateHasChanged();
-        if (!_copied) return;
+        if (_copied is null) return;
         await Task.Delay(2000);
-        _copied = false;
+        if (_copied == which) _copied = null;
+        StateHasChanged();
     }
 
     private async Task Close()
     {
-        _copied = false;
+        _copied = null;
         await OpenChanged.InvokeAsync(false);
     }
 }

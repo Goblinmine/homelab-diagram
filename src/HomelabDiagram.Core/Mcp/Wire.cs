@@ -124,6 +124,9 @@ public sealed record WireWelcome : WireMessage
     public string? Server { get; init; }
     /// <summary>The server runs in hosted mode (MCP needs the token there).</summary>
     public bool Hosted { get; init; }
+    /// <summary>Local mode: how a stdio-only client (Claude Desktop) starts this server's executable, before
+    /// <c>--mcp-stdio</c>: its absolute path, or dotnet and the dll. Null when hosted (the user's own download runs it).</summary>
+    public ImmutableList<string>? StdioCommand { get; init; }
 }
 
 /// <summary>Server → tab: run a tool. The tab answers with a <see cref="WireResult"/> or a <see cref="WireError"/> with the same

@@ -12,12 +12,21 @@ using HomelabDiagram.Server.Mcp;
 //   --port <n>       fixed port
 //   --no-browser     don't open the browser (local mode)
 // MCP at /mcp (AI assistants drive the open tab, Server/Mcp): on in local mode; hosted only with HOMELAB_MCP_TOKEN set.
+//   --mcp-stdio [--url <mcp url>]   no server: MCP on stdin/stdout for Claude Desktop, relayed to the running editor's /mcp
+//                                   (default http://127.0.0.1:4780/mcp; the token from HOMELAB_MCP_TOKEN)
+
+const int DefaultPort = 4780;
+var version = typeof(TabTracker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "dev";
+if (args.Contains("--mcp-stdio"))
+{
+    // stdout is the MCP client's: nothing else may be written there
+    Environment.ExitCode = await StdioBridge.RunAsync(StdioBridge.UrlFrom(args, DefaultPort), Environment.GetEnvironmentVariable(McpSettings.TokenVariable), version);
+    return;
+}
 
 var hosted = args.Contains("--hosted");
 var noBrowser = args.Contains("--no-browser") || hosted;
 int? fixedPort = ArgValue(args, "--port") is { } ps && int.TryParse(ps, out var pp) ? pp : null;
-const int DefaultPort = 4780;
-var version = typeof(TabTracker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "dev";
 
 var appArgs = args.Where((a, i) => a is not ("--hosted" or "--no-browser" or "--port") && (i == 0 || args[i - 1] != "--port")).ToArray();
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
