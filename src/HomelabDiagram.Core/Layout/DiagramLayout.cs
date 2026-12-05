@@ -65,6 +65,8 @@ public sealed class LayoutCache
             links = [.. cables.Concat(LinkRouter.Route(ctx, nodes, cables))];
             var order = p.Links.Select((c, i) => (c.Id, i)).ToDictionary(t => t.Id, t => t.i);
             links.Sort((l, r) => order[l.Link.Id].CompareTo(order[r.Link.Id]));
+            // the labels: once for links that run together, none on top of another
+            links = LinkLabels.Resolve(ctx, nodes, links);
         }
         _last = (p, nodes, links);
         return new DiagramLayout { Ctx = ctx, Nodes = nodes, Links = links };

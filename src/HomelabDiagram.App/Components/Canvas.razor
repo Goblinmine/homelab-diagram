@@ -24,9 +24,9 @@
         {
             <NodeView @key="n.Node.Id" Layout="n" Offset="OffsetOf(n.Node.Id)" Lock="@LockMarkup(n)" />
         }
-        <g class="cable-labels">@((MarkupString)LabelsMarkup())</g>
-        @* links to something inside a card (a container, a pool) are drawn over the cards *@
+        @* links to something inside a card (a container, a pool) are drawn over the cards; all labels over all lines *@
         <g class="links-over">@((MarkupString)OverMarkup())</g>
+        <g class="cable-labels">@((MarkupString)LabelsMarkup())</g>
         <g class="overlay">@((MarkupString)OverlayMarkup())</g>
     </g>
 </svg>

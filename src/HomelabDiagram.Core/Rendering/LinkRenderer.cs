@@ -176,6 +176,50 @@ public static class LinkRenderer
         c.Kind != LinkKind.Cable || string.IsNullOrEmpty(c.Speed) ? 0 : ctx.Theme.TrunkWidth(c.Speed) / 2 + TagGap + Draw.LabelWidth(ctx, c.Speed, TagSize, true);
 
     /// <summary>
+    /// Where a cable's speed tags go (their baseline's start): right of the cable, just outside the card, at each end on a
+    /// device card off a port row; the card keeps room for them (DeviceRenderer, edge ports). None for an unknown (empty) speed,
+    /// other kinds and a bond's cables.
+    /// </summary>
+    public static IEnumerable<Pt> TagSpots(RenderContext ctx, RoutedLink rc)
+    {
+        var c = rc.Link;
+        if (c.Kind != LinkKind.Cable || string.IsNullOrEmpty(c.Speed) || rc.Bond is not null || rc.InBond) yield break;
+        var width = LookOf(ctx, c).Width;
+        foreach (var end in new[] { rc.A, rc.B })
+        {
+            if (end.OnRow || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
+            yield return new Pt(end.Point.X + width / 2 + TagGap, end.FromAbove ? end.Point.Y - 9 : end.Point.Y + 20);
+        }
+    }
+
+    /// <summary>The box a speed tag at <paramref name="at"/> covers (with its knock-out).</summary>
+    public static Rect TagBox(RenderContext ctx, Link c, Pt at) =>
+        new(at.X, at.Y - TagSize - 2, Draw.LabelWidth(ctx, c.Speed, TagSize, true), TagSize + 9);
+
+    /// <summary>
+    /// Where a label goes on a route nobody placed it on (a route being dragged): on its longest stretch, beside an upright
+    /// one, across a level one, or above a level one too short for it (two chips side by side), where it would hide the line.
+    /// </summary>
+    public static LabelSpot? DefaultSpot(RenderContext ctx, RoutedLink rc, string label)
+    {
+        var pts = rc.Points;
+        if (pts.Count < 2) return null;
+        var best = 0;
+        var bestLen = -1.0;
+        for (var i = 0; i < pts.Count - 1; i++)
+        {
+            var len = Math.Abs(pts[i + 1].X - pts[i].X) + Math.Abs(pts[i + 1].Y - pts[i].Y);
+            if (len > bestLen) (best, bestLen) = (i, len);
+        }
+        var (p0, p1) = (pts[best], pts[best + 1]);
+        var mx = (p0.X + p1.X) / 2;
+        var my = (p0.Y + p1.Y) / 2;
+        if (Math.Abs(p0.X - p1.X) < 0.5) return new LabelSpot(mx + LookOf(ctx, rc.Link).Width / 2 + 6, my + 4, "start");
+        var above = rc.Link.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, label, RouteLabel.Size) + 2 * ArrowLen;
+        return new LabelSpot(mx, above ? my - 9 : my + 4, "middle");
+    }
+
+    /// <summary>
     /// Speed tags where a cable enters a device card, and the cable's own label (drawn over the nodes). A bond's cables have
     /// neither: its first one carries the ring and the bond's label ("LACP · 2 × 10G").
     /// </summary>
@@ -190,44 +234,19 @@ public static class LinkRenderer
         if (rc.Bond is { } bond) return g.Add(Grip(BondRing(d, bond, look.Trunk ? ctx.Theme.Trunk : look.Color)));
         if (rc.InBond) return null;
         var any = false;
-        var label = ctx.LinkLabel(c);
-        if (c.Kind == LinkKind.Cable)
-            foreach (var end in new[] { rc.A, rc.B })
-            {
-                // right of the cable, just outside the card; the card keeps room for it (DeviceRenderer, edge ports).
-                // No tag for an unknown (empty) speed.
-                if (end.OnRow || string.IsNullOrEmpty(c.Speed) || ctx.Project.Find(end.NodeId) is not DeviceNode) continue;
-                var y = end.FromAbove ? end.Point.Y - 9 : end.Point.Y + 20;
-                g.Add(d.Label(end.Point.X + look.Width / 2 + TagGap, y, c.Speed, look.Trunk ? ctx.Theme.Trunk : look.Color, TagSize, "start", true));
-                any = true;
-            }
-        if (rc.LabelPlaced)
+        foreach (var at in TagSpots(ctx, rc))
         {
-            // placed by the link router, clear of cards, chips and other labels (or left out)
-            if (rc.Label is { } spot && !string.IsNullOrWhiteSpace(label))
-            {
-                var upright = spot.Anchor != "middle" && c.Kind == LinkKind.Cable && look.Trunk;
-                g.Add(Grip(d.Label(spot.X, spot.Y, label, upright ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, spot.Anchor)));
-                any = true;
-            }
+            g.Add(d.Label(at.X, at.Y, c.Speed!, look.Trunk ? ctx.Theme.Trunk : look.Color, TagSize, "start", true));
+            any = true;
         }
-        else if (!string.IsNullOrWhiteSpace(label) && rc.Points.Count >= 2)
+        // placed with the layout (LinkLabels: clear of the other labels, once for links that run together), or left out
+        // there; a route being dragged has it on its longest stretch
+        var label = ctx.LinkLabel(c);
+        var spot = string.IsNullOrWhiteSpace(label) ? null : rc.LabelPlaced ? rc.Label : DefaultSpot(ctx, rc, label);
+        if (spot is { } s)
         {
-            var best = 0;
-            var bestLen = -1.0;
-            for (var i = 0; i < rc.Points.Count - 1; i++)
-            {
-                var len = Math.Abs(rc.Points[i + 1].X - rc.Points[i].X) + Math.Abs(rc.Points[i + 1].Y - rc.Points[i].Y);
-                if (len > bestLen) (best, bestLen) = (i, len);
-            }
-            var (p0, p1) = (rc.Points[best], rc.Points[best + 1]);
-            var vertical = Math.Abs(p0.X - p1.X) < 0.5;
-            var mx = (p0.X + p1.X) / 2;
-            var my = (p0.Y + p1.Y) / 2;
-            // a short line (two chips side by side) would vanish under its label: the label goes above it
-            var above = !vertical && c.Kind != LinkKind.Cable && bestLen < Draw.LabelWidth(ctx, label, 11.5) + 2 * ArrowLen;
-            g.Add(Grip(vertical ? d.Label(mx + look.Width / 2 + 6, my + 4, label, look.Trunk ? ctx.Theme.Trunk : ctx.Theme.Muted, 11.5, "start")
-                                : d.Label(mx, above ? my - 9 : my + 4, label, ctx.Theme.Muted, 11.5)));
+            var upright = s.Anchor != "middle" && c.PortToPort && look.Trunk;
+            g.Add(Grip(d.Label(s.X, s.Y, label!, upright ? ctx.Theme.Trunk : ctx.Theme.Muted, RouteLabel.Size, s.Anchor)));
             any = true;
         }
         return any ? g : null;

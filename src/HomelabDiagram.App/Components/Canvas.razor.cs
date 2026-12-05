@@ -933,7 +933,9 @@ public partial class Canvas
     {
         if (_routeNow is not { } r || _segmentCable is null || Routed(_segmentCable) is not { } rc) return null;
         var live = rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
-        // a label moved by hand keeps its share of the line
+        // its label goes along: on the longest stretch (left out while another link carries it), and a label moved by hand
+        // keeps its share of the line
+        if (rc.Label is not null) live = live with { LabelPlaced = false, Label = null };
         if ((_routePart?.StartsWith("end:") == true && _endOf is null) || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable)
             return [RouteLabel.Place(State.Layout.Ctx, live, LabelCards())];
         var members = bond.Members.Select(m => m.Id == live.Link.Id ? live : Routed(m.Id)).OfType<RoutedLink>().ToList();
@@ -962,7 +964,7 @@ public partial class Canvas
         {
             if (moved ? _moveStart.ContainsKey(c.A.CardId) || _moveStart.ContainsKey(c.B.CardId) : dragged.Contains(c.Link.Id)) continue;
             LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(c.Over ? over : cables);
-            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(c.Over ? over : labels);
+            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(labels);
         }
         _cableCache = (State.Layout, skip, cables.ToString(), labels.ToString(), over.ToString());
     }
@@ -1015,28 +1017,25 @@ public partial class Canvas
         return sb.ToString();
     }
 
+    /// <summary>The labels of all links: over every line, so none runs through one.</summary>
     private string LabelsMarkup()
     {
         BuildCableCache();
-        var live = LiveCables().Where(c => !c.Over).ToList();
+        var live = LiveCables();
         if (live.Count == 0) return _cableCache.Labels;
         var sb = new StringBuilder(_cableCache.Labels);
         foreach (var c in live) LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
         return sb.ToString();
     }
 
-    /// <summary>Links to something inside a card, with their labels: over the cards.</summary>
+    /// <summary>Links to something inside a card: over the cards (their labels are with the others).</summary>
     private string OverMarkup()
     {
         BuildCableCache();
         var live = LiveCables().Where(c => c.Over).ToList();
         if (live.Count == 0) return _cableCache.Over;
         var sb = new StringBuilder(_cableCache.Over);
-        foreach (var c in live)
-        {
-            LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
-            LinkRenderer.Labels(State.Layout.Ctx, c)?.WriteTo(sb);
-        }
+        foreach (var c in live) LinkRenderer.Render(State.Layout.Ctx, c).WriteTo(sb);
         return sb.ToString();
     }
 

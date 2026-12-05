@@ -113,8 +113,9 @@ public sealed record RoutedLink(Link Link, IReadOnlyList<Pt> Points, LinkEnd A, 
     public BondMark? Bond { get; init; }
     /// <summary>A bond's other cable: how far its lane is from the first cable's route (to the right of its direction).</summary>
     public double Lane { get; init; }
-    /// <summary>The router placed the label (links without ports): at <see cref="Label"/>, or nowhere when that is null
-    /// (no free spot, or another link of its bundle carries it). False: the renderer places it on the longest stretch (cables).</summary>
+    /// <summary>The label is placed (by the link router, and in the layout by <see cref="LinkLabels"/>): at <see cref="Label"/>,
+    /// or nowhere when that is null (no free spot, or another link it runs together with carries it). False: the renderer
+    /// places it on the longest stretch (a route as it is dragged).</summary>
     public bool LabelPlaced { get; init; }
     public LabelSpot? Label { get; init; }
 

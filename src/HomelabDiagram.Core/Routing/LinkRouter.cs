@@ -19,7 +19,8 @@ public readonly record struct LabelSpot(double X, double Y, string Anchor);
 /// takes the middle of a narrower gap. Ends spread along an edge instead of sharing a point.</item>
 /// <item>Links of one kind from one node with the same label and network (Wi-Fi to three clients) form a bundle: they leave
 /// together, share a trunk and fan out near their ends, with the label drawn once.</item>
-/// <item>A label goes on the longest stretch where it covers no card, chip or other label; with no such stretch it is left out.</item>
+/// <item>A label goes on the longest stretch where it covers no card, chip or other label; with no such stretch it is left out.
+/// (Once the cables are routed too, <see cref="LinkLabels"/> gives links that run together one label and keeps labels apart.)</item>
 /// </list>
 /// Every edit routes again, in the browser too, so the search is kept cheap: the most promising ways out first, candidates
 /// dropped on length and bends before anything dearer is checked, and nothing allocated for a candidate that loses.
@@ -859,7 +860,8 @@ public static class LinkRouter
     private static void PlaceLabel(RenderContext ctx, Pending x, Scene s)
     {
         if (string.IsNullOrWhiteSpace(x.Link.Label) || x.Path is not { Count: >= 2 } pts) return;
-        if (x.Bundle is { } bundle && bundle[0] != x) return;
+        // (a bundle's label is its first link's; one moved by hand along another's line stays there, see LinkLabels)
+        if (x.Bundle is { } bundle && bundle[0] != x && x.Link.LabelAt is null) return;
         var w = Draw.LabelWidth(ctx, ctx.LinkLabel(x.Link)!, LabelSize);
         var blockers = new List<Rect>();
         foreach (var (id, r) in s.Cards)
