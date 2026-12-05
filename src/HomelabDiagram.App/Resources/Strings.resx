@@ -573,6 +573,9 @@
   <data name="Claude Code: run this in a terminal" xml:space="preserve">
     <value>Claude Code: run this in a terminal</value>
   </data>
+  <data name="Claude Desktop: add this to claude_desktop_config.json" xml:space="preserve">
+    <value>Claude Desktop: add this to claude_desktop_config.json</value>
+  </data>
   <data name="Clear the filter" xml:space="preserve">
     <value>Clear the filter</value>
   </data>
@@ -683,6 +686,9 @@
   </data>
   <data name="Connected {0}: {1}." xml:space="preserve">
     <value>Connected {0}: {1}.</value>
+  </data>
+  <data name="Connecting…" xml:space="preserve">
+    <value>Connecting…</value>
   </data>
   <data name="Console" xml:space="preserve">
     <value>Console</value>
@@ -2184,6 +2190,9 @@
   <data name="Purchased" xml:space="preserve">
     <value>Purchased</value>
   </data>
+  <data name="Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor." xml:space="preserve">
+    <value>Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor.</value>
+  </data>
   <data name="Put in the token that is set as HOMELAB_MCP_TOKEN on the server." xml:space="preserve">
     <value>Put in the token that is set as HOMELAB_MCP_TOKEN on the server.</value>
   </data>
@@ -2796,6 +2805,9 @@
   <data name="The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it." xml:space="preserve">
     <value>The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it.</value>
   </data>
+  <data name="The file is in ~/Library/Application Support/Claude on macOS, %APPDATA%\Claude on Windows and ~/.config/Claude on Linux; Claude Desktop opens it under Settings → Developer → Edit Config. Keep the servers listed there already, then quit Claude Desktop completely and start it again." xml:space="preserve">
+    <value>The file is in ~/Library/Application Support/Claude on macOS, %APPDATA%\Claude on Windows and ~/.config/Claude on Linux; Claude Desktop opens it under Settings → Developer → Edit Config. Keep the servers listed there already, then quit Claude Desktop completely and start it again.</value>
+  </data>
   <data name="The file is not valid JSON (line {0})." xml:space="preserve">
     <value>The file is not valid JSON (line {0}).</value>
   </data>
@@ -2844,11 +2856,17 @@
   <data name="The same name and value on every selected one; an empty value removes the field." xml:space="preserve">
     <value>The same name and value on every selected one; an empty value removes the field.</value>
   </data>
+  <data name="The server didn't accept the token. Enter the one set as HOMELAB_MCP_TOKEN on the server." xml:space="preserve">
+    <value>The server didn't accept the token. Enter the one set as HOMELAB_MCP_TOKEN on the server.</value>
+  </data>
   <data name="The storage pools of {0} are items in a Storage zone on {1}: move them if you like." xml:space="preserve">
     <value>The storage pools of {0} are items in a Storage zone on {1}: move them if you like.</value>
   </data>
   <data name="The storage pools under &quot;{0}&quot; are items in a Storage zone on {1}: move them if they belong elsewhere." xml:space="preserve">
     <value>The storage pools under "{0}" are items in a Storage zone on {1}: move them if they belong elsewhere.</value>
+  </data>
+  <data name="The token set as HOMELAB_MCP_TOKEN on the server. This browser keeps it, so you enter it once." xml:space="preserve">
+    <value>The token set as HOMELAB_MCP_TOKEN on the server. This browser keeps it, so you enter it once.</value>
   </data>
   <data name="The {0} shown" xml:space="preserve">
     <value>The {0} shown</value>
@@ -2876,6 +2894,12 @@
   </data>
   <data name="This item needs a container." xml:space="preserve">
     <value>This item needs a container.</value>
+  </data>
+  <data name="This server needs its MCP token" xml:space="preserve">
+    <value>This server needs its MCP token</value>
+  </data>
+  <data name="This tab is connected with the server's token." xml:space="preserve">
+    <value>This tab is connected with the server's token.</value>
   </data>
   <data name="This tab lets the assistant in until you click Disconnect in the status bar or close the tab." xml:space="preserve">
     <value>This tab lets the assistant in until you click Disconnect in the status bar or close the tab.</value>
