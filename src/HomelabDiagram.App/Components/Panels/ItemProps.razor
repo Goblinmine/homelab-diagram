@@ -97,7 +97,7 @@
     {
         <IpField Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
     }
-    <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Inside a zone: only when it differs from the zone's network"]" ValueChanged="v => Set(g, g with { Vlan = v })" />
+    <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@(State.Project.Find(g.Parent ?? "") is ItemNode ? L["Only when it differs from the network of the item it is in"] : L["Inside a zone: only when it differs from the zone's network"])" ValueChanged="v => Set(g, g with { Vlan = v })" />
     @if (!plain || g.Host is not null)
     {
         <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
