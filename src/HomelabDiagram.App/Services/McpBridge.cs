@@ -32,6 +32,9 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
     /// <summary>How many answers the tab remembers (by call id).</summary>
     private const int Remembered = 64;
 
+    /// <summary>The longest image (base64 characters) a render answer carries: an answer may be 1 MiB, so with room to spare.</summary>
+    private const int MaxImageChars = 700_000;
+
     /// <summary>The server offers MCP (<c>/api/config</c>): the status bar shows the assistant entry.</summary>
     public bool Enabled { get; private set; }
 
@@ -291,7 +294,17 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
             if (drawn.Error is { } failed) return Wire.Result(call.CallId, failed, isError: true);
             if (drawn.Svg is not { } svg) return Wire.Result(call.CallId, drawn.Text);
             var png = await export.RasterizeAsync(svg, drawn.MaxPx);
-            return Wire.Result(call.CallId, drawn.Text.Length > 0 ? drawn.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.", png: png.Data);
+            var text = drawn.Text.Length > 0 ? drawn.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.";
+            // an answer may be 1 MiB at most, and base64 makes the image a third bigger: a busy diagram is drawn smaller
+            var px = drawn.MaxPx;
+            for (var tries = 0; png.Data.Length > MaxImageChars && px > 256 && tries < 4; tries++)
+            {
+                px = Math.Max(256, (int)(px * Math.Sqrt((double)MaxImageChars / png.Data.Length) * 0.9));
+                png = await export.RasterizeAsync(svg, px);
+            }
+            if (px != drawn.MaxPx)
+                text += $" The PNG was too big for one answer, so it was drawn smaller: {png.Width} × {png.Height} px. For details render ids=[…] for a part.";
+            return Wire.Result(call.CallId, text, png: png.Data);
         }
 
         // the tool and its change in one turn: the project the tool saw is the one the change applies to
