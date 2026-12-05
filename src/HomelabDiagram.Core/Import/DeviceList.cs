@@ -285,11 +285,13 @@ public static class DeviceList
     /// <summary>
     /// One new device, as the inventory's add row makes it: from the device template <paramref name="template"/> (null: Other
     /// device, with the tab text its name suggests: "printer-office" → printer), with its IP and network (a network's key, name or VLAN number; one the diagram doesn't have yet is added), and
-    /// linked from <paramref name="upstream"/> (a card's key) when given, by the link <see cref="UpstreamLink"/> picks (a cable
-    /// goes into a free port at each end). Unlike a device list's row it never updates a card with the same name, IP or MAC.
-    /// The new card is placed near its upstream (<see cref="AutoPlace.PlaceNew"/>). One batch, so one undo step.
+    /// linked from <paramref name="upstream"/> (a card's key) when given, by <paramref name="medium"/> as a device list's row is
+    /// (ethernet, wifi, vpn, bluetooth…; null: the link <see cref="UpstreamLink"/> picks; a cable goes into a free port at each
+    /// end). Unlike a device list's row it never updates a card with the same name, IP or MAC. The new card is placed near its
+    /// upstream (<see cref="AutoPlace.PlaceNew"/>). One batch, so one undo step.
     /// </summary>
-    public static DeviceListResult AddDevice(Project p, string name, string? template, string? ip = null, string? network = null, string? upstream = null)
+    public static DeviceListResult AddDevice(Project p, string name, string? template, string? ip = null, string? network = null, string? upstream = null,
+        string? medium = null)
     {
         var row = new DeviceListRow(1)
         {
@@ -297,14 +299,18 @@ public static class DeviceList
             Template = template,
             Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
             Network = string.IsNullOrWhiteSpace(network) ? null : network.Trim(),
+            Medium = string.IsNullOrWhiteSpace(medium) ? null : medium.Trim(),
         };
         if (upstream is not null && p.Find(upstream) is { } up)
         {
             var probe = (TemplateSet.BuiltIn.Find(template ?? "device") ?? TemplateSet.BuiltIn.Find("device")!).Create();
-            row = row with { Parent = up.Id, Medium = MediumFor(UpstreamLink(up, probe)) };
+            row = row with { Parent = up.Id, Medium = row.Medium ?? MediumFor(UpstreamLink(up, probe)) };
         }
         return new Planner(p, addOnly: true).Run([row]);
     }
+
+    /// <summary>A medium that makes a device list's row an item inside its parent (none, virtual, vm, docker…), not a link.</summary>
+    public static bool RunsInside(string medium) => Planner.ViaOf(new DeviceListRow(1) { Medium = medium }) == Via.Inside;
 
     /// <summary>
     /// The inventory's Connected to (of a device) or Runs on (of an item) set to <paramref name="target"/>: a device gets a link
@@ -661,7 +667,7 @@ public static class DeviceList
         /// virtual one; else connected by its medium: a cable (ethernet), Wi-Fi, a VPN, a console cable (USB, serial, HDMI), or
         /// another radio (Bluetooth, Zigbee…).
         /// </summary>
-        private static Via ViaOf(DeviceListRow row)
+        internal static Via ViaOf(DeviceListRow row)
         {
             if (IsItemKind(row.Kind)) return Via.Inside;
             return Key(row.Medium ?? "") switch

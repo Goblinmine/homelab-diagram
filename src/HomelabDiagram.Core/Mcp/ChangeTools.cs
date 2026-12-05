@@ -71,6 +71,9 @@ internal static partial class ChangeTools
         var network = Text(a, "network");
         var props = Props(a);
         var up = Text(a, "connected_to") is { } upId ? NodeArg(p, upId, "connected_to") : null;
+        var medium = Text(a, "medium");
+        if (medium is not null && Import.DeviceList.RunsInside(medium))
+            throw new Refused($"medium {medium} means it runs inside a device: add it with add_node (an item: VM, container, app). add_device's medium says how a device reaches connected_to: ethernet, wifi, vpn, bluetooth, zigbee, usb.");
         if (template == "internet") return AddInternet(p, name, ip, network, up, props);
         var guessed = false;
         if (template is not null)
@@ -92,7 +95,7 @@ internal static partial class ChangeTools
             default:
                 throw new Refused($"connected_to is the device the new one hangs off (a switch, access point, router, the internet, a UPS); {Named(up)} is {A(up)}. What runs inside a device is add_node; a flow to an item is connect.");
         }
-        var plan = Import.DeviceList.AddDevice(p, name, template, ip, network, own is null ? up?.Id : null);
+        var plan = Import.DeviceList.AddDevice(p, name, template, ip, network, own is null ? up?.Id : null, own is null ? medium : null);
         var line = plan.Lines.SingleOrDefault();
         if (plan.Command is null || line is not { Outcome: Import.DeviceListOutcome.Added })
             throw new Refused($"{name} can't be added: {string.Join("; ", line?.Details.Select(d => d.ToString()) ?? [])}");
@@ -104,6 +107,20 @@ internal static partial class ChangeTools
         w.DoAll(plan.Command.Commands.Where(c => c is not Commands.MoveNode));
         var id = w.Created.First(c => w.P.Find(c) is DeviceNode && p.Find(c) is null);
         var via = line.Via?.ToString();
+        // what the device list noted beyond the summary's IP and network: Wi-Fi it found the access point for (a medium
+        // without connected_to), or why it linked nothing
+        var unlinked = false;
+        foreach (var d in line.Details.Where(d => d.Text is not ("IP {0}" or "network {0}" or "member of {0}" or "MAC {0}")))
+            if (d.Text.StartsWith("Wi-Fi from", StringComparison.Ordinal)) via ??= d.ToString();
+            else
+            {
+                w.Warnings.Add(d.ToString());
+                unlinked = true;
+            }
+        if (medium is not null && own is not null)
+            w.Warnings.Add(own == LinkKind.Tunnel
+                ? $"medium {medium} was left out: the internet reaches {name} as its line, a tunnel into its WAN port."
+                : $"medium {medium} was left out: {up!.DisplayName} powers {name}. A UPS's USB signal cable is connect with kind console and label USB.");
         if (own == LinkKind.Tunnel)
         {
             var l = InternetLine(w, up!.Id, id, null, null, null, null);
@@ -132,6 +149,12 @@ internal static partial class ChangeTools
             w.Warnings.Add($"The network “{v.Name}” didn't exist and was added (key {v.Id}): give it a subnet with set_network, or remove it if you meant one of these: {NetworkList(p)}.");
         if (p.Nodes.Where(n => n is DeviceNode && n.DisplayName.Equals(name, StringComparison.OrdinalIgnoreCase)).Select(n => n.Id).ToList() is { Count: > 0 } twins)
             w.Warnings.Add($"Another card is called {name} already ({string.Join(", ", twins)}); this one is {id}. Remove one if they are the same device.");
+        // Wi-Fi from a box that has no SSID yet (an ISP box from its template): the link has no name
+        foreach (var wifi in w.P.Links.Where(l => l.Kind == LinkKind.Wireless && l.Label is null && l.Touches(id) && p.FindLink(l.Id) is null))
+            if (w.P.Find(wifi.A.Node == id ? wifi.B.Node : wifi.A.Node) is DeviceNode { Ssids.Count: 0 } sender)
+                w.Warnings.Add($"{Named(sender)} has no SSID yet, so the Wi-Fi link {wifi.Id} has no name: add its ssids with update_node (name, redactedName, vlan).");
+        if (medium is not null && up is null && via is null && !unlinked && w.P.Find(id)!.OverlayIds.Count == 0)
+            w.Warnings.Add($"medium {medium} without connected_to linked nothing: connect it to the device it reaches that way (connect, or add_device with connected_to).");
 
         var added = (DeviceNode)w.P.Find(id)!;
         var sb = new StringBuilder($"Added {Named(added)}: {KindName(added)}");

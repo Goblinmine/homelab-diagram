@@ -77,7 +77,7 @@ public static partial class McpTools
         // ------------------------------------------------------------------ changing
         Adder("add_device", "Add a device",
             """
-            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: what the name suggests, nas01 → NAS, else Other device); template internet adds the internet cloud. network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point, a tunnel to or from a cloud host, the internet's line (a tunnel into the box's WAN port), power from a UPS or PDU. Anything else goes into props, as in the project file. For many devices use add_devices.
+            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: what the name suggests, nas01 → NAS, else Other device); template internet adds the internet cloud. network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point (and from a box with SSIDs to a phone or client), a tunnel to or from a cloud host, the internet's line (a tunnel into the box's WAN port), power from a UPS or PDU. medium says how it reaches connected_to when that guess is wrong, as in add_devices: wifi for a phone or laptop on the ISP box's or router's Wi-Fi, ethernet for a cable, vpn, bluetooth, zigbee, usb. Anything else goes into props, as in the project file. For many devices use add_devices.
             """,
             """
             {"type":"object","properties":{
@@ -86,6 +86,7 @@ public static partial class McpTools
               "ip":{"type":"string","description":"Its address (192.168.1.10)."},
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
               "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
+              "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
               "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),

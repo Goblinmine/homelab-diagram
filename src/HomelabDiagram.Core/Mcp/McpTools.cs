@@ -23,7 +23,7 @@ public static partial class McpTools
         - After each round add what you learned, in this order: networks (set_network), the edge (internet, ISP box, firewall), switches, other devices (add_device; add_devices for many), what runs inside them (add_node: zones, VMs, containers, apps, pools), then links (connect).
         - Use the project-file vocabulary: kinds device, item, zone, group, area, note; device roles isp, firewall, switch, ap, server, nas, workstation, kvm, iot, cloud, cluster, ups, pdu, other; item types CT, VM, DOCKER, APP, POD, POOL; links cable, wireless, tunnel, power, console, flow. list_templates gives the types to pick.
         - A function of the box itself (DNS, DHCP, a VPN server) is a service of the device; anything with its own name, address or ID is an item. Several apps in one VM or container: one item with a row per app.
-        - Ports are for network cables only; Wi-Fi, tunnels and power end on the card. Overlay networks (Tailscale): members get overlays, no tunnels.
+        - Ports are for network cables only; Wi-Fi, tunnels and power end on the card. A device on Wi-Fi: add_device with medium wifi (a cable is the guess unless connected_to is an access point). Overlay networks (Tailscale): members get overlays, no tunnels.
         - Never set positions (x, y), sizes or routes: the editor places and routes everything, and the user drags it into shape.
         - Icons: dashboard-icons names (proxmox, jellyfin, opnsense, raspberry-pi; -light for dark logos) or the built-in glyph-* names.
         - After each round call get_problems and fix what you caused. Call render at milestones, not after every change: the user sees the tab.
