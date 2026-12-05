@@ -91,7 +91,7 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
         var nameW = d.Width(g.Name, nameSize, 700);
         var sumW = summary is null ? 0 : d.Width(summary, 12.5) + 10;
         var usedW = used is null ? 0 : d.Width(used, 12) + 16;
-        string? second = null;
+        var more = new List<string>();   // lines under the name
         double nameMax;
         if (nameW + dots + sumW + usedW <= inner)
         {
@@ -100,15 +100,17 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
         }
         else
         {
-            // the use goes to its own line; the summary stays after the name while it fits there
+            // the use goes to its own line; the summary stays after the name while it fits there, else it goes first on that
+            // line, or on a line of its own when both don't fit on one
             nameMax = Math.Min(nameW, inner - dots);
             var room = inner - nameMax - dots - 10;
             if (summary is not null && d.Width(summary, 12.5) > room)
             {
-                second = summary;
+                if (used is not null && d.Width($"{summary} · {used}", 12) <= inner) used = $"{summary} · {used}";
+                else more.Add(summary);
                 summary = null;
             }
-            if (used is not null) second = second is null ? used : $"{second} · {used}";
+            if (used is not null) more.Add(used);
         }
         body.Add(d.Text(left, baseY, g.Name, nameSize, T.Text, 700, maxWidth: nameMax));
         var afterName = left + Math.Min(nameW, nameMax);
@@ -116,10 +118,10 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
         if (summary is not null)
             body.Add(d.Text(afterName + dots + 10, baseY, summary, 12.5, T.Muted, maxWidth: x + w - Pad - (afterName + dots + 10)));
         var bottom = baseY + 4;
-        if (second is not null)
+        for (var k = 0; k < more.Count; k++)
         {
-            body.Add(d.Text(left, baseY + 19, second, 12, T.Muted, maxWidth: inner));
-            bottom = baseY + 19 + 4;
+            body.Add(d.Text(left, baseY + 19 + k * 17, more[k], 12, T.Muted, maxWidth: inner));
+            bottom = baseY + 19 + k * 17 + 4;
         }
 
         // ---- usage bar

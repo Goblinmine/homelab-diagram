@@ -27,6 +27,63 @@
                      ValueChanged="v => Set(g, g with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
     }
 </section>
+@* a pool's disks and how full it is: on a pool, or on any item that has them *@
+@if (IsPool(g) || g.Pool is not null)
+{
+    var pool = g.Pool ?? new PoolInfo();
+    <section class="panel-section">
+        <h3>@L["Usage"]</h3>
+        <NumberField Label="@L["Used (%)"]" Value="pool.UsedPercent" Min="0" Max="100" Hint="@L["The bar turns orange from 85 %"]"
+                     ValueChanged="v => Set(g, WithPool(g, p => p with { UsedPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+        <div class="field-pair">
+            <TextField Label="@L["Free"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
+            <TextField Label="@L["Usable"]" Value="@pool.Usable" Placeholder="@L["e.g. {0}", "85.6 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Usable = v }))" />
+        </div>
+        <TextField Label="@L["Summary"]" Value="@pool.Layout" Placeholder="@SummaryPlaceholder(pool)"
+                   Hint="@L["Shown after the name. Empty: the disks counted by kind."]" ValueChanged="v => Set(g, WithPool(g, p => p with { Layout = v }))" />
+    </section>
+    <section class="panel-section">
+        <div class="section-head">
+            <h3>@L["Disks"] <span class="count">@pool.Vdevs.Count</span></h3>
+            <button type="button" class="btn ghost small" disabled="@(pool.Vdevs.Count >= HomelabDiagram.Core.Commands.Command.MaxVdevs)"
+                    @onclick='() => Set(g, WithPool(g, p => p with { Vdevs = p.Vdevs.Add(NewVdev(p)) }))'>@L["Add vdev"]</button>
+        </div>
+        @if (pool.Vdevs.Count == 0)
+        {
+            <p class="empty-inline">@L["One entry per vdev or disk group (data, special, log, cache…): its layout, its disks and their model. Each disk is drawn on the pool."]</p>
+        }
+        @for (var i = 0; i < pool.Vdevs.Count; i++)
+        {
+            var idx = i;
+            var v = pool.Vdevs[i];
+            <details class="item">
+                <summary><span class="item-title">@(v.Title ?? L["Disk group"].Value)</span><span class="item-sub">@(v.ModelLine ?? $"{v.Count} × {PoolVdev.DiskName(v.Disk)}")</span></summary>
+                <div class="item-body">
+                    <div class="field-pair">
+                        <SelectField Label="@L["Role"]" Value="@v.Role" Options="Same(VdevRoles)" AllowEmpty AllowCustom CustomPlaceholder="@L["e.g. {0}", "metadata"]"
+                                     ValueChanged="x => SetVdev(g, idx, v with { Role = x })" />
+                        <SelectField Label="@L["Layout"]" Value="@v.Layout" Options="Same(VdevLayouts)" AllowEmpty AllowCustom CustomPlaceholder="@L["e.g. {0}", "dRAID2"]"
+                                     ValueChanged="x => SetVdev(g, idx, v with { Layout = x })" />
+                    </div>
+                    <div class="field-pair">
+                        <SelectField Label="@L["Disk type"]" Value="@v.Disk.ToString()" Options="DiskKinds"
+                                     ValueChanged="x => SetVdev(g, idx, v with { Disk = Enum.TryParse<DiskKind>(x, out var k) ? k : v.Disk })" />
+                        <NumberField Label="@L["Disks"]" Value="v.Count" Min="1" Max="HomelabDiagram.Core.Commands.Command.MaxDisks"
+                                     ValueChanged="x => SetVdev(g, idx, v with { Count = Math.Clamp((int)(x ?? 1), 1, HomelabDiagram.Core.Commands.Command.MaxDisks) })" />
+                    </div>
+                    <TextField Label="@L["Model"]" Value="@v.Model" Placeholder="@L["e.g. {0}", "Seagate Exos 16 TB"]" Hint="@L["Shown with the count, e.g. 7× Seagate Exos 16 TB"]"
+                               ValueChanged="x => SetVdev(g, idx, v with { Model = x })" />
+                    <TextField Label="@L["Note"]" Value="@v.Note" Placeholder="@(Redundancy(v) ?? L["e.g. {0}", L["metadata · 22 / 118 GiB used"]].Value)"
+                               Hint="@L["Empty: how many disks may fail, told from the layout"]" ValueChanged="x => SetVdev(g, idx, v with { Note = x })" />
+                    <div class="item-actions">
+                        <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(g, WithPool(g, p => p with { Vdevs = Move(p.Vdevs, idx, -1) }))">@L["Move up"]</button>
+                        <button type="button" class="btn danger-ghost small" @onclick="() => Set(g, WithPool(g, p => p with { Vdevs = p.Vdevs.RemoveAt(idx) }))">@L["Delete vdev"]</button>
+                    </div>
+                </div>
+            </details>
+        }
+    </section>
+}
 <section class="panel-section">
     <h3>@L["Address"]</h3>
     @if (InZone(g))
@@ -125,9 +182,43 @@
         _ => (N("Rows"), N("Add row"), N("Delete row"), "Row", N("One row per app in a container (e.g. Docker), or per dataset or share in a storage pool.")),
     };
 
+    private static bool IsPool(ItemNode g) => g.Type.Trim().ToUpperInvariant() == "POOL";
+
+    /// <summary>The item with its pool changed; without a pool when nothing is left in it (the file stays as before).</summary>
+    private static ItemNode WithPool(ItemNode g, Func<PoolInfo, PoolInfo> change)
+    {
+        var p = change(g.Pool ?? new PoolInfo());
+        return g with { Pool = p.HasContent || !string.IsNullOrWhiteSpace(p.Layout) ? p : null };
+    }
+
+    private void SetVdev(ItemNode g, int idx, PoolVdev v) => Set(g, WithPool(g, p => p with { Vdevs = p.Vdevs.SetItem(idx, v) }));
+
+    /// <summary>The first vdev holds the data (a mirror of two hard disks); another one starts as a copy of the last, so a
+    /// pool of several mirrors is quick to add, without its note.</summary>
+    private static PoolVdev NewVdev(PoolInfo p) =>
+        p.Vdevs.Count == 0 ? new PoolVdev { Role = "data", Layout = "mirror", Disk = DiskKind.Hdd, Count = 2 } : p.Vdevs[^1] with { Note = null };
+
+    private string SummaryPlaceholder(PoolInfo p) => (p with { Layout = null }).Summary ?? L["e.g. {0}", "7 HDD + 2 SSD"].Value;
+
+    /// <summary>The note a vdev shows when it has none: how many disks may fail (the renderer's text).</summary>
+    private string? Redundancy(PoolVdev v) => v.DisksMayFail switch
+    {
+        null => null,
+        0 => L["no redundancy"],
+        1 => L["1 disk may fail"],
+        var n => L["{0} disks may fail", n],
+    };
+
+    private static readonly string[] VdevRoles = ["data", "special", "log", "cache", "spare", "dedup"];
+    private static readonly string[] VdevLayouts = ["RAIDZ1", "RAIDZ2", "RAIDZ3", "mirror", "stripe", "single disk", "SHR", "SHR-2", "RAID1", "RAID5", "RAID6", "RAID10"];
+    private static readonly (string, string)[] DiskKinds = [(nameof(DiskKind.Hdd), "HDD"), (nameof(DiskKind.Ssd), "SSD"), (nameof(DiskKind.Nvme), "NVMe")];
+
+    /// <summary>Options whose text is their value: storage words stay as typed in the file.</summary>
+    private static IEnumerable<(string, string)> Same(IEnumerable<string> values) => values.Select(v => (v, v));
+
     private string NotePlaceholder(ItemNode g) => g.Type switch
     {
-        "POOL" => "RAIDZ1 · 4 × 8 TB",
+        "POOL" => L["hourly snapshots"],
         "APP" or "DOCKER" => L["DNS ad blocker"],
         _ => L["reverse proxy · SSO"],
     };
