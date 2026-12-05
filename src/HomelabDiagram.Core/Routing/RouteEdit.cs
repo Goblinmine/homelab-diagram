@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using HomelabDiagram.Core.Rendering;
 using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
@@ -210,6 +211,69 @@ public sealed record RouteEdit(Pt A, bool AUp, Pt B, bool BUp, ImmutableList<Pt>
         var pts = moved.Points();
         var around = CableRouter.AroundCard(pts, startEnd, up, node.Bounds);
         return ReferenceEquals(around, pts) ? moved : moved with { Waypoints = [.. CableRouter.WaypointsOf(around)] };
+    }
+
+    /// <summary>
+    /// Moves an end without a port (a Wi-Fi, flow, power or tunnel link on a card or chip) to the edge of its box nearest to
+    /// <paramref name="p"/>, at the spot along it nearest to <paramref name="p"/>. The line is drawn fresh from there (the corners
+    /// made by hand go; drag its stretches afterwards): around the <paramref name="cards"/> on the routers' grid when they are
+    /// given, else straight out of a left or right edge and then across. Null when that end sits on a port.
+    /// </summary>
+    public RouteEdit? MoveBoxEnd(bool startEnd, Pt p, IReadOnlyList<Rect>? cards = null)
+    {
+        if ((startEnd ? EndA : EndB) is not { Box: { } r } end) return null;
+        static double Gap(double v, double lo, double hi) => Math.Max(Math.Max(lo - v, 0), v - hi);
+        var side = new[]
+        {
+            (Side: PortSide.Top, D: Math.Abs(p.Y - r.Y) + Gap(p.X, r.X, r.Right)),
+            (Side: PortSide.Bottom, D: Math.Abs(p.Y - r.Bottom) + Gap(p.X, r.X, r.Right)),
+            (Side: PortSide.Left, D: Math.Abs(p.X - r.X) + Gap(p.Y, r.Y, r.Bottom)),
+            (Side: PortSide.Right, D: Math.Abs(p.X - r.Right) + Gap(p.Y, r.Y, r.Bottom)),
+        }.MinBy(e => e.D).Side;
+        const double Inset = 12;
+        var (ix, iy) = (Math.Min(Inset, r.W / 2), Math.Min(Inset, r.H / 2));
+        var pt = side switch
+        {
+            PortSide.Left or PortSide.Right => new Pt(side == PortSide.Left ? r.X : r.Right, Math.Round(Math.Clamp(p.Y, r.Y + iy, r.Bottom - iy))),
+            _ => new Pt(Math.Round(Math.Clamp(p.X, r.X + ix, r.Right - ix)), side == PortSide.Top ? r.Y : r.Bottom),
+        };
+        var up = side == PortSide.Top;
+        var moved = end with { Point = pt, FromAbove = up, Edge = side is PortSide.Left or PortSide.Right ? side : null };
+        var edit = startEnd ? this with { A = pt, AUp = up, EndA = moved } : this with { B = pt, BUp = up, EndB = moved };
+        var (sideA, sideB) = (edit.EndA?.Side ?? (edit.AUp ? PortSide.Top : PortSide.Bottom), edit.EndB?.Side ?? (edit.BUp ? PortSide.Top : PortSide.Bottom));
+        if (cards is not null && Around(edit.A, sideA, edit.B, sideB, cards) is { } path)
+            return edit with { Waypoints = [.. CableRouter.WaypointsOf(path)] };
+        // out of a side edge straight first (both ends), then across
+        var corners = new List<Pt>();
+        void Out(Pt at, PortSide s)
+        {
+            if (s is PortSide.Left or PortSide.Right) corners.Add(new Pt(at.X + (s == PortSide.Left ? -Stub : Stub), at.Y));
+        }
+        Out(edit.A, sideA);
+        Out(edit.B, sideB);
+        var line = CableRouter.Clean(CableRouter.ThroughWaypoints(edit.A, edit.B, corners));
+        return edit with { Waypoints = [.. CableRouter.WaypointsOf(line)] };
+    }
+
+    /// <summary>
+    /// A line from <paramref name="a"/> to <paramref name="b"/> that leaves and enters their edges straight and goes around the
+    /// cards on the routers' grid (a card holding an end, such as the device around a chip, is not in the way); null when none.
+    /// </summary>
+    private static List<Pt>? Around(Pt a, PortSide sideA, Pt b, PortSide sideB, IReadOnlyList<Rect> cards)
+    {
+        static (Pt At, OrthoGrid.Heading Out) Stubbed(Pt at, PortSide s) => s switch
+        {
+            PortSide.Top => (new Pt(at.X, at.Y - Stub), OrthoGrid.Heading.Up),
+            PortSide.Bottom => (new Pt(at.X, at.Y + Stub), OrthoGrid.Heading.Down),
+            PortSide.Left => (new Pt(at.X - Stub, at.Y), OrthoGrid.Heading.Left),
+            _ => (new Pt(at.X + Stub, at.Y), OrthoGrid.Heading.Right),
+        };
+        var (sa, ha) = Stubbed(a, sideA);
+        var (sb, hb) = Stubbed(b, sideB);
+        static bool Inside(Rect r, Pt q) => q.X > r.X && q.X < r.Right && q.Y > r.Y && q.Y < r.Bottom;
+        var walls = cards.Where(r => !Inside(r, sa) && !Inside(r, sb)).ToList();
+        var mid = OrthoGrid.Find(sa, ha, sb, OrthoGrid.Opposite(hb), walls, 12, [], new OrthoGrid.Costs(40, 0, 8, 0, 12, 0.1));
+        return mid is null ? null : CableRouter.Clean([a, .. mid, b]);
     }
 
     /// <summary>The command that stores this route on the link.</summary>

@@ -892,12 +892,15 @@ public partial class Canvas
                 break;
             case "end":
                 // over another port, card or chip: it will be plugged in there; over its own card a cable's end slides along it
-                // (a bond's: the bundle's end at that card, on the edge the pointer is nearer)
+                // (a bond's: the bundle's end at that card, on the edge the pointer is nearer), and an end without a port goes to
+                // the card's or chip's edge nearest the pointer (any of the four) and along it
                 _replug = _endOf is var (grabbed, grabbedEnd) && State.Project.FindLink(grabbed) is { } grabbedLink
                     ? ReplugAt(p, grabbedLink, grabbedEnd) : ReplugAt(p, cable, arg);
                 var end = arg == "a" ? cable.A : cable.B;
                 if (_replug is null && State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
                     edited = _route.MoveEnd(arg == "a", p, nl, anchor);
+                else if (_replug is null && end.Port is null)
+                    edited = _route.MoveBoxEnd(arg == "a", p, BoxEndWalls());
                 _routeNow = edited;
                 Rerender();
                 return;
@@ -912,6 +915,10 @@ public partial class Canvas
         _routeNow = edited;
         Rerender();
     }
+
+    /// <summary>The cards a moved end's line goes around: every card, chip and zone drawn (not the areas).</summary>
+    private List<Rect> BoxEndWalls() =>
+        [.. State.Layout.Nodes.Values.Where(n => n.Node is not AreaNode).Select(n => n.Bounds)];
 
     /// <summary>
     /// Links drawn fresh this frame instead of from the cache: the one being routed, or those between cards that move together
@@ -932,7 +939,13 @@ public partial class Canvas
     private List<RoutedLink>? DraggedCables()
     {
         if (_routeNow is not { } r || _segmentCable is null || Routed(_segmentCable) is not { } rc) return null;
-        var live = rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
+        // an end without a port may have moved to another edge (left or right too)
+        var live = rc with
+        {
+            Points = r.Points(),
+            A = (r.EndA ?? rc.A) with { Point = r.A, FromAbove = r.AUp },
+            B = (r.EndB ?? rc.B) with { Point = r.B, FromAbove = r.BUp },
+        };
         // its label goes along: on the longest stretch (left out while another link carries it), and a label moved by hand
         // keeps its share of the line
         if (rc.Label is not null) live = live with { LabelPlaced = false, Label = null };
