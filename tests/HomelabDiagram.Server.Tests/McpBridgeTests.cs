@@ -45,13 +45,11 @@ public class McpBridgeTests
         var bridge = new JsBridge(js);
         var http = new HttpClient { BaseAddress = new Uri("http://localhost/") };
         var runs = 0;
+        // the user answers only after the same call has come again (held here, so no thread can finish the first one sooner)
+        var answered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var mcp = new McpBridge(state, bridge, new ExportService(http, state, bridge, l), new IconService(http, state), l)
         {
-            AskConsent = async (_, _) =>
-            {
-                await Task.Yield();   // the user takes a moment: the same call comes again meanwhile
-                return true;
-            },
+            AskConsent = (_, _) => answered.Task,
             RunTool = (_, _, ctx) =>
             {
                 runs++;
@@ -63,7 +61,10 @@ public class McpBridgeTests
         var call = new WireCall { CallId = "c1", Tool = "apply_commands", TimeoutMs = 30000 };
 
         // twice at once (sent again while it runs) and once more later (after a reconnect)
-        await Task.WhenAll(mcp.HandleCallAsync(call), mcp.HandleCallAsync(call));
+        var first = mcp.HandleCallAsync(call);
+        var again = mcp.HandleCallAsync(call);
+        answered.SetResult(true);
+        await Task.WhenAll(first, again);
         await mcp.HandleCallAsync(call);
 
         Assert.Equal(1, runs);
