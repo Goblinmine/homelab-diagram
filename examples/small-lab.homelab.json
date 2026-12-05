@@ -348,10 +348,23 @@
       "parent": "nas-storage",
       "type": "POOL",
       "name": "volume1",
-      "note": "SHR · 2 × 4 TB",
       "icons": [
         "glyph-pool"
       ],
+      "pool": {
+        "usedPercent": 87,
+        "free": "0.5 TB",
+        "usable": "3.6 TB",
+        "vdevs": [
+          {
+            "role": "data",
+            "layout": "SHR",
+            "disk": "hdd",
+            "count": 2,
+            "model": "IronWolf 4 TB"
+          }
+        ]
+      },
       "rows": [
         {
           "name": "photo",

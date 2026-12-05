@@ -38,6 +38,35 @@ public class JsonTests
     }
 
     [Fact]
+    public void A_pools_disks_and_use_are_saved_and_other_items_write_none()
+    {
+        var props = System.Text.Json.Nodes.JsonNode.Parse("""
+            {"type": "POOL", "pool": {"usedPercent": 48.5, "free": "44.2 TiB", "usable": "85.6 TiB", "layout": "7 HDD + 2 SSD", "vdevs": [
+              {"role": "data", "layout": "RAIDZ1", "disk": "hdd", "count": 7, "model": "Seagate Exos 16 TB"},
+              {"role": "special", "layout": "mirror", "disk": "ssd", "count": 2, "note": "metadata"},
+              {"disk": "nvme"}]}}
+            """)!.AsObject();
+        var p = TestData.Small().Run(new SetNodeProps { Id = "ct1", Props = props });
+        var json = ProjectJson.Serialize(p);
+        var back = ProjectJson.Deserialize(json);
+        Assert.Equal(json, ProjectJson.Serialize(back));
+        var pool = back.Find<ItemNode>("ct1")!.Pool!;
+        Assert.Equal((48.5, "44.2 TiB", "85.6 TiB", "7 HDD + 2 SSD"), (pool.UsedPercent, pool.Free, pool.Usable, pool.Layout));
+        Assert.Equal(
+            [
+                new PoolVdev { Role = "data", Layout = "RAIDZ1", Disk = DiskKind.Hdd, Count = 7, Model = "Seagate Exos 16 TB" },
+                new PoolVdev { Role = "special", Layout = "mirror", Disk = DiskKind.Ssd, Count = 2, Note = "metadata" },
+                new PoolVdev { Disk = DiskKind.Nvme, Count = 1 },
+            ],
+            pool.Vdevs);
+
+        Assert.DoesNotContain("\"pool\"", ProjectJson.Serialize(TestData.Small()));
+        // nonsense is refused, the pool stays as it was
+        Assert.False(new SetNodeProps { Id = "ct1", Props = new() { ["pool"] = new System.Text.Json.Nodes.JsonObject { ["usedPercent"] = 120 } } }.Apply(p).Ok);
+        Assert.False(new SetNodeProps { Id = "ct1", Props = new() { ["pool"] = System.Text.Json.Nodes.JsonNode.Parse("""{"vdevs": [{"count": 0}]}""") } }.Apply(p).Ok);
+    }
+
+    [Fact]
     public void Commands_round_trip()
     {
         var c = new Batch { Commands = [new MoveNode { Id = "pc", X = 1, Y = 2 }, new Connect { Link = new Link { Id = "", A = new("a", "1"), B = new("b", "2") } }] };

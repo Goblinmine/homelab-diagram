@@ -438,23 +438,41 @@ public static partial class LegacyInventory
                 Warn("The storage pools of {0} are items in a Storage zone on {1}: move them if you like.", from, host.Name);
         }
 
-        /// <summary>A pool or volume: its layout and use as the note, its disk groups, datasets or shares as rows.</summary>
+        /// <summary>
+        /// A pool or volume. Its disk groups become the pool's vdevs (kind, count, "data · RAIDZ1" as role and layout, the
+        /// model, the last line as the note), pct and the used text ("48 % used · 44.2 TiB free · 85.6 TiB usable") how full it
+        /// is, layout the summary; datasets and shares are rows. A pool with none of those keeps its layout or size and its use
+        /// as the note, as before.
+        /// </summary>
         private ItemNode Pool(YamlMappingNode pool, string parent)
         {
             var name = Name(pool) ?? "Pool";
             var rows = new List<ItemRow>();
-            foreach (var grp in Seq(pool, "groups").OfType<YamlMappingNode>())
-                rows.Add(new ItemRow
-                {
-                    Icon = Icon(Str(grp, "icon")) ?? (Str(grp, "kind")?.ToLowerInvariant() is "ssd" or "nvme" ? "glyph-ssd" : "glyph-hdd"),
-                    Name = Str(grp, "label") ?? Name(grp) ?? "",
-                    Note = Line(Str(grp, "sub"), Str(grp, "sub2")) is { Length: > 0 } sub ? sub : null,
-                });
             foreach (var s in Seq(pool, "datasets").Concat(Seq(pool, "shares")))
                 rows.Add(s is YamlMappingNode sm
                     ? new ItemRow { Name = Name(sm) ?? Str(sm, "path") ?? "", Note = Sub(Str(sm, "note") ?? Str(sm, "protocol") ?? Str(sm, "export")) }
                     : new ItemRow { Name = Scalar(s) });
-            var note = Line(Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"));
+            var vdevs = Seq(pool, "groups").OfType<YamlMappingNode>().Select(Vdev).ToList();
+            var used = UsedParts(Str(pool, "used"));
+            var pct = double.TryParse(Str(pool, "pct")?.TrimEnd('%', ' '), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var p) && p is >= 0 and <= 100 ? p : used.Percent;
+            PoolInfo? info = null;
+            string note;
+            if (vdevs.Count > 0 || pct is not null || used.Free is not null || used.Usable is not null)
+            {
+                info = new PoolInfo
+                {
+                    UsedPercent = pct,
+                    Free = used.Free,
+                    Usable = used.Usable ?? Str(pool, "size"),
+                    Vdevs = [.. vdevs],
+                };
+                // the summary only when it says something the disks don't ("7 HDD + 2 SSD" is what they count to)
+                var layout = Str(pool, "layout");
+                if (layout is not null && !layout.Equals(info.Summary, StringComparison.OrdinalIgnoreCase)) info = info with { Layout = layout };
+                note = used.Other;
+            }
+            else note = Line(Str(pool, "layout") ?? Str(pool, "size"), Str(pool, "used"));
             var item = new ItemNode
             {
                 Id = Unique("pool-" + Ident(name)),
@@ -462,13 +480,87 @@ public static partial class LegacyInventory
                 Name = name,
                 Type = "POOL",
                 Icons = Icons(pool) is { Count: > 0 } icons ? icons : ["glyph-pool"],
-                Note = note.Length > 0 ? note : null,
+                Note = note.Length > 0 ? Sub(note) : null,
                 Rows = [.. rows.Where(r => r.Name.Length > 0)],
+                Pool = info,
             };
             return Extras(item, pool, PoolKeys);
         }
 
         private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "groups", "datasets", "shares", "icon", "icons"];
+
+        /// <summary>
+        /// An old disk group as a vdev: kind (hdd, ssd, nvme), count, label "data · RAIDZ1" (role · layout; a label that is only
+        /// a layout, "mirror", is the layout), sub as the model without a leading "7× " that repeats the count, sub2 as the note.
+        /// </summary>
+        private static PoolVdev Vdev(YamlMappingNode g)
+        {
+            var count = Math.Clamp(Number(Str(g, "count")) ?? 1, 1, Commands.Command.MaxDisks);
+            var kind = (Str(g, "kind") ?? Str(g, "type") ?? "").Trim().ToLowerInvariant() switch
+            {
+                "nvme" or "m.2" or "m2" => DiskKind.Nvme,
+                "ssd" or "sata ssd" => DiskKind.Ssd,
+                _ => DiskKind.Hdd,
+            };
+            string? role = null, layout = null;
+            var parts = (Str(g, "label") ?? Name(g) ?? "").Split('·', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length == 1 && LayoutWord().IsMatch(parts[0])) layout = parts[0];
+            else if (parts.Length > 0)
+            {
+                role = parts[0];
+                layout = parts.Length > 1 ? string.Join(" · ", parts[1..]) : null;
+            }
+            var model = Str(g, "sub")?.Trim();
+            if (model is not null && CountPrefix().Match(model) is { Success: true } m && int.TryParse(m.Groups[1].Value, out var n) && n == count)
+                model = model[m.Length..].Trim();
+            var vdev = new PoolVdev
+            {
+                Role = role,
+                Layout = layout,
+                Disk = kind,
+                Count = count,
+                Model = string.IsNullOrEmpty(model) ? null : model,
+                Note = Str(g, "sub2")?.Trim(),
+            };
+            // "1 disk may fail" is what the layout says anyway: left out, it follows a change of the layout
+            var derived = vdev.DisksMayFail switch { null => null, 0 => "no redundancy", 1 => "1 disk may fail", var k => $"{k} disks may fail" };
+            return vdev.Note is not null && vdev.Note.Equals(derived, StringComparison.OrdinalIgnoreCase) ? vdev with { Note = null } : vdev;
+        }
+
+        /// <summary>The old used text, "48 % used · 44.2 TiB free · 85.6 TiB usable": its percent, free and usable parts, and what
+        /// else it says (kept as the note).</summary>
+        private static (double? Percent, string? Free, string? Usable, string Other) UsedParts(string? used)
+        {
+            if (string.IsNullOrWhiteSpace(used)) return (null, null, null, "");
+            double? pct = null;
+            string? free = null, usable = null;
+            var rest = new List<string>();
+            foreach (var part in used.Split('·', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (UsedPercentPart().Match(part) is { Success: true } pm && double.TryParse(pm.Groups[1].Value.Replace(',', '.'),
+                        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) && v <= 100)
+                    pct = v;
+                else if (SpacePart().Match(part) is { Success: true } sm)
+                {
+                    if (sm.Groups[2].Value.ToLowerInvariant() is "free" or "available") free = sm.Groups[1].Value.Trim();
+                    else usable = sm.Groups[1].Value.Trim();
+                }
+                else rest.Add(part);
+            }
+            return (pct, free, usable, Line([.. rest]));
+        }
+
+        [GeneratedRegex(@"^(\d+)\s*[×x]\s*", RegexOptions.IgnoreCase)]
+        private static partial Regex CountPrefix();
+
+        [GeneratedRegex(@"^(\d+(?:[.,]\d+)?)\s*%(\s*used)?$", RegexOptions.IgnoreCase)]
+        private static partial Regex UsedPercentPart();
+
+        [GeneratedRegex(@"^(\d+(?:[.,]\d+)?\s*[KMGTP]i?B)\s+(free|usable|available|size|total)$", RegexOptions.IgnoreCase)]
+        private static partial Regex SpacePart();
+
+        [GeneratedRegex(@"^(raid[\s-]?z?\d*|mirror|stripe|single( disk)?|shr(-?\d)?|jbod|basic|draid\S*)$", RegexOptions.IgnoreCase)]
+        private static partial Regex LayoutWord();
 
         private void Remote(YamlMappingNode? m, InternetNode? internet)
         {

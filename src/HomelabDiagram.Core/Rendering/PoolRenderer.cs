@@ -212,8 +212,11 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
         {
             var ry = bottom + 10;
             body.Add(d.Fill(left, bottom + 5, inner, 1, T.Border));
+            // notes in the same column as on other items; names at the box's edge when no row has an icon to make room for
+            var notesX = card ? x + 178 : x + 140;
+            var rx = g.Rows.All(r => r.Icon is null) ? left - 24 : card ? x + 18 : x + 14;
             for (var k = 0; k < g.Rows.Count; k++)
-                body.Add(card ? dev.Row(g.Rows[k], x + 18, ry + k * RowH, 160, w - 36) : dev.Row(g.Rows[k], x + 14, ry + k * RowH, 126, w - 26));
+                body.Add(dev.Row(g.Rows[k], rx, ry + k * RowH, notesX - rx, x + w - Pad - rx));
             bottom = ry + g.Rows.Count * RowH - 4;
         }
         var h = Math.Ceiling(bottom + 12 - y);

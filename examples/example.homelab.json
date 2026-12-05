@@ -541,18 +541,6 @@
           "label": "NETWORK",
           "value": "E10G22-T1-Mini",
           "sub": "10G · SFP+ module"
-        },
-        {
-          "icon": "glyph-hdd",
-          "label": "HDD",
-          "value": "4× WD Red Plus 12 TB",
-          "sub": "SHR-1 · ~33 TB"
-        },
-        {
-          "icon": "glyph-ssd",
-          "label": "SSD",
-          "value": "2× SN700 500 GB",
-          "sub": "NVMe read cache"
         }
       ],
       "services": [
@@ -579,7 +567,27 @@
       "icons": [
         "glyph-pool"
       ],
-      "note": "SHR-1 · 4 × 12 TB",
+      "pool": {
+        "usedPercent": 62,
+        "free": "12.4 TB",
+        "usable": "32.7 TB",
+        "vdevs": [
+          {
+            "role": "data",
+            "layout": "SHR-1",
+            "disk": "hdd",
+            "count": 4,
+            "model": "WD Red Plus 12 TB"
+          },
+          {
+            "role": "cache",
+            "layout": "read-only",
+            "disk": "nvme",
+            "count": 2,
+            "model": "WD Red SN700 500 GB"
+          }
+        ]
+      },
       "rows": [
         {
           "name": "media",

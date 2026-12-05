@@ -112,12 +112,30 @@ public class LegacyImportTests
         Assert.Equal(["Vault", "FasterBoy"], pools.Select(x => x.Name));
         Assert.All(pools, x => Assert.Equal("POOL", x.Type));
         Assert.Equal([0, 1], pools.Select(x => x.Column));
-        var vault = pools[0];
-        Assert.StartsWith("7 HDD + 2 SSD · 48 % used", vault.Note);
-        Assert.Equal(["data · RAIDZ1", "special vdev · mirror"], vault.Rows.Select(x => x.Name));
-        Assert.Equal("7× Seagate Exos 16 TB · 1 disk may fail", vault.Rows[0].Note);
-        Assert.Equal(["glyph-hdd", "glyph-ssd"], vault.Rows.Select(x => x.Icon));
         Assert.Contains(r.Warnings, w => w.ToString().Contains("The storage pools of TrueNAS SCALE are items in a Storage zone on terra"));
+    }
+
+    [Fact]
+    public void Old_disk_groups_become_the_pools_vdevs_and_the_used_text_how_full_it_is()
+    {
+        var p = Legacy().Project;
+        var pools = p.Nodes.OfType<ItemNode>().Where(i => i.Type == "POOL").ToDictionary(i => i.Name);
+        var vault = pools["Vault"];
+        Assert.Empty(vault.Rows);                     // disk groups are no rows any more
+        Assert.Null(vault.Note);                      // the used text is all in the details
+        var pool = vault.Pool!;
+        Assert.Equal((48.0, "44.2 TiB", "85.6 TiB"), (pool.UsedPercent, pool.Free, pool.Usable));
+        Assert.Null(pool.Layout);                     // "7 HDD + 2 SSD" is what the disks count to
+        Assert.Equal("7 HDD + 2 SSD", pool.Summary);
+        Assert.Equal(
+            [
+                new PoolVdev { Role = "data", Layout = "RAIDZ1", Disk = DiskKind.Hdd, Count = 7, Model = "Seagate Exos 16 TB" },   // "7× " dropped, "1 disk may fail" told by the layout
+                new PoolVdev { Role = "special vdev", Layout = "mirror", Disk = DiskKind.Ssd, Count = 2, Model = "Samsung 470 + SK hynix", Note = "metadata · 22 / 118 GiB used" },
+            ],
+            pool.Vdevs);
+        var fast = pools["FasterBoy"].Pool!;
+        Assert.Equal(5.0, fast.UsedPercent);
+        Assert.Equal(new PoolVdev { Role = "data", Layout = "single disk", Disk = DiskKind.Nvme, Count = 1, Model = "Samsung 970 EVO Plus 1 TB" }, Assert.Single(fast.Vdevs));
     }
 
     [Fact]
