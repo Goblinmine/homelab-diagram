@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Mcp;
@@ -296,14 +297,15 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
             var png = await export.RasterizeAsync(svg, drawn.MaxPx);
             var text = drawn.Text.Length > 0 ? drawn.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.";
             // an answer may be 1 MiB at most, and base64 makes the image a third bigger: a busy diagram is drawn smaller
-            var px = drawn.MaxPx;
+            var (px, first) = (drawn.MaxPx, png.Width);
             for (var tries = 0; png.Data.Length > MaxImageChars && px > 256 && tries < 4; tries++)
             {
                 px = Math.Max(256, (int)(px * Math.Sqrt((double)MaxImageChars / png.Data.Length) * 0.9));
                 png = await export.RasterizeAsync(svg, px);
             }
             if (px != drawn.MaxPx)
-                text += $" The PNG was too big for one answer, so it was drawn smaller: {png.Width} × {png.Height} px. For details render ids=[…] for a part.";
+                text += string.Create(CultureInfo.InvariantCulture,
+                    $" The PNG was too big for one answer, so it was drawn smaller: {png.Width} × {png.Height} px (multiply image positions by {(double)first / png.Width:0.###} first). For details render ids=[…] for a part.");
             return Wire.Result(call.CallId, text, png: png.Data);
         }
 

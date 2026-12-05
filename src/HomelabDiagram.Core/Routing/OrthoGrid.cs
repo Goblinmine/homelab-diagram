@@ -241,6 +241,14 @@ internal static class OrthoGrid
             first = s;
         }
         pts.Reverse();
+        // the lines are rounded to 0.1 px: the ends' own lines get their exact place back, so the stubs out of them stay straight
+        var exact = starts.Concat(ends).Select(s => s.At).ToList();
+        for (var k = 0; k < pts.Count; k++)
+            foreach (var e in exact)
+            {
+                if (Math.Abs(pts[k].X - e.X) < 0.06) pts[k] = pts[k] with { X = e.X };
+                if (Math.Abs(pts[k].Y - e.Y) < 0.06) pts[k] = pts[k] with { Y = e.Y };
+            }
         return (CableRouter.Clean(pts), origin[first], goalEnd);
     }
 

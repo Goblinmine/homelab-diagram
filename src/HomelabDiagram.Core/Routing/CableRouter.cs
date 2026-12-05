@@ -825,6 +825,17 @@ public static class CableRouter
         return layout.Ports.TryGetValue(r.Port, out anchor!);
     }
 
+    /// <summary>
+    /// The ends a hand-made route of the cable <paramref name="c"/> runs between, from the edges and spots its ends store (an
+    /// end with neither leaves its port at the bottom); null when a port isn't drawn.
+    /// </summary>
+    public static (LinkEnd A, LinkEnd B)? HandEnds(IReadOnlyDictionary<string, NodeLayout> layouts, Link c)
+    {
+        if (!TryAnchor(layouts, c.A, out var la, out var pa) || !TryAnchor(layouts, c.B, out var lb, out var pb)) return null;
+        static LinkEnd Below(NodeLayout l, PortAnchor an, string node) => new(l.Abs(an.Bottom), false, an.OnRow, node);
+        return (Placed(c.A, la, pa, Below(la, pa, c.A.Node)), Placed(c.B, lb, pb, Below(lb, pb, c.B.Node)));
+    }
+
     /// <summary>A hand-placed end: the chosen card edge and, for ports without a port row, the spot along it.</summary>
     private static LinkEnd Placed(PortRef r, NodeLayout node, PortAnchor anchor, LinkEnd auto)
     {

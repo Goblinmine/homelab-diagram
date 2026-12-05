@@ -333,7 +333,7 @@ internal static class ReadTools
         if (p.FindVlan(id) is not null) also.Add("a network");
         if (p.Find(id) is { } n)
             return ToolOutcome.Read(NodeText(ctx, n) + (also.Count > 0 ? $"\n\n(There is also {string.Join(" and ", also)} with the id {id}.)" : ""));
-        if (p.FindLink(id) is { } l) return ToolOutcome.Read(LinkText(p, l));
+        if (p.FindLink(id) is { } l) return ToolOutcome.Read(LinkText(ctx, l));
         if (p.FindVlan(id) is { } v) return ToolOutcome.Read(NetworkText(p, v));
         return ToolOutcome.Fail(Unknown(p, id, "node, link or network"));
     }
@@ -363,6 +363,11 @@ internal static class ReadTools
         var top = DiagramLayout.TopLevelOf(p, n.Id);
         var chain = o.Areas.Chain(top);
         if (chain.Count > 0) sb.Append("Location: ").AppendJoin(" / ", chain.Select(a => $"{TemplateSet.BuiltIn.PlaceName(a)} ({a.Id})")).Append('\n');
+        // where it is drawn, in the coordinates route_link takes
+        Rect? drawn = n.Parent is null && ctx.CardBounds?.TryGetValue(n.Id, out var known) == true ? known
+            : n.Parent is null && n.X is null ? null
+            : RouteReport.BoundsOf(RouteReport.Drawn(p), p, n.Id);
+        if (drawn is { } box) sb.Append("Drawn at: ").Append(RouteReport.Box(box)).Append(" (diagram px)\n");
         if (n is AreaNode area)
         {
             var inside = o.Areas.Children(area.Id).ToList();
@@ -410,8 +415,9 @@ internal static class ReadTools
         return sb.ToString().TrimEnd();
     }
 
-    private static string LinkText(Project p, Link l)
+    private static string LinkText(ToolContext ctx, Link l)
     {
+        var p = ctx.Project;
         var sb = new StringBuilder("Link ").Append(LinkLine(l)).Append('\n');
         foreach (var (end, which) in new[] { (l.A, "a"), (l.B, "b") })
         {
@@ -442,7 +448,9 @@ internal static class ReadTools
         }
         if (Bonds.For(p, l.Id) is { } bond)
             sb.Append("Bond: ").Append(bond.Text).Append(", cables ").AppendJoin(", ", bond.Members.Select(m => m.Id)).Append('\n');
-        // the route is the editor's (or the user's hand): left out, as positions are
+        if (p.Shows(l.Kind) && RouteReport.Describe(RouteReport.Drawn(p), p, l.Id) is { } route) sb.Append(route).Append('\n');
+        else if (!p.Shows(l.Kind)) sb.Append("Not drawn: its layer is hidden.\n");
+        // the route is described above, in the coordinates route_link takes
         var json = ProjectJson.ToJsonObject(l);
         json.Remove("waypoints");
         json.Remove("labelAt");
@@ -452,7 +460,7 @@ internal static class ReadTools
                 end.Remove("side");
                 end.Remove("at");
             }
-        sb.Append("\nJSON as in the project file").Append(l.Manual || l.LabelAt is not null ? " (its hand-made route left out)" : "").Append(":\n").Append(Json(json));
+        sb.Append("\nJSON as in the project file").Append(l.Manual || l.LabelAt is not null ? " (its hand-made route left out: see Route)" : "").Append(":\n").Append(Json(json));
         return sb.ToString();
     }
 
@@ -568,7 +576,8 @@ internal static class ReadTools
         var what = ids.Count > 0 ? $"The cards around {string.Join(", ", ids)} with a {RegionMargin} px margin (other cards in that part show too)" : "The whole diagram";
         var text = new StringBuilder(what)
             .Append(CultureInfo.InvariantCulture, $": {Math.Round(region.W)} × {Math.Round(region.H)} px drawn at {scale:0.##}× as a {w} × {h} PNG")
-            .Append(redacted ? ", redacted (domain, SSID names and public IPs replaced, shown fields left out)." : ".");
+            .Append(redacted ? ", redacted (domain, SSID names and public IPs replaced, shown fields left out)." : ".")
+            .Append(CultureInfo.InvariantCulture, $" Its top-left corner is at x {Math.Round(region.X)}, y {Math.Round(region.Y)} in diagram px (get_node and route_link use them): diagram x = {Math.Round(region.X)} + image x / {scale:0.###}.");
         if (p.HiddenLayers is { Count: > 0 } hidden) text.Append(" Hidden layers, not drawn: ").AppendJoin(", ", hidden.Select(KindName)).Append('.');
         if (scale < 0.6) text.Append(" Small text may be hard to read: render ids=[…] for a closer look, or a larger max_px.");
         return new ToolOutcome { Text = text.ToString(), Svg = svg, MaxPx = px };

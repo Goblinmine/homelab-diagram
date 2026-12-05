@@ -42,7 +42,7 @@ public static partial class McpTools
 
         Reader("get_node", "Details of a card, link or network",
             """
-            Everything about one node: its JSON as in the project file, what is inside it, its links (kind, ports, the other end), its free ports and where it is (room, rack). Also takes a link's id (its JSON and ends) or a network's key (its JSON and what uses it). Read it before update_node to see the current values, e.g. the whole ports or services list you are about to replace.
+            Everything about one node: its JSON as in the project file, what is inside it, its links (kind, ports, the other end), its free ports, where it is (room, rack) and where it is drawn (x, y, width × height in diagram px). Also takes a link's id (its JSON, ends and route as drawn: its corners in diagram px and the cards and links it runs under or on top of) or a network's key (its JSON and what uses it). Read it before update_node to see the current values, e.g. the whole ports or services list you are about to replace.
             """,
             """
             {"type":"object","properties":{
@@ -64,7 +64,7 @@ public static partial class McpTools
 
         Reader("render", "Draw the diagram",
             """
-            A PNG of the diagram as the editor draws it, or a close-up of some cards (ids: the part around those cards and the links between them, with a margin; whatever else lies there shows too). Use it at milestones to check the layout and what the user sees; not after every change (images cost many tokens, and the user watches the live tab).
+            A PNG of the diagram as the editor draws it, or a close-up of some cards (ids: the part around those cards and the links between them, with a margin; whatever else lies there shows too). Use it at milestones to check the layout and what the user sees; not after every change (images cost many tokens, and the user watches the live tab). The answer says which part of the diagram (in diagram px) the image shows, for route_link. Big gaps or crowded cards: arrange.
             """,
             """
             {"type":"object","properties":{
@@ -182,13 +182,37 @@ public static partial class McpTools
 
         Changer("move_node", "Move into another container",
             """
-            Moves an item, zone or group into another device, zone or group (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame. Never positions: the editor places it.
+            Moves an item, zone or group into another device, zone or group (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. Never positions: the editor places it. After moving many cards, call arrange once.
             """,
             """
             {"type":"object","properties":{
               "id":{"type":"string"},
               "into":{"type":"string","description":"Id of a device (for an item or zone), a zone (group or item), a group (item), or an area (a top-level card)."}
             },"required":["id","into"],"additionalProperties":false}
+            """),
+
+        Changer("arrange", "Arrange the diagram",
+            """
+            Lays the diagram out again, as the editor's Arrange does: the cards in tiers (internet and cloud hosts, ISP box, firewall, switches, devices, servers, clusters, UPS), the areas (rooms, racks, sites) packed round them without big gaps, each area's content in the same tiers with its frame fitted round it. With area: only what is in that area (the areas round it grow, or are arranged too when it no longer fits). Locked cards stay. Links with an end on a moved card lose their hand-made routes: the editor routes them again. Call it after adding areas and moving cards into them, or when render shows big gaps, cards far apart or links tangled. The answer says how much moved and the diagram's size before and after.
+            """,
+            """
+            {"type":"object","properties":{
+              "area":{"type":"string","description":"Id of an area (room, rack, site): arrange only its content. Default: the whole diagram."}
+            },"additionalProperties":false}
+            """),
+
+        Changer("route_link", "Route a link by hand",
+            """
+            Sets the route of one link by hand, as when the user drags it, or gives it back to the editor (reset). Only to fix a route that looks wrong in render (through a card, on top of another link) and that arrange doesn't fix; the editor routes every link by itself. points are the corners in diagram px (get_node gives cards' bounds and a link's current route in them): from end a the line runs up or down to the first point's height and across to it, then the same to each next point, then across and up or down into end b. Give an orthogonal path's corners and it runs exactly through them. side_a and side_b pick the edge each end touches (top, bottom, left, right; a cable's port only top or bottom); an end slides along its edge to line up with the first or last point where it can. The answer gives the route as drawn and what it still runs under or on top of. A bond's cables follow its first cable: route that one.
+            """,
+            """
+            {"type":"object","properties":{
+              "id":{"type":"string","description":"The link's id."},
+              "points":{"type":"array","maxItems":40,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}},"description":"Corners [x, y] in diagram px, from end a to end b."},
+              "side_a":{"type":"string","enum":["top","bottom","left","right"],"description":"The edge end a touches. Default: the one it touches now."},
+              "side_b":{"type":"string","enum":["top","bottom","left","right"],"description":"The edge end b touches. Default: the one it touches now."},
+              "reset":{"type":"boolean","description":"true: forget the hand-made route; the editor routes the link again."}
+            },"required":["id"],"additionalProperties":false}
             """),
 
         Changer("remove", "Delete",

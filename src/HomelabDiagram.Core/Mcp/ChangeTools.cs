@@ -23,7 +23,8 @@ internal static partial class ChangeTools
 {
     public static readonly IReadOnlySet<string> Names = new HashSet<string>
     {
-        "add_device", "add_devices", "add_node", "update_node", "connect", "set_network", "move_node", "remove", "apply_commands", "undo_last",
+        "add_device", "add_devices", "add_node", "update_node", "connect", "set_network", "move_node", "arrange", "route_link", "remove", "apply_commands",
+        "undo_last",
     };
 
     /// <summary>Runs one of <see cref="Names"/>. Bad argument types throw <see cref="ArgumentException"/> (the caller answers
@@ -42,6 +43,8 @@ internal static partial class ChangeTools
                 "connect" => Connect(args, ctx),
                 "set_network" => SetNetwork(args, ctx),
                 "move_node" => MoveNode(args, ctx),
+                "arrange" => Arrange(args, ctx),
+                "route_link" => RouteLink(args, ctx),
                 "remove" => Remove(args, ctx),
                 "apply_commands" => ApplyCommands(args, ctx),
                 "undo_last" => UndoLast(ctx),
@@ -740,7 +743,9 @@ internal static partial class ChangeTools
 
     private static string NotHere(string op) => op switch
     {
-        "moveNode" or "setLinkRoute" or "moveLinkLabel" => "The editor places cards and routes links, and the user drags them. ",
+        "moveNode" => "The editor places cards, and the user drags them; arrange lays them out again. ",
+        "setLinkRoute" => "The editor routes links; route_link sets a route by hand. ",
+        "moveLinkLabel" => "The editor places link labels, and the user drags them. ",
         "addIcon" => "Icons are fetched by name: put the name into icons. ",
         "batch" => "The call is one step already: list the commands. ",
         _ => "",

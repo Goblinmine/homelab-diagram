@@ -195,6 +195,21 @@ public static class LinkRouter
         }
     }
 
+    /// <summary>
+    /// Where a hand-made route of <paramref name="link"/> (any link but a cable) starts and ends, and on which edges: from the
+    /// edges and spots its ends store, else the facing top and bottom edges (an end on a port: the port's top or bottom,
+    /// whichever faces the other end). Null when an end isn't drawn.
+    /// </summary>
+    public static (Pt A, PortSide SideA, Pt B, PortSide SideB)? HandEnds(Project p, IReadOnlyDictionary<string, NodeLayout> layouts, Link link)
+    {
+        if (Resolve(p, layouts, link.A) is not { } a || Resolve(p, layouts, link.B) is not { } b) return null;
+        var x = new Pending { Link = link, A = a, B = b };
+        DefaultEnds(x);
+        Place(x.A, link.A);
+        Place(x.B, link.B);
+        return (x.A.Point, x.A.Side, x.B.Point, x.B.Side);
+    }
+
     /// <summary>Ends of a hand-made route without a placed side: the facing top and bottom edges, as before it was edited.</summary>
     private static void DefaultEnds(Pending x)
     {
