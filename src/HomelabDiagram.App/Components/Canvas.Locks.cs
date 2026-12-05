@@ -41,13 +41,13 @@ public partial class Canvas
         return n.Name is { } name ? Rect.Union(name, mark) : mark;
     }
 
-    /// <summary>The parts of a locked node that still take the pointer, in its own coordinates: name and lock, zones, groups and
-    /// items, ports (the same spots <see cref="PortAt"/> takes).</summary>
+    /// <summary>The parts of a locked node that still take the pointer, in its own coordinates: name and lock, zones, groups,
+    /// items, service and hardware tiles, ports (the same spots <see cref="PortAt"/> takes).</summary>
     private static IEnumerable<Rect> LiveRects(NodeLayout n)
     {
         yield return NameHit(n);
         foreach (var r in n.Regions)
-            if (r.Kind is "zone" or "group" or "item") yield return r.Rect;
+            if (r.Kind is "zone" or "group" or "item" or "service" or "hardware") yield return r.Rect;
         foreach (var a in n.Ports.Values)
         {
             if (a.OnRow) yield return new Rect(a.Top.X - 26, n.BodyTop + 22, 52, 52);

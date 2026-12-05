@@ -1248,6 +1248,28 @@ export function scrollIntoPanel(id) {
   if (e.top < b.top + 8 || e.bottom > b.bottom - 8) box.scrollTop += e.top - b.top - b.height / 3;
 }
 
+/** Open a closed entry of the panel (a service, a hardware part) and scroll it into view. */
+export function openInPanel(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.open = true;
+  scrollIntoPanel(id);
+}
+
+/**
+ * An entry of a list in the panel moved from `from` to before the one at `to` (the entries are `prefix0`, `prefix1`…): the open
+ * ones move along, so the entry that was open stays open where it went.
+ */
+export function moveOpen(prefix, from, to) {
+  const els = [];
+  for (let el; (el = document.getElementById(prefix + els.length));) els.push(el);
+  if (from < 0 || from >= els.length) return;
+  const open = els.map(e => e.open);
+  const [moved] = open.splice(from, 1);
+  open.splice(to > from ? to - 1 : to, 0, moved);
+  els.forEach((e, i) => { e.open = !!open[i]; });
+}
+
 /** Screen rectangle of the first element matching a selector (to place a hint next to it), or null. */
 export function rectOf(selector) {
   const r = document.querySelector(selector)?.getBoundingClientRect();

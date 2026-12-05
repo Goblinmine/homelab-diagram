@@ -33,7 +33,7 @@ public partial class Canvas
     private const double Grid = 8;
 
     // ---- gesture state
-    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link, Label }
+    private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link, Label, Tile }
     private Gesture _gesture;
     private Pt _start;
     private bool _toggleOnClick;
@@ -75,7 +75,7 @@ public partial class Canvas
 
     private string CursorClass => _gesture switch
     {
-        Gesture.MoveNodes or Gesture.Reorder => "grabbing",
+        Gesture.MoveNodes or Gesture.Reorder or Gesture.Tile => "grabbing",
         Gesture.Cable or Gesture.Link => "connecting",
         Gesture.Segment => "grabbing",
         Gesture.Resize => "ew-resize",
@@ -203,6 +203,8 @@ public partial class Canvas
         _hint = null;
         _alt = alt;
         _corner = null;
+        _tile = null;
+        _tileDrop = null;
         if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:") || handle.StartsWith("bundle:")) && State.Selection.Cable is { } selCable)
         {
             StartRoute(selCable, handle);
@@ -262,6 +264,8 @@ public partial class Canvas
             _gesture = Gesture.Reorder;
             return;
         }
+        // a service or hardware tile is dragged to another place in its list (a click opens it in the panel)
+        if (!add && PressTile(node, p)) return;
         if (IsLocked(node))
         {
             PressLocked(node);
@@ -297,6 +301,7 @@ public partial class Canvas
         {
             case Gesture.MoveNodes: MoveNodes(p, snap: !alt); break;
             case Gesture.Reorder: UpdateDrop(p); break;
+            case Gesture.Tile: UpdateTileDrop(p); break;
             case Gesture.Cable:
                 var t = PortAt(p, onlyFree: true);
                 _cableTarget = t is { } hit && !(hit.Node.Node.Id == _cableFrom!.Node && hit.Anchor.PortId == _cableFrom.Port)
@@ -344,6 +349,9 @@ public partial class Canvas
             case Gesture.Reorder when _toggleOnClick && _pressedId is not null:
                 State.SelectNode(_pressedId, add: true);
                 break;
+            case Gesture.Tile when moved:
+                CommitTileDrop();
+                break;
             case Gesture.Cable:
                 if (_cableTarget is not null) Connect(_cableFrom!, _cableTarget);
                 else if (_cableCard is not null) ConnectToCard(_cableFrom!, _cableCard);
@@ -373,6 +381,8 @@ public partial class Canvas
                 CommitLabel();
                 break;
         }
+        // a click on a service or hardware tile opens it in the device's panel
+        if (!moved && _tile is { } tile) State.FocusTile(tile.Device, tile.Kind, tile.Index);
         ResetGesture();
         OnHover(x, y);   // the hover from before the press is stale now
     }
@@ -407,6 +417,8 @@ public partial class Canvas
         _linkTarget = null;
         _replug = null;
         _lockedPress = null;
+        _tile = null;
+        _tileDrop = null;
         Rerender();
     }
 
@@ -1199,6 +1211,7 @@ public partial class Canvas
                 sb.Append($"<line x1=\"{F(r.X + 4)}\" y1=\"{F(y)}\" x2=\"{F(r.Right - 4)}\" y2=\"{F(y)}\" stroke=\"{sel}\" stroke-width=\"3\" stroke-linecap=\"round\" pointer-events=\"none\"/>");
             }
         }
+        AppendTileDrag(sb, sel);
         AppendLinkGesture(sb, sel);
         AppendPalettePreview(sb, sel);
         HandlesMarkup(sb);

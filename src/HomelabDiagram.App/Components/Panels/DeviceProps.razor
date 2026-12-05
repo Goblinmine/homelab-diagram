@@ -3,6 +3,7 @@
 @using HomelabDiagram.Core.Templates
 @using HomelabDiagram.App.Components.Fields
 @inherits NodePropsBase<DeviceNode>
+@inject JsBridge Js
 
 @{
     var d = Node;
@@ -101,7 +102,7 @@
     {
         var idx = i;
         var h = d.Hardware[i];
-        <details class="item">
+        <details class="item" id="@TileId("hardware", idx)">
             <summary><span class="item-title">@h.Value</span><span class="item-sub">@h.Label</span></summary>
             <div class="item-body">
                 <SelectField Label="@L["Kind"]" Value="@h.Label" Options="Loc(HardwareKinds)" AllowCustom CustomPlaceholder="@L["e.g. PSU, UPS, TPU"]"
@@ -109,7 +110,8 @@
                 <TextField Label="@L["Part"]" Value="@h.Value" ValueChanged='v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Value = v ?? "" }) })' />
                 <TextField Label="@L["Details"]" Value="@h.Sub" Placeholder="@L["e.g. {0}", L["passthrough → TrueNAS"]]" ValueChanged="v => Set(d, d with { Hardware = d.Hardware.SetItem(idx, h with { Sub = v }) })" />
                 <div class="item-actions">
-                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(d, d with { Hardware = Move(d.Hardware, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick='() => State.MoveTile(d.Id, "hardware", idx, idx - 1)'>@L["Move up"]</button>
+                    <button type="button" class="btn ghost small" disabled="@(idx == d.Hardware.Count - 1)" @onclick='() => State.MoveTile(d.Id, "hardware", idx, idx + 2)'>@L["Move down"]</button>
                     <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Hardware = d.Hardware.RemoveAt(idx) })">@L["Delete part"]</button>
                 </div>
             </div>
@@ -124,11 +126,16 @@
         <h3>@L["Services"] <span class="count">@d.Services.Count</span></h3>
         <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Services = d.Services.Add(new Service { Name = "Service" }) })'>@L["Add service"]</button>
     </div>
+    @if (d.Services.Count > 1 || d.ServiceColumns is not null)
+    {
+        <NumberField Label="@L["Columns"]" Value="d.ServiceColumns" Min="1" Max="Command.MaxServiceColumns" Hint="@L["Left empty: up to 3 side by side. 1 puts them one below the other."]"
+                     ValueChanged="v => Set(d, d with { ServiceColumns = v is { } n ? Math.Clamp((int)Math.Round(n), 1, Command.MaxServiceColumns) : null })" />
+    }
     @for (var i = 0; i < d.Services.Count; i++)
     {
         var idx = i;
         var s = d.Services[i];
-        <details class="item">
+        <details class="item" id="@TileId("service", idx)">
             <summary><span class="item-title">@s.Name</span><span class="item-sub">@s.Note</span></summary>
             <div class="item-body">
                 <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged='v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Name = v ?? "" }) })' />
@@ -137,6 +144,8 @@
                           IconsChanged="v => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = v.FirstOrDefault() }) })"
                           Pick="() => PickIcon(n => Set(d, d with { Services = d.Services.SetItem(idx, s with { Icon = n }) }))" />
                 <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick='() => State.MoveTile(d.Id, "service", idx, idx - 1)'>@L["Move up"]</button>
+                    <button type="button" class="btn ghost small" disabled="@(idx == d.Services.Count - 1)" @onclick='() => State.MoveTile(d.Id, "service", idx, idx + 2)'>@L["Move down"]</button>
                     <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Services = d.Services.RemoveAt(idx) })">@L["Delete service"]</button>
                 </div>
             </div>
@@ -177,7 +186,42 @@
     /// <summary>The sections the card's type hides (<see cref="TemplateSet.Hidden"/>), again with every change of the card.</summary>
     private IReadOnlyList<string> _hidden = [];
 
-    protected override void OnParametersSet() => _hidden = TemplateSet.BuiltIn.Hidden(Node);
+    protected override void OnParametersSet()
+    {
+        _hidden = TemplateSet.BuiltIn.Hidden(Node);
+        // a tile clicked on the canvas opens its entry; a tile moved (canvas or Move up / down) takes its open entry along
+        if (State.FocusedTile is { } f && f.Node == Node.Id && f.Click > _tileClick)
+        {
+            _tileClick = f.Click;
+            _reveal = TileId(f.Kind, f.Index);
+        }
+        if (State.TileMoved is { } m && m.Node == Node.Id && m.Seq > _tileMove)
+        {
+            _tileMove = m.Seq;
+            _moveOpen = (TileId(m.Kind, null), m.From, m.To);
+        }
+    }
+
+    /// <summary>The panel entry of a service or hardware part (without an index: what all of that kind start with).</summary>
+    private string TileId(string kind, int? index) => $"{(kind == "service" ? "svc" : "hw")}-{Node.Id}-{index}";
+
+    private int _tileClick, _tileMove;
+    private string? _reveal;
+    private (string Prefix, int From, int To)? _moveOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_moveOpen is { } mo)
+        {
+            _moveOpen = null;
+            await Js.InvokeVoid("moveOpen", mo.Prefix, mo.From, mo.To);
+        }
+        if (_reveal is { } id)
+        {
+            _reveal = null;
+            await Js.InvokeVoid("openInPanel", id);
+        }
+    }
 
     /// <summary>Show all options: every section, and Arranged as. Not saved; a new instance per selected node (@key on
     /// NodeProps), so it starts closed for each card.</summary>
@@ -246,7 +290,11 @@
     /// (deleting the last SSID doesn't close it under the pointer). A new instance per selected node (@key on NodeProps).</summary>
     private bool _wifiOpen;
 
-    protected override void OnInitialized() => _wifiOpen = Node is { Role: "ap" } or { Ssids.Count: > 0 };
+    protected override void OnInitialized()
+    {
+        _wifiOpen = Node is { Role: "ap" } or { Ssids.Count: > 0 };
+        _tileMove = State.TileMoved?.Seq ?? 0;
+    }
 
     private string SsidSummary(DeviceNode d) =>
         d.Ssids.Count == 0 ? L["none yet"] : d.Ssids.Count == 1 ? L["1 SSID"] : L["{0} SSIDs", d.Ssids.Count];

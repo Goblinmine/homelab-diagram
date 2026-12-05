@@ -252,9 +252,41 @@ public sealed class EditorState
 
     public void Select(Selection s)
     {
-        if (s.Single is null || s.Single != Selection.Single) (FocusedPort, ConnectFor, _ports) = (null, null, new HashSet<string>());
+        if (s.Single is null || s.Single != Selection.Single) (FocusedPort, ConnectFor, _ports, FocusedTile) = (null, null, new HashSet<string>(), null);
         Selection = s;
         Changed?.Invoke();
+    }
+
+    /// <summary>A service or hardware tile clicked on the canvas: its entry opens in the device's panel. <c>Click</c> counts
+    /// up with every click, so a second click on the same tile opens it again.</summary>
+    public (string Node, string Kind, int Index, int Click)? FocusedTile { get; private set; }
+
+    /// <summary>Select the device and open one of its services or hardware parts (<paramref name="kind"/> "service" or
+    /// "hardware") in its panel.</summary>
+    public void FocusTile(string node, string kind, int index)
+    {
+        if (Selection.Single != node) (FocusedPort, ConnectFor, _ports) = (null, null, new HashSet<string>());
+        Selection = new Selection(new HashSet<string> { node }, null);
+        FocusedTile = (node, kind, index, ++_tileClicks);
+        Changed?.Invoke();
+    }
+
+    private int _tileClicks;
+
+    /// <summary>The last service or hardware part moved to another place in its list (canvas or panel), so the panel's open
+    /// entries move along. <c>Seq</c> counts up with every move.</summary>
+    public (string Node, string Kind, int From, int To, int Seq)? TileMoved { get; private set; }
+
+    /// <summary>Move a device's service or hardware part from <paramref name="from"/> to before the one at <paramref name="to"/>
+    /// (count = to the end), in one undo step. False when it stays where it is.</summary>
+    public bool MoveTile(string node, string kind, int from, int to)
+    {
+        if (Project.Find(node) is not DeviceNode d || Edits.MoveTile(d, kind, from, to) is not { } cmd) return false;
+        var before = TileMoved;
+        TileMoved = (node, kind, from, to, (before?.Seq ?? 0) + 1);
+        if (Dispatch(cmd).Ok) return true;
+        TileMoved = before;
+        return false;
     }
 
     public void SelectNode(string id, bool add = false)
