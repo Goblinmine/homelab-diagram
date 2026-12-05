@@ -373,7 +373,7 @@ public static partial class LegacyInventory
                 if (node is not YamlMappingNode g) continue;
                 var item = Item(g, d.Id, null);
                 _nodes.Add(item);
-                Pools(g, d.Id, item.Name);
+                GuestPools(g, item.Id);
             }
 
             if (Get(m, "media_pipeline") is { } mp) _chains.Add(("Media pipeline", mp));
@@ -397,7 +397,7 @@ public static partial class LegacyInventory
                 {
                     var item = Item(g, gid, vlan, defaultKind: defaultKind);
                     _nodes.Add(item);
-                    Pools(g, deviceId, item.Name);
+                    GuestPools(g, item.Id);
                     count++;
                 }
             }
@@ -405,8 +405,23 @@ public static partial class LegacyInventory
         }
 
         /// <summary>
-        /// Storage pools or volumes (old: <c>pools</c> with disk groups; forks: <c>volumes</c> with shares) as POOL items in a
-        /// "Storage" zone of the device they are on: pools of a guest (a TrueNAS VM) go to its host. <paramref name="hostId"/>
+        /// The storage pools or volumes of a guest (a TrueNAS VM) as POOL items inside it, as the old tool drew them in its card;
+        /// its footer goes to the end of its note (a note too long for the header is drawn under the pools).
+        /// </summary>
+        private void GuestPools(YamlMappingNode g, string guestId)
+        {
+            var pools = Seq(g, "pools").Concat(Seq(g, "volumes")).OfType<YamlMappingNode>().ToList();
+            if (pools.Count == 0) return;
+            var at = _nodes.FindIndex(n => n.Id == guestId);
+            if (at < 0 || _nodes[at] is not ItemNode guest) return;
+            if (Sub(Str(g, "footer")) is { } footer)
+                _nodes[at] = guest with { Note = string.IsNullOrWhiteSpace(guest.Note) ? footer : $"{guest.Note} · {footer}" };
+            foreach (var pool in pools) _nodes.Add(Pool(pool, guestId));
+        }
+
+        /// <summary>
+        /// Storage pools or volumes (old: <c>pools</c> with disk groups; forks: <c>volumes</c> with shares) of a device as POOL
+        /// items in a "Storage" zone of it (a guest's pools go inside the guest: <see cref="GuestPools"/>). <paramref name="hostId"/>
         /// null = the NAS (else the server). Without any, they become a note as before.
         /// </summary>
         private void Pools(YamlMappingNode g, string? hostId, string? from)

@@ -100,19 +100,20 @@ public class LegacyImportTests
     }
 
     [Fact]
-    public void Storage_pools_of_the_truenas_vm_become_pool_items_on_its_host()
+    public void Storage_pools_of_the_truenas_vm_become_pool_items_inside_it()
     {
         var r = Legacy();
         var p = r.Project;
         var terra = Dev(p, "terra");
-        var storage = p.Children(terra.Id).OfType<ZoneNode>().Single(z => z.Name.StartsWith("Storage"));
-        Assert.Equal("Storage · TrueNAS SCALE", storage.Name);
-        Assert.Contains("hourly snapshots", storage.Note);                 // the old footer
-        var pools = p.Children(storage.Id).OfType<ItemNode>().ToList();
+        Assert.DoesNotContain(p.Children(terra.Id).OfType<ZoneNode>(), z => z.Name.StartsWith("Storage"));
+        var vm = p.Children(terra.Id).OfType<ItemNode>().Single(i => i.Ref == "133");
+        Assert.Equal("VM 133 · 6 vCPU · 16 GB · hourly snapshots · important datasets synced to Backblaze B2", vm.Note);   // + the old footer
+        var pools = p.Children(vm.Id).OfType<ItemNode>().ToList();
         Assert.Equal(["Vault", "FasterBoy"], pools.Select(x => x.Name));
         Assert.All(pools, x => Assert.Equal("POOL", x.Type));
-        Assert.Equal([0, 1], pools.Select(x => x.Column));
-        Assert.Contains(r.Warnings, w => w.ToString().Contains("The storage pools of TrueNAS SCALE are items in a Storage zone on terra"));
+        Assert.True(HomelabDiagram.Core.Commands.Command.CanHold(p, vm, pools[0]));
+        Assert.DoesNotContain(ProjectValidator.Check(p), x => x.Contains("Vault") || x.Contains("FasterBoy"));
+        Assert.DoesNotContain(r.Warnings, w => w.ToString().Contains("Storage zone"));
     }
 
     [Fact]

@@ -131,7 +131,7 @@ public static partial class LegacyInventory
                     Docker = g.Docker || Bool(m, "docker") == true || $"{key} {Name(m)}".Contains("docker", StringComparison.OrdinalIgnoreCase),
                 };
                 _nodes[_nodes.IndexOf(g)] = merged;
-                Pools(m, DeviceOf(g.Id), g.Name);
+                GuestPools(m, g.Id);
                 Warn("Added \"{0}\" to the item {1} {2} it describes.", key, g.Type, vmRef);
             }
 
@@ -281,9 +281,15 @@ public static partial class LegacyInventory
         {
             var d = (DeviceNode)_nodes.First(n => n.Id == deviceId);
             var guests = GuestListKeys.SelectMany(k => GuestItems(Get(m, k))).ToList();
-            InZoneIfMany(deviceId, "guests", "Guests", d.Vlan, guests.Count,
-                (i, parent, vlan) => Item(guests[i].M, parent, vlan, guests[i].Fallback));
-            foreach (var (g, fallback) in guests) Pools(g, deviceId, Name(g) ?? fallback);
+            var ids = new string[guests.Count];
+            InZoneIfMany(deviceId, "guests", "Guests", d.Vlan, guests.Count, (i, parent, vlan) =>
+            {
+                var item = Item(guests[i].M, parent, vlan, guests[i].Fallback);
+                ids[i] = item.Id;
+                return item;
+            });
+            // a guest's pools go inside it
+            for (var i = 0; i < guests.Count; i++) GuestPools(guests[i].M, ids[i]);
 
             var apps = Seq(m, "apps").Where(a => a is YamlMappingNode or YamlScalarNode { Value.Length: > 0 }).ToList();
             if (apps.Count > 0 && d.Role is "firewall" or "isp" or "switch" or "ap")
