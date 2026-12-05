@@ -749,7 +749,26 @@ public static class CableRouter
             var s = Score(pts, blockers, occupied) + (pts.Count >= 2 && pts.Count <= 4 && pts.Any(q => Math.Abs(q.Y - x.Lane) < 0.5) ? -8 : 0);
             if (s < bestScore) (best, bestScore) = (pts, s);
         }
+        // every candidate runs through a card: the cheapest way round it on a grid
+        if (bestScore >= Blocked && Around(x, a, b, blockers, occupied) is { } way && Score(way, blockers, occupied) < bestScore) best = way;
         return best ?? Clean([a, new Pt(a.X, x.Lane), new Pt(b.X, x.Lane), b]);
+    }
+
+    private const double Blocked = 100_000;
+
+    /// <summary>A way from <paramref name="a"/> to <paramref name="b"/> round every card (also the two it joins), or null.</summary>
+    private static List<Pt>? Around(Pending x, Pt a, Pt b, List<Rect> blockers, List<(Pt A, Pt B)> occupied)
+    {
+        var upper = x.UpperNode.Bounds.Inflate(6);
+        var lower = x.LowerNode.Bounds.Inflate(6);
+        var walls = new List<Rect>(blockers) { upper };
+        if (!ReferenceEquals(x.UpperNode, x.LowerNode)) walls.Add(lower);
+        // out of each port to just past its card's edge: the upper one down (both up when they sit side by side), into the lower one from above
+        var from = x.U ? a with { Y = Math.Min(a.Y - 24, upper.Y - 12) } : a with { Y = Math.Max(a.Y + 24, upper.Bottom + 12) };
+        var to = b with { Y = Math.Min(b.Y - 24, lower.Y - 12) };
+        var mid = OrthoGrid.Find(from, x.U ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, to, OrthoGrid.Heading.Down, walls, Clear, occupied,
+            new OrthoGrid.Costs(Bend: 30, Beside: 4, Near: 3, Crossing: 25));
+        return mid is null ? null : Clean([a, .. mid, b]);
     }
 
     private static double Score(List<Pt> pts, List<Rect> blockers, List<(Pt A, Pt B)> occupied)
@@ -760,7 +779,7 @@ public static class CableRouter
             var (p, q) = (pts[i], pts[i + 1]);
             score += Math.Abs(p.X - q.X) + Math.Abs(p.Y - q.Y);
             foreach (var r in blockers)
-                if (SegmentHits(p, q, r)) score += 100_000;
+                if (SegmentHits(p, q, r)) score += Blocked;
             foreach (var (u, v) in occupied)
                 score += Overlap(p, q, u, v) * 4 + (Crosses(p, q, u, v) ? 25 : 0);
         }

@@ -41,6 +41,8 @@ public static class LinkRouter
     private const double Clear = 12, Hug = 0.1;
     /// <summary>Lines closer than this side by side look like one; that costs <see cref="Beside"/> per px (other than a bundle's own).</summary>
     private const double Near = 8, Beside = 30;
+    /// <summary>A route that runs longer than this beside other links (px) is tried again on a grid.</summary>
+    private const double Crowded = 120;
 
     private enum Dir { None, Up, Down, Left, Right }
 
@@ -94,6 +96,9 @@ public static class LinkRouter
         /// <summary>The middles of the gaps between two cards too narrow for a lane <see cref="Clear"/> from both: x of the gaps
         /// side by side, y of the gaps one above the other.</summary>
         public List<double> GapXs = [], GapYs = [];
+        /// <summary>Lanes <see cref="Near"/> beside those middles where that still keeps <see cref="Clear"/> from both cards: a
+        /// second link through the gap.</summary>
+        public List<double> SideXs = [], SideYs = [];
     }
 
     public static List<RoutedLink> Route(RenderContext ctx, IReadOnlyDictionary<string, NodeLayout> layouts, IReadOnlyList<RoutedLink>? cables = null)
@@ -294,16 +299,25 @@ public static class LinkRouter
     {
         var xs = new HashSet<double>();
         var ys = new HashSet<double>();
+        var sx = new HashSet<double>();
+        var sy = new HashSet<double>();
+        static void Add(HashSet<double> mids, HashSet<double> sides, double lo, double hi)
+        {
+            var mid = Math.Round((lo + hi) / 2);
+            mids.Add(mid);
+            if ((hi - lo) / 2 - Near < Clear) return;
+            sides.Add(mid - Near);
+            sides.Add(mid + Near);
+        }
         foreach (var (_, a) in s.Cards)
             foreach (var (_, b) in s.Cards)
             {
                 var gx = b.X - a.Right;
-                if (gx > 0 && gx < 2 * (Gap + 5) && b.Y < a.Bottom && b.Bottom > a.Y) xs.Add(Math.Round((a.Right + b.X) / 2));
+                if (gx > 0 && gx < 2 * (Gap + 5) && b.Y < a.Bottom && b.Bottom > a.Y) Add(xs, sx, a.Right, b.X);
                 var gy = b.Y - a.Bottom;
-                if (gy > 0 && gy < 2 * (Gap + 5) && b.X < a.Right && b.Right > a.X) ys.Add(Math.Round((a.Bottom + b.Y) / 2));
+                if (gy > 0 && gy < 2 * (Gap + 5) && b.X < a.Right && b.Right > a.X) Add(ys, sy, a.Bottom, b.Y);
             }
-        s.GapXs = [.. xs];
-        s.GapYs = [.. ys];
+        (s.GapXs, s.GapYs, s.SideXs, s.SideYs) = ([.. xs], [.. ys], [.. sx], [.. sy]);
     }
 
     /// <summary>
@@ -538,9 +552,9 @@ public static class LinkRouter
             near.Add(r0 - n1);
             near.Add(r1 + n1);
         }
-        // and through the narrow gaps between cards, in the middle
+        // and through the narrow gaps between cards, in the middle (or beside it, for a second link through the gap)
         if (!fine)
-            foreach (var g in horizontal ? s.GapYs : s.GapXs)
+            foreach (var g in horizontal ? s.GapYs.Concat(s.SideYs) : s.GapXs.Concat(s.SideXs))
                 if (g > lo - 600 && g < hi + 600) near.Add(g);
         return near.Values();
     }
@@ -621,6 +635,14 @@ public static class LinkRouter
         return n;
     }
 
+    private static OrthoGrid.Heading Heading(Dir d) => d switch
+    {
+        Dir.Up => OrthoGrid.Heading.Up,
+        Dir.Down => OrthoGrid.Heading.Down,
+        Dir.Left => OrthoGrid.Heading.Left,
+        _ => OrthoGrid.Heading.Right,
+    };
+
     private static double Length(ReadOnlySpan<Pt> pts)
     {
         var len = 0.0;
@@ -637,7 +659,7 @@ public static class LinkRouter
         var lead = x.Bundle is { } bundle && bundle[0] != x && bundle[0].FromA is { } fa ? fa : null;
         List<Pt> along = x.Bundle is null ? [] : [.. x.Bundle.Where(m => m != x && m.Path is not null).SelectMany(m => m.Path!).Distinct()];
 
-        (double Cost, List<Pt> Pts, Approach A, Approach B, Pt C1, Pt C2)? best = null;
+        (double Cost, List<Pt> Pts, Approach A, Approach B, Pt C1, Pt C2, int Crossings)? best = null;
         // running along the bundle's own routes earns up to 0.7 per px and stretch back (see Shared): a candidate can only
         // be skipped early when it is dearer than the best one even with that rebate
         var rebate = x.Bundle is null ? 0 : 0.7 * x.Bundle.Where(m => m != x && m.Path is not null).Sum(m => m.Path!.Count - 1);
@@ -645,13 +667,11 @@ public static class LinkRouter
         bool Dearer(double lowest) => lowest >= bestCost;
         var buf = new Pt[16];
 
-        double TailCost(Approach aa, Approach bb)
-        {
-            // the stretch inside a card (a chip's way out) must keep off the other chips and the text
-            double Inside(Approach t, End e) => e.Nested ? Crossings(t.Tail, inner) * Cross : 0;
-            return aa.Cost + bb.Cost + Inside(aa, x.A) + Inside(bb, x.B)
-                + (lead is null && s.UsedEnds.Contains(Key(aa.Attach)) ? UsedEnd : 0) + (s.UsedEnds.Contains(Key(bb.Attach)) ? UsedEnd : 0);
-        }
+        // the stretch inside a card (a chip's way out) must keep off the other chips and the text
+        double Inside(Approach t, End e) => e.Nested ? Crossings(t.Tail, inner) * Cross : 0;
+        double CostA(Approach aa) => aa.Cost + Inside(aa, x.A) + (lead is null && s.UsedEnds.Contains(Key(aa.Attach)) ? UsedEnd : 0);
+        double CostB(Approach bb) => bb.Cost + Inside(bb, x.B) + (s.UsedEnds.Contains(Key(bb.Attach)) ? UsedEnd : 0);
+        double TailCost(Approach aa, Approach bb) => CostA(aa) + CostB(bb);
 
         // every candidate is checked in order of cost: length and bends (cheap, and most are already dearer than the best
         // one by then), crossings (stopping as soon as they make it dearer), then the stretches it shares with other links
@@ -675,14 +695,15 @@ public static class LinkRouter
                 var len = Length(pts);
                 var cost = tailCost + len + (n - 2) * Bend;
                 if (Dearer(cost - rebate * len)) return;
-                cost += Crossings(p, c1, c2, q, mids, (bestCost - cost + rebate * len) / Cross) * Cross;
+                var crossings = Crossings(p, c1, c2, q, mids, (bestCost - cost + rebate * len) / Cross);
+                cost += crossings * Cross;
                 if (Dearer(cost - rebate * len)) return;
                 cost += Hugging(pts, s, bestCost - cost + rebate * len);
                 if (Dearer(cost - rebate * len)) return;
                 cost += Shared(pts, x, s, rebate == 0 ? bestCost - cost : double.MaxValue);
                 if (cost < bestCost)
                 {
-                    best = (cost, [.. pts], aa, bb, c1, c2);
+                    best = (cost, [.. pts], aa, bb, c1, c2, crossings);
                     bestCost = cost;
                 }
             }
@@ -770,6 +791,28 @@ public static class LinkRouter
                             moved.Add((aa, bb));
                 }
             TryAll(moved, (chosen.C1, chosen.C2));
+        }
+        // every candidate runs through a card, or a long way on top of other links: the cheapest way on a grid, out of the most
+        // promising ways out
+        if (best is not { } found || found.Crossings > 0 || Along(found.Pts, x, s) > Crowded)
+        {
+            var taken = s.Occupied.Where(o => o.Owner is null || x.Bundle is null || !x.Bundle.Contains(o.Owner)).Select(o => (o.A, o.B)).ToList();
+            var outA = FromA(0).Where(a => a.Out != Dir.None).ToList();
+            var outB = fromB.Where(b => b.Out != Dir.None).ToList();
+            double Way(Approach t) => Length(CollectionsMarshal.AsSpan(t.Tail)) + (t.Tail.Count - 2) * Bend;
+            if (OrthoGrid.Find(
+                    [.. outA.Select(a => new OrthoGrid.Spot(a.Tail[^1], Heading(a.Out), CostA(a) + Way(a)))],
+                    [.. outB.Select(b => new OrthoGrid.Spot(b.Tail[^1], OrthoGrid.Opposite(Heading(b.Out)), CostB(b) + Way(b)))],
+                    outer, Gap, taken, new OrthoGrid.Costs(Bend, Beside, Near, 25, Clear, Hug), [.. s.Cards.Select(c => c.Rect)]) is var (mid, ia, ib))
+            {
+                var (aa, bb) = (outA[ia], outB[ib]);
+                var pts = CableRouter.Clean([.. aa.Tail, .. mid, .. Enumerable.Reverse(bb.Tail)]);
+                var span = CollectionsMarshal.AsSpan(pts);
+                var crossings = Crossings(mid, outer);
+                var cost = TailCost(aa, bb) + Length(span) + (pts.Count - 2) * Bend + crossings * Cross + Hugging(span, s, double.MaxValue)
+                    + Shared(span, x, s);
+                if (cost < bestCost) (best, bestCost) = ((cost, pts, aa, bb, mid[0], mid[0], crossings), cost);
+            }
         }
         if (best is not { } win)
         {
