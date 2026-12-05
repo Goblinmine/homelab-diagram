@@ -180,7 +180,7 @@ The command is the server in the folder you extracted (on Windows `HomelabDiagra
 **On a hosted server or Docker,** MCP is off unless you set a token of at least 16 characters (`openssl rand -hex 24` makes one) in `HOMELAB_MCP_TOKEN`:
 
 ```bash
-docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=<your token> --restart unless-stopped ghcr.io/goblinmine/homelab-diagram:latest
+docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=paste-your-token-here --restart unless-stopped ghcr.io/goblinmine/homelab-diagram:latest
 ```
 
 With Compose, put `HOMELAB_MCP_TOKEN: "<your token>"` under `environment:`. The log then says `MCP at /mcp with the token`. Clients send the token as a header: `claude mcp add --transport http homelab-diagram https://diagram.example.com/mcp --header "Authorization: Bearer <your token>"`; for Claude Desktop, `--url` is the server's address and `"env": { "HOMELAB_MCP_TOKEN": "<your token>" }` goes next to `args`. Each browser enters the token once in **Connect an assistant** before its tab takes calls. The token is the same for everyone who has it, so this is for a server you use alone or share with people you trust. Behind a reverse proxy, the tab talks to the server over a WebSocket: Caddy and Traefik pass it on, in Nginx Proxy Manager turn on **Websockets Support**.
