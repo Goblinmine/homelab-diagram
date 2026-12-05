@@ -66,6 +66,24 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
     private SvgEl? LineText(double x, double y, (string Text, bool Title) l, double max) =>
         l.Title ? d.Text(x, y, l.Text, TitleSize, T.Text, 500, maxWidth: max) : d.Text(x, y, l.Text, LineSize, T.Muted, maxWidth: max);
 
+    /// <summary>How wide the box is with its header on one line and its disk groups side by side, nothing wrapped.</summary>
+    public double NaturalWidth(ItemNode g, bool card)
+    {
+        var pool = g.Pool ?? new PoolInfo();
+        var header = d.Width(g.Name, card ? 17 : 15.5, 700) + Draw.DotsWidth(Ctx.OverlaysOf(g).Count)
+                     + (pool.Summary is { } s ? d.Width(s, 12.5) + 10 : 0) + (UsedText(pool) is { } u ? d.Width(u, 12) + 16 : 0);
+        double groups = 0;
+        foreach (var v in pool.Vdevs)
+        {
+            var lines = Lines(v);
+            var textW = lines.Count == 0 ? 0 : lines.Max(LineWidth);
+            var n = Math.Clamp(v.Count, 1, Commands.Command.MaxDisks);
+            var gw = v.Disk == DiskKind.Nvme ? NvmeW + (lines.Count == 0 ? 0 : 8 + textW) : Math.Max(n * (DiskW(v.Disk) + DiskGap) - DiskGap, textW);
+            groups += (groups > 0 ? GroupGap : 0) + gw;
+        }
+        return Math.Ceiling(Math.Max(header, groups) + 2 * Pad);
+    }
+
     /// <summary>Height of the pool box at width <paramref name="w"/> (a chip, or a wide card in a device).</summary>
     public double Height(ItemNode g, double w, bool card) => Box(g, 0, 0, w, card, null).H;
 

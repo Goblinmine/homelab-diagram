@@ -17,9 +17,12 @@ internal sealed class GuestRenderer(Draw d, DeviceRenderer dev, ZoneRenderer chi
     private const double ChipPad = 10, ChipGap = ZoneRenderer.ChipGap;
     /// <summary>Lines of the note under the items at most (the last one ends in "…").</summary>
     private const int FooterLines = 3;
+    /// <summary>Widest a one-column guest card grows so that its pools show their disk groups side by side.</summary>
+    private const double MaxPoolCardW = 760;
 
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
+    private readonly PoolRenderer _pool = new(d, dev);
 
     /// <summary>Is the item drawn as a guest card: it holds items and isn't inside an item itself (items hold items one level
     /// deep; what is deeper isn't drawn, the inventory lists it as a problem).</summary>
@@ -36,11 +39,15 @@ internal sealed class GuestRenderer(Draw d, DeviceRenderer dev, ZoneRenderer chi
     /// <summary>How many columns a wide card lays its items out in.</summary>
     private static int ColumnsOf(ItemNode g) => Math.Clamp(g.Columns ?? 1, 1, Commands.Command.MaxItemColumns);
 
-    /// <summary>The width a wide card needs: an item card's, or more for its columns of chips.</summary>
+    /// <summary>The width a wide card needs: an item card's, or more for its columns of chips, or (up to
+    /// <see cref="MaxPoolCardW"/>) for the pools inside it to show their disk groups side by side, as the old tool drew them.</summary>
     public double CardWidth(ItemNode g, double min)
     {
-        var cols = Holds(g) ? ColumnsOf(g) : 1;
-        return cols == 1 ? min : Math.Max(min, 2 * CardPad + cols * ZoneRenderer.ColW + (cols - 1) * ColGap);
+        if (!Holds(g)) return min;
+        var cols = ColumnsOf(g);
+        if (cols > 1) return Math.Max(min, 2 * CardPad + cols * ZoneRenderer.ColW + (cols - 1) * ColGap);
+        var pools = Inside(g).Where(i => i.HasPool).Select(i => _pool.NaturalWidth(i, card: false) + 2 * CardPad).DefaultIfEmpty(0).Max();
+        return Math.Max(min, Math.Min(MaxPoolCardW, pools));
     }
 
     /// <summary>
