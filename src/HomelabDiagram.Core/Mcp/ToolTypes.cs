@@ -52,6 +52,10 @@ public sealed record ToolContext(Project Project)
     /// <summary><c>render</c>: the fonts to embed in the SVG (the export's Fira files), so the PNG looks like the export; empty =
     /// none embedded (the rasteriser falls back to its own fonts, and text widths no longer match the layout).</summary>
     public IReadOnlyList<FontFile> Fonts { get; init; } = [];
+
+    /// <summary>The values for {0}, {1}… in <see cref="UndoLabel"/> (<see cref="History.UndoArgs"/>), so <c>undo_last</c> can say
+    /// which step it takes back.</summary>
+    public IReadOnlyList<string> UndoArgs { get; init; } = [];
 }
 
 /// <summary>
@@ -66,7 +70,15 @@ public sealed record ToolOutcome
     /// <summary>The answer of a read tool, or the summary of a change ("Added nas (NAS), cabled to switch port 3").</summary>
     public string Text { get; init; } = "";
 
-    /// <summary>The change, as one step; null for read tools and failures.</summary>
+    /// <summary>
+    /// The change, as one step; null for read tools, failures and a change that would change nothing (then <see cref="Text"/>
+    /// says so). The tool has applied it to the project it ran on, so it goes through on that project. The bridge, in the
+    /// same turn (nothing may change the project in between): <c>before = State.Project; r = State.Dispatch(Command)</c>,
+    /// which is <see cref="Layout.MakeRoom.With"/> + <see cref="History.Dispatch"/> as for every edit in the editor, so cards
+    /// a grown card now covers move away in the same undo step (no flag: every tool wants that, and the tools place new
+    /// cards on free spots, so it only acts where a card grew); then it answers
+    /// <c>ChangeResult.Of(outcome, before, State.Project, r.Created).ToJson()</c>, or <c>r.Error</c> as an error.
+    /// </summary>
     public Command? Command { get; init; }
 
     /// <summary>Things the model should know about a change that still went through ("network 30 was added").</summary>
@@ -81,7 +93,9 @@ public sealed record ToolOutcome
     /// <summary><c>render</c>: the longest side of the PNG in pixels.</summary>
     public int MaxPx { get; init; } = McpTools.DefaultMaxPx;
 
-    /// <summary><c>undo_last</c>: the bridge undoes the top step (the tool has checked that it is the assistant's).</summary>
+    /// <summary><c>undo_last</c>: the bridge undoes the top step (<c>State.Undo()</c>) and answers <see cref="Text"/>. The tool
+    /// has checked that it is the assistant's, from <see cref="ToolContext.UndoLabel"/>: the bridge passes the history's
+    /// <c>UndoLabel</c> and <c>UndoArgs</c> and undoes in the same turn.</summary>
     public bool Undo { get; init; }
 
     [JsonIgnore] public bool IsError => Error is not null;

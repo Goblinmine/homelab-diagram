@@ -77,15 +77,15 @@ public static partial class McpTools
         // ------------------------------------------------------------------ changing
         Adder("add_device", "Add a device",
             """
-            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: Other device, its tab text guessed from the name). network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point, a tunnel to or from a cloud host. Anything else goes into props, as in the project file. For many devices use add_devices.
+            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: what the name suggests, nas01 → NAS, else Other device); template internet adds the internet cloud. network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point, a tunnel to or from a cloud host, the internet's line (a tunnel into the box's WAN port), power from a UPS or PDU. Anything else goes into props, as in the project file. For many devices use add_devices.
             """,
             """
             {"type":"object","properties":{
               "name":{"type":"string","minLength":1,"description":"Its name, usually the hostname (shown in the card's tab)."},
-              "template":{"type":"string","description":"A device template id: isp, firewall, cloud, switch, ap, server, nas, sbc, cluster, workstation, client, kvm, iot, device, ups, pdu."},
+              "template":{"type":"string","description":"A device template id: isp, firewall, cloud, switch, ap, server, nas, sbc, cluster, workstation, client, kvm, iot, device, ups, pdu; or internet for the internet cloud."},
               "ip":{"type":"string","description":"Its address (192.168.1.10)."},
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
-              "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, or the host it has a tunnel to."},
+              "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
               "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),
@@ -146,7 +146,7 @@ public static partial class McpTools
 
         Adder("connect", "Link two cards",
             """
-            Adds a link from a to b. kind: cable (network cable, port to port; from_port/to_port default to a free port, or a new one), wireless (Wi-Fi from the access point or router to the client; label = the SSID), tunnel (WireGuard or site-to-site VPN, the internet line to the ISP box), power (from the UPS or PDU to what it feeds; label = the outlet), console (KVM, serial, a UPS's USB to the host it shuts down), flow (data a → b: port forward from the internet, label 443/tcp; reverse proxy to an app, label = host name; backup from the pool to its target; mount from a host to a pool, label = the shares). Default kind: what the editor picks for the two cards. Link aggregation: one connect per member cable, each with the same bond.
+            Adds a link from a to b. kind: cable (network cable, port to port; from_port/to_port default to a free port, or a new one), wireless (Wi-Fi from the access point or router to the client; label = the SSID), tunnel (WireGuard or site-to-site VPN, the internet line to the ISP box), power (from the UPS or PDU to what it feeds; label = the outlet), console (KVM, serial, a UPS's USB to the host it shuts down), flow (data a → b: port forward from the internet, label 443/tcp; reverse proxy to an app, label = host name; backup from the pool to its target; mount from a host to a pool, label = the shares). Default kind: what the editor picks for the two cards (the internet and a box: the tunnel into its WAN port). Wi-Fi, power and flows end on the card, without ports. Link aggregation: one connect per member cable, each with the same bond.
             """,
             """
             {"type":"object","properties":{

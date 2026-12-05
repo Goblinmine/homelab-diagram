@@ -95,6 +95,7 @@ public static partial class McpTools
                 "list_templates" => ListTemplates(),
                 "get_problems" => ReadTools.ProblemList(ctx),
                 "render" => ReadTools.Render(args, ctx),
+                _ when ChangeTools.Names.Contains(name) => ChangeTools.Run(name, args, ctx),
                 // WP2: the other tool bodies
                 _ => ToolOutcome.Fail($"{name} is not implemented yet."),
             };
