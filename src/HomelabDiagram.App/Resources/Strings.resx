@@ -30,6 +30,9 @@
   <data name="1 device" xml:space="preserve">
     <value>1 device</value>
   </data>
+  <data name="1 disk may fail" xml:space="preserve">
+    <value>1 disk may fail</value>
+  </data>
   <data name="1 field" xml:space="preserve">
     <value>1 field</value>
   </data>
@@ -275,6 +278,9 @@
   </data>
   <data name="Add to {0} rows" xml:space="preserve">
     <value>Add to {0} rows</value>
+  </data>
+  <data name="Add vdev" xml:space="preserve">
+    <value>Add vdev</value>
   </data>
   <data name="Add your devices here and arrange them on the canvas afterwards: a name and a type are enough, IP, network and what each one is connected to are quick to add too. Or import a list from a script, your router's DHCP table or a spreadsheet." xml:space="preserve">
     <value>Add your devices here and arrange them on the canvas afterwards: a name and a type are enough, IP, network and what each one is connected to are quick to add too. Or import a list from a script, your router's DHCP table or a spreadsheet.</value>
@@ -816,6 +822,9 @@
   <data name="Delete them (Delete); one undo brings them back" xml:space="preserve">
     <value>Delete them (Delete); one undo brings them back</value>
   </data>
+  <data name="Delete vdev" xml:space="preserve">
+    <value>Delete vdev</value>
+  </data>
   <data name="Delete {0}" xml:space="preserve">
     <value>Delete {0}</value>
   </data>
@@ -896,6 +905,24 @@
   </data>
   <data name="Disconnect" xml:space="preserve">
     <value>Disconnect</value>
+  </data>
+  <data name="Disk" xml:space="preserve">
+    <value>Disk</value>
+  </data>
+  <data name="Disk accent and usage bar" xml:space="preserve">
+    <value>Disk accent and usage bar</value>
+  </data>
+  <data name="Disk group" xml:space="preserve">
+    <value>Disk group</value>
+  </data>
+  <data name="Disk outline" xml:space="preserve">
+    <value>Disk outline</value>
+  </data>
+  <data name="Disk type" xml:space="preserve">
+    <value>Disk type</value>
+  </data>
+  <data name="Disks" xml:space="preserve">
+    <value>Disks</value>
   </data>
   <data name="Dismiss" xml:space="preserve">
     <value>Dismiss</value>
@@ -1016,6 +1043,9 @@
   </data>
   <data name="Editor" xml:space="preserve">
     <value>Editor</value>
+  </data>
+  <data name="Empty: how many disks may fail, told from the layout" xml:space="preserve">
+    <value>Empty: how many disks may fail, told from the layout</value>
   </data>
   <data name="Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one." xml:space="preserve">
     <value>Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.</value>
@@ -1178,6 +1208,9 @@
   </data>
   <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
     <value>Found {0} SSIDs but no device to put them on.</value>
+  </data>
+  <data name="Free" xml:space="preserve">
+    <value>Free</value>
   </data>
   <data name="Free port" xml:space="preserve">
     <value>Free port</value>
@@ -1475,6 +1508,9 @@
   </data>
   <data name="Layers, {0} hidden" xml:space="preserve">
     <value>Layers, {0} hidden</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Layout</value>
   </data>
   <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
     <value>Leave empty for a network without VLAN tagging</value>
@@ -1908,6 +1944,9 @@
   <data name="One end" xml:space="preserve">
     <value>One end</value>
   </data>
+  <data name="One entry per vdev or disk group (data, special, log, cache…): its layout, its disks and their model. Each disk is drawn on the pool." xml:space="preserve">
+    <value>One entry per vdev or disk group (data, special, log, cache…): its layout, its disks and their model. Each disk is drawn on the pool.</value>
+  </data>
   <data name="One line on what this network may reach, e.g. internet only" xml:space="preserve">
     <value>One line on what this network may reach, e.g. internet only</value>
   </data>
@@ -2094,8 +2133,8 @@
   <data name="Policy" xml:space="preserve">
     <value>Policy</value>
   </data>
-  <data name="Pool or volume; add its datasets or shares as rows" xml:space="preserve">
-    <value>Pool or volume; add its datasets or shares as rows</value>
+  <data name="Pool or volume: its disks, how full it is, its datasets and shares" xml:space="preserve">
+    <value>Pool or volume: its disks, how full it is, its datasets and shares</value>
   </data>
   <data name="Port" xml:space="preserve">
     <value>Port</value>
@@ -2361,6 +2400,9 @@
   <data name="Reverse link" xml:space="preserve">
     <value>Reverse link</value>
   </data>
+  <data name="Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
   <data name="Room" xml:space="preserve">
     <value>Room</value>
   </data>
@@ -2595,6 +2637,9 @@
   <data name="Show {0} on the card" xml:space="preserve">
     <value>Show {0} on the card</value>
   </data>
+  <data name="Shown after the name. Empty: the disks counted by kind." xml:space="preserve">
+    <value>Shown after the name. Empty: the disks counted by kind.</value>
+  </data>
   <data name="Shown as host.your-domain" xml:space="preserve">
     <value>Shown as host.your-domain</value>
   </data>
@@ -2621,6 +2666,9 @@
   </data>
   <data name="Shown when there is no public host" xml:space="preserve">
     <value>Shown when there is no public host</value>
+  </data>
+  <data name="Shown with the count, e.g. 7× Seagate Exos 16 TB" xml:space="preserve">
+    <value>Shown with the count, e.g. 7× Seagate Exos 16 TB</value>
   </data>
   <data name="Shown with the number of cables and their speed: {0}" xml:space="preserve">
     <value>Shown with the number of cables and their speed: {0}</value>
@@ -2688,8 +2736,14 @@
   <data name="Storage pool" xml:space="preserve">
     <value>Storage pool</value>
   </data>
+  <data name="Storage pools" xml:space="preserve">
+    <value>Storage pools</value>
+  </data>
   <data name="Subnet" xml:space="preserve">
     <value>Subnet</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
   </data>
   <data name="Switch" xml:space="preserve">
     <value>Switch</value>
@@ -2768,6 +2822,9 @@
   </data>
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
+  </data>
+  <data name="The bar turns orange from 85 %" xml:space="preserve">
+    <value>The bar turns orange from 85 %</value>
   </data>
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
@@ -3024,6 +3081,18 @@
   <data name="Upload" xml:space="preserve">
     <value>Upload</value>
   </data>
+  <data name="Usable" xml:space="preserve">
+    <value>Usable</value>
+  </data>
+  <data name="Usage" xml:space="preserve">
+    <value>Usage</value>
+  </data>
+  <data name="Usage bar, empty part" xml:space="preserve">
+    <value>Usage bar, empty part</value>
+  </data>
+  <data name="Usage bar, nearly full" xml:space="preserve">
+    <value>Usage bar, nearly full</value>
+  </data>
   <data name="Use CIDR notation, e.g. 192.168.1.0/24" xml:space="preserve">
     <value>Use CIDR notation, e.g. 192.168.1.0/24</value>
   </data>
@@ -3032,6 +3101,9 @@
   </data>
   <data name="Use {0} for all of them" xml:space="preserve">
     <value>Use {0} for all of them</value>
+  </data>
+  <data name="Used (%)" xml:space="preserve">
+    <value>Used (%)</value>
   </data>
   <data name="Used by 1 port, card or link" xml:space="preserve">
     <value>Used by 1 port, card or link</value>
@@ -3213,6 +3285,9 @@
   <data name="here now" xml:space="preserve">
     <value>here now</value>
   </data>
+  <data name="hourly snapshots" xml:space="preserve">
+    <value>hourly snapshots</value>
+  </data>
   <data name="in {0}" xml:space="preserve">
     <value>in {0}</value>
   </data>
@@ -3240,6 +3315,9 @@
   <data name="member of {0}" xml:space="preserve">
     <value>member of {0}</value>
   </data>
+  <data name="metadata · 22 / 118 GiB used" xml:space="preserve">
+    <value>metadata · 22 / 118 GiB used</value>
+  </data>
   <data name="model {0}" xml:space="preserve">
     <value>model {0}</value>
   </data>
@@ -3257,6 +3335,9 @@
   </data>
   <data name="no nodes yet: pick them in the panel" xml:space="preserve">
     <value>no nodes yet: pick them in the panel</value>
+  </data>
+  <data name="no redundancy" xml:space="preserve">
+    <value>no redundancy</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
@@ -3351,6 +3432,9 @@
   <data name="used: {0}" xml:space="preserve">
     <value>used: {0}</value>
   </data>
+  <data name="{0} % used" xml:space="preserve">
+    <value>{0} % used</value>
+  </data>
   <data name="{0} (from the name)" xml:space="preserve">
     <value>{0} (from the name)</value>
   </data>
@@ -3396,11 +3480,17 @@
   <data name="{0} devices · {1} items · {2} links · {3} networks" xml:space="preserve">
     <value>{0} devices · {1} items · {2} links · {3} networks</value>
   </data>
+  <data name="{0} disks may fail" xml:space="preserve">
+    <value>{0} disks may fail</value>
+  </data>
   <data name="{0} doesn't apply to {1}." xml:space="preserve">
     <value>{0} doesn't apply to {1}.</value>
   </data>
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
+  </data>
+  <data name="{0} free" xml:space="preserve">
+    <value>{0} free</value>
   </data>
   <data name="{0} from {1}" xml:space="preserve">
     <value>{0} from {1}</value>
@@ -3488,6 +3578,9 @@
   </data>
   <data name="{0} tags" xml:space="preserve">
     <value>{0} tags</value>
+  </data>
+  <data name="{0} usable" xml:space="preserve">
+    <value>{0} usable</value>
   </data>
   <data name="{0} zones" xml:space="preserve">
     <value>{0} zones</value>
