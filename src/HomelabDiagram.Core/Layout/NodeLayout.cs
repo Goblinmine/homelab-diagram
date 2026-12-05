@@ -16,8 +16,8 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
 public readonly record struct Slot(double Y, int Index);
 
 /// <summary>
-/// Clickable / droppable part of a node (local coordinates): a nested node (zone, group, guest) or a
-/// drop area (a zone column, a device's guest list).
+/// Clickable / droppable part of a node (local coordinates): a nested node (zone, group, guest), a
+/// drop area (a zone column, a device's guest list) or a tile that can be dragged within its list (a service, a hardware part).
 /// </summary>
 public sealed record HitRegion(string Id, string Kind, Rect Rect)
 {
@@ -29,6 +29,9 @@ public sealed record HitRegion(string Id, string Kind, Rect Rect)
     public string? Container { get; init; }
     /// <summary>Child kinds the slots accept, space separated ("group guest").</summary>
     public string? Accepts { get; init; }
+    /// <summary>A device's service or hardware tile (kind "service" / "hardware", <see cref="Container"/> = the device): its
+    /// place in the device's list. -1 for other regions.</summary>
+    public int Index { get; init; } = -1;
 
     public bool Takes(string kind) => Accepts is not null && Accepts.Split(' ').Contains(kind);
 }

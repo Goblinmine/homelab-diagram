@@ -324,6 +324,13 @@
                       }
                     }
                   },
+                  "serviceColumns": {
+                    "description": "How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other). Missing: up to 3.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
                   "ssids": {
                     "type": "array",
                     "items": {

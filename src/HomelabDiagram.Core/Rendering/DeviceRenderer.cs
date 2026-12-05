@@ -272,20 +272,25 @@ internal sealed class DeviceRenderer(Draw d)
             {
                 body.Add(d.Text(x + 2, y0 + 12, Ctx.L("HARDWARE"), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Hardware.Count; i++)
-                    body.Add(HardwareTile(n.Hardware[i], x, y0 + 22 + i * (HwH + HwGap), HwW));
+                {
+                    var hy = y0 + 22 + i * (HwH + HwGap);
+                    body.Add(HardwareTile(n.Hardware[i], x, hy, HwW));
+                    regions.Add(Tile(n, "hardware", i, new Rect(x, hy, HwW, HwH)));
+                }
                 contentBottom = Math.Max(contentBottom, y0 + 22 + n.Hardware.Count * (HwH + HwGap) - HwGap);
                 regions.Add(Block(x, y0, HwW, 22 + n.Hardware.Count * (HwH + HwGap) - HwGap));
                 x += HwW + ColGap;
             }
             if (n.Services.Count > 0)
             {
-                var cols = Math.Min(3, n.Services.Count);
+                var cols = ServiceColumns(n);
                 body.Add(d.Text(x + 2, y0 + 12, Ctx.L("SERVICES"), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Services.Count; i++)
                 {
                     var sx = x + i % cols * (SvcW + 9);
                     var sy = y0 + 22 + i / cols * (SvcH + 8);
                     body.Add(ServiceTile(n.Services[i], sx, sy));
+                    regions.Add(Tile(n, "service", i, new Rect(sx, sy, SvcW, SvcH)));
                 }
                 contentBottom = Math.Max(contentBottom, y0 + 22 + (n.Services.Count + cols - 1) / cols * (SvcH + 8) - 8);
                 regions.Add(Block(x, y0, cols * (SvcW + 9) - 9, 22 + (n.Services.Count + cols - 1) / cols * (SvcH + 8) - 8));
@@ -474,6 +479,16 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(d.Text(x + 50, y + 50, hw.Sub, Math.Round(ss, 2), T.Muted));
         return g;
     }
+
+    /// <summary>How many columns the services are drawn in: the device's own number (1–4), else up to 3; never more than
+    /// there are services.</summary>
+    public static int ServiceColumns(DeviceNode n) =>
+        Math.Max(1, Math.Min(n.ServiceColumns is { } c ? Math.Clamp(c, 1, Commands.Command.MaxServiceColumns) : 3, n.Services.Count));
+
+    /// <summary>A service or hardware tile: dragged to another place in its list on the canvas (not a link obstacle of its
+    /// own: the block around the tiles is).</summary>
+    private static HitRegion Tile(DeviceNode n, string kind, int index, Rect r) =>
+        new($"{n.Id}:{kind}:{index}", kind, r) { Container = n.Id, Index = index };
 
     private SvgEl ServiceTile(Service s, double x, double y)
     {

@@ -136,6 +136,9 @@ public sealed record DeviceNode : Node
     public bool ShowPortRow { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
     public ImmutableList<Service> Services { get; init; } = [];
+    /// <summary>How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other).
+    /// Missing: up to 3.</summary>
+    public int? ServiceColumns { get; init; }
     public ImmutableList<Ssid> Ssids { get; init; } = [];
     /// <summary>Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.</summary>
     public ImmutableList<string>? Overlays { get; init; }

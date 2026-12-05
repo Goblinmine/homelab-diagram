@@ -67,6 +67,21 @@ public class JsonTests
     }
 
     [Fact]
+    public void Service_columns_are_saved_and_files_without_them_still_open()
+    {
+        var p = TestData.Small().Run(new SetNodeProps { Id = "srv", Props = new() { ["serviceColumns"] = 1 } });
+        var json = ProjectJson.Serialize(p);
+        Assert.Contains("\"serviceColumns\": 1", json);
+        Assert.Equal(1, ProjectJson.Deserialize(json).Find<DeviceNode>("srv")!.ServiceColumns);
+
+        Assert.DoesNotContain("serviceColumns", ProjectJson.Serialize(TestData.Small()));
+        Assert.Null(p.Run(new SetNodeProps { Id = "srv", Props = new() { ["serviceColumns"] = null } }).Find<DeviceNode>("srv")!.ServiceColumns);
+        // 1–4 only; the device stays as it was
+        Assert.False(new SetNodeProps { Id = "srv", Props = new() { ["serviceColumns"] = 0 } }.Apply(p).Ok);
+        Assert.False(new SetNodeProps { Id = "srv", Props = new() { ["serviceColumns"] = 5 } }.Apply(p).Ok);
+    }
+
+    [Fact]
     public void Commands_round_trip()
     {
         var c = new Batch { Commands = [new MoveNode { Id = "pc", X = 1, Y = 2 }, new Connect { Link = new Link { Id = "", A = new("a", "1"), B = new("b", "2") } }] };
