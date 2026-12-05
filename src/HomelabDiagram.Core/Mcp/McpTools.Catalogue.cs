@@ -87,7 +87,7 @@ public static partial class McpTools
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
               "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
               "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
-              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
+              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),
 
@@ -135,7 +135,7 @@ public static partial class McpTools
 
         Changer("update_node", "Change a card",
             """
-            Changes a node's properties, as in the project file (name, ip, model, os, vlan, trunk, ports, services, hardware, ssids, rows, overlays, members, icons, a pool's disks and use in pool, url, notes, tags, fields…). Each key in props replaces the old value: a list or object is replaced whole, so send every port, service, row or the whole pool (read them with get_node first); null removes a property. Ports that disappear take their cables with them. template changes what it is, as the editor's Type does (name, addresses, ports, cables and children stay). Moving it elsewhere is move_node.
+            Changes a node's properties, as in the project file (name, ip, model, os, vlan, trunk, ports, services, hardware, ssids, rows, overlays, members, icons, a pool's disks and use in pool, url, notes, tags, fields…). Each key in props replaces the old value: a list or object is replaced whole, so send every port, service, row or the whole pool (read them with get_node first); null removes a property. serviceColumns (1–4) sets how many columns a device's services are drawn in (1: one below the other; null: up to 3); their order is the order of the services list. Ports that disappear take their cables with them. template changes what it is, as the editor's Type does (name, addresses, ports, cables and children stay). Moving it elsewhere is move_node.
             """,
             """
             {"type":"object","properties":{

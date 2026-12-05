@@ -9,8 +9,9 @@ namespace HomelabDiagram.App.Components;
 
 /// <summary>
 /// Locked objects on the canvas. A locked card, area, note or panel takes the pointer only on its name (or the lock badge of a
-/// panel without one), on what is inside it (zones, groups, items) and on its ports; everywhere else a press passes through to
-/// what lies behind or on it (a cable, a card in a locked area, the empty canvas, where a box selection starts). The browser
+/// panel without one), on what is inside it (zones, groups, items, service and hardware tiles) and on its ports; everywhere
+/// else a press passes through to what lies behind or on it (a cable, a card in a locked area, the empty canvas, where a box
+/// selection starts). The browser
 /// does the same: the canvas draws the body without pointer events and transparent shapes over the parts that stay live
 /// (<see cref="LockMarkup"/>), so both agree. Its name selects it, but dragging from there doesn't move it.
 /// </summary>
