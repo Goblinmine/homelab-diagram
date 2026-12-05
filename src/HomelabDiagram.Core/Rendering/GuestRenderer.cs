@@ -82,6 +82,7 @@ internal sealed class GuestRenderer(Draw d, DeviceRenderer dev, ZoneRenderer chi
         el.Add(inner.El);
         el.Add(footer);
         DropRegion(g, new Rect(x, y, w, h), inner, regions);
+        Blocks(x, y, w, headerH, inner.Bottom, y + h, regions);
         return (el, h);
     }
 
@@ -99,7 +100,16 @@ internal sealed class GuestRenderer(Draw d, DeviceRenderer dev, ZoneRenderer chi
         el.Add(inner.El);
         el.Add(footer);
         DropRegion(g, new Rect(x, y, w, h), inner, regions);
+        Blocks(x, y, w, headerH, inner.Bottom, y + h, regions);
         return (el, h);
+    }
+
+    /// <summary>Links to the items inside keep off the guest's header and footer text: they leave through its sides.</summary>
+    private static void Blocks(double x, double y, double w, double headerH, double innerBottom, double bottom, List<HitRegion>? regions)
+    {
+        if (regions is null) return;
+        regions.Add(DeviceRenderer.Block(x + 8, y + 6, w - 16, headerH - 12));
+        if (bottom - innerBottom > 20) regions.Add(DeviceRenderer.Block(x + 8, innerBottom + 6, w - 16, bottom - innerBottom - 12));
     }
 
     private sealed record Laid(SvgEl El, double Bottom, List<Slot> Slots, Rect Area);

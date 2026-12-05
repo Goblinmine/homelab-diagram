@@ -900,6 +900,8 @@ button.inv-box:active { transform: scale(.94); }
 .inv-show svg { width: 16px; height: 16px; }
 .inv-name { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 500; }
 .inv-name.nested { padding-left: var(--s5); }
+/* an item inside an item (a pool in its VM) */
+.inv-name.nested.deeper { padding-left: calc(var(--s5) * 2); }
 .inv-col-ip, .inv-col-hostname, .inv-col-ref { font-variant-numeric: tabular-nums; }
 .inv-net { display: inline-flex; align-items: center; gap: var(--s1); margin-right: var(--s2); }
 .inv-net.inherited { color: var(--text-muted); }

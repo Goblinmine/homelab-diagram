@@ -1097,7 +1097,7 @@
         {
             case "name":
                 @* indented under its host only in the diagram's order; sorted or grouped, the host may be anywhere *@
-                <span class="inv-name @(r.Depth > 0 && _sort is null && _group == "none" ? "nested" : null)">
+                <span class="inv-name @(r.Depth > 0 && _sort is null && _group == "none" ? (r.Depth > 1 ? "nested deeper" : "nested") : null)">
                     <img class="ol-icon" src="@IconFor(r.Node)" alt="" />
                     <span class="inv-text">@r.Name</span>
                 </span>

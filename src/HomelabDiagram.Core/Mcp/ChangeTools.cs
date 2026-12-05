@@ -245,12 +245,13 @@ internal static partial class ChangeTools
             if (parentId is null)
                 throw new Refused(kind switch
                 {
-                    "item" => "An item needs a parent: the device, zone or group it runs in.",
+                    "item" => "An item needs a parent: the device, zone or group it runs in, or the item (a VM) it runs in.",
                     "zone" => "A zone needs a parent: the device it is in.",
                     _ => "A group needs a parent: the zone it is in.",
                 });
             parent = NodeArg(p, parentId, "parent");
             if (!Command.Accepts(parent.Kind, kind)) throw new Refused($"{Named(parent)} is {A(parent)} and can't hold {A(kind)}: {Holders(kind)}.");
+            if (OneLevel(p, parent, null) is { } why) throw new Refused(why);
         }
         else if (parentId is not null) throw new Refused($"{A(kind)} is top-level (parent is for items, zones and groups); in_area puts it into an area.");
 
@@ -633,6 +634,8 @@ internal static partial class ChangeTools
                 throw new Refused($"{Named(n)} is a top-level card: it moves only into an area (a room, rack, site). Items, zones and groups move into devices, zones and groups.");
             if (!Command.Accepts(into.Kind, n.Kind)) throw new Refused($"{Named(into)} is {A(into)} and can't hold {A(n)}: {Holders(n.Kind)}.");
             if (n.Parent == into.Id) throw new Refused($"{Named(n)} is in {Named(into)} already.");
+            if (n.Id == into.Id || IsInside(p, into, n.Id)) throw new Refused($"{Named(into)} is inside {Named(n)}, so {Named(n)} can't go into it.");
+            if (OneLevel(p, into, n) is { } why) throw new Refused(why);
             var move = TreeMove.MoveTo(p, n.Id, into.Id) ?? throw new Refused($"{Named(n)} can't go into {Named(into)}: it is inside it.");
             w.Do(move);
             if (into is ZoneNode zone && w.P.Find(n.Id) is ItemNode or GroupNode && FreeColumn(p, zone) is var col
@@ -989,10 +992,30 @@ internal static partial class ChangeTools
 
     private static string A(string kind) => kind is "item" or "area" or "internet" ? $"an {kind}" : $"a {kind}";
 
+    /// <summary>Why an item can't go into this item (items hold items one level deep), or null when it can.
+    /// <paramref name="n"/>: the item moved there (null: a new one).</summary>
+    private static string? OneLevel(Project p, Node into, Node? n)
+    {
+        if (into is not ItemNode) return null;
+        if (into.Parent is { } up && p.Find(up) is ItemNode outer)
+            return $"{Named(into)} is inside {Named(outer)}: items hold items one level deep, so put it into {Named(outer)} instead.";
+        if (n is not null && Command.HoldsItems(p, n.Id))
+            return $"{Named(n)} holds items itself, so it can't go into an item (items hold items one level deep).";
+        return null;
+    }
+
+    /// <summary>Is <paramref name="n"/> inside the node with this id (at any depth)?</summary>
+    private static bool IsInside(Project p, Node n, string id)
+    {
+        for (var up = n.Parent; up is not null; up = p.Find(up)?.Parent)
+            if (up == id) return true;
+        return false;
+    }
+
     /// <summary>Where a nested kind goes.</summary>
     private static string Holders(string kind) => kind switch
     {
-        "item" => "an item goes into a device, a zone or a group",
+        "item" => "an item goes into a device, a zone, a group, or an item (a VM, one level deep)",
         "zone" => "a zone goes into a device",
         "group" => "a group goes into a zone",
         _ => $"{A(kind)} is top-level",

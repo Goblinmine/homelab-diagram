@@ -140,7 +140,7 @@ internal static class ReadTools
     {
         public const string Legend =
             "Outline (id \"name\" · type · ip · net <network key>[+overlay keys] · → linked to: cables first, then per kind · in <room / rack>). " +
-            "Items are indented under their device and zone; an item without its own net is on its zone's (or its device's) network.";
+            "Items are indented under their device and zone, and under the item (a VM) they run in; an item without its own net is on its holder's network.";
 
         private readonly Project _p;
         private readonly int _limit;

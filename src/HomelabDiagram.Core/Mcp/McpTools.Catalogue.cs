@@ -121,15 +121,15 @@ public static partial class McpTools
 
         Adder("add_node", "Add an item, zone, group, area or note",
             """
-            Adds a node that is not a device. item: a VM, container, app, pod or storage pool, inside a device (a wide card), a zone or a group (a chip). zone: a bordered area inside a device, such as DMZ, Docker or Storage. group: an optional heading inside a zone. area: a frame for a place (room, rack, site, cloud provider); in_area puts it into another one. note: free text. template (list_templates) gives an item its type and icon, or an area its kind of place. Properties as in the project file go into props.
+            Adds a node that is not a device. item: a VM, container, app, pod or storage pool, inside a device (a wide card), a zone or a group (a chip), or inside an item one level deep (a TrueNAS VM's pools, a Docker VM's containers: the VM is then drawn as a card with them inside). zone: a bordered area inside a device, such as DMZ, Docker or Storage. group: an optional heading inside a zone. area: a frame for a place (room, rack, site, cloud provider); in_area puts it into another one. note: free text. template (list_templates) gives an item its type and icon, or an area its kind of place. Properties as in the project file go into props.
             """,
             """
             {"type":"object","properties":{
               "kind":{"type":"string","enum":["item","zone","group","area","note"]},
-              "parent":{"type":"string","description":"Where it goes: a device (item, zone), a zone (group, item) or a group (item). Not for area and note."},
+              "parent":{"type":"string","description":"Where it goes: a device (item, zone), a zone (group, item), a group (item) or an item that isn't inside an item (item). Not for area and note."},
               "in_area":{"type":"string","description":"For an area or note: the id of the area to put it in. Default: beside the diagram."},
               "template":{"type":"string","description":"vm, ct, docker, app, pod or pool for an item; zone; group; room, rack, site, provider or area for an area; note."},
-              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, overlays; a POOL's disks and use: pool {usedPercent, free, usable, layout (summary, default counted from the disks), vdevs [{role (data, special, log, cache, spare), layout (RAIDZ1, mirror, stripe, single disk, SHR…), disk (hdd, ssd or nvme), count, model, note}]}, its datasets or shares as rows. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. All: url, notes, tags, fields."}
+              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, columns (1–4: the items inside it side by side, on a wide card in a device), overlays; a POOL's disks and use: pool {usedPercent, free, usable, layout (summary, default counted from the disks), vdevs [{role (data, special, log, cache, spare), layout (RAIDZ1, mirror, stripe, single disk, SHR…), disk (hdd, ssd or nvme), count, model, note}]}, its datasets or shares as rows. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. All: url, notes, tags, fields."}
             },"required":["kind"],"additionalProperties":false}
             """),
 
@@ -182,12 +182,12 @@ public static partial class McpTools
 
         Changer("move_node", "Move into another container",
             """
-            Moves an item, zone or group into another device, zone or group (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. Never positions: the editor places it. After moving many cards, call arrange once.
+            Moves an item, zone or group into another device, zone or group, or an item into an item (a pool into its TrueNAS VM; one level deep) (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. Never positions: the editor places it. After moving many cards, call arrange once.
             """,
             """
             {"type":"object","properties":{
               "id":{"type":"string"},
-              "into":{"type":"string","description":"Id of a device (for an item or zone), a zone (group or item), a group (item), or an area (a top-level card)."}
+              "into":{"type":"string","description":"Id of a device (for an item or zone), a zone (group or item), a group (item), an item that isn't inside an item (item), or an area (a top-level card)."}
             },"required":["id","into"],"additionalProperties":false}
             """),
 

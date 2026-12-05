@@ -118,11 +118,12 @@ public sealed class TemplateSet
 
     /// <summary>
     /// What "Add container or app" puts into a device, zone or group: a container (CT) on a server (a hypervisor), a Docker
-    /// container anywhere else (a NAS, a Pi, a router).
+    /// container anywhere else (a NAS, a Pi, a router) and in an item (a VM).
     /// </summary>
     public Template ContainerFor(Project p, string containerId)
     {
         var n = p.Find(containerId);
+        if (n is ItemNode) return Find("docker")!;
         while (n is not null and not DeviceNode) n = n.Parent is { } up ? p.Find(up) : null;
         // a cluster runs pods (k3s), unless it is a Proxmox cluster (containers) or Docker Swarm
         if (n is DeviceNode { IsCluster: true } c)
