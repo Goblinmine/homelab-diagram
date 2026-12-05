@@ -1554,6 +1554,9 @@
   <data name="Leave empty to fit the content" xml:space="preserve">
     <value>Leave empty to fit the content</value>
   </data>
+  <data name="Left empty: up to 3 side by side. 1 puts them one below the other." xml:space="preserve">
+    <value>Left empty: up to 3 side by side. 1 puts them one below the other.</value>
+  </data>
   <data name="Left out details the editor can't hold yet: {0}." xml:space="preserve">
     <value>Left out details the editor can't hold yet: {0}.</value>
   </data>
@@ -1740,6 +1743,12 @@
   <data name="Move between rows; the details follow" xml:space="preserve">
     <value>Move between rows; the details follow</value>
   </data>
+  <data name="Move down" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Move hardware" xml:space="preserve">
+    <value>Move hardware</value>
+  </data>
   <data name="Move into" xml:space="preserve">
     <value>Move into</value>
   </data>
@@ -1748,6 +1757,9 @@
   </data>
   <data name="Move label" xml:space="preserve">
     <value>Move label</value>
+  </data>
+  <data name="Move service" xml:space="preserve">
+    <value>Move service</value>
   </data>
   <data name="Move the choice; Enter takes it" xml:space="preserve">
     <value>Move the choice; Enter takes it</value>
