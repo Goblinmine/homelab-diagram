@@ -35,7 +35,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
     </td>
     <td align="center" width="33%">
       <b>With an AI</b><br>
-      <sub>An AI interviews you about your lab and writes the project file (<a href="CLAUDE.md"><code>CLAUDE.md</code></a> tells it how). Open the file and the editor arranges everything.</sub>
+      <sub>An AI interviews you about your lab and writes the project file (<a href="CLAUDE.md"><code>CLAUDE.md</code></a> tells it how). Open the file and the editor arranges everything. Or <a href="#connect-an-ai-assistant-mcp">connect it over MCP</a> and watch it build the diagram in your tab.</sub>
     </td>
     <td align="center" width="33%">
       <b>From what you have</b><br>
@@ -146,16 +146,55 @@ services:
 
 **HTTPS and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager like any web app, pointed at port 8080; nothing to configure in the container. Serve it at the root of a (sub)domain (`https://diagram.example.com/`); a sub-path (`https://example.com/diagram/`) doesn't work with the image yet, the static `-web.zip` above can do that. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
 
+### Connect an AI assistant (MCP)
+
+An AI assistant such as Claude Code can work on the diagram that is open in your editor tab, over MCP (Model Context Protocol). It asks about your lab and adds the networks, devices, VMs, cables and Wi-Fi links while you watch; you drag the cards into shape as it goes. It can also read the diagram, find cards, list its problems and look at a picture of it.
+
+This needs the editor's own server: the download, Docker or `dotnet run`. The online version has no server, so it has no MCP.
+
+**Claude Code:** start the editor, then run once:
+
+```bash
+claude mcp add --transport http homelab-diagram http://127.0.0.1:4780/mcp
+```
+
+Add `--scope user` to have it in every folder, not only the one you run it in. Then start Claude Code and say *"help me make a diagram of my homelab"*. **Connect an assistant** in the editor's status bar shows the command with your editor's address and a **Copy** button. When port 4780 is taken, the server uses another one and prints its MCP address when it starts; start it with a fixed port (`--port 4790`) if you want the address to stay the same.
+
+**Claude Desktop** and other clients that start a program instead of connecting over HTTP: the server has a bridge mode for them. In `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "homelab-diagram": {
+      "command": "/full/path/to/homelab-diagram/HomelabDiagram.Server",
+      "args": ["--mcp-stdio", "--url", "http://127.0.0.1:4780/mcp"]
+    }
+  }
+}
+```
+
+The command is the server in the folder you extracted (on Windows `HomelabDiagram.Server.exe`, with `\\` between folders). Restart Claude Desktop afterwards. The bridge only passes the calls on: start the editor as usual and keep its tab open.
+
+**You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](docs/usage.md#let-an-ai-assistant-edit-the-diagram).
+
+**On a hosted server or Docker,** MCP is off unless you set a token of at least 16 characters (`openssl rand -hex 24` makes one) in `HOMELAB_MCP_TOKEN`:
+
+```bash
+docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=<your token> --restart unless-stopped ghcr.io/goblinmine/homelab-diagram:latest
+```
+
+With Compose, put `HOMELAB_MCP_TOKEN: "<your token>"` under `environment:`. The log then says `MCP at /mcp with the token`. Clients send the token as a header: `claude mcp add --transport http homelab-diagram https://diagram.example.com/mcp --header "Authorization: Bearer <your token>"`; for Claude Desktop, `--url` is the server's address and `"env": { "HOMELAB_MCP_TOKEN": "<your token>" }` goes next to `args`. Each browser enters the token once in **Connect an assistant** before its tab takes calls. The token is the same for everyone who has it, so this is for a server you use alone or share with people you trust. Behind a reverse proxy, the tab talks to the server over a WebSocket: Caddy and Traefik pass it on, in Nginx Proxy Manager turn on **Websockets Support**.
+
 ## Your data stays with you
 
 - The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
 - The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab. The Docker image serves it to your network and keeps running; it stores nothing either, and diagrams stay in each visitor's browser.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
+- An AI assistant connected over MCP sees nothing until you click **Allow** in the editor tab. After that, what it reads (the diagram as it is, with real names and addresses) goes to that assistant's provider, as anything you type into its chat does. The editor itself sends it nowhere: the assistant's program talks to your server, which passes each call to your tab. The diagram stays in your browser and your files as before.
 
 ## Roadmap
 
-- An MCP connection, so an AI assistant can edit the open diagram live
 - A light theme, a hosted version
 - The Docker image under a sub-path (`https://example.com/diagram/`), set by an environment variable
 

@@ -222,6 +222,19 @@ What names nothing (or several things) stays in a note or a field. The report sa
 
 ## Working with an AI
 
+An AI can write a project file that you open, or, connected over MCP, change the diagram in your tab while you watch (below).
+
 The project file is plain JSON, described by the [JSON Schema](../schema/homelab-diagram.schema.json). [`CLAUDE.md`](../CLAUDE.md) tells an AI agent how to interview you about your lab and write the file. Positions are optional: open the file and the editor arranges everything.
 
 With [Claude Code](https://claude.com/claude-code), open this repository and say *"help me make a diagram of my homelab"*. Other agents can use `CLAUDE.md` and the schema the same way. Icons named in the file are downloaded when you open it; a name the icon collection doesn't have shows the name's first letter on the card: click the card and pick another icon.
+
+### Let an AI assistant edit the diagram
+
+An assistant that speaks MCP (Model Context Protocol), such as Claude Code, can read and change the diagram open in your tab: it asks about your lab and adds networks, devices, VMs, cables and Wi-Fi links one round at a time, and you drag the cards into shape as it goes. It needs the editor's own server (the download, Docker or `dotnet run`); the online version has none, so its status bar has no **Connect an assistant**.
+
+- **Connect:** **Connect an assistant** in the status bar shows the command that adds the editor to Claude Code, with this editor's address, and **Copy**: `claude mcp add --transport http homelab-diagram http://127.0.0.1:4780/mcp` (another port when the server had to pick one). Run it once in a terminal; Claude Code keeps it. **Other assistants** gives the address for any MCP client that connects over HTTP. Claude Desktop starts a program instead: the [README](../README.md#connect-an-ai-assistant-mcp) has its entry.
+- **Allow:** the first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** (with the assistant's name, when it gives one). **Allow** lets it read and change this diagram until you click **Disconnect**, reload or close the tab; nothing is remembered after that. **Not now** turns it away, and it is told not to try again until you ask. Without an answer the question closes after a minute. What the assistant reads (the diagram as it is, not redacted) goes to its provider.
+- **While it works:** the status bar shows **Assistant connected** (**Assistant working…** during a call) and **Disconnect**; after **Disconnect** its next call asks again. Each change is one undo step named after what it did ("Assistant: add device nas", "Assistant: connect nas to switch"): the status bar says it with **Undo**, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it like any other step. The assistant can take back its own last step, never one of yours. Cards it adds are placed as when you add them and brought into view. You can keep working meanwhile; while you drag something, its change waits until you let go. Its changes are autosaved like yours; save the file as usual.
+- **Several tabs:** its calls go to the tab where you clicked **Allow**; when none has, to the tab you used last, which asks.
+- **When it can't reach the diagram:** with no editor tab open, the assistant is told to ask you to open the editor. MCP doesn't keep the local server running: it stops about 10 seconds after the last tab closes, as always. A browser may pause a tab in the background; then the assistant asks you to bring the editor tab to the front.
+- **A hosted server or Docker** offers MCP only with a token (`HOMELAB_MCP_TOKEN`, see the [README](../README.md#connect-an-ai-assistant-mcp)); without it there is no **Connect an assistant**. The command in the dialog then has a place for the token, which the assistant's program sends with every call, and each browser enters it once in the dialog before its tab takes calls.
