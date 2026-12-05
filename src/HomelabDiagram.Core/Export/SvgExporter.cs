@@ -12,6 +12,10 @@ public sealed record ExportOptions
     public bool DotGrid { get; init; } = true;
     /// <summary>font-family/weight → WOFF2 bytes to embed, so the file renders the same everywhere.</summary>
     public IReadOnlyList<FontFile> Fonts { get; init; } = [];
+    /// <summary>Only this part of the diagram, in diagram coordinates (<see cref="SvgExporter.RegionOf"/>: some cards with a
+    /// margin); null = the whole diagram with <see cref="Padding"/> around it. Everything is still drawn, so what lies in the
+    /// region around those cards shows too.</summary>
+    public Rect? Region { get; init; }
 }
 
 public sealed record FontFile(string Family, int Weight, byte[] Woff2);
@@ -29,7 +33,7 @@ public static class SvgExporter
     public static string Export(DiagramLayout layout, ExportOptions options)
     {
         var t = layout.Ctx.Theme;
-        var b = layout.Bounds.Inflate(options.Padding);
+        var b = options.Region ?? layout.Bounds.Inflate(options.Padding);
         var sb = new StringBuilder();
         sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{SvgEl.F(b.W)}\" height=\"{SvgEl.F(b.H)}\" ")
           .Append($"viewBox=\"0 0 {SvgEl.F(b.W)} {SvgEl.F(b.H)}\">");
@@ -50,6 +54,23 @@ public static class SvgExporter
         WriteScene(layout, sb);
         sb.Append("</g></svg>");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// The part of the diagram that shows some nodes: the cards that hold them (a nested node counts as its top-level card) and
+    /// the routes of the links between those cards, with <paramref name="margin"/> around. Null when none of them is drawn.
+    /// </summary>
+    public static Rect? RegionOf(DiagramLayout layout, IEnumerable<string> ids, double margin = 48)
+    {
+        var p = layout.Ctx.Project;
+        var cards = ids.Select(id => DiagramLayout.TopLevelOf(p, id)).Where(layout.Nodes.ContainsKey).ToHashSet();
+        Rect? r = null;
+        foreach (var id in cards) r = r is { } x ? Rect.Union(x, layout.Nodes[id].Bounds) : layout.Nodes[id].Bounds;
+        if (r is not { } region) return null;
+        foreach (var l in layout.Links)
+            if (cards.Contains(DiagramLayout.TopLevelOf(p, l.Link.A.Node)) && cards.Contains(DiagramLayout.TopLevelOf(p, l.Link.B.Node)))
+                foreach (var pt in l.Points) region = Rect.Union(region, new Rect(pt.X, pt.Y, 0, 0));
+        return region.Inflate(margin);
     }
 
     /// <summary>The areas, then links between cards, then the cards, then those links' labels, then links to something inside a

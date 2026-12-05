@@ -89,7 +89,12 @@ public static partial class McpTools
         {
             return name switch
             {
+                "get_overview" => ReadTools.Overview(args, ctx),
+                "find" => ReadTools.Find(args, ctx),
+                "get_node" => ReadTools.NodeDetails(args, ctx),
                 "list_templates" => ListTemplates(),
+                "get_problems" => ReadTools.ProblemList(ctx),
+                "render" => ReadTools.Render(args, ctx),
                 // WP2: the other tool bodies
                 _ => ToolOutcome.Fail($"{name} is not implemented yet."),
             };

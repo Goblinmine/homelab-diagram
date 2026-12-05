@@ -20,7 +20,7 @@ public static partial class McpTools
         // ------------------------------------------------------------------ reading
         Reader("get_overview", "Overview of the diagram",
             """
-            Start here. The diagram's title and file, its networks (key, VLAN, subnet, policy), and an outline with one line per device and item: id · type · name · ip · network · → what it is connected to · location (room, rack), items indented under the device they run on. Ends with counts and the number of problems. With under: only that device and what runs on it, or what is in that area.
+            Start here. The diagram's title and file, its networks (key, VLAN, subnet, policy), and an outline with one line per device, zone and item: id "name" · type · ip · network · → what it is linked to · location (room, rack), zones and items indented under the device they run on. Ends with the areas, counts and the number of problems. With under: only that device and what runs on it, or what is in that area.
             """,
             """
             {"type":"object","properties":{
@@ -31,7 +31,7 @@ public static partial class McpTools
 
         Reader("find", "Find cards",
             """
-            Finds devices, items, zones and areas by anything you remember about them: name, id, IP, hostname, type (NAS, VM, Docker, Rack), model, tag, a field's value, a service or app, a network, exposure (public, local, LAN, VPN) or the room or rack it is in. Every word must match (case-insensitive). Returns id, kind, name and what matched. The other tools take ids: use this to turn a name into one.
+            Finds devices, items, zones and areas by anything you remember about them: name, id, IP, hostname, type (NAS, VM, Docker, Rack), model, tag, a field's value, a service or app, a network, exposure (public, local, LAN, VPN) or the room or rack it is in. Every word must match (case-insensitive). Returns id, kind, name and what matched; networks too, by key, name or subnet. The other tools take ids: use this to turn a name into one.
             """,
             """
             {"type":"object","properties":{
@@ -64,11 +64,11 @@ public static partial class McpTools
 
         Reader("render", "Draw the diagram",
             """
-            A PNG of the diagram as the editor draws it, or of some cards only (ids: those cards and the links between them). Use it at milestones to check the layout and what the user sees; not after every change (images cost many tokens, and the user watches the live tab).
+            A PNG of the diagram as the editor draws it, or a close-up of some cards (ids: the part around those cards and the links between them, with a margin; whatever else lies there shows too). Use it at milestones to check the layout and what the user sees; not after every change (images cost many tokens, and the user watches the live tab).
             """,
             """
             {"type":"object","properties":{
-              "ids":{"type":"array","items":{"type":"string"},"description":"Only these cards (ids of top-level nodes or of nodes inside them); default the whole diagram."},
+              "ids":{"type":"array","items":{"type":"string"},"description":"Show the part around these cards (ids of top-level nodes or of nodes inside them, which count as their card); default the whole diagram."},
               "max_px":{"type":"integer","minimum":256,"maximum":4096,"default":1568,"description":"Longest side of the image in pixels."},
               "redacted":{"type":"boolean","default":false,"description":"Draw it as a redacted export: domain, SSID names and public IPs replaced, shown fields left out."}
             },"additionalProperties":false}

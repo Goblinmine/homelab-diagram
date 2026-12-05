@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Export;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
@@ -47,6 +48,10 @@ public sealed record ToolContext(Project Project)
 
     /// <summary>The label of the top undo step (<see cref="History.UndoLabel"/>), for <c>undo_last</c>; null when there is none.</summary>
     public string? UndoLabel { get; init; }
+
+    /// <summary><c>render</c>: the fonts to embed in the SVG (the export's Fira files), so the PNG looks like the export; empty =
+    /// none embedded (the rasteriser falls back to its own fonts, and text widths no longer match the layout).</summary>
+    public IReadOnlyList<FontFile> Fonts { get; init; } = [];
 }
 
 /// <summary>
