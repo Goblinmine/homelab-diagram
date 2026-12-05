@@ -201,11 +201,17 @@
   <data name="Add app" xml:space="preserve">
     <value>Add app</value>
   </data>
+  <data name="Add app item" xml:space="preserve">
+    <value>Add app item</value>
+  </data>
   <data name="Add area here" xml:space="preserve">
     <value>Add area here</value>
   </data>
   <data name="Add bend here" xml:space="preserve">
     <value>Add bend here</value>
+  </data>
+  <data name="Add container" xml:space="preserve">
+    <value>Add container</value>
   </data>
   <data name="Add container or app" xml:space="preserve">
     <value>Add container or app</value>
@@ -248,6 +254,9 @@
   </data>
   <data name="Add part" xml:space="preserve">
     <value>Add part</value>
+  </data>
+  <data name="Add pool" xml:space="preserve">
+    <value>Add pool</value>
   </data>
   <data name="Add port" xml:space="preserve">
     <value>Add port</value>
@@ -897,6 +906,9 @@
   <data name="Device, zone or group name, IP…" xml:space="preserve">
     <value>Device, zone or group name, IP…</value>
   </data>
+  <data name="Device, zone, group or item name, IP…" xml:space="preserve">
+    <value>Device, zone, group or item name, IP…</value>
+  </data>
   <data name="Devices" xml:space="preserve">
     <value>Devices</value>
   </data>
@@ -1437,11 +1449,20 @@
   <data name="It gets a tunnel to {0}." xml:space="preserve">
     <value>It gets a tunnel to {0}.</value>
   </data>
+  <data name="It goes last into the device, zone or group you pick, or into an item such as a VM." xml:space="preserve">
+    <value>It goes last into the device, zone or group you pick, or into an item such as a VM.</value>
+  </data>
+  <data name="It goes last into the device, zone or group you pick, with what is inside it." xml:space="preserve">
+    <value>It goes last into the device, zone or group you pick, with what is inside it.</value>
+  </data>
   <data name="It goes last into the device, zone or group you pick." xml:space="preserve">
     <value>It goes last into the device, zone or group you pick.</value>
   </data>
   <data name="It has no IP address" xml:space="preserve">
     <value>It has no IP address</value>
+  </data>
+  <data name="It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Select each and use Move to… to put it elsewhere." xml:space="preserve">
+    <value>It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Select each and use Move to… to put it elsewhere.</value>
   </data>
   <data name="Item" xml:space="preserve">
     <value>Item</value>
@@ -1977,6 +1998,9 @@
   <data name="Only this item" xml:space="preserve">
     <value>Only this item</value>
   </data>
+  <data name="Only when it differs from the network of the item it is in" xml:space="preserve">
+    <value>Only when it differs from the network of the item it is in</value>
+  </data>
   <data name="Open" xml:space="preserve">
     <value>Open</value>
   </data>
@@ -2147,6 +2171,9 @@
   </data>
   <data name="Pool or volume: its disks, how full it is, its datasets and shares" xml:space="preserve">
     <value>Pool or volume: its disks, how full it is, its datasets and shares</value>
+  </data>
+  <data name="Pools, containers or apps with an address of their own that run in it, such as a TrueNAS VM's pools or a Docker VM's containers. They are drawn inside its card." xml:space="preserve">
+    <value>Pools, containers or apps with an address of their own that run in it, such as a TrueNAS VM's pools or a Docker VM's containers. They are drawn inside its card.</value>
   </data>
   <data name="Port" xml:space="preserve">
     <value>Port</value>
@@ -2898,6 +2925,9 @@
   <data name="The inventory, ready to add devices by name, type, IP and what each one is connected to" xml:space="preserve">
     <value>The inventory, ready to add devices by name, type, IP and what each one is connected to</value>
   </data>
+  <data name="The items inside it side by side. In a zone they are one below the other." xml:space="preserve">
+    <value>The items inside it side by side. In a zone they are one below the other.</value>
+  </data>
   <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>The link between {0} and {1} uses the network “{2}”, which doesn't exist</value>
   </data>
@@ -3521,6 +3551,12 @@
   </data>
   <data name="{0} is a {1} now." xml:space="preserve">
     <value>{0} is a {1} now.</value>
+  </data>
+  <data name="{0} is inside {1}, which can't hold it, so it isn't drawn" xml:space="preserve">
+    <value>{0} is inside {1}, which can't hold it, so it isn't drawn</value>
+  </data>
+  <data name="{0} is inside {1}, which is inside {2}: items hold items one level deep, so it isn't drawn" xml:space="preserve">
+    <value>{0} is inside {1}, which is inside {2}: items hold items one level deep, so it isn't drawn</value>
   </data>
   <data name="{0} is inside “{1}”, which isn't in the diagram" xml:space="preserve">
     <value>{0} is inside “{1}”, which isn't in the diagram</value>
