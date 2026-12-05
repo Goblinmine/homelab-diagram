@@ -622,7 +622,7 @@ internal static partial class ChangeTools
             var map = ctx.CardBounds is { } drawn ? Layout.Areas.Of(p, drawn) : Layout.Areas.Of(p);
             if (map.AreaOf(n.Id) == area.Id) throw new Refused($"{Named(n)} is in {Named(area)} already.");
             if (n is AreaNode && map.Inside(n.Id).Contains(area.Id)) throw new Refused($"{Named(area)} is inside {Named(n)}: an area can't go into an area inside it.");
-            w.DoAll(AutoPlace.MoveInto(p, map, n.Id, area.Id, ctx.CardBounds).Commands);
+            w.DoAll(AutoPlace.MoveInto(p, map, n.Id, area.Id).Commands);
         }
         else
         {

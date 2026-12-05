@@ -20,11 +20,50 @@ public sealed class AreaMap
     {
         _parent = parent;
         _areas = areas;
+        _order = [.. order];
         // the content of each area in file order
-        _children = order.Where(parent.ContainsKey).ToLookup(id => parent[id]);
+        _children = _order.Where(parent.ContainsKey).ToLookup(id => parent[id]);
     }
 
     public static AreaMap Empty { get; } = new([], [], []);
+
+    private readonly List<string> _order;
+
+    /// <summary>
+    /// The same map with the top-level node <paramref name="id"/> (and what is inside it, when it is an area) put into the
+    /// area <paramref name="area"/>, as if it had been dropped there: for laying out an area with a card that is still to come.
+    /// </summary>
+    public AreaMap With(string id, string area, AreaNode areaNode)
+    {
+        var parent = new Dictionary<string, string>(_parent) { [id] = area };
+        var areas = new Dictionary<string, AreaNode>(_areas) { [area] = areaNode };
+        var order = _order.Contains(id) ? _order : [.. _order, id];
+        return new AreaMap(parent, areas, order);
+    }
+
+    /// <summary>
+    /// <paramref name="after"/>, except that the nodes in <paramref name="unmoved"/> are in the area they were in in
+    /// <paramref name="before"/> (or in none): a frame that a command made bigger doesn't swallow what it now covers.
+    /// </summary>
+    internal static AreaMap Blend(AreaMap after, AreaMap before, IEnumerable<string> unmoved)
+    {
+        var parent = new Dictionary<string, string>(after._parent);
+        foreach (var id in unmoved)
+            if (before._parent.TryGetValue(id, out var was) && after._areas.ContainsKey(was)) parent[id] = was;
+            else parent.Remove(id);
+        // (an area moved into one that stays put, which was in it before: the one that stayed leaves it)
+        foreach (var id in unmoved)
+        {
+            var steps = 0;
+            for (var cur = parent.GetValueOrDefault(id); cur is not null && steps < 64; cur = parent.GetValueOrDefault(cur), steps++)
+                if (cur == id)
+                {
+                    parent.Remove(id);
+                    break;
+                }
+        }
+        return new AreaMap(parent, after._areas, after._order);
+    }
 
     /// <summary>No top-level node is inside an area.</summary>
     public bool IsEmpty => _parent.Count == 0;

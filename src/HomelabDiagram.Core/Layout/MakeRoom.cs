@@ -11,8 +11,9 @@ namespace HomelabDiagram.Core.Layout;
 /// grew downward, right when it grew sideways, by the overlap plus <see cref="Gap"/>, and so on for whatever a moved card then
 /// runs into. Overlaps that were there before are left alone. Inside an area (a room, a rack, a site) a grown card pushes the
 /// cards of that area only and the frame grows around them; the area, frame and content together, then makes room outside
-/// like a card, and is pushed as a whole. Empty areas never move or push. A card moved or added into an area that stays put
-/// (dropped there, or added into it by a palette click) makes the frame grow to hold it, which pushes the same way.
+/// like a card, and is pushed as a whole; an empty area is pushed like a card (a room grown over it would swallow it). A card
+/// moved or added into an area that stays put (dropped there, or added into it by a palette click) makes the frame grow to
+/// hold it, which pushes the same way.
 /// Locked nodes are never moved or resized here: a locked card stays put (a card pushed onto it stays there too), a locked
 /// frame doesn't grow, and an area that holds a locked card isn't pushed.
 /// </summary>
@@ -93,6 +94,11 @@ public static class MakeRoom
                 framesWere[a.Id] = before.Find(a.Id) is AreaNode old ? Areas.Frame(old) with { X = a.X!.Value, Y = a.Y!.Value } : frames[a.Id];
             }
             map = Areas.Of(after, member);
+            // a frame the command made bigger doesn't swallow what it now covers: what didn't move stays in the area it was in
+            var was = before.TopLevel.Where(n => n.X is not null && n.Y is not null)
+                .ToDictionary(n => n.Id, n => n is AreaNode a ? Areas.Frame(a) : RectBefore(n));
+            var unmoved = after.TopLevel.Where(n => !arrived.Contains(n.Id) && before.Find(n.Id) is { } o && o.X == n.X && o.Y == n.Y).Select(n => n.Id);
+            map = AreaMap.Blend(map, Areas.Of(before, was), unmoved);
         }
         string? Outermost(string id) => map.IsEmpty ? null : map.Chain(id) is { Count: > 0 } chain ? chain[0].Id : null;
 
@@ -144,13 +150,16 @@ public static class MakeRoom
             if (now.W > was.W || now.H > was.H) outerPushes.Add(new(scope, was, now, now.H > was.H, now.W > was.W));
         }
 
-        // outside the areas: cards and whole areas with what is in them (empty areas never move or push)
+        // outside the areas: cards, and whole areas with what is in them (or empty)
         var outer = new Dictionary<string, Rect>();
         var members = new Dictionary<string, IReadOnlyList<string>>();
         foreach (var n in after.TopLevel)
         {
-            if (n is AreaNode && frames.TryGetValue(n.Id, out var f) && Outermost(n.Id) is null && map.Inside(n.Id) is { Count: > 0 } held)
-                (outer[n.Id], members[n.Id]) = (f, held);
+            if (n is AreaNode && frames.TryGetValue(n.Id, out var f) && Outermost(n.Id) is null)
+            {
+                outer[n.Id] = f;
+                if (map.Inside(n.Id) is { Count: > 0 } held) members[n.Id] = held;
+            }
             else if (n is not AreaNode && rects.TryGetValue(n.Id, out var r) && Outermost(n.Id) is null)
                 outer[n.Id] = r;
         }
@@ -167,6 +176,7 @@ public static class MakeRoom
                     if (rects.TryGetValue(m, out var r)) rects[m] = r.Offset(dx, dy);
                     else if (frames.TryGetValue(m, out var fr)) frames[m] = fr.Offset(dx, dy);
             }
+            else if (frames.ContainsKey(id)) frames[id] = to;
             else rects[id] = to;
         }
 
