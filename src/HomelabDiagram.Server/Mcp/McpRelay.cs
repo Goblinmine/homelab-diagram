@@ -216,8 +216,9 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
         }
         catch (OperationCanceledException)
         {
+            // the client gave up or cancelled: nobody reads this answer (an exception would only put a stack trace in the log)
             await CancelAsync(call.CallId, "cancelled");
-            throw;
+            return Wire.Result(call.CallId, "Cancelled.", isError: true);
         }
         finally
         {

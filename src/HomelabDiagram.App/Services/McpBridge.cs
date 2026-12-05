@@ -239,33 +239,36 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
                 return Error(call, WireError.Busy, "The user is dragging something in the editor. Try again in a moment.");
 
             var before = state.Project;
-            var project = before;
+            var ctx = Context(before);
             if (call.Tool == "render")
             {
-                // icons the diagram names but doesn't have yet: fetched for the picture (the diagram keeps its undo history)
+                // icons the diagram names but doesn't have yet: fetched for the picture only, so the user's undo history stays
+                // (FetchMissingAsync would start it over); and the export's fonts, so text is as wide as it was laid out
                 var iconCmds = await icons.DownloadMissingAsync(before);
-                if (iconCmds.Count > 0 && new Batch { Commands = [.. iconCmds] }.Apply(before) is { Ok: true } withIcons) project = withIcons.Project!;
+                if (iconCmds.Count > 0 && new Batch { Commands = [.. iconCmds] }.Apply(before) is { Ok: true } withIcons)
+                    ctx = ctx with { Project = withIcons.Project! };
+                ctx = ctx with { Fonts = await export.FontsAsync() };
                 ct.ThrowIfCancellationRequested();
             }
-            var outcome = RunTool(call.Tool, call.Args, Context(project));
+            var outcome = RunTool(call.Tool, call.Args, ctx);
             if (outcome.Error is { } error) return Wire.Result(call.CallId, error, isError: true);
             if (outcome.Undo) return UndoLast(call, outcome);
             if (outcome.Svg is { } svg)
             {
                 var png = await export.RasterizeAsync(svg, outcome.MaxPx);
-                var text = outcome.Text.Length > 0 ? outcome.Text : "The diagram as the editor draws it.";
-                return Wire.Result(call.CallId, $"{text} ({png.Width} × {png.Height} px)", png: png.Data);
+                var text = outcome.Text.Length > 0 ? outcome.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.";
+                return Wire.Result(call.CallId, text, png: png.Data);
             }
             if (outcome.Command is not { } command) return Wire.Result(call.CallId, outcome.Text);
 
             var tried = command.Apply(before);
             if (!tried.Ok) return Wire.Result(call.CallId, tried.Error!, isError: true);
             // icons the change names that the diagram doesn't have: downloaded now and added in the same undo step
-            var icons1 = await icons.DownloadMissingAsync(tried.Project!, before);
+            var newIcons = await icons.DownloadMissingAsync(tried.Project!, before);
             ct.ThrowIfCancellationRequested();
             // the user changed something (or started a drag) while the icons came: the tool again, on what is there now
             if ((!ReferenceEquals(state.Project, before) || state.History.InPreview) && attempt < 2) continue;
-            var step = icons1.Count == 0 ? command : new Batch { Commands = [command, .. icons1], Name = command.Label, NameArgs = command.LabelArgs };
+            var step = newIcons.Count == 0 ? command : new Batch { Commands = [command, .. newIcons], Name = command.Label, NameArgs = command.LabelArgs };
             return Apply(call, outcome, step);
         }
     }
