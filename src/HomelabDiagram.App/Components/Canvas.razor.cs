@@ -183,8 +183,9 @@ public partial class Canvas
     {
         var local = new Pt(p.X - n.X, p.Y - n.Y);
         int Depth(string kind) => kind switch { "item" => 3, "group" => 2, "zone" => 1, _ => 0 };
+        // an item inside an item (a pool in its VM's card): the smaller one
         return n.Regions.Where(r => Depth(r.Kind) > 0 && r.Rect.Contains(local))
-            .OrderByDescending(r => Depth(r.Kind)).FirstOrDefault();
+            .OrderByDescending(r => Depth(r.Kind)).ThenBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
     }
 
     // ================================================================ JS callbacks
@@ -653,9 +654,12 @@ public partial class Canvas
         foreach (var n in TopDown)
         {
             var local = new Pt(p.X - n.X, p.Y - n.Y);
-            var region = n.Regions.Where(r => r.Takes(moving.Kind) && r.Rect.Inflate(8).Contains(local))
+            // the smallest place under the pointer that can take it (not itself or what is inside it; an item into an item only
+            // one level deep); onto an item's middle (kind "into") without the margin, so the gaps beside it stay for reordering
+            var region = n.Regions.Where(r => r.Takes(moving.Kind) && r.Slots.Count > 0 && r.Rect.Inflate(r.Kind == "into" ? 0 : 8).Contains(local)
+                    && r.Container != moving.Id && !State.Ancestors(r.Container!).Contains(moving.Id) && Holds(r.Container!, moving))
                 .OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
-            if (region is not null && region.Slots.Count > 0 && region.Container != moving.Id && !State.Ancestors(region.Container!).Contains(moving.Id))
+            if (region is not null)
             {
                 var slot = region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First();
                 _drop = (region, n, slot);
@@ -670,6 +674,9 @@ public partial class Canvas
         if (r0 is { } r) _ghost = new Rect(p.X - (_start.X - r.X), p.Y - (_start.Y - r.Y), r.W, Math.Min(r.H, 120));
         Rerender();
     }
+
+    /// <summary>Can the container hold the node (the kinds, and items in items one level deep)?</summary>
+    private bool Holds(string container, Node moving) => Command.CanHold(State.Project, State.Project.Find(container), moving);
 
     /// <summary>A drop on the card itself (not on a list inside it): the node goes last into the card. Null when the card can't
     /// hold it or already does.</summary>
@@ -704,8 +711,8 @@ public partial class Canvas
         if (d.Region.Column >= 0 && column != d.Region.Column)
             cmds.Add(new SetNodeProps { Id = moving.Id, Props = new System.Text.Json.Nodes.JsonObject { ["column"] = d.Region.Column } });
         if (!State.Dispatch(new Batch { Commands = [.. cmds], Name = "Move into" }).Ok) return;
-        // onto another card: say where it went, with Undo next to it
-        if (d.Owner.Node.Id != fromCard && State.Project.Find(container) is { } into)
+        // onto another card, or into an item (a VM): say where it went, with Undo next to it
+        if ((d.Owner.Node.Id != fromCard || State.Project.Find(container) is ItemNode) && State.Project.Find(container) is { } into)
             State.Notify(L["Moved “{0}” to {1}.", moving.DisplayName, string.Join(" › ", State.Ancestors(container).Reverse()
                 .Select(a => State.Project.Find(a)!.DisplayName).Append(into.DisplayName))], undoable: true);
     }
@@ -1166,6 +1173,12 @@ public partial class Canvas
                 var r = cd.Owner.Bounds.Inflate(6);
                 sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"16\" fill=\"#3fb950\" fill-opacity=\"0.08\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
             }
+            else if (_drop is { Region.Kind: "into" } id && id.Owner.Regions.FirstOrDefault(x => x.Id == id.Region.Container && x.Kind == "item") is { } target)
+            {
+                // onto an item (a VM): the item lights up, it goes inside it
+                var r = id.Owner.Abs(target.Rect).Inflate(4);
+                sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"12\" fill=\"#3fb950\" fill-opacity=\"0.08\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+            }
             else if (_drop is { } d)
             {
                 var r = d.Owner.Abs(d.Region.Rect);
@@ -1261,16 +1274,23 @@ public partial class Canvas
         foreach (var n in TopDown)
         {
             var local = new Pt(at.X - n.X, at.Y - n.Y);
-            var region = n.Regions.Where(r => r.Takes(kind) && r.Rect.Contains(local)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
+            var region = n.Regions.Where(r => r.Takes(kind) && r.Rect.Contains(local) && CanTake(r.Container, kind)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault();
             if (region is not null)
                 return new(region.Container, region.Column >= 0 ? region.Column : null,
-                    region.Slots.Count > 0 ? region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First().Index : null, n.Abs(region.Rect));
+                    region.Slots.Count > 0 ? region.Slots.OrderBy(s => Math.Abs(s.Y - local.Y)).First().Index : null,
+                    // onto an item: the item lights up
+                    n.Abs(region.Kind == "into" && n.Regions.FirstOrDefault(x => x.Id == region.Container && x.Kind == "item") is { } item ? item.Rect : region.Rect));
             if (n.Bounds.Contains(at) && Command.Accepts(n.Node.Kind, kind)) return new(n.Node.Id, null, null, n.Bounds);
-            if (n.Bounds.Contains(at) && RegionAt(n, at) is { } inner && Command.Accepts(State.Project.Find(inner.Id)?.Kind, kind))
+            if (n.Bounds.Contains(at) && RegionAt(n, at) is { } inner && CanTake(inner.Id, kind))
                 return new(inner.Id, null, null, n.Abs(inner.Rect));
         }
         return null;
     }
+
+    /// <summary>Can the container take a new node of this kind (a new item into an item only one level deep)?</summary>
+    private bool CanTake(string? container, string kind) =>
+        container is not null && State.Project.Find(container) is { } c && Command.Accepts(c.Kind, kind)
+        && (c is not ItemNode || Command.CanHold(State.Project, c, c, holds: false));
 
     /// <summary>Drop preview: a ghost of a card where it will land, or the container a VM / zone / group goes into.</summary>
     private void AppendPalettePreview(StringBuilder sb, string sel)
@@ -1347,8 +1367,9 @@ public partial class Canvas
         {
             if (State.Selection.Single is { } sel && State.Project.Find(sel) is { } s)
             {
-                if (Command.Accepts(s.Kind, node.Kind)) parent = s.Id;
-                else if (s.Parent is { } sp && Command.Accepts(State.Project.Find(sp)?.Kind, node.Kind)) parent = sp;
+                // into an item only when it holds items already (a VM with its pools); with any other chip selected, beside it
+                if (Command.CanHold(State.Project, s, node, holds: false) && (s is not ItemNode || Command.HoldsItems(State.Project, s.Id))) parent = s.Id;
+                else if (s.Parent is { } sp && Command.CanHold(State.Project, State.Project.Find(sp), node, holds: false)) parent = sp;
             }
             // nothing that takes it is selected: the only server or NAS (zone, item) or the only zone (group), else ask
             if (parent is null)

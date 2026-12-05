@@ -63,9 +63,9 @@
                              style="--depth: @row.Depth" aria-level="@(row.Depth + 1)" aria-selected="@(selected ? "true" : "false")"
                              aria-expanded="@(row.HasChildren ? (row.Expanded ? "true" : "false") : null)"
                              tabindex="@(n.Id == focusable ? 0 : -1)" title="@L[KindName(n)]"
-                             draggable="@(n.Parent is null ? "false" : "true")" data-id="@n.Id" data-kind="@n.Kind"
-                             data-accepts="@string.Join(' ', TreeMove.ChildKinds(n.Kind))"
-                             data-parent-accepts="@string.Join(' ', TreeMove.ChildKinds(row.ParentKind))"
+                             draggable="@(n.Parent is null ? "false" : "true")" data-id="@n.Id" data-kind="@TreeMove.DragKind(State.Project, n)"
+                             data-accepts="@string.Join(' ', TreeMove.DropKinds(State.Project, n))"
+                             data-parent-accepts="@string.Join(' ', TreeMove.DropKinds(State.Project, n.Parent is { } up ? State.Project.Find(up) : null))"
                              data-anc="@string.Join(' ', State.Ancestors(n.Id))"
                              @onclick="e => Activate(n.Id, e)">
                             <span class="ol-main">

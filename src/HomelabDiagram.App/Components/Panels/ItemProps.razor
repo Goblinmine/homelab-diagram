@@ -7,6 +7,9 @@
     // a pool, a share or a Zigbee device has no web UI and runs nothing: those fields only show when they hold something
     var plain = PlainItem(g);
     var rows = RowWords(g);
+    // what runs in it (a VM's pools, a Docker VM's containers), one level deep: not in an item inside an item
+    var inside = State.Project.Children(g.Id).ToList();
+    var canHold = HomelabDiagram.Core.Commands.Command.CanHold(State.Project, g, g, holds: false);
 }
 <section class="panel-section">
     <TextField Label="@L["Name"]" Value="@g.Name" ValueChanged="v => Set(g, g with { Name = v ?? g.Name })" />
@@ -149,7 +152,48 @@
     }
 </section>
 
+@if (inside.Count > 0 || (canHold && !plain))
+{
+<section class="panel-section">
+    <h3>@L["Inside"] <span class="count">@inside.Count</span></h3>
+    @if (inside.Count == 0)
+    {
+        <p class="empty-inline">@L["Pools, containers or apps with an address of their own that run in it, such as a TrueNAS VM's pools or a Docker VM's containers. They are drawn inside its card."]</p>
+    }
+    else
+    {
+        <p class="area-inside">@string.Join(", ", inside.Select(n => n.DisplayName))</p>
+        @if (!canHold)
+        {
+            <p class="field-hint">@L["It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Move them out with Move to….", State.Project.Find(g.Parent ?? "")?.DisplayName ?? ""]</p>
+        }
+    }
+    @if (canHold)
+    {
+        @if (inside.Count > 0 && State.Project.Find(g.Parent ?? "") is DeviceNode)
+        {
+            <NumberField Label="@L["Columns"]" Value="g.Columns ?? 1" Min="1" Max="HomelabDiagram.Core.Commands.Command.MaxItemColumns"
+                         Hint="@L["The items inside it side by side. In a zone they are one below the other."]"
+                         ValueChanged="v => Set(g, g with { Columns = v is { } n && n > 1 ? Math.Min((int)n, HomelabDiagram.Core.Commands.Command.MaxItemColumns) : null })" />
+        }
+        <div class="button-row">
+            <button type="button" class="btn ghost small" @onclick='() => AddInside(g, "pool")'>@L["Add pool"]</button>
+            <button type="button" class="btn ghost small" @onclick='() => AddInside(g, "docker")'>@L["Add container"]</button>
+            <button type="button" class="btn ghost small" @onclick='() => AddInside(g, "app")'>@L["Add app item"]</button>
+        </div>
+    }
+</section>
+}
+
 @code {
+    /// <summary>Add pool, container or app inside the item: the new one is selected.</summary>
+    private void AddInside(ItemNode g, string template)
+    {
+        if (HomelabDiagram.Core.Templates.TemplateSet.BuiltIn.Find(template) is not { } t) return;
+        var r = State.Dispatch(new HomelabDiagram.Core.Commands.AddNode { Node = t.Create() with { Parent = g.Id } });
+        if (r.Ok) State.SelectNode(r.Created[0]);
+    }
+
     /// <summary>A chip in a zone without an IP shows ".ref": say so where the IP is typed, so the address can be found and changed.</summary>
     private string? DerivedIp(ItemNode g) => g.Ip is null ? Search.ShownIp(State.Project, g) : null;
 

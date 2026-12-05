@@ -4,7 +4,7 @@
 @inject EditorState State
 @implements IDisposable
 
-@* Move to…: puts an item, zone or group into another device, zone or group, picked from a searchable list. *@
+@* Move to…: puts an item, zone or group into another device, zone, group or item (a VM), picked from a searchable list. *@
 @if (State.NodeDialog is ("move", var id) && State.Project.Find(id) is { Parent: not null } node)
 {
     var all = Targets(node);
@@ -20,7 +20,7 @@
             {
                 <div class="modal-search field">
                     <label for="move-search">@L["Find a place"]</label>
-                    <input id="move-search" type="search" autofocus autocomplete="off" spellcheck="false" placeholder="@L["Device, zone or group name, IP…"]"
+                    <input id="move-search" type="search" autofocus autocomplete="off" spellcheck="false" placeholder="@(node is ItemNode ? L["Device, zone, group or item name, IP…"] : L["Device, zone or group name, IP…"])"
                            value="@_query" @oninput="e => _query = e.Value as string ?? string.Empty" @onkeyup="e => SearchKey(e, node, shown)" />
                     <p class="field-hint">@HintFor(node)</p>
                 </div>
@@ -95,6 +95,8 @@
     {
         GroupNode => L["A group can go into any zone."],
         ZoneNode => L["A zone can go into any device."],
+        ItemNode i when Command.HoldsItems(State.Project, i.Id) => L["It goes last into the device, zone or group you pick, with what is inside it."],
+        ItemNode => L["It goes last into the device, zone or group you pick, or into an item such as a VM."],
         _ => L["It goes last into the device, zone or group you pick."],
     };
 
@@ -107,7 +109,12 @@
             var t = p.Find(id)!;
             var chain = State.Ancestors(id).Reverse().Select(a => p.Find(a)!.DisplayName).ToList();
             var path = string.Join(" › ", chain.Append(t.DisplayName));
-            var icon = (t is DeviceNode { Icons.Count: > 0 } d ? IconStore.DataUri(p, d.Icons[0]) : null) ?? IconStore.DataUri(p, NodeKinds.Glyph(t)) ?? "";
+            var icon = (t switch
+            {
+                DeviceNode { Icons.Count: > 0 } d => IconStore.DataUri(p, d.Icons[0]),
+                ItemNode { Icons.Count: > 0 } i => IconStore.DataUri(p, i.Icons[0]),
+                _ => null,
+            }) ?? IconStore.DataUri(p, NodeKinds.Glyph(t)) ?? "";
             var terms = string.Join(' ', Search.Terms(p, t).OfType<string>().Append(path).Append(L[NodeKinds.Of(t)].Value));
             list.Add(new Target(id, t.DisplayName, NodeKinds.Of(t), path, chain.Count, icon, id == node.Parent, terms));
         }
