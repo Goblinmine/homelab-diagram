@@ -10,7 +10,7 @@ namespace HomelabDiagram.App.Services;
 /// Service icons from the dashboard-icons collection (jsDelivr). A chosen icon is downloaded once and stored
 /// in the project, so saved files and exports work offline. Also drives the icon picker dialog.
 /// </summary>
-public sealed class IconService(HttpClient http, EditorState state)
+public sealed partial class IconService(HttpClient http, EditorState state)
 {
     private const string Cdn = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons";
     private const string Raw = "https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main";
@@ -80,13 +80,27 @@ public sealed class IconService(HttpClient http, EditorState state)
         _ => [],
     }).OfType<string>().Distinct();
 
+    /// <summary>
+    /// The icons <paramref name="p"/> uses but doesn't contain, downloaded now: one <see cref="AddIcon"/> each (one the
+    /// collection doesn't have is left out). <paramref name="except"/>: not those this project already used (they were tried).
+    /// Only plain names go into the URL.
+    /// </summary>
+    public async Task<IReadOnlyList<Command>> DownloadMissingAsync(Project p, Project? except = null)
+    {
+        var tried = except is null ? [] : Used(except).ToHashSet();
+        var missing = Used(p).Where(n => !tried.Contains(n) && !IconStore.Exists(p, n) && PlainName().IsMatch(n)).ToList();
+        if (missing.Count == 0) return [];
+        var results = await Task.WhenAll(missing.Select(async n => (n, svg: await DownloadAsync(n))));
+        return [.. results.Where(r => r.svg is not null).Select(r => (Command)new AddIcon { Name = r.n, Svg = r.svg! })];
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[a-z0-9][a-z0-9._-]*$")]
+    private static partial System.Text.RegularExpressions.Regex PlainName();
+
     /// <summary>Download icons a project references but doesn't contain (e.g. a file written by an AI). Silent.</summary>
     public async Task<int> FetchMissingAsync()
     {
-        var missing = Used(state.Project).Where(n => !IconStore.Exists(state.Project, n)).ToList();
-        if (missing.Count == 0) return 0;
-        var results = await Task.WhenAll(missing.Select(async n => (n, svg: await DownloadAsync(n))));
-        var cmds = results.Where(r => r.svg is not null).Select(r => (Command)new AddIcon { Name = r.n, Svg = r.svg! }).ToList();
+        var cmds = await DownloadMissingAsync(state.Project);
         if (cmds.Count == 0) return 0;
         // icons are content, not an edit the user made: fold them into the current state without an undo step
         var res = new Batch { Commands = [.. cmds] }.Apply(state.Project);

@@ -143,7 +143,7 @@ public sealed class EditorState
     private void Relayout() => _layout = InInventory ? null : _cache.Build(Project, Options);
 
     /// <summary>The cards' rectangles as drawn now: from the layout, or (behind the inventory) the cards alone, unrouted.</summary>
-    private Dictionary<string, Rect> CardBounds() =>
+    public Dictionary<string, Rect> CardBounds() =>
         (_layout?.Nodes ?? _cache.Nodes(Project, Options)).ToDictionary(kv => kv.Key, kv => kv.Value.Bounds);
 
     /// <summary>The theme as drawn (with the project's colour overrides), without laying out the diagram.</summary>

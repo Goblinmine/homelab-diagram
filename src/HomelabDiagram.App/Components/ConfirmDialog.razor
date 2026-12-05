@@ -1,4 +1,4 @@
-@* Modal question with one primary action, an optional destructive action and Cancel. *@
+@* Modal question with one primary action, an optional destructive action and Cancel (or another word for it). *@
 @if (_open)
 {
     <div class="modal-backdrop" @onclick="() => Close(ConfirmResult.Cancel)">
@@ -6,13 +6,13 @@
              @onclick:stopPropagation="true">
             <header class="modal-head">
                 <h2 id="confirm-title">@_title</h2>
-                <button type="button" class="icon-btn" data-close aria-label="@L["Cancel"]" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
+                <button type="button" class="icon-btn" data-close aria-label="@(_cancel ?? L["Cancel"])" @onclick="() => Close(ConfirmResult.Cancel)">×</button>
             </header>
             <div class="modal-body">
                 <p id="confirm-text" class="prose">@_message</p>
             </div>
             <footer class="modal-foot">
-                <button type="button" class="btn ghost" @onclick="() => Close(ConfirmResult.Cancel)">@L["Cancel"]</button>
+                <button type="button" class="btn ghost" @onclick="() => Close(ConfirmResult.Cancel)">@(_cancel ?? L["Cancel"])</button>
                 @if (_secondary is not null)
                 {
                     <button type="button" class="btn danger-ghost" @onclick="() => Close(ConfirmResult.Secondary)">@_secondary</button>
@@ -28,15 +28,16 @@
 
     private bool _open;
     private string _title = "", _message = "", _primary = "";
-    private string? _secondary;
+    private string? _secondary, _cancel;
     private TaskCompletionSource<ConfirmResult>? _tcs;
     private ElementReference _primaryBtn;
     private bool _focus;
 
-    public Task<ConfirmResult> AskAsync(string title, string message, string primary, string? secondary = null)
+    /// <param name="cancel">The text of the button that answers Cancel ("Not now"); default Cancel.</param>
+    public Task<ConfirmResult> AskAsync(string title, string message, string primary, string? secondary = null, string? cancel = null)
     {
         _tcs?.TrySetResult(ConfirmResult.Cancel);
-        (_title, _message, _primary, _secondary) = (title, message, primary, secondary);
+        (_title, _message, _primary, _secondary, _cancel) = (title, message, primary, secondary, cancel);
         _open = true;
         _focus = true;
         _tcs = new TaskCompletionSource<ConfirmResult>();
@@ -51,6 +52,12 @@
             _focus = false;
             try { await _primaryBtn.FocusAsync(); } catch (InvalidOperationException) { }
         }
+    }
+
+    /// <summary>Close the question from code (it answers Cancel); nothing happens when none is open.</summary>
+    public void Dismiss()
+    {
+        if (_open) Close(ConfirmResult.Cancel);
     }
 
     private void Close(ConfirmResult r)

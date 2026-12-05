@@ -1,0 +1,72 @@
+@using HomelabDiagram.App.Services
+@inject McpBridge Mcp
+@inject JsBridge Js
+@implements IDisposable
+
+@* Connect an assistant (from the status bar): the command that adds this editor to Claude Code, and how access works. *@
+@if (Open)
+{
+    <div class="modal-backdrop" @onclick="Close">
+        <div class="modal narrow" role="dialog" aria-modal="true" aria-labelledby="assistant-title" @onclick:stopPropagation="true">
+            <header class="modal-head">
+                <h2 id="assistant-title">@L["Connect an assistant"]</h2>
+                <button type="button" class="icon-btn" data-close aria-label="@L["Close"]" @onclick="Close">×</button>
+            </header>
+            <div class="modal-body">
+                <p>@L["An AI assistant can build and change this diagram with you: it reads it and adds devices, networks and links while you watch. You can undo each change."]</p>
+                <div class="field">
+                    <label for="assistant-command">@L["Claude Code: run this in a terminal"]</label>
+                    <div class="command-row">
+                        <code id="assistant-command" class="command">@Command</code>
+                        <button type="button" class="btn primary" @onclick="Copy">@(_copied ? L["Copied"] : L["Copy"])</button>
+                    </div>
+                    @if (Mcp.Hosted)
+                    {
+                        <p class="field-hint">@L["Put in the token that is set as HOMELAB_MCP_TOKEN on the server."]</p>
+                    }
+                </div>
+                <div class="field">
+                    <span class="label">@L["Other assistants"]</span>
+                    <p class="field-hint">
+                        @(Mcp.Hosted ? L["Any MCP client that connects over HTTP, with the token as Authorization: Bearer: {0}", Mcp.Url] : L["Any MCP client that connects over HTTP: {0}", Mcp.Url])
+                    </p>
+                </div>
+                <p class="muted">
+                    @(Mcp.Allowed
+                        ? L["This tab lets the assistant in until you click Disconnect in the status bar or close the tab."]
+                        : L["The first time the assistant uses the diagram, this tab asks you to allow it. What it reads is sent to that assistant's provider."])
+                </p>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private bool _copied;
+
+    private string Command => Mcp.Hosted
+        ? $"claude mcp add --transport http homelab-diagram {Mcp.Url} --header \"Authorization: Bearer <your token>\""
+        : $"claude mcp add --transport http homelab-diagram {Mcp.Url}";
+
+    protected override void OnInitialized() => Mcp.Changed += Refresh;
+    public void Dispose() => Mcp.Changed -= Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private async Task Copy()
+    {
+        _copied = await Js.Invoke<bool>("clipWrite", Command);
+        StateHasChanged();
+        if (!_copied) return;
+        await Task.Delay(2000);
+        _copied = false;
+    }
+
+    private async Task Close()
+    {
+        _copied = false;
+        await OpenChanged.InvokeAsync(false);
+    }
+}

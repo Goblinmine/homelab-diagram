@@ -369,6 +369,9 @@
     private HashSet<string> _shownKeys = [.. Inventory.Builtin.Where(c => c.Default).Select(c => c.Key)];
     private (string Id, string Col)? _editing, _lastEdit;
     private string? _draft;
+    /// <summary>The cell's text when its editor opened: a draft still equal to it is not an edit, so committing it never writes
+    /// that old text over a change made meanwhile (an AI assistant, undo).</summary>
+    private string? _draftFrom;
     /// <summary>The edit was started by typing this character: the editor starts with it, the caret after it.</summary>
     private string? _startChar;
     /// <summary>Rows ticked in edit mode, for Delete, Set network…, Add tag… and Edit them together; always among the shown rows.</summary>
@@ -1245,7 +1248,8 @@
         _revealed = id;
         _editing = _lastEdit = (id, col);
         _startChar = key.Length == 1 ? key : null;
-        _draft = _startChar ?? (col == "tags" ? string.Join(", ", row.Node.Tags ?? []) : Inventory.Text(row, col));
+        _draftFrom = col == "tags" ? string.Join(", ", row.Node.Tags ?? []) : Inventory.Text(row, col);
+        _draft = _startChar ?? _draftFrom;
         _focusEditor = true;
         StateHasChanged();
     }
@@ -1311,7 +1315,7 @@
         if (refocus) _focusCell = (row.Id, col);
         var before = col == "tags" ? string.Join(", ", row.Node.Tags ?? []) : Inventory.Text(row, col);
         var v = value?.Trim() ?? "";
-        if (v == before.Trim()) return;
+        if (v == before.Trim() || v == _draftFrom?.Trim()) return;
         var p = State.Project;
         if (p.Find(row.Id) is not { } n) return;
         var text = v.Length == 0 ? null : v;

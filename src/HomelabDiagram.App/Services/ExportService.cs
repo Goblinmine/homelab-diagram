@@ -53,6 +53,27 @@ public sealed partial class ExportService(HttpClient http, EditorState state, Js
         return l["Saved {0} ({1} px).", BaseName(redacted) + ".png", size];
     }
 
+    /// <summary>
+    /// An SVG from Core (the assistant's render tool) as a PNG whose longer side is at most <paramref name="maxPx"/>, drawn with
+    /// the same fonts as an export: they are put into the SVG when it has none.
+    /// </summary>
+    public async Task<RenderedPng> RasterizeAsync(string svg, int maxPx)
+    {
+        if (!svg.Contains("@font-face", StringComparison.Ordinal) && svg.IndexOf("<defs>", StringComparison.Ordinal) is var at and >= 0)
+        {
+            // as SvgExporter writes them with ExportOptions.Fonts
+            var style = new System.Text.StringBuilder("<style>");
+            foreach (var f in await FontsAsync())
+                style.Append($"@font-face{{font-family:'{f.Family}';font-weight:{f.Weight};src:url(data:font/woff2;base64,")
+                     .Append(Convert.ToBase64String(f.Woff2)).Append(") format('woff2');}");
+            svg = svg.Insert(at + "<defs>".Length, style.Append("</style>").ToString());
+        }
+        return await js.Invoke<RenderedPng>("svgToPng", svg, maxPx);
+    }
+
+    /// <summary>A PNG as base64, and its size in pixels.</summary>
+    public sealed record RenderedPng(string Data, int Width, int Height);
+
     private static string Slug(string s)
     {
         var slug = NonWord().Replace(s.ToLowerInvariant(), "-").Trim('-');

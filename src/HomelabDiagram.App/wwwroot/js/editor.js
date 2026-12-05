@@ -929,26 +929,47 @@ export function openText(accept) {
   });
 }
 
-/** Render an SVG string to PNG at the given scale and download it. */
-export async function savePng(svgText, width, height, scale, name) {
+/** Draw an SVG string on a canvas of its size (width, height: the SVG's own, or null to read them from the image) times the
+ *  scale scaleFor(width, height) gives, at most 16384 px a side. */
+async function drawSvg(svgText, width, height, scaleFor) {
   const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
   try {
     const img = new Image();
     img.decoding = 'sync';
     await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('could not load the SVG')); img.src = url; });
+    const w = width ?? img.naturalWidth, h = height ?? img.naturalHeight;
     const max = 16384;
-    const s = Math.min(scale, max / width, max / height);
+    const s = Math.min(scaleFor(w, h), max / w, max / h);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(width * s);
-    canvas.height = Math.round(height * s);
-    const g = canvas.getContext('2d');
-    g.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
-    download(blob, name);
-    return `${canvas.width}×${canvas.height}`;
+    canvas.width = Math.max(1, Math.round(w * s));
+    canvas.height = Math.max(1, Math.round(h * s));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Render an SVG string to PNG at the given scale and download it. */
+export async function savePng(svgText, width, height, scale, name) {
+  const canvas = await drawSvg(svgText, width, height, () => scale);
+  const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+  download(blob, name);
+  return `${canvas.width}×${canvas.height}`;
+}
+
+/** An SVG string as a PNG for an AI assistant (the render tool): its longer side maxPx at most, a small drawing up to twice
+ *  its size. { data: base64, width, height }. */
+export async function svgToPng(svgText, maxPx) {
+  const canvas = await drawSvg(svgText, null, null, (w, h) => Math.min(2, maxPx / Math.max(w, h)));
+  const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'));
+  const data = await new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).slice(String(r.result).indexOf(',') + 1));
+    r.onerror = () => fail(r.error);
+    r.readAsDataURL(blob);
+  });
+  return { data, width: canvas.width, height: canvas.height };
 }
 
 export async function fontsReady() {
@@ -1043,6 +1064,53 @@ export async function connectLifetime(dotnetRef) {
     };
   };
   open();
+}
+
+// ---------------------------------------------------------------- MCP: an AI assistant works on this tab's diagram
+
+let mcp = null;   // { ref, ws, delay }
+
+function tabState() { return [document.hasFocus(), document.visibilityState === 'visible']; }
+
+/** Connect to the server's MCP socket when /api/config says MCP is on (local mode, or hosted with a token): tool calls
+ *  come in as OnMcpMessage, focus and visibility go out as OnMcpFocus, so the server knows which tab to ask. Reconnects
+ *  with backoff like connectLifetime. { mode, url } (url: where assistants connect), or null when MCP is off. */
+export async function connectMcp(dotnetRef) {
+  let cfg;
+  try {
+    const r = await fetch('api/config', { cache: 'no-store' });
+    cfg = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
+  } catch { return null; }
+  if (cfg?.mcp !== true) return null;
+  const info = { mode: cfg.mode, url: new URL('mcp', document.baseURI).href };
+  if (mcp) return info;
+  mcp = { ref: dotnetRef, ws: null, delay: 1000 };
+  const report = () => mcp.ref.invokeMethodAsync('OnMcpFocus', ...tabState());
+  window.addEventListener('focus', report);
+  window.addEventListener('blur', report);
+  document.addEventListener('visibilitychange', report);
+  const open = () => {
+    let ws;
+    try { ws = new WebSocket(new URL('ws/mcp', document.baseURI).href.replace(/^http/, 'ws')); } catch { return; }
+    mcp.ws = ws;
+    ws.onopen = () => { mcp.delay = 1000; mcp.ref.invokeMethodAsync('OnMcpOpen', ...tabState()); };
+    ws.onmessage = e => { if (typeof e.data === 'string') mcp.ref.invokeMethodAsync('OnMcpMessage', e.data); };
+    ws.onclose = () => {
+      if (mcp.ws === ws) mcp.ws = null;
+      mcp.ref.invokeMethodAsync('OnMcpClosed');
+      setTimeout(open, mcp.delay);
+      mcp.delay = Math.min(mcp.delay * 2, 15000);
+    };
+  };
+  open();
+  return info;
+}
+
+/** Send one wire message; false when the socket isn't open (the server sends a call again after the reconnect). */
+export function mcpSend(text) {
+  if (mcp?.ws?.readyState !== WebSocket.OPEN) return false;
+  mcp.ws.send(text);
+  return true;
 }
 
 // ---------------------------------------------------------------- side panels (resize + collapse, remembered)
