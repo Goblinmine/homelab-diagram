@@ -165,7 +165,7 @@
         <p class="area-inside">@string.Join(", ", inside.Select(n => n.DisplayName))</p>
         @if (!canHold)
         {
-            <p class="field-hint">@L["It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Move them out with Move to….", State.Project.Find(g.Parent ?? "")?.DisplayName ?? ""]</p>
+            <p class="field-hint">@L["It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Select each and use Move to… to put it elsewhere.",State.Project.Find(g.Parent ?? "")?.DisplayName ?? ""]</p>
         }
     }
     @if (canHold)
