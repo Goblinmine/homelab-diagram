@@ -11,6 +11,7 @@ using HomelabDiagram.Server.Mcp;
 //   --hosted         public server: listens on the configured URLs, no browser, no auto-shutdown
 //   --port <n>       fixed port
 //   --no-browser     don't open the browser (local mode)
+// MCP at /mcp (AI assistants drive the open tab, Server/Mcp): on in local mode; hosted only with HOMELAB_MCP_TOKEN set.
 
 var hosted = args.Contains("--hosted");
 var noBrowser = args.Contains("--no-browser") || hosted;
@@ -28,6 +29,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", hosted ? LogLevel.Information : LogLevel.Warning);
+builder.Logging.AddFilter("ModelContextProtocol", LogLevel.Warning);
 
 string? url = null;
 if (!hosted && builder.Configuration["urls"] is null)
@@ -61,15 +63,16 @@ else if (fixedPort is not null)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new TabTracker(sp.GetRequiredService<TimeProvider>(),
     () => sp.GetRequiredService<IHostApplicationLifetime>().StopApplication()));
-if (McpSpike.Enabled) builder.Services.AddMcpSpike(version);   // WP1 spike, WP3 replaces it
+var mcp = new McpSettings(hosted, McpSettings.TokenFrom(builder.Configuration), url, version);
+builder.Services.AddHomelabMcp(mcp);
 
 var app = builder.Build();
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 app.MapStaticAssets();
 app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version }));
-app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version }));
-if (McpSpike.Enabled) app.MapMcpSpike();
+app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled }));
+app.MapHomelabMcp(mcp);
 
 app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
 {
@@ -105,6 +108,7 @@ if (!hosted)
     app.Lifetime.ApplicationStarted.Register(() =>
     {
         Console.WriteLine($"Homelab Diagram {version} is running at {url}");
+        if (url is not null) Console.WriteLine($"AI assistants connect over MCP at {url}mcp");
         Console.WriteLine("Close the browser tab to stop it, or press Ctrl+C.");
         if (!noBrowser && url is not null) OpenBrowser(url);
     });
@@ -113,7 +117,9 @@ if (!hosted)
 else
 {
     // the logs of a container or service say which version runs
-    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine($"Homelab Diagram {version} (hosted mode)"));
+    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine(mcp.Enabled
+        ? $"Homelab Diagram {version} (hosted mode, MCP at /mcp with the token)"
+        : $"Homelab Diagram {version} (hosted mode)"));
 }
 
 app.Run();

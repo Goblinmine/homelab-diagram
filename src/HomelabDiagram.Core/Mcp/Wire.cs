@@ -107,7 +107,8 @@ public abstract record WireTabState : WireMessage
 /// <summary>Tab → server, first message after connecting.</summary>
 public sealed record WireHello : WireTabState
 {
-    /// <summary>Random per tab session (sessionStorage), so a reconnect is known as the same tab.</summary>
+    /// <summary>Random per page load, so a reconnect of the socket is known as the same tab (the server sends its open calls
+    /// again). Kept in memory like the consent and the call ids the tab remembers: a reload is a new tab.</summary>
     public required string TabId { get; init; }
     /// <summary>The editor's version.</summary>
     public string? App { get; init; }
