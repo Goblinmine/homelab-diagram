@@ -201,6 +201,13 @@ public sealed record ItemNode : Node
     public int Column { get; init; }
     /// <summary>Overlay networks (Tailscale, ZeroTier…) the item is a member of: network ids. A dot each, after the name.</summary>
     public ImmutableList<string>? Overlays { get; init; }
+    /// <summary>A storage pool's disks and how full it is (on a POOL item): drawn as a box with a usage bar and a drawing per
+    /// disk, grouped by vdev, above the rows (datasets, shares). Missing: a plain item card.</summary>
+    public PoolInfo? Pool { get; init; }
+
+    /// <summary>The item has pool details to draw (disks or usage).</summary>
+    [JsonIgnore]
+    public bool HasPool => Pool is { } p && p.HasContent;
 
     /// <summary>"CT 200", "POD web-0"; null without a ref.</summary>
     [JsonIgnore]
@@ -318,6 +325,106 @@ public sealed record NodeField
     /// <summary>Draw "name: value" on the device card (left out of redacted output when redaction.fields is on).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Show { get; init; }
+}
+
+/// <summary>
+/// A storage pool's details: how full it is and its disks, one entry per vdev or disk group ("data · RAIDZ1, 7 × HDD").
+/// The header shows the name, the layout summary and "48 % used · 44.2 TiB free · 85.6 TiB usable".
+/// </summary>
+public sealed record PoolInfo
+{
+    /// <summary>How full the pool is, in percent (0–100): the usage bar, orange from 85 %.</summary>
+    public double? UsedPercent { get; init; }
+    /// <summary>Free space as text, e.g. "44.2 TiB".</summary>
+    public string? Free { get; init; }
+    /// <summary>Usable size as text, e.g. "85.6 TiB".</summary>
+    public string? Usable { get; init; }
+    /// <summary>Short summary after the name, e.g. "7 HDD + 2 SSD". Missing: counted from the vdevs.</summary>
+    public string? Layout { get; init; }
+    /// <summary>The disks, one entry per vdev or disk group (data, special, log, cache, spare…), in order.</summary>
+    public ImmutableList<PoolVdev> Vdevs { get; init; } = [];
+
+    /// <summary>Anything to draw: a vdev, the use in percent, the free or usable space.</summary>
+    [JsonIgnore]
+    public bool HasContent => Vdevs.Count > 0 || UsedPercent is not null || !string.IsNullOrWhiteSpace(Free) || !string.IsNullOrWhiteSpace(Usable);
+
+    /// <summary>The layout summary as shown: its own, else the disks counted by kind ("7 HDD + 2 SSD"); null without either.</summary>
+    [JsonIgnore]
+    public string? Summary => !string.IsNullOrWhiteSpace(Layout) ? Layout.Trim()
+        : Vdevs.Count == 0 ? null
+        : string.Join(" + ", Vdevs.GroupBy(v => v.Disk).Select(g => $"{g.Sum(v => Math.Max(0, v.Count))} {PoolVdev.DiskName(g.Key)}"));
+}
+
+/// <summary>What a disk is: drawn as a 3.5" drive, a 2.5" SSD or an M.2 stick.</summary>
+public enum DiskKind
+{
+    [JsonStringEnumMemberName("hdd")] Hdd,
+    [JsonStringEnumMemberName("ssd")] Ssd,
+    [JsonStringEnumMemberName("nvme")] Nvme,
+}
+
+/// <summary>One vdev or disk group of a pool: its role, its layout and its disks (all of one kind and model).</summary>
+public sealed partial record PoolVdev
+{
+    /// <summary>What it is for: data, special, log, cache, spare, dedup… (free text). Shown as "data · RAIDZ1".</summary>
+    public string? Role { get; init; }
+    /// <summary>How the disks are combined: RAIDZ1, RAIDZ2, RAIDZ3, mirror, stripe, single disk, SHR, RAID5… (free text).</summary>
+    public string? Layout { get; init; }
+    /// <summary>hdd, ssd or nvme: how each disk is drawn.</summary>
+    public DiskKind Disk { get; init; } = DiskKind.Hdd;
+    /// <summary>How many disks (1–100).</summary>
+    public int Count { get; init; } = 1;
+    /// <summary>The disk model, e.g. "Seagate Exos 16 TB" (shown as "7× Seagate Exos 16 TB"); mixed models joined with " + ".</summary>
+    public string? Model { get; init; }
+    /// <summary>The last line, e.g. "metadata · 22 / 118 GiB used". Missing: how many disks may fail, told from the layout
+    /// ("1 disk may fail", "no redundancy").</summary>
+    public string? Note { get; init; }
+
+    /// <summary>"HDD", "SSD", "NVMe".</summary>
+    public static string DiskName(DiskKind k) => k switch { DiskKind.Ssd => "SSD", DiskKind.Nvme => "NVMe", _ => "HDD" };
+
+    /// <summary>"data · RAIDZ1": the role and the layout, either alone; null with neither.</summary>
+    [JsonIgnore]
+    public string? Title => string.Join(" · ", new[] { Role, Layout }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim())) is { Length: > 0 } t ? t : null;
+
+    /// <summary>The model line: "7× Seagate Exos 16 TB" (the count only for more than one disk of one model).</summary>
+    [JsonIgnore]
+    public string? ModelLine
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Model)) return null;
+            var m = Model.Trim();
+            return Count > 1 && !m.Contains(" + ", StringComparison.Ordinal) && !CountPrefix().IsMatch(m) ? $"{Count}× {m}" : m;
+        }
+    }
+
+    /// <summary>
+    /// How many disks may fail without losing data, told from the layout: RAIDZ1, RAID5, SHR → 1; RAIDZ2, RAID6, SHR-2 → 2;
+    /// RAIDZ3 → 3; a mirror or RAID1 of n disks → n − 1; a stripe, RAID0 or a single disk → 0. Null for a layout it doesn't
+    /// know, and for a cache or a spare, which holds no data of its own.
+    /// </summary>
+    [JsonIgnore]
+    public int? DisksMayFail
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Layout)) return null;
+            if (Role?.Trim().ToLowerInvariant() is "cache" or "l2arc" or "spare" or "hot spare") return null;
+            return Layout.Trim().ToLowerInvariant().Replace("-", "").Replace(" ", "") switch
+            {
+                "raidz" or "raidz1" or "raid5" or "shr" or "shr1" => 1,
+                "raidz2" or "raid6" or "shr2" => 2,
+                "raidz3" => 3,
+                "mirror" or "raid1" => Math.Max(1, Count) - 1,
+                "stripe" or "raid0" or "single" or "singledisk" or "basic" or "jbod" => 0,
+                _ => null,
+            };
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d+\s*[×x]\s", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex CountPrefix();
 }
 
 /// <summary>A row inside an item: an app in a container, a dataset or share in a pool.</summary>

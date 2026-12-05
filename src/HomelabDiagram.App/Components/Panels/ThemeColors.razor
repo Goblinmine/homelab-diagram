@@ -10,7 +10,7 @@
         <button type="button" class="btn ghost small" disabled="@(State.Project.ThemeColors.Count == 0)" @onclick="ResetAll">@L["Reset all colours"]</button>
     </div>
     <p class="field-hint">@L["Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab."]</p>
-    @* 25 colours: closed until asked for, so the Project tab stays short *@
+    @* 31 colours: closed until asked for, so the Project tab stays short *@
     <details class="item">
         <summary>
             <span class="item-title">@L["Theme colours"]</span>
@@ -54,6 +54,7 @@
         (N("Cables and ports"), ["trunk", "trunkBorder", "unknown", "jackFree", "jackTrunk", "jackHole"]),
         (N("Other links"), ["power", "flow"]),
         (N("Hardware"), ["hardware", "hardwareTile", "hardwareTileBorder"]),
+        (N("Storage pools"), ["disk", "diskEdge", "diskAccent", "usageTrack", "usageWarn"]),
     ];
 
     private static readonly Dictionary<string, string> Names = new()
@@ -66,6 +67,8 @@
         ["jackFree"] = N("Free port"), ["jackTrunk"] = N("Trunk port"), ["jackHole"] = N("Port opening"),
         ["power"] = N("Power link"), ["flow"] = N("Flow link"),
         ["hardware"] = N("Hardware accent"), ["hardwareTile"] = N("Hardware tile"), ["hardwareTileBorder"] = N("Hardware tile border"),
+        ["disk"] = N("Disk"), ["diskEdge"] = N("Disk outline"), ["diskAccent"] = N("Disk accent and usage bar"),
+        ["usageTrack"] = N("Usage bar, empty part"), ["usageWarn"] = N("Usage bar, nearly full"),
     };
 
     /// <summary>The colour input only takes #rrggbb.</summary>

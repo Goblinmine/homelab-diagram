@@ -686,6 +686,93 @@
                       "type": "string"
                     }
                   },
+                  "pool": {
+                    "description": "A storage pool's disks and how full it is (on a POOL item): drawn as a box with a usage bar and a drawing per disk, grouped by vdev, above the rows (datasets, shares). Missing: a plain item card.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "usedPercent": {
+                        "description": "How full the pool is, in percent (0–100): the usage bar, orange from 85 %.",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "free": {
+                        "description": "Free space as text, e.g. \"44.2 TiB\".",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "usable": {
+                        "description": "Usable size as text, e.g. \"85.6 TiB\".",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "layout": {
+                        "description": "Short summary after the name, e.g. \"7 HDD + 2 SSD\". Missing: counted from the vdevs.",
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "vdevs": {
+                        "description": "The disks, one entry per vdev or disk group (data, special, log, cache, spare…), in order.",
+                        "type": "array",
+                        "items": {
+                          "description": "One vdev or disk group of a pool: its role, its layout and its disks (all of one kind and model).",
+                          "type": "object",
+                          "properties": {
+                            "role": {
+                              "description": "What it is for: data, special, log, cache, spare, dedup… (free text). Shown as \"data · RAIDZ1\".",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "layout": {
+                              "description": "How the disks are combined: RAIDZ1, RAIDZ2, RAIDZ3, mirror, stripe, single disk, SHR, RAID5… (free text).",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "disk": {
+                              "description": "hdd, ssd or nvme: how each disk is drawn.",
+                              "enum": [
+                                "hdd",
+                                "ssd",
+                                "nvme"
+                              ]
+                            },
+                            "count": {
+                              "description": "How many disks (1–100).",
+                              "type": "integer"
+                            },
+                            "model": {
+                              "description": "The disk model, e.g. \"Seagate Exos 16 TB\" (shown as \"7× Seagate Exos 16 TB\"); mixed models joined with \" + \".",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "note": {
+                              "description": "The last line, e.g. \"metadata · 22 / 118 GiB used\". Missing: how many disks may fail, told from the layout (\"1 disk may fail\", \"no redundancy\").",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
                   "w": {
                     "description": "Width override for top-level nodes; null = the kind's default width.",
                     "type": [

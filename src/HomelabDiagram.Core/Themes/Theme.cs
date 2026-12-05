@@ -35,6 +35,16 @@ public sealed record Theme
     public required string Power { get; init; }
     /// <summary>Flow links (port forwards, backups, an app using a database).</summary>
     public required string Flow { get; init; }
+    /// <summary>A disk in a storage pool's drawing.</summary>
+    public required string Disk { get; init; }
+    /// <summary>A disk's outline, and the bracket under a pool's disk group.</summary>
+    public required string DiskEdge { get; init; }
+    /// <summary>A hard disk's platter, an SSD's chips, and a pool's usage bar.</summary>
+    public required string DiskAccent { get; init; }
+    /// <summary>The empty part of a pool's usage bar.</summary>
+    public required string UsageTrack { get; init; }
+    /// <summary>A pool's usage bar from 85 % used.</summary>
+    public required string UsageWarn { get; init; }
     public Dictionary<string, double> SpeedWidths { get; init; } = [];
     public double TrunkExtra { get; init; } = 3.4;
 
@@ -97,6 +107,7 @@ public sealed record Theme
         "background", "grid", "panel", "panel2", "chip", "border", "text", "muted", "faint", "link", "accent",
         "trunk", "trunkBorder", "hardware", "hardwareTile", "hardwareTileBorder", "switchFill",
         "jackFree", "jackTrunk", "jackHole", "unknown", "cloudFill", "cloudEdge", "selection", "power", "flow",
+        "disk", "diskEdge", "diskAccent", "usageTrack", "usageWarn",
     ];
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Theme, Dictionary<object, Theme>> Derived = new();

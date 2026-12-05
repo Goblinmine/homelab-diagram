@@ -26,6 +26,11 @@
   "selection": "#58a6ff",
   "power": "#f2cc60",
   "flow": "#a8b8ff",
+  "disk": "#1d2734",
+  "diskEdge": "#5a6b82",
+  "diskAccent": "#58a6ff",
+  "usageTrack": "#253042",
+  "usageWarn": "#f0883e",
   "speedWidths": { "10G": 9.5, "5G": 5.0, "2.5G": 3.8, "1G": 2.4, "100M": 1.4 },
   "trunkExtra": 3.4
 }

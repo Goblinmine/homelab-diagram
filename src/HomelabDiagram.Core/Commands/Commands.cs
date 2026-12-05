@@ -152,8 +152,19 @@ public abstract record Command
                 if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
                 if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
                 if (i.Column < 0) throw Err("item column must be ≥ 0");
+                if (i.Pool is { } pool) CheckPool(pool);
                 break;
         }
+    }
+
+    /// <summary>Most vdevs (disk groups) a pool may list, and most disks in one.</summary>
+    public const int MaxVdevs = 32, MaxDisks = 100;
+
+    private static void CheckPool(PoolInfo pool)
+    {
+        if (pool.UsedPercent is { } pct && (double.IsNaN(pct) || pct is < 0 or > 100)) throw Err("pool usedPercent must be 0–100");
+        if (pool.Vdevs.Count > MaxVdevs) throw Err($"at most {MaxVdevs} vdevs per pool");
+        if (pool.Vdevs.Any(v => v.Count is < 1 or > MaxDisks)) throw Err($"a vdev's count must be 1–{MaxDisks}");
     }
 
     /// <summary>

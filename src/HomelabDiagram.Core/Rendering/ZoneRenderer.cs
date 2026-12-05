@@ -12,6 +12,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
     public const double ColW = 296, ColGap = 14, ChipH = 64, ChipGap = 7;
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
+    private readonly PoolRenderer _pool = new(d, dev);
 
     public sealed class ZoneLayout
     {
@@ -21,7 +22,8 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         public SvgEl Render(double x, double y, double h, List<HitRegion> regions) => Draw(x, y, h, regions);
     }
 
-    public static double ChipHeight(ItemNode g) => g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH;
+    /// <summary>A chip's height in a zone column: a pool with details is as tall as its disks and rows need.</summary>
+    public double ChipHeight(ItemNode g) => g.HasPool ? _pool.Height(g, ColW, card: false) : g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH;
 
     public ZoneLayout Layout(ZoneNode z)
     {
@@ -162,6 +164,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
 
     public SvgEl Chip(ItemNode g, double x, double y, double w, string? zoneVlan)
     {
+        if (g.HasPool) return _pool.Box(g, x, y, w, card: false, zoneVlan).El;
         var el = d.Group("chip");
         if (g.Rows.Count > 0)
         {

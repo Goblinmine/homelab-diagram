@@ -26,6 +26,7 @@ internal sealed class DeviceRenderer(Draw d)
 
     private RenderContext Ctx => d.Ctx;
     private Themes.Theme T => Ctx.Theme;
+    private PoolRenderer? _pool;
 
     /// <summary>Where the tab's "name · type" text ends (the overlay dots go after it).</summary>
     private double TabTextEnd(string name, string type, string? glyph) =>
@@ -493,6 +494,7 @@ internal sealed class DeviceRenderer(Draw d)
     /// <summary>Item card directly inside a device (an item outside any zone): a VM, a container, an app, a pool…</summary>
     public (SvgEl El, double H) ItemCard(ItemNode gst, double x, double y, double w)
     {
+        if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null);
         var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
         var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
