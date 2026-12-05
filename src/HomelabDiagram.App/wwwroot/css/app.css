@@ -1025,5 +1025,11 @@ button.inv-box:active { transform: scale(.94); }
 .field .ol-search-box .ol-search-icon { top: 50%; transform: translateY(-50%); }
 .field .ol-search-box .ol-clear { top: 50%; transform: translateY(-50%); }
 
-/* ---------------------------------------------------------------- Connect an assistant: Claude Desktop's config entry */
+/* ---------------------------------------------------------------- Connect an assistant: Claude Desktop's config entry, the hosted token */
 .command.snippet { margin: 0; white-space: pre-wrap; }
+/* hosted: the server's MCP token, entered once per browser */
+.field input[type=password] {
+    width: 100%; height: 36px; padding: 0 var(--s3); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md);
+    font-size: var(--fs-small); transition: border-color .12s, box-shadow .12s;
+}
+.command-row input { flex: 1; min-width: 0; }

@@ -1068,13 +1068,21 @@ export async function connectLifetime(dotnetRef) {
 
 // ---------------------------------------------------------------- MCP: an AI assistant works on this tab's diagram
 
-let mcp = null;   // { ref, ws, delay }
+let mcp = null;   // { ref, ws, delay, timer, paused, open }
+
+/** Hosted mode: the server's MCP token as the user entered it in the Connect dialog; one per origin, as localStorage is. */
+const MCP_TOKEN_KEY = 'homelab-diagram.mcpToken';
+
+function storedMcpToken() {
+  try { return localStorage.getItem(MCP_TOKEN_KEY); } catch { return null; }
+}
 
 function tabState() { return [document.hasFocus(), document.visibilityState === 'visible']; }
 
 /** Connect to the server's MCP socket when /api/config says MCP is on (local mode, or hosted with a token): tool calls
  *  come in as OnMcpMessage, focus and visibility go out as OnMcpFocus, so the server knows which tab to ask. Reconnects
- *  with backoff like connectLifetime. { mode, url } (url: where assistants connect), or null when MCP is off. */
+ *  with backoff like connectLifetime. A hosted server wants its token in the hello: without a stored one the socket waits
+ *  for mcpUseToken. { mode, url, token } (url: where assistants connect), or null when MCP is off. */
 export async function connectMcp(dotnetRef) {
   let cfg;
   try {
@@ -1082,28 +1090,56 @@ export async function connectMcp(dotnetRef) {
     cfg = r.ok && (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
   } catch { return null; }
   if (cfg?.mcp !== true) return null;
-  const info = { mode: cfg.mode, url: new URL('mcp', document.baseURI).href };
+  const hosted = cfg.mode === 'hosted';
+  const info = { mode: cfg.mode, url: new URL('mcp', document.baseURI).href, token: hosted ? storedMcpToken() : null };
   if (mcp) return info;
-  mcp = { ref: dotnetRef, ws: null, delay: 1000 };
+  mcp = { ref: dotnetRef, ws: null, delay: 1000, timer: 0, paused: hosted && !info.token, open: null };
   const report = () => mcp.ref.invokeMethodAsync('OnMcpFocus', ...tabState());
   window.addEventListener('focus', report);
   window.addEventListener('blur', report);
   document.addEventListener('visibilitychange', report);
   const open = () => {
+    mcp.timer = 0;
+    if (mcp.paused || mcp.ws) return;
     let ws;
     try { ws = new WebSocket(new URL('ws/mcp', document.baseURI).href.replace(/^http/, 'ws')); } catch { return; }
     mcp.ws = ws;
     ws.onopen = () => { mcp.delay = 1000; mcp.ref.invokeMethodAsync('OnMcpOpen', ...tabState()); };
     ws.onmessage = e => { if (typeof e.data === 'string') mcp.ref.invokeMethodAsync('OnMcpMessage', e.data); };
     ws.onclose = () => {
-      if (mcp.ws === ws) mcp.ws = null;
+      if (mcp.ws !== ws) return;   // replaced by a socket with a new token: that one reports
+      mcp.ws = null;
       mcp.ref.invokeMethodAsync('OnMcpClosed');
-      setTimeout(open, mcp.delay);
+      if (mcp.paused) return;
+      mcp.timer = setTimeout(open, mcp.delay);
       mcp.delay = Math.min(mcp.delay * 2, 15000);
     };
   };
+  mcp.open = open;
   open();
   return info;
+}
+
+/** Hosted mode: keep the server's MCP token in this browser and connect again with it (the hello carries it). */
+export function mcpUseToken(token) {
+  if (!mcp) return false;
+  try { localStorage.setItem(MCP_TOKEN_KEY, token); } catch { /* storage blocked: it lasts for this page */ }
+  clearTimeout(mcp.timer);
+  mcp.paused = false;
+  mcp.delay = 1000;
+  const old = mcp.ws;
+  mcp.ws = null;
+  old?.close();
+  mcp.open();
+  return true;
+}
+
+/** Hosted mode: the server refused the token: forget it and stop reconnecting until the user enters another. */
+export function mcpRefused() {
+  if (!mcp) return;
+  mcp.paused = true;
+  clearTimeout(mcp.timer);
+  try { localStorage.removeItem(MCP_TOKEN_KEY); } catch { /* nothing stored */ }
 }
 
 /** Send one wire message; false when the socket isn't open (the server sends a call again after the reconnect). */

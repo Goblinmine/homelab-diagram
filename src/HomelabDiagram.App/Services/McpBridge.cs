@@ -48,6 +48,18 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
     /// <summary>The socket to the server is open.</summary>
     public bool Connected { get; private set; }
 
+    /// <summary>The server welcomed this tab: calls can come (hosted: it took the token).</summary>
+    public bool Welcomed { get; private set; }
+
+    /// <summary>Hosted mode: the server refused the token this browser had (or none was given); the user enters it again.</summary>
+    public bool TokenRefused { get; private set; }
+
+    /// <summary>Hosted mode: this tab can't get calls until the user enters the server's token (the Connect dialog asks).</summary>
+    public bool NeedsToken => Hosted && !Welcomed;
+
+    /// <summary>Hosted mode: a token was entered and the server hasn't answered yet.</summary>
+    public bool Connecting => Hosted && !Welcomed && !TokenRefused && _token is not null;
+
     /// <summary>The user clicked Allow in this tab (until Disconnect).</summary>
     public bool Allowed { get; private set; }
 
@@ -79,20 +91,33 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
     private DotNetObjectReference<McpBridge>? _ref;
     private bool _focused, _visible;
     private WireState? _sent;
+    /// <summary>Hosted mode: the server's token, stored in this browser (editor.js keeps it per origin); null in local mode.</summary>
+    private string? _token;
 
-    /// <summary>Connects when the server offers MCP; does nothing on static hosting or a hosted server without a token.</summary>
+    /// <summary>Connects when the server offers MCP; does nothing on static hosting or a hosted server without a token. A
+    /// hosted server's socket opens once this browser has its token (stored, or entered in the Connect dialog).</summary>
     public async Task StartAsync()
     {
         if (_ref is not null) return;
         _ref = DotNetObjectReference.Create(this);
         var info = await js.Invoke<ConnectInfo?>("connectMcp", _ref);
         if (info is null) return;
-        (Enabled, Hosted, Url) = (true, info.Mode == "hosted", info.Url);
+        (Enabled, Hosted, Url, _token) = (true, info.Mode == "hosted", info.Url, info.Token);
         state.Changed += OnEditorChanged;
         Changed?.Invoke();
     }
 
-    private sealed record ConnectInfo(string Mode, string Url);
+    private sealed record ConnectInfo(string Mode, string Url, string? Token);
+
+    /// <summary>Hosted mode: the token the user entered in the Connect dialog. The browser keeps it and the tab connects again
+    /// with it; <see cref="Welcomed"/> or <see cref="TokenRefused"/> tells how that went (<see cref="Changed"/>).</summary>
+    public async Task UseTokenAsync(string token)
+    {
+        if (!Enabled || !Hosted || string.IsNullOrWhiteSpace(token)) return;
+        (_token, TokenRefused, Welcomed) = (token.Trim(), false, false);
+        Changed?.Invoke();
+        await js.Invoke<bool>("mcpUseToken", _token);
+    }
 
     /// <summary>Disconnect in the status bar: the assistant needs Allow again for its next call.</summary>
     public async Task DisconnectAsync()
@@ -110,14 +135,24 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
         Changed?.Invoke();
         var s = State();
         _sent = s;
-        await SendAsync(new WireHello { TabId = TabId, App = BuildInfo.Version, Title = s.Title, File = s.File, Focused = s.Focused, Visible = s.Visible, Allowed = s.Allowed });
+        await SendAsync(new WireHello
+        {
+            TabId = TabId,
+            App = BuildInfo.Version,
+            Title = s.Title,
+            File = s.File,
+            Focused = s.Focused,
+            Visible = s.Visible,
+            Allowed = s.Allowed,
+            Token = Hosted ? _token : null,
+        });
     }
 
     [JSInvokable]
     public void OnMcpClosed()
     {
         if (!Connected) return;
-        Connected = false;
+        (Connected, Welcomed) = (false, false);
         Changed?.Invoke();
     }
 
@@ -146,8 +181,14 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
         switch (m)
         {
             case WireWelcome w:
-                (Hosted, StdioCommand) = (w.Hosted, w.StdioCommand);
+                (Hosted, StdioCommand, Welcomed, TokenRefused) = (w.Hosted, w.StdioCommand, true, false);
                 Changed?.Invoke();
+                break;
+            case WireError { Code: WireError.Unauthorized, CallId: null }:
+                // the server closes the socket: no reconnecting with this token, the browser forgets it
+                (_token, TokenRefused, Welcomed) = (null, true, false);
+                Changed?.Invoke();
+                await js.InvokeVoid("mcpRefused");
                 break;
             case WireCall call:
                 _ = HandleCallAsync(call);

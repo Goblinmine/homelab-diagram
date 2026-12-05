@@ -154,6 +154,30 @@ public class McpServerTests
         Assert.DoesNotContain("\"isError\":true", text);
     }
 
+    [Fact]
+    public async Task Hosted_mode_lets_a_tab_in_only_with_the_token()
+    {
+        await using var app = await StartAsync(new McpSettings(true, Token, null, "test"));
+        var sockets = app.GetTestServer().CreateWebSocketClient();
+        // anything on the network can send the editor's Origin: that alone must not make it a tab
+        sockets.ConfigureRequest = r => r.Headers.Origin = "http://diagram.example.com";
+        var url = new Uri("ws://diagram.example.com" + Wire.SocketPath);
+        foreach (var token in new[] { null, "0123456789abcdef-nope" })
+        {
+            using var fake = await sockets.ConnectAsync(url, CancellationToken.None);
+            await Send(fake, new WireHello { TabId = "fake", Token = token, Allowed = true, Focused = true, Visible = true });
+            Assert.Equal(WireError.Unauthorized, Assert.IsType<WireError>(await Receive(fake)).Code);
+            Assert.Equal(WebSocketMessageType.Close, (await fake.ReceiveAsync(new byte[256], CancellationToken.None)).MessageType);
+        }
+        var http = Client(app, "http://diagram.example.com/");
+        var call = await http.SendAsync(Rpc("tools/call", new { name = "find", arguments = new { query = "nas" } }, bearer: Token));
+        Assert.Contains("No editor tab is connected", await call.Content.ReadAsStringAsync());
+
+        using var tab = await sockets.ConnectAsync(url, CancellationToken.None);
+        await Send(tab, new WireHello { TabId = "t1", Token = Token, Allowed = true, Focused = true, Visible = true });
+        Assert.True(Assert.IsType<WireWelcome>(await Receive(tab)).Hosted);
+    }
+
     private static async Task Send(WebSocket ws, WireMessage m) =>
         await ws.SendAsync(Encoding.UTF8.GetBytes(Wire.Write(m)), WebSocketMessageType.Text, true, CancellationToken.None);
 

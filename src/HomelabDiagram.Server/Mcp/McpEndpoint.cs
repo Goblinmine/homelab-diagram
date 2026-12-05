@@ -26,6 +26,20 @@ public sealed record McpSettings(bool Hosted, string? Token, string? LocalUrl, s
 
     /// <summary>The token from the configuration (the environment variable), when it is long enough to count.</summary>
     public static string? TokenFrom(IConfiguration config) => config[TokenVariable] is { Length: >= 16 } t ? t : null;
+
+    /// <summary>What an editor tab must say in its hello: hosted mode's token; null in local mode, where the Host and Origin
+    /// checks and the Allow click are enough.</summary>
+    public string? TabToken => Hosted ? Token : null;
+
+    /// <summary><paramref name="given"/> is <paramref name="token"/>, compared in constant time (both hashed first, so not even
+    /// the length shows).</summary>
+    public static bool TokenMatches(string? given, string token)
+    {
+        if (given is null) return false;
+        var a = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(given));
+        var b = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token));
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(a, b);
+    }
 }
 
 /// <summary>
@@ -42,6 +56,7 @@ public static class McpEndpoint
         services.AddHttpContextAccessor();
         services.AddSingleton(sp => new McpRelay(settings.Version, settings.Hosted, sp.GetRequiredService<ILogger<McpRelay>>())
         {
+            TabToken = settings.TabToken,
             // the path goes only to the editor's own page (the socket's guard), never to /api/config
             StdioCommand = settings.Hosted ? null : StdioBridge.LaunchCommand(),
         });
@@ -95,8 +110,9 @@ public static class McpEndpoint
     /// <item>MCP off (hosted without a token): 404 for both MCP paths.</item>
     /// <item><see cref="Wire.McpPath"/>: a browser's Origin from another site gets 403 (MCP clients send none); hosted: the
     /// Bearer token or 401.</item>
-    /// <item><see cref="Wire.SocketPath"/>: only from the editor page itself (its Origin); hosted mode has no other check here,
-    /// the tab's Allow click is what lets calls through.</item>
+    /// <item><see cref="Wire.SocketPath"/>: only from the editor page itself (its Origin). Hosted, a program can fake that
+    /// header, so the tab proves the token in its first message (<see cref="McpRelay.TabToken"/>); then the tab's Allow click
+    /// is what lets calls through.</item>
     /// </list>
     /// No CORS anywhere: a page elsewhere can't read an answer.
     /// </summary>
@@ -159,9 +175,7 @@ public static class McpEndpoint
     {
         var header = request.Headers.Authorization.ToString();
         const string Scheme = "Bearer ";
-        if (!header.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase)) return false;
-        var given = System.Text.Encoding.UTF8.GetBytes(header[Scheme.Length..].Trim());
-        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(given, System.Text.Encoding.UTF8.GetBytes(token));
+        return header.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase) && McpSettings.TokenMatches(header[Scheme.Length..].Trim(), token);
     }
 
     /// <summary>Where the user opens the editor: local mode's address, else the address this request came to.</summary>

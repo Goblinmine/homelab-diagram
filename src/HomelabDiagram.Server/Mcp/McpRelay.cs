@@ -32,6 +32,17 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
     /// tab's Connect dialog; null when hosted.</summary>
     public IReadOnlyList<string>? StdioCommand { get; init; }
 
+    /// <summary>
+    /// Hosted mode: the token a tab must put in its hello (<see cref="WireHello.Token"/>). Anything on the network can send our
+    /// own Origin header, so without it a program could pose as an editor tab and receive the assistant's calls. A tab
+    /// without it, or with a wrong one, gets <see cref="WireError.Unauthorized"/> and is closed; a socket that says nothing is
+    /// closed after <see cref="HelloWait"/>. Null: no token (local mode).
+    /// </summary>
+    public string? TabToken { get; init; }
+
+    /// <summary>How long a socket may take to say hello while <see cref="TabToken"/> is set.</summary>
+    public TimeSpan HelloWait { get; init; } = TimeSpan.FromSeconds(10);
+
     /// <summary>The longest message a tab may send (a render's PNG as base64 is the big one).</summary>
     private const int MaxMessage = 32 * 1024 * 1024;
 
@@ -69,7 +80,15 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
         {
             while (socket.State == WebSocketState.Open)
             {
-                var text = await ReceiveAsync(socket, ct);
+                string? text;
+                if (tab is null && TabToken is not null)
+                {
+                    // not yet proven: a socket that doesn't say hello in time is dropped (the cancel aborts it)
+                    using var hello = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    hello.CancelAfter(HelloWait);
+                    text = await ReceiveAsync(socket, hello.Token);
+                }
+                else text = await ReceiveAsync(socket, ct);
                 if (text is null) break;
                 WireMessage? m;
                 try { m = Wire.Read(text); }
@@ -86,6 +105,14 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
                 }
                 switch (m)
                 {
+                    case WireHello hello when TabToken is not null && !McpSettings.TokenMatches(hello.Token, TabToken):
+                        await SendAsync(socket, tab?.SendLock, new WireError
+                        {
+                            Code = WireError.Unauthorized,
+                            Message = hello.Token is null ? "This server needs its MCP token." : "The server didn't accept the token.",
+                        }, ct);
+                        await socket.CloseAsync(WebSocketCloseStatus.PolicyViolation, "token", ct);
+                        return;
                     case WireHello hello:
                         tab = Register(socket, hello);
                         await SendAsync(socket, tab.SendLock, new WireWelcome
@@ -101,13 +128,14 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
                     case WireState s when tab is not null:
                         Update(tab, s);
                         break;
-                    case WireResult r:
-                        Answer(r.CallId, r);
+                    // answers only from a tab that said hello, and only to calls sent to it
+                    case WireResult r when tab is not null:
+                        Answer(tab, r.CallId, r);
                         break;
-                    case WireError { CallId: { } id } e:
-                        Answer(id, e);
+                    case WireError { CallId: { } id } e when tab is not null:
+                        Answer(tab, id, e);
                         break;
-                    case WireError e:
+                    case WireError e when tab is not null:
                         log.LogWarning("Editor tab reports: {Code} {Message}", e.Code, e.Message);
                         break;
                 }
@@ -179,9 +207,9 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
         }
     }
 
-    private void Answer(string callId, WireMessage answer)
+    private void Answer(Tab from, string callId, WireMessage answer)
     {
-        if (_pending.TryGetValue(callId, out var p)) p.Answer.TrySetResult(answer);
+        if (_pending.TryGetValue(callId, out var p) && p.TabId == from.Id) p.Answer.TrySetResult(answer);
     }
 
     /// <summary>
@@ -192,7 +220,9 @@ public sealed class McpRelay(string version, bool hosted, ILogger<McpRelay> log)
     public async Task<WireMessage> CallAsync(string tool, JsonObject args, string? client, string editorUrl, CancellationToken ct)
     {
         if (Pick() is not { } tab)
-            return Wire.Result("", $"No editor tab is open. Open {editorUrl} and try again.", isError: true);
+            return Wire.Result("", TabToken is null
+                ? $"No editor tab is open. Open {editorUrl} and try again."
+                : $"No editor tab is connected. Ask the user to open {editorUrl}, enter this server's MCP token under Connect an assistant in the editor's status bar (once per browser), and try again.", isError: true);
 
         var wait = tab.State.Allowed ? CallWait : ConsentWait + CallWait;
         var call = new WireCall

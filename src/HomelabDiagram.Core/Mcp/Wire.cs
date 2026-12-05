@@ -112,6 +112,10 @@ public sealed record WireHello : WireTabState
     public required string TabId { get; init; }
     /// <summary>The editor's version.</summary>
     public string? App { get; init; }
+    /// <summary>Hosted mode: the server's MCP token, which the user entered in this browser. In the message, not the URL or
+    /// a header, so no proxy or access log records it. A wrong or missing one gets <see cref="WireError.Unauthorized"/> and
+    /// the socket closes; local mode has none.</summary>
+    public string? Token { get; init; }
 }
 
 /// <summary>Tab → server, whenever the title, file, focus, visibility or consent changes: the whole state again.</summary>
@@ -200,6 +204,8 @@ public sealed record WireError : WireMessage
     public const string BadMessage = "bad_message";
     /// <summary>An exception in the bridge, not a tool's refusal.</summary>
     public const string Internal = "internal";
+    /// <summary>Server → tab: the hello had no token or a wrong one (hosted mode); the server closes the socket.</summary>
+    public const string Unauthorized = "unauthorized";
 }
 
 /// <summary>JSON of the MCP contract: the wire messages and the results of changing tools. Trim-safe (the editor runs trimmed).</summary>

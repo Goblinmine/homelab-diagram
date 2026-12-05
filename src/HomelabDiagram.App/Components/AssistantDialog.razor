@@ -17,11 +17,39 @@
             </header>
             <div class="modal-body">
                 <p>@L["An AI assistant can build and change this diagram with you: it reads it and adds devices, networks and links while you watch. You can undo each change."]</p>
+                @if (Mcp.NeedsToken)
+                {
+                    @* hosted: this tab gets the assistant's calls only once it proves the server's token *@
+                    <form class="field" @onsubmit="UseToken">
+                        <label for="assistant-token">@L["This server needs its MCP token"]</label>
+                        <div class="command-row">
+                            <input id="assistant-token" type="password" autocomplete="off" spellcheck="false" @bind="_token" @bind:event="oninput"
+                                   aria-invalid="@(Mcp.TokenRefused ? "true" : "false")" aria-describedby="assistant-token-note" />
+                            <button type="submit" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_token)">@L["Connect"]</button>
+                        </div>
+                        @if (Mcp.TokenRefused)
+                        {
+                            <p id="assistant-token-note" class="field-error" role="alert">@L["The server didn't accept the token. Enter the one set as HOMELAB_MCP_TOKEN on the server."]</p>
+                        }
+                        else if (Mcp.Connecting)
+                        {
+                            <p id="assistant-token-note" class="field-hint" role="status">@L["Connecting…"]</p>
+                        }
+                        else
+                        {
+                            <p id="assistant-token-note" class="field-hint">@L["The token set as HOMELAB_MCP_TOKEN on the server. This browser keeps it, so you enter it once."]</p>
+                        }
+                    </form>
+                }
+                else if (Mcp.Hosted)
+                {
+                    <p class="field-ok" role="status">@L["This tab is connected with the server's token."]</p>
+                }
                 <div class="field">
                     <label for="assistant-command">@L["Claude Code: run this in a terminal"]</label>
                     <div class="command-row">
                         <code id="assistant-command" class="command">@Command</code>
-                        <button type="button" class="btn primary" @onclick="() => Copy(nameof(Command), Command)">@(_copied == nameof(Command) ? L["Copied"] : L["Copy"])</button>
+                        <button type="button" class="@(Mcp.NeedsToken ? "btn" : "btn primary")" @onclick="() => Copy(nameof(Command), Command)">@(_copied == nameof(Command) ? L["Copied"] : L["Copy"])</button>
                     </div>
                     @if (Mcp.Hosted)
                     {
@@ -88,9 +116,23 @@
 
     private static string Json(string text) => $"\"{JsonEncodedText.Encode(text, JavaScriptEncoder.UnsafeRelaxedJsonEscaping)}\"";
 
+    /// <summary>Hosted mode: the token as the user types it (sent on Connect, cleared once the server took it).</summary>
+    private string? _token;
+
     protected override void OnInitialized() => Mcp.Changed += Refresh;
     public void Dispose() => Mcp.Changed -= Refresh;
-    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void Refresh() => InvokeAsync(() =>
+    {
+        if (!Mcp.NeedsToken) _token = null;
+        StateHasChanged();
+    });
+
+    private async Task UseToken()
+    {
+        if (string.IsNullOrWhiteSpace(_token)) return;
+        await Mcp.UseTokenAsync(_token);
+    }
 
     private async Task Copy(string which, string text)
     {
@@ -104,7 +146,7 @@
 
     private async Task Close()
     {
-        _copied = null;
+        (_copied, _token) = (null, null);
         await OpenChanged.InvokeAsync(false);
     }
 }
