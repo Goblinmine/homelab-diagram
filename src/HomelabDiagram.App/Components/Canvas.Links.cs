@@ -164,7 +164,9 @@ public partial class Canvas
         {
             var r = rp.Highlight;
             sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"10\" fill=\"{target}\" fill-opacity=\"0.08\" stroke=\"{target}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
-            if (_segmentCable is not null && State.Layout.Links.FirstOrDefault(l => l.Link.Id == _segmentCable) is { } rl && _routePart is { } part)
+            // from the dragged cable's other end (a bond's: the grabbed cable's, not its first one's)
+            if ((_endOf?.Cable ?? _segmentCable) is { } replugged && State.Layout.Links.FirstOrDefault(l => l.Link.Id == replugged) is { } rl
+                && (_endOf is { } grabbed ? $"end:{grabbed.End}" : _routePart) is { } part)
             {
                 var fixedEnd = part == "end:a" ? rl.B.Point : rl.A.Point;
                 sb.Append($"<path d=\"M{F(fixedEnd.X)},{F(fixedEnd.Y)} L{F(_cursor.X)},{F(_cursor.Y)}\" fill=\"none\" stroke=\"{target}\" stroke-width=\"2.5\" stroke-dasharray=\"6 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");

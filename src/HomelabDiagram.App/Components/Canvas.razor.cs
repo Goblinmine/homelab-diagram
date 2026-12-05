@@ -53,6 +53,12 @@ public partial class Canvas
     private string? _routePart;
     /// <summary>A bond's end dragged as one: from its first cable's end to the middle of the bundle there.</summary>
     private Pt _bundleShift;
+    /// <summary>
+    /// The end of a bond's cable on a port row grabbed by its handle (the cable and "a"/"b"). It picks the edge the whole bundle
+    /// enters the card by, so the drag edits the bond's route (its first cable's) at that card; dropped on another port, card
+    /// or chip, only this cable is plugged in there. Null for every other drag.
+    /// </summary>
+    private (string Cable, string End)? _endOf;
     /// <summary>While a bond's route is dragged: its other cables' ports on port rows and how far their lanes run from the route.</summary>
     private List<(Pt Port, double Lane)> _lanes = [];
     private bool _alt;
@@ -351,7 +357,7 @@ public partial class Canvas
             case Gesture.Segment when moved:
                 DragRoute(p);
                 if (_replug is not null && _routePart is "end:a" or "end:b")
-                    CommitReplug(_segmentCable!, _routePart[4..]);   // dropped on another port, card or chip: plugged in there
+                    CommitReplug(_endOf?.Cable ?? _segmentCable!, _endOf?.End ?? _routePart[4..]);   // dropped on another port, card or chip: plugged in there
                 else if (_routeNow is not null && State.Project.FindLink(_segmentCable!) is { } routed)
                     State.Dispatch(_routeNow.ToCommand(State.Project, routed, State.Layout.Nodes));
                 break;
@@ -388,6 +394,7 @@ public partial class Canvas
         _cableTarget = null;
         _cableCard = null;
         _segmentCable = null;
+        _endOf = null;
         _labelLink = null;
         _labelAt = null;
         _route = null;
@@ -781,6 +788,13 @@ public partial class Canvas
             var bits = handle.Split(':', 3);
             owner = bits.Length == 3 ? bits[2] : cableId;
             handle = $"end:{bits[1]}";
+            if (BondOf(owner) is { } endBond && State.Project.FindLink(owner) is { } member && State.Project.FindLink(endBond.Members[0].Id) is { } lead)
+            {
+                _endOf = (owner, bits[1]);
+                var node = bits[1] == "a" ? member.A.Node : member.B.Node;
+                owner = lead.Id;
+                handle = lead.A.Node == node ? "end:a" : "end:b";
+            }
         }
         if (Routed(owner) is not { } rc) return;
         var route = RouteEdit.From(rc);
@@ -871,7 +885,9 @@ public partial class Canvas
                 break;
             case "end":
                 // over another port, card or chip: it will be plugged in there; over its own card a cable's end slides along it
-                _replug = ReplugAt(p, cable, arg);
+                // (a bond's: the bundle's end at that card, on the edge the pointer is nearer)
+                _replug = _endOf is var (grabbed, grabbedEnd) && State.Project.FindLink(grabbed) is { } grabbedLink
+                    ? ReplugAt(p, grabbedLink, grabbedEnd) : ReplugAt(p, cable, arg);
                 var end = arg == "a" ? cable.A : cable.B;
                 if (_replug is null && State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
                     edited = _route.MoveEnd(arg == "a", p, nl, anchor);
@@ -911,7 +927,7 @@ public partial class Canvas
         if (_routeNow is not { } r || _segmentCable is null || Routed(_segmentCable) is not { } rc) return null;
         var live = rc with { Points = r.Points(), A = rc.A with { Point = r.A, FromAbove = r.AUp }, B = rc.B with { Point = r.B, FromAbove = r.BUp } };
         // a label moved by hand keeps its share of the line
-        if (_routePart?.StartsWith("end:") == true || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable)
+        if ((_routePart?.StartsWith("end:") == true && _endOf is null) || BondOf(_segmentCable) is not { } bond || bond.Members[0].Id != _segmentCable)
             return [RouteLabel.Place(State.Layout.Ctx, live, LabelCards())];
         var members = bond.Members.Select(m => m.Id == live.Link.Id ? live : Routed(m.Id)).OfType<RoutedLink>().ToList();
         var cards = State.Layout.Nodes.Values.Where(n => n.Node is not AreaNode).Select(n => n.Bounds.Inflate(6)).ToList();
@@ -920,7 +936,7 @@ public partial class Canvas
 
     /// <summary>The ids of the links drawn fresh while a route is dragged (not from the cache).</summary>
     private HashSet<string> DraggedIds() =>
-        _segmentCable is null ? [] : _routePart?.StartsWith("end:") == true ? [_segmentCable]
+        _segmentCable is null ? [] : _routePart?.StartsWith("end:") == true && _endOf is null ? [_segmentCable]
             : [.. BondOf(_segmentCable)?.Members.Select(m => m.Id) ?? [_segmentCable]];
 
     // link drawing is cached per layout; only the dragged links (or those on moved cards) are drawn fresh
