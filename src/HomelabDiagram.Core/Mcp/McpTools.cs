@@ -16,7 +16,7 @@ public static partial class McpTools
 {
     /// <summary>The server's MCP <c>instructions</c>: how to build a diagram live (CLAUDE.md's interview, short).</summary>
     public const string Instructions = """
-        homelab-diagram: a live editor for homelab network diagrams, open in the user's browser. Your changes appear in their tab at once; each tool call is one undo step there ("Assistant: …").
+        homelab-diagram: read and change the homelab network diagram open in the user's browser (devices, networks and VLANs, cables, Wi-Fi, VMs and containers, storage, racks). Use these tools whenever the user wants to document, draw or change their homelab or home network. Your changes appear in their tab at once; each tool call is one undo step there ("Assistant: …").
 
         - Start with get_overview. Tools take ids; find turns a name, IP or hostname into an id.
         - Interview the user in rounds of 3–6 questions, with defaults: purpose and privacy, the internet edge, firewall/router, switches, networks, other devices, servers and storage, VMs and containers, remote access, power and Wi-Fi. If they have notes or a device list, use that and ask only for the gaps.

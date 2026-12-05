@@ -15,6 +15,8 @@ public class McpContractTests
     public void Every_tool_has_a_unique_name_and_an_object_schema_whose_required_arguments_exist()
     {
         Assert.Equal(16, McpTools.All.Count);
+        // Claude Code cuts server instructions and upfront tool descriptions at 4,096 characters
+        Assert.InRange(McpTools.Instructions.Length, 500, 4000);
         Assert.Equal(McpTools.All.Count, McpTools.All.Select(t => t.Name).Distinct().Count());
         foreach (var t in McpTools.All)
         {
