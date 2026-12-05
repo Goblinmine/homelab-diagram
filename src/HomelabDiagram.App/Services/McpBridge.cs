@@ -2,6 +2,7 @@ using System.Text.Json;
 using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Mcp;
 using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
 
@@ -51,6 +52,9 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
 
     /// <summary>Raised when one of the properties above changes.</summary>
     public event Action? Changed;
+
+    /// <summary>A change added these nodes: the canvas brings them into view when one is outside it.</summary>
+    public event Action<IReadOnlyList<string>>? Added;
 
     /// <summary>
     /// The editor's consent dialog: asks whether the assistant (the client's name and version, when it said) may read and
@@ -226,51 +230,59 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
     private async Task<WireMessage?> RunAsync(WireCall call, CancellationToken ct)
     {
         if (await ConsentAsync(call, ct) is { } refused) return refused;
-        for (var attempt = 0; ; attempt++)
+        if (await WaitForDragAsync(call, ct) is { } busy) return busy;
+
+        if (call.Tool == "render")
         {
-            // a drag in progress: dispatching would cancel it under the user's pointer
-            var waited = TimeSpan.Zero;
-            while (state.History.InPreview && waited < PreviewWait)
-            {
-                await Task.Delay(50, ct);
-                waited += TimeSpan.FromMilliseconds(50);
-            }
-            if (state.History.InPreview)
-                return Error(call, WireError.Busy, "The user is dragging something in the editor. Try again in a moment.");
-
-            var before = state.Project;
-            var ctx = Context(before);
-            if (call.Tool == "render")
-            {
-                // icons the diagram names but doesn't have yet: fetched for the picture only, so the user's undo history stays
-                // (FetchMissingAsync would start it over); and the export's fonts, so text is as wide as it was laid out
-                var iconCmds = await icons.DownloadMissingAsync(before);
-                if (iconCmds.Count > 0 && new Batch { Commands = [.. iconCmds] }.Apply(before) is { Ok: true } withIcons)
-                    ctx = ctx with { Project = withIcons.Project! };
-                ctx = ctx with { Fonts = await export.FontsAsync() };
-                ct.ThrowIfCancellationRequested();
-            }
-            var outcome = RunTool(call.Tool, call.Args, ctx);
-            if (outcome.Error is { } error) return Wire.Result(call.CallId, error, isError: true);
-            if (outcome.Undo) return UndoLast(call, outcome);
-            if (outcome.Svg is { } svg)
-            {
-                var png = await export.RasterizeAsync(svg, outcome.MaxPx);
-                var text = outcome.Text.Length > 0 ? outcome.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.";
-                return Wire.Result(call.CallId, text, png: png.Data);
-            }
-            if (outcome.Command is not { } command) return Wire.Result(call.CallId, outcome.Text);
-
-            var tried = command.Apply(before);
-            if (!tried.Ok) return Wire.Result(call.CallId, tried.Error!, isError: true);
-            // icons the change names that the diagram doesn't have: downloaded now and added in the same undo step
-            var newIcons = await icons.DownloadMissingAsync(tried.Project!, before);
+            // icons the diagram names but doesn't have yet: fetched for the picture only, so the user's undo history stays
+            // (FetchMissingAsync would start it over); and the export's fonts, so text is as wide as it was laid out
+            var ctx = Context(state.Project);
+            var iconCmds = await icons.DownloadMissingAsync(ctx.Project);
+            if (iconCmds.Count > 0 && new Batch { Commands = [.. iconCmds] }.Apply(ctx.Project) is { Ok: true } withIcons)
+                ctx = ctx with { Project = withIcons.Project! };
+            ctx = ctx with { Fonts = await export.FontsAsync() };
             ct.ThrowIfCancellationRequested();
-            // the user changed something (or started a drag) while the icons came: the tool again, on what is there now
-            if ((!ReferenceEquals(state.Project, before) || state.History.InPreview) && attempt < 2) continue;
-            var step = newIcons.Count == 0 ? command : new Batch { Commands = [command, .. newIcons], Name = command.Label, NameArgs = command.LabelArgs };
-            return Apply(call, outcome, step);
+            var drawn = RunTool(call.Tool, call.Args, ctx);
+            if (drawn.Error is { } failed) return Wire.Result(call.CallId, failed, isError: true);
+            if (drawn.Svg is not { } svg) return Wire.Result(call.CallId, drawn.Text);
+            var png = await export.RasterizeAsync(svg, drawn.MaxPx);
+            return Wire.Result(call.CallId, drawn.Text.Length > 0 ? drawn.Text : $"The diagram as the editor draws it, {png.Width} × {png.Height} px.", png: png.Data);
         }
+
+        // the tool and its change in one turn: the project the tool saw is the one the change applies to
+        var before = state.Project;
+        var outcome = RunTool(call.Tool, call.Args, Context(before));
+        IReadOnlyList<Command> newIcons = [];
+        if (outcome.Command is { } probe && probe.Apply(before) is { Ok: true } tried)
+        {
+            // icons the change names that the diagram lacks go into its undo step; none to fetch: no wait
+            var download = icons.DownloadMissingAsync(tried.Project!, before);
+            if (download.IsCompleted) newIcons = download.Result;
+            else
+            {
+                newIcons = await download;
+                ct.ThrowIfCancellationRequested();
+                if (await WaitForDragAsync(call, ct) is { } stillBusy) return stillBusy;
+                // the user may have changed something meanwhile: the tool again, on the project as it is now
+                before = state.Project;
+                outcome = RunTool(call.Tool, call.Args, Context(before));
+            }
+        }
+        if (outcome.Error is { } error) return Wire.Result(call.CallId, error, isError: true);
+        if (outcome.Undo) return UndoLast(call, outcome);
+        if (outcome.Command is not { } command) return Wire.Result(call.CallId, outcome.Text);
+        var after = command.Apply(before).Project;
+        var add = after is null ? [] : newIcons.OfType<AddIcon>().Where(i => !IconStore.Exists(after, i.Name)).ToList<Command>();
+        return Apply(call, outcome, add.Count == 0 ? command : new Batch { Commands = [command, .. add], Name = command.Label, NameArgs = command.LabelArgs });
+    }
+
+    /// <summary>A drag in progress (a preview): a change now would cancel it under the user's pointer. Waits up to
+    /// <see cref="PreviewWait"/>; then busy.</summary>
+    private async Task<WireMessage?> WaitForDragAsync(WireCall call, CancellationToken ct)
+    {
+        for (var waited = TimeSpan.Zero; state.History.InPreview && waited < PreviewWait; waited += TimeSpan.FromMilliseconds(50))
+            await Task.Delay(50, ct);
+        return state.History.InPreview ? Error(call, WireError.Busy, "The user is dragging something in the editor. Try again in a moment.") : null;
     }
 
     private ToolContext Context(Project project) => new(project)
@@ -279,6 +291,7 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
         CardBounds = state.CardBounds(),
         FileName = state.FileName,
         UndoLabel = state.History.UndoLabel,
+        UndoArgs = state.History.UndoArgs,
     };
 
     /// <summary>Asks the user once per tab session; null when the call may go on, else the error to answer.</summary>
@@ -312,7 +325,11 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
             return Wire.Result(call.CallId, r.Error!, isError: true);
         }
         var after = state.Project;
-        if (!ReferenceEquals(after, before)) state.Notify(l[step.Label, [.. step.LabelArgs]], undoable: true);
+        if (!ReferenceEquals(after, before))
+        {
+            state.Notify(l[step.Label, [.. step.LabelArgs]], undoable: true);
+            if (r.Created.Where(id => after.Find(id) is not null).ToList() is { Count: > 0 } added) Added?.Invoke(added);
+        }
         string text;
         try { text = ChangeResult.Of(outcome, before, after, r.Created).ToJson(); }
         catch (Exception e) when (e is InvalidOperationException or JsonException or ArgumentException)
@@ -329,7 +346,7 @@ public sealed class McpBridge(EditorState state, JsBridge js, ExportService expo
             return Wire.Result(call.CallId, "The last step in the editor isn't the assistant's: the user changed something since. Nothing was undone.", isError: true);
         var shown = l[label, [.. state.History.UndoArgs]];
         state.Undo();
-        state.Notify(l["Undone for the assistant: {0}", shown]);
+        state.Notify(l["Undone: {0}", shown]);
         return Wire.Result(call.CallId, outcome.Text.Length > 0 ? outcome.Text : $"Undid “{shown}”.");
     }
 

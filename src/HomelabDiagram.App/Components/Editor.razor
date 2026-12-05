@@ -281,6 +281,7 @@
         await Js.InvokeVoid("connectLifetime", _ref);
         Mcp.AskConsent = AskConsentAsync;
         Mcp.Changed += Refresh;
+        Mcp.Added += ShowAdded;
         await Mcp.StartAsync();
         var panels = await Js.Invoke<PanelState>("initPanels", _editorEl, _ref);
         (_leftPick, _leftPickTight, _rightPick) = (panels.LeftCollapsed, panels.LeftCollapsedTight, panels.RightCollapsed);
@@ -320,8 +321,16 @@
         State.Changed -= Refresh;
         Files.StatusChanged -= Refresh;
         Mcp.Changed -= Refresh;
+        Mcp.Added -= ShowAdded;
         _ref?.Dispose();
     }
+
+    /// <summary>Cards the assistant added: in sight, as after an import (the view fits when one is outside it).</summary>
+    private void ShowAdded(IReadOnlyList<string> ids) => _ = InvokeAsync(async () =>
+    {
+        await Task.Delay(30);   // drawn first
+        if (_canvas is not null) await _canvas.ShowAddedAsync(ids);
+    });
 
     /// <summary>An assistant's first call in this tab: may it read and change the diagram? True = Allow.</summary>
     private async Task<bool> AskConsentAsync(string? client, CancellationToken ct)
