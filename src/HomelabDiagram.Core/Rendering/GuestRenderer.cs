@@ -1,3 +1,4 @@
+using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 
@@ -63,7 +64,7 @@ internal sealed class GuestRenderer(Draw d, DeviceRenderer dev, ZoneRenderer chi
     }
 
     private bool TakesDrops(ItemNode g) =>
-        g.Type.Trim().ToUpperInvariant() is not ("POOL" or "SHARE" or "ZB") && !(g.Parent is { } up && Ctx.Project.Find(up) is ItemNode);
+        !Command.HoldsNoItems(g) && !(g.Parent is { } up && Ctx.Project.Find(up) is ItemNode);
 
     /// <summary>The wide card in a device, <paramref name="w"/> wide. Adds the regions of the items inside it and where more go
     /// to <paramref name="regions"/> (the card's own region is the caller's).</summary>

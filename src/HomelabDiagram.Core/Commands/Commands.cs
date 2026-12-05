@@ -110,10 +110,15 @@ public abstract record Command
         if (parent is not ItemNode item) return null;
         if (item.Parent is { } up && p.Find(up) is ItemNode outer)
             return $"{item.DisplayName} is inside {outer.DisplayName}, and an item inside an item can't hold items (one level deep)";
+        if (HoldsNoItems(item))
+            return $"{item.DisplayName} is a {item.Type.Trim()} item: it holds data (datasets, shares, readings), not other items";
         if (holds ?? HoldsItems(p, child.Id))
             return $"{child.DisplayName} holds items itself, so it can't go into an item (items hold items one level deep)";
         return null;
     }
+
+    /// <summary>Items that hold data, not guests: a pool, a share or a wireless device (Zigbee, Thread) holds no items.</summary>
+    public static bool HoldsNoItems(ItemNode g) => g.Type.Trim().ToUpperInvariant() is "POOL" or "SHARE" or "ZB" or "ZIGBEE" or "THREAD";
 
     /// <summary>Does the node hold anything (an item: the items inside it)?</summary>
     public static bool HoldsItems(Project p, string id) => p.Nodes.Any(n => n.Parent == id);
