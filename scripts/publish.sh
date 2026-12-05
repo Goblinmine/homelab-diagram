@@ -106,6 +106,13 @@ On a home server, for every device in your LAN
   run it only in a network you trust. To keep it running, start it as a service
   with the same options.
 
+Connect an AI assistant (MCP)
+  While the editor runs, an assistant such as Claude Code can read and change the
+  diagram in your tab: claude mcp add --transport http homelab-diagram
+  http://127.0.0.1:4780/mcp  (Connect an assistant in the editor's status bar shows
+  the exact command, and the entry for Claude Desktop). The tab asks before the
+  assistant may use it, and every change it makes is one undo step.
+
 First start
 $first
 

@@ -173,7 +173,7 @@ Add `--scope user` to have it in every folder, not only the one you run it in. T
 }
 ```
 
-The command is the server in the folder you extracted (on Windows `HomelabDiagram.Server.exe`, with `\\` between folders). Restart Claude Desktop afterwards. The bridge only passes the calls on: start the editor as usual and keep its tab open.
+The command is the server in the folder you extracted (on Windows `HomelabDiagram.Server.exe`, with `\\` between folders); **Connect an assistant** shows this entry with the real path to copy. Claude Desktop opens the file under **Settings → Developer → Edit Config** (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`); keep the servers already listed there, then quit Claude Desktop completely and start it again. The bridge only passes the calls on: start the editor as usual and keep its tab open.
 
 **You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](docs/usage.md#let-an-ai-assistant-edit-the-diagram).
 
