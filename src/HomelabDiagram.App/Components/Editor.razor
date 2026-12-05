@@ -207,9 +207,10 @@
 <IconPicker />
 <ExportDialog @bind-Open="_export" />
 <ConfirmDialog @ref="_confirm" />
-@* the assistant's first call asks here; a dialog of its own, so it never answers a question the editor is asking *@
-<ConfirmDialog @ref="_consent" />
 <AssistantDialog @bind-Open="_assistant" />
+@* the assistant's first call asks here; a dialog of its own, so it never answers a question the editor is asking. After the
+   Connect dialog, so it shows on top of it: that is open while the user sets the assistant up *@
+<ConfirmDialog @ref="_consent" />
 <ShortcutsDialog @bind-Open="_keys" />
 <ImportReportDialog @bind-Open="_importReport" Warnings="Files.ImportWarnings" FileName="@(Files.ImportedFrom ?? "inventory.yaml")" />
 <ChangeTypeDialog Templates="HomelabDiagram.Core.Templates.TemplateSet.BuiltIn" />
