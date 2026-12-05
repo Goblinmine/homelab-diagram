@@ -278,6 +278,18 @@ public static class Inventory
         _ => null,
     };
 
+    /// <summary>The Model column of a storage pool: its summary and how full it is, "7 HDD + 2 SSD · 48 % used · 85.6 TiB usable".</summary>
+    public static string PoolText(PoolInfo pool, Func<string, string>? localize = null)
+    {
+        string Say(string english, string value) => string.Format(CultureInfo.InvariantCulture, localize?.Invoke(english) ?? english, value);
+        return string.Join(" · ", new[]
+        {
+            pool.Summary,
+            pool.UsedPercent is { } pct ? Say(N("{0} % used"), Math.Round(Math.Clamp(pct, 0, 100), 1).ToString(CultureInfo.InvariantCulture)) : null,
+            string.IsNullOrWhiteSpace(pool.Usable) ? null : Say(N("{0} usable"), pool.Usable.Trim()),
+        }.Where(s => !string.IsNullOrEmpty(s)));
+    }
+
     /// <summary>The text of one cell, as the table and the exports show it (type names and exposure translated with
     /// <paramref name="localize"/>).</summary>
     public static string Text(InventoryRow r, string column, Func<string, string>? localize = null)
@@ -302,7 +314,7 @@ public static class Inventory
             "power" => string.Join(", ", r.PoweredBy),
             "location" => r.Location ?? "",
             "tags" => string.Join(", ", n.Tags ?? []),
-            "model" => (n as DeviceNode)?.Model ?? "",
+            "model" => n switch { DeviceNode d => d.Model, ItemNode { HasPool: true } i => PoolText(i.Pool!, localize), _ => null } ?? "",
             "os" => (n as DeviceNode)?.Os ?? "",
             "host" => n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null } ?? "",
             "exposure" => ExposureText(n) is { } e ? localize?.Invoke(e) ?? e : "",

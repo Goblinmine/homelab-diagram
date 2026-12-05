@@ -79,6 +79,17 @@ public static class Search
                     yield return r.Host;
                     yield return r.Note;
                 }
+                // a pool by its disks: "Exos", "RAIDZ2", "special"
+                if (i.Pool is { } pool)
+                {
+                    yield return pool.Summary;
+                    foreach (var v in pool.Vdevs)
+                    {
+                        yield return v.Title;
+                        yield return v.Model;
+                        yield return v.Note;
+                    }
+                }
                 break;
             case InternetNode i:
                 yield return i.Note;

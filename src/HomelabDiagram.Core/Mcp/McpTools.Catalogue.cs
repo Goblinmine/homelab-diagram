@@ -129,13 +129,13 @@ public static partial class McpTools
               "parent":{"type":"string","description":"Where it goes: a device (item, zone), a zone (group, item) or a group (item). Not for area and note."},
               "in_area":{"type":"string","description":"For an area or note: the id of the area to put it in. Default: beside the diagram."},
               "template":{"type":"string","description":"vm, ct, docker, app, pod or pool for an item; zone; group; room, rack, site, provider or area for an area; note."},
-              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, overlays. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. All: url, notes, tags, fields."}
+              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, overlays; a POOL's disks and use: pool {usedPercent, free, usable, layout (summary, default counted from the disks), vdevs [{role (data, special, log, cache, spare), layout (RAIDZ1, mirror, stripe, single disk, SHR…), disk (hdd, ssd or nvme), count, model, note}]}, its datasets or shares as rows. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. All: url, notes, tags, fields."}
             },"required":["kind"],"additionalProperties":false}
             """),
 
         Changer("update_node", "Change a card",
             """
-            Changes a node's properties, as in the project file (name, ip, model, os, vlan, trunk, ports, services, hardware, ssids, rows, overlays, members, icons, url, notes, tags, fields…). Each key in props replaces the old value: a list is replaced whole, so send every port, service or row (read them with get_node first); null removes a property. Ports that disappear take their cables with them. template changes what it is, as the editor's Type does (name, addresses, ports, cables and children stay). Moving it elsewhere is move_node.
+            Changes a node's properties, as in the project file (name, ip, model, os, vlan, trunk, ports, services, hardware, ssids, rows, overlays, members, icons, a pool's disks and use in pool, url, notes, tags, fields…). Each key in props replaces the old value: a list or object is replaced whole, so send every port, service, row or the whole pool (read them with get_node first); null removes a property. Ports that disappear take their cables with them. template changes what it is, as the editor's Type does (name, addresses, ports, cables and children stay). Moving it elsewhere is move_node.
             """,
             """
             {"type":"object","properties":{

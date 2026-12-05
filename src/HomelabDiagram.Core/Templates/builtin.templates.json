@@ -232,7 +232,7 @@
     },
     {
       "id": "pool", "name": "Storage pool", "group": "Inside a device", "icon": "glyph-pool",
-      "description": "Pool or volume; add its datasets or shares as rows",
+      "description": "Pool or volume: its disks, how full it is, its datasets and shares",
       "node": { "kind": "item", "name": "Pool", "type": "POOL", "icons": ["glyph-pool"] }
     },
     {
