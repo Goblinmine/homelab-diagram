@@ -12,8 +12,8 @@ namespace HomelabDiagram.Core.Routing;
 /// <see cref="LinkRouter"/>) get it once: on the part most of them share that has room for it.</item>
 /// <item>No label covers another, a bond's or a speed tag: one that would moves along its own line to the nearest free
 /// place clear of the cards, or is left out when its line has none.</item>
-/// <item>A label moved by hand (<see cref="Link.LabelAt"/>) stays where it is and stands for the links it runs together
-/// with; a bond's label stays with its ring.</item>
+/// <item>A label moved by hand (<see cref="Link.LabelAt"/>) stays where it is (unless it covers another moved by hand, a bond's
+/// or a speed tag) and stands for the links it runs together with; a bond's label stays with its ring.</item>
 /// </list>
 /// Labels in no such conflict stay where the routers put them. Cheap: the links are compared only with those of the same
 /// text, and a label is only searched a new place for when it has to move.
@@ -121,9 +121,16 @@ public static class LinkLabels
             foreach (var e in g) e.Spot = null;
         }
 
-        // labels moved by hand stay; the others stay where they are when that covers no label placed before them (cables'
-        // first), else they move
-        foreach (var e in entries.Where(e => e.ByHand)) taken.Add(Box(e.Spot!.Value, e.Width));
+        // labels moved by hand stay (one dropped on another, a bond's or a speed tag goes to the nearest free place on its
+        // line, as one dropped on a card does); the others stay where they are when that covers no label placed before them
+        // (cables' first), else they move
+        var cards = nodes.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, n.Bounds)).ToList();
+        foreach (var e in entries.Where(e => e.ByHand))
+        {
+            if (taken.Any(r => r.Intersects(Box(e.Spot!.Value, e.Width))) && Nearest(e, e.Spot!.Value, Blockers([e], cards, nodes), taken) is { } free)
+                e.Spot = free;
+            taken.Add(Box(e.Spot!.Value, e.Width));
+        }
         var moving = new List<(Entry E, LabelSpot Was)>();
         foreach (var e in entries.Where(e => !e.ByHand && e.Spot is not null).OrderBy(e => e.Rc.Link.PortToPort ? 0 : 1))
         {
@@ -135,7 +142,6 @@ public static class LinkLabels
             }
             else taken.Add(box);
         }
-        var cards = nodes.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, n.Bounds)).ToList();
         foreach (var (g, drawn) in shared)
         {
             if (PlaceShared(g, Blockers(g, cards, nodes), taken)) continue;
