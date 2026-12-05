@@ -357,6 +357,57 @@
   <data name="Arranged as" xml:space="preserve">
     <value>Arranged as</value>
   </data>
+  <data name="Assistant: add area {0}" xml:space="preserve">
+    <value>Assistant: add area {0}</value>
+  </data>
+  <data name="Assistant: add device {0}" xml:space="preserve">
+    <value>Assistant: add device {0}</value>
+  </data>
+  <data name="Assistant: add group {0}" xml:space="preserve">
+    <value>Assistant: add group {0}</value>
+  </data>
+  <data name="Assistant: add item {0}" xml:space="preserve">
+    <value>Assistant: add item {0}</value>
+  </data>
+  <data name="Assistant: add network {0}" xml:space="preserve">
+    <value>Assistant: add network {0}</value>
+  </data>
+  <data name="Assistant: add note" xml:space="preserve">
+    <value>Assistant: add note</value>
+  </data>
+  <data name="Assistant: add or update {0} devices" xml:space="preserve">
+    <value>Assistant: add or update {0} devices</value>
+  </data>
+  <data name="Assistant: add zone {0}" xml:space="preserve">
+    <value>Assistant: add zone {0}</value>
+  </data>
+  <data name="Assistant: change network {0}" xml:space="preserve">
+    <value>Assistant: change network {0}</value>
+  </data>
+  <data name="Assistant: change {0}" xml:space="preserve">
+    <value>Assistant: change {0}</value>
+  </data>
+  <data name="Assistant: connect {0} to {1}" xml:space="preserve">
+    <value>Assistant: connect {0} to {1}</value>
+  </data>
+  <data name="Assistant: delete {0}" xml:space="preserve">
+    <value>Assistant: delete {0}</value>
+  </data>
+  <data name="Assistant: delete {0} and {1} more" xml:space="preserve">
+    <value>Assistant: delete {0} and {1} more</value>
+  </data>
+  <data name="Assistant: move {0} into {1}" xml:space="preserve">
+    <value>Assistant: move {0} into {1}</value>
+  </data>
+  <data name="Assistant: run a command" xml:space="preserve">
+    <value>Assistant: run a command</value>
+  </data>
+  <data name="Assistant: run {0} commands" xml:space="preserve">
+    <value>Assistant: run {0} commands</value>
+  </data>
+  <data name="Assistant: {0}" xml:space="preserve">
+    <value>Assistant: {0}</value>
+  </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Autosave on</value>
   </data>
@@ -3377,5 +3428,8 @@
   </data>
   <data name="“{0}” isn't an IP address." xml:space="preserve">
     <value>“{0}” isn't an IP address.</value>
+  </data>
+  <data name="…" xml:space="preserve">
+    <value>…</value>
   </data>
 </root>
