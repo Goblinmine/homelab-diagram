@@ -1,6 +1,6 @@
 # CLAUDE.md – building a homelab diagram with this tool
 
-homelab-diagram is a browser editor for homelab network diagrams. A diagram is a JSON project file (`.homelab.json`) described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). You help the user describe **their** lab: interview them, write the project file, and let them open it in the editor to fine-tune it by drag and drop.
+homelab-diagram is a browser editor for homelab network diagrams. A diagram is a JSON project file (`.homelab.json`) described by [`schema/homelab-diagram.schema.json`](schema/homelab-diagram.schema.json). You help the user describe **their** lab: interview them, write the project file, and let them open it in the editor to fine-tune it by drag and drop. With the homelab-diagram tools you build it live in their editor tab instead (see [below](#if-the-homelab-diagram-tools-are-available)).
 
 Two complete examples show the format; use them as the reference, not as the user's data:
 
@@ -15,13 +15,14 @@ If the user has a **device list** (a script's output, DHCP leases, a spreadsheet
 
 The editor's **Inventory** view lists every device and item with IP, network, host and tags, and its **Problems** (broken references, duplicate IPs, IPs outside their network's subnet). After the user opens your file, ask them to check it there.
 
-Start by telling the user briefly how this works (interview → project file → open in the editor → adjust), then begin the interview. Don't ask everything at once.
+Start by telling the user briefly how this works (interview → project file → open in the editor → adjust; with the tools: interview → cards appear in their tab → adjust), then begin the interview. Don't ask everything at once.
 
 ## Developing the tool itself
 
 If the task is changing the editor rather than making a diagram, see [CONTRIBUTING.md](CONTRIBUTING.md) (code layout, setup, translations). Rules for that work:
 
-- Every change to a project goes through a command in `src/HomelabDiagram.Core/Commands/` (UI, file import and the planned MCP tools share them; that's what gives undo/redo).
+- Every change to a project goes through a command in `src/HomelabDiagram.Core/Commands/` (UI, file import and the MCP tools share them; that's what gives undo/redo).
+- The MCP tools (`src/HomelabDiagram.Core/Mcp/`) never change the project themselves: a changing tool returns one `Batch` named with an `N("Assistant: …")` label, which the tab dispatches (`App/Services/McpBridge.cs`), so each call is one undo step. Tool and argument names follow the project file; descriptions are English, for the model.
 - The renderer in `src/HomelabDiagram.Core/Rendering/` draws both the canvas and the export. Colours come from `Themes/dark.json` only.
 - Text widths come from `Text/font-metrics.json` (`tools/make-fonts.sh`), never from the browser.
 - Editor UI (not the diagram): 4/8 px spacing, type scale 12/14/16/20/32, one primary button per view, labels above inputs, hover/focus-visible/active states, helpful empty states.
@@ -156,6 +157,22 @@ Links into a zone or an item are drawn over the cards. Links of one kind from on
 **Icons:** names from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) (`proxmox`, `jellyfin`, `opnsense`, `mikrotik-light`, `avm-fritzbox`, `raspberry-pi`, … use the `-light` variant for dark logos). The editor downloads them on open. The collection renames and drops icons (there is no `home-assistant`, `plex`, `immich` or `tp-link` any more: `home-assistant-alt`, `plex-alt-light`); if you can fetch <https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/tree.json>, check the names against its `svg` list, otherwise use a glyph when unsure. A name it doesn't have shows the first letter of the name on the card, and the user picks another icon in the editor. Built-in glyphs: `glyph-cpu`, `glyph-ram`, `glyph-gpu`, `glyph-nic`, `glyph-ssd`, `glyph-hdd`, `glyph-pool`, `glyph-shield`, `glyph-dhcp`, `glyph-block`, `glyph-antenna`, `glyph-router`, `glyph-switch`, `glyph-server`, `glyph-desktop`, `glyph-sbc`, `glyph-phone`, `glyph-cloud`, `glyph-cluster`, `glyph-rack`, `glyph-site`, `glyph-ups`, `glyph-pdu`, `glyph-container`, `glyph-docker`, `glyph-app`.
 
 Check your file against the schema before handing it over, and make sure every `vlan`, `untagged`, `tagged`, `overlays`, `parent` and link end refers to something that exists (a link to a missing node or port is not drawn and an unknown VLAN shows grey; the editor's Inventory lists them under Problems, with duplicate IPs and IPs outside their subnet).
+
+## If the homelab-diagram tools are available
+
+If you have the `homelab-diagram` MCP tools (`get_overview`, `add_device`, `connect`…), the user's editor is running: build the diagram live in their open tab instead of writing a file. The interview is the same; the vocabulary is the project file's above.
+
+- Call `get_overview` first. The first call asks **Allow an AI assistant?** in their tab: tell them to click **Allow**. If the tab already holds a diagram (their own from the autosave, or an example), ask whether to build on it or to start with **New diagram**; don't delete it card by card.
+- Interview in the rounds below. After each round, add what you learned, in this order: networks (`set_network`); the edge: the internet (`add_device` with `template: "internet"`), the ISP box `connected_to` it, the firewall; switches; other devices (`add_device`, or `add_devices` for many in one step); what runs inside them (`add_node`: zones, then the items in them); then the links not made yet (`connect`: Wi-Fi, tunnels, power, flows, a bond's other cables). Title, labels, domain and redaction (round 1) go in with `apply_commands` (`setMeta`, `setRedaction`).
+- Give a device its upstream device in `connected_to` (and how it is connected when that isn't a cable), so its cable or Wi-Fi comes with it. Pick its type with `template` (`list_templates`) rather than `role`; the rest goes into `props`, with the field names and values described above.
+- Take ids from each result's `created` list, or look them up with `find`; never guess them. `update_node` replaces a list whole (ports, services, rows): read the node with `get_node` first.
+- After each round call `get_problems` and fix what you caused (each change also reports its `new_problems`).
+- Call `render` at milestones, for a few cards (`ids`), not the whole diagram after every change: images cost many tokens, and the user sees the tab. Ask them to look at it and say what is wrong.
+- Never set positions, sizes or routes: the editor places new cards and routes every link, and the user drags them into shape. Places work live, unlike in a file: `add_node` with `kind: "area"` (template `room`, `rack` or `site`), then `move_node` each card into it.
+- Each call is one undo step in their tab ("Assistant: …"); `undo_last` takes back yours while it is still the last one. For bulk work use `add_devices` and `apply_commands` (ports, link details, many commands in one step).
+- At the end, remind them to **Save file**, and go through "Before they share it" below.
+
+Without the tools, write the project file as described above. If the user would rather watch the diagram being built, they can connect you: **Connect an assistant** in the editor's status bar (the download, Docker or `dotnet run`; not the online version), see the README.
 
 ## The interview
 
