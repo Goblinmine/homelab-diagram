@@ -480,11 +480,41 @@ public static class AutoPlace
         if (p.Find(area) is not AreaNode { X: not null, Y: not null } a) throw new ArgumentException($"{area} is not a placed area", nameof(area));
         var ctx = new RenderContext(p, new RenderOptions { Editor = true });
         var size = NodeRenderer.Render(ctx, n with { Id = "\u0001new", X = 0, Y = 0 });
-        var (w, h) = (size.Width, size.Height);
+        var (at, grow) = SpotIn(p, ctx, a, size.Width, size.Height, bounds, new HashSet<string>());
+        var cmds = ImmutableList.Create<Command>(new AddNode { Node = n with { X = at.X, Y = at.Y } });
+        return new Batch { Commands = grow is null ? cmds : cmds.Add(grow), Name = "Add" };
+    }
+
+    /// <summary>
+    /// Moving a placed top-level card into an area (an area takes what is inside it along): to the first free spot inside the
+    /// frame, as <see cref="AddInto"/> finds one for a new card; the frame grows to hold it, in the same step.
+    /// </summary>
+    /// <param name="map">Which area each card is in now (an area's content moves with it).</param>
+    /// <param name="bounds">Rectangles of the top-level nodes as drawn (null = laid out here).</param>
+    public static Batch MoveInto(Project p, AreaMap map, string id, string area, IReadOnlyDictionary<string, Rect>? bounds = null)
+    {
+        if (p.Find(area) is not AreaNode { X: not null, Y: not null } a) throw new ArgumentException($"{area} is not a placed area", nameof(area));
+        if (p.Find(id) is not { Parent: null, X: not null, Y: not null } n) throw new ArgumentException($"{id} is not a placed top-level node", nameof(id));
+        var ctx = new RenderContext(p, new RenderOptions { Editor = true });
+        var r = bounds is not null && bounds.TryGetValue(id, out var drawn) ? drawn : NodeRenderer.Render(ctx, n).Bounds;
+        // what moves along is not in the way
+        var (at, grow) = SpotIn(p, ctx, a, r.W, r.H, bounds, Areas.Moving(p, map, [id]).ToHashSet());
+        var move = Areas.Move(p, map, [id], at.X - r.X, at.Y - r.Y);
+        return new Batch { Commands = grow is null ? move.Commands : move.Commands.Add(grow), Name = "Move into" };
+    }
+
+    /// <summary>
+    /// The first free spot for a w × h card inside an area's frame, below its name, row by row, or else below what is in it
+    /// (<paramref name="except"/> is not in the way), and the command that grows the frame to hold it (null when it fits or
+    /// the frame is locked).
+    /// </summary>
+    private static (Pt At, Command? Grow) SpotIn(Project p, RenderContext ctx, AreaNode a, double w, double h, IReadOnlyDictionary<string, Rect>? bounds, IReadOnlySet<string> except)
+    {
         var f = Areas.Frame(a);
         // what is in the frame (cards and smaller areas); the area itself and those around it are not in the way
         var inside = Placed(p, ctx, bounds)
-            .Where(x => x.Node.Id != a.Id && !(x.Node is AreaNode && x.Rect.W * x.Rect.H >= f.W * f.H) && f.Contains(new Pt(x.Rect.Cx, x.Rect.Cy)))
+            .Where(x => x.Node.Id != a.Id && !except.Contains(x.Node.Id) && !(x.Node is AreaNode && x.Rect.W * x.Rect.H >= f.W * f.H)
+                        && f.Contains(new Pt(x.Rect.Cx, x.Rect.Cy)))
             .Select(x => x.Rect).ToList();
         var obstacles = inside.Select(r => r.Inflate(FreeGap)).ToList();
         bool Free(double x, double y) => !obstacles.Any(o => o.Intersects(new Rect(x, y, w, h)));
@@ -501,10 +531,10 @@ public static class AutoPlace
         var at = spot ?? new Pt(x0, inside.Count == 0 ? y0 : Up(inside.Max(r => r.Bottom) + NodeGap));
 
         var (fw, fh) = (Math.Max(f.W, Up(at.X + w + Areas.Pad - f.X)), Math.Max(f.H, Up(at.Y + h + Areas.Pad - f.Y)));
-        var cmds = ImmutableList.Create<Command>(new AddNode { Node = n with { X = at.X, Y = at.Y } });
-        if ((fw > f.W || fh > f.H) && !Locks.IsLocked(a))   // a locked frame keeps its size
-            cmds = cmds.Add(new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } });
-        return new Batch { Commands = cmds, Name = "Add" };
+        var grow = (fw > f.W || fh > f.H) && !Locks.IsLocked(a)   // a locked frame keeps its size
+            ? new SetNodeProps { Id = a.Id, Props = new System.Text.Json.Nodes.JsonObject { ["w"] = fw, ["h"] = fh } }
+            : null;
+        return (at, grow);
     }
 
     private static List<(Node Node, Rect Rect)> Placed(Project p, RenderContext ctx, IReadOnlyDictionary<string, Rect>? bounds) =>

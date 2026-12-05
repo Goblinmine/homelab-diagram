@@ -60,15 +60,17 @@ public static class Connections
     /// A network cable from one card to another (devices or the internet): into a free port at each end, or a new one
     /// ("eth0" on a card without ports), all in one undo step. The ends' networks are shared as when plugging in by hand.
     /// <paramref name="downstream"/>: <paramref name="to"/> sits behind <paramref name="from"/> (a switch behind the router),
-    /// so the cable leaves <paramref name="from"/> by a port that isn't its WAN port.
+    /// so the cable leaves <paramref name="from"/> by a port that isn't its WAN port. <paramref name="fromPort"/> and
+    /// <paramref name="toPort"/> name the ports to take (the Connect step refuses one that is taken); <paramref name="speed"/>
+    /// the cable's speed (else 10G to an SFP port, 1G otherwise), which also makes a new port SFP for 5G and faster.
     /// </summary>
-    public static Batch NewCable(Project p, string from, string to, bool downstream = false)
+    public static Batch NewCable(Project p, string from, string to, bool downstream = false, string? fromPort = null, string? toPort = null, string? speed = null)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();
-        var a = CableEnd(p, new PortRef(from), null, null, cmds, downstream) ?? new PortRef(from);
+        var a = CableEnd(p, new PortRef(from, fromPort), null, speed, cmds, downstream) ?? new PortRef(from, fromPort);
         // (a port just added to the first end isn't in the project yet; the second end is another card)
-        var b = CableEnd(p, new PortRef(to), a, null, cmds) ?? new PortRef(to);
-        var speed = DefaultSpeed(Command.PortOf(p, a), Command.PortOf(p, b));
+        var b = CableEnd(p, new PortRef(to, toPort), a, speed, cmds) ?? new PortRef(to, toPort);
+        speed ??= DefaultSpeed(Command.PortOf(p, a), Command.PortOf(p, b));
         cmds.Add(new Connect { Link = new Link { Id = "", Kind = LinkKind.Cable, A = a, B = b, Speed = speed }, ShareNetworks = true });
         return new Batch { Commands = cmds.ToImmutable(), Name = "Connect" };
     }
