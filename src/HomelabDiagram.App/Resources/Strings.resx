@@ -414,6 +414,12 @@
   <data name="Assistant: add zone {0}" xml:space="preserve">
     <value>Assistant: add zone {0}</value>
   </data>
+  <data name="Assistant: arrange the diagram" xml:space="preserve">
+    <value>Assistant: arrange the diagram</value>
+  </data>
+  <data name="Assistant: arrange {0}" xml:space="preserve">
+    <value>Assistant: arrange {0}</value>
+  </data>
   <data name="Assistant: change network {0}" xml:space="preserve">
     <value>Assistant: change network {0}</value>
   </data>
@@ -431,6 +437,12 @@
   </data>
   <data name="Assistant: move {0} into {1}" xml:space="preserve">
     <value>Assistant: move {0} into {1}</value>
+  </data>
+  <data name="Assistant: reset the route of {0}" xml:space="preserve">
+    <value>Assistant: reset the route of {0}</value>
+  </data>
+  <data name="Assistant: route {0}" xml:space="preserve">
+    <value>Assistant: route {0}</value>
   </data>
   <data name="Assistant: run a command" xml:space="preserve">
     <value>Assistant: run a command</value>
