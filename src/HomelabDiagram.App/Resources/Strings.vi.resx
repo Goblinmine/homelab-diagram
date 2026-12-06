@@ -913,10 +913,10 @@
     <value>Các thiết bị</value>
   </data>
   <data name="Devices and items join it under Member of in their panel; each member shows a dot in its colour. Unticking removes every member." xml:space="preserve">
-    <value>Thiết bị và mục tham gia vào nó tại mục Member of trong bảng của chúng; mỗi thành viên hiển thị một dấu chấm theo màu của nó. Bỏ đánh dấu sẽ loại bỏ mọi thành viên.</value>
+    <value>Thiết bị và mục tham gia vào nó tại mục Thành viên của trong bảng của chúng; mỗi thành viên hiển thị một dấu chấm theo màu của nó. Bỏ đánh dấu sẽ loại bỏ mọi thành viên.</value>
   </data>
   <data name="Devices run on their own: Runs on is for VMs, containers and apps." xml:space="preserve">
-    <value>Thiết bị chạy độc lập: Runs on dành cho VM, container và app.</value>
+    <value>Thiết bị chạy độc lập: Chạy trên dành cho VM, container và app.</value>
   </data>
   <data name="Diagram" xml:space="preserve">
     <value>Sơ đồ</value>
@@ -1147,10 +1147,10 @@
     <value>Thông tin có tên, ví dụ số serial hoặc ngày mua.</value>
   </data>
   <data name="Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports leave it out." xml:space="preserve">
-    <value>Thông tin có tên, ví dụ số serial. Đánh dấu On card để vẽ một mục dưới dòng hệ điều hành; các bản xuất đã che thông tin sẽ bỏ qua nó.</value>
+    <value>Thông tin có tên, ví dụ số serial. Đánh dấu Trên thẻ để vẽ một mục dưới dòng hệ điều hành; các bản xuất đã che thông tin sẽ bỏ qua nó.</value>
   </data>
   <data name="Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports show it too (Project tab)." xml:space="preserve">
-    <value>Thông tin có tên, ví dụ số serial. Đánh dấu On card để vẽ một mục dưới dòng hệ điều hành; các bản xuất đã che thông tin cũng hiển thị nó (tab Dự án).</value>
+    <value>Thông tin có tên, ví dụ số serial. Đánh dấu Trên thẻ để vẽ một mục dưới dòng hệ điều hành; các bản xuất đã che thông tin cũng hiển thị nó (tab Dự án).</value>
   </data>
   <data name="Faint text" xml:space="preserve">
     <value>Chữ mờ</value>
@@ -2068,7 +2068,7 @@
     <value>Tùy chọn, hiển thị trước tên trong bảng mạng</value>
   </data>
   <data name="Options this type doesn't need are under Show all options, at the end." xml:space="preserve">
-    <value>Các tùy chọn mà loại này không cần nằm ở Show all options, ở cuối.</value>
+    <value>Các tùy chọn mà loại này không cần nằm ở Hiển thị tất cả tùy chọn, ở cuối.</value>
   </data>
   <data name="Or drag an end of the selected link onto another port, card or chip." xml:space="preserve">
     <value>Hoặc kéo một đầu của liên kết đã chọn lên một cổng, thẻ hoặc chip khác.</value>
@@ -2596,7 +2596,7 @@
     <value>Các dịch vụ</value>
   </data>
   <data name="Set Reachable from to {0}." xml:space="preserve">
-    <value>Đã đặt Reachable from thành {0}.</value>
+    <value>Đã đặt Tới được từ thành {0}.</value>
   </data>
   <data name="Set a field" xml:space="preserve">
     <value>Đặt một trường</value>
