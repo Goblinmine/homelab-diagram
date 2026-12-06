@@ -17,7 +17,7 @@
 
 <body>
     <div id="app">
-        <div class="boot" role="status">
+        <div class="boot" id="boot" role="status">
             <span class="spinner"></span>
             <span>Loading the editor…</span>
         </div>
@@ -37,7 +37,9 @@
         if (!window.isSecureContext && window.crypto && !window.crypto.subtle)
             Object.defineProperty(window.crypto, 'subtle', { value: {}, configurable: true });
     </script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <!-- js/boot.js starts it once this browser has what the .NET runtime needs, else says what is missing -->
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="js/boot.js"></script>
 </body>
 
 </html>

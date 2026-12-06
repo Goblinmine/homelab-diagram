@@ -88,7 +88,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 ## Get started
 
-**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, the latest release. Nothing to install; everything runs in your browser and your diagram is saved there.
+**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, the latest release. Nothing to install; everything runs in your browser and your diagram is saved there. It needs Chrome or Edge 137, Firefox 131 or Safari 18.4 (iOS and iPadOS 18.4) or newer; an older browser shows what is missing instead of the editor.
 
 **The preview of the next version:** [goblinmine.github.io/homelab-diagram/next](https://goblinmine.github.io/homelab-diagram/next/) is built from `main` after every change, so you can try what's coming. Things may break there. It keeps its diagrams apart from the release version and can open a copy of yours on its first start.
 
