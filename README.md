@@ -1,3 +1,5 @@
+**English** | [Tiếng Việt](README.vi.md)
+
 <div align="center">
 
 # homelab-diagram
