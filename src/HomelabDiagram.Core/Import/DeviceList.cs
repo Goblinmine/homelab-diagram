@@ -1028,37 +1028,12 @@ public static class DeviceList
             return string.Join(" › ", names);
         }
 
-        /// <summary>Words a zone's name may start with for an item type ("Docker", "Storage" for pools, "VMs", "Containers").</summary>
-        private static string[] ZoneWords(string type) => type.Trim().ToUpperInvariant() switch
-        {
-            "DOCKER" => ["docker"],
-            "CT" => ["ct", "lxc", "container"],
-            "VM" => ["vm", "virtual"],
-            "APP" => ["app"],
-            "POD" => ["pod", "k8s", "kubernetes"],
-            "POOL" or "SHARE" => ["storage", "pool", "share"],
-            var other => [other.ToLowerInvariant()],
-        };
-
         /// <summary>
-        /// Where an item for a device goes: the device's zone that holds items of the same type already (the one with most),
-        /// else a zone named like the type ("Docker", "Storage" for a pool), else the device itself (a wide card). A zone or
-        /// group the row names is taken as it is.
+        /// Where an item for a device goes: the device's zone for its type (<see cref="Zones.For"/>), else the device itself
+        /// (a wide card). A zone or group the row names is taken as it is.
         /// </summary>
-        private Node Into(Node parent, string type)
-        {
-            if (parent is not DeviceNode d) return parent;
-            var zones = _p.Children(d.Id).OfType<ZoneNode>().ToList();
-            if (zones.Count == 0) return parent;
-            var byItems = zones
-                .Select(z => (Zone: z, Count: _p.Descendants(z.Id).OfType<ItemNode>().Count(i => i.Type.Equals(type, StringComparison.OrdinalIgnoreCase))))
-                .Where(x => x.Count > 0).OrderByDescending(x => x.Count).FirstOrDefault().Zone;
-            if (byItems is not null) return byItems;
-            var words = ZoneWords(type);
-            static IEnumerable<string> WordsOf(string s) => s.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-                .SelectMany(w => w.Split(['-', '_', '/', '·'], StringSplitOptions.RemoveEmptyEntries));
-            return zones.FirstOrDefault(z => WordsOf(z.Name).Any(w => words.Any(w.StartsWith))) ?? parent;
-        }
+        private Node Into(Node parent, string type) =>
+            parent is DeviceNode d && Zones.For(_p, d, type) is { } zone ? zone : parent;
 
         /// <summary>The column of the last chip or group in a zone (so a new chip goes last), 0 in an empty zone.</summary>
         private int LastColumn(string zoneId, string except) =>

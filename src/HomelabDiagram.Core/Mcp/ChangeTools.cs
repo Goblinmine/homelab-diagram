@@ -260,8 +260,8 @@ internal static partial class ChangeTools
         if (parent is ZoneNode zone && props?.ContainsKey("column") != true)
             node = node switch
             {
-                ItemNode i => i with { Column = FreeColumn(p, zone) },
-                GroupNode g => g with { Column = FreeColumn(p, zone) },
+                ItemNode i => i with { Column = Zones.FreeColumn(p, zone) },
+                GroupNode g => g with { Column = Zones.FreeColumn(p, zone) },
                 _ => node,
             };
         var w = new Work(p);
@@ -300,6 +300,9 @@ internal static partial class ChangeTools
     /// <summary>The template's node for add_node: one named, else for an item the one for its type (or the host's usual one).</summary>
     private static Node NewNode(string kind, string? template, JsonObject? props, Project p, Node? parent)
     {
+        // a zone is named after what its device runs ("Docker" on a NAS); a name in props replaces it
+        if (kind == "zone" && template is null or "zone")
+            return (ZoneNode)TemplateSet.BuiltIn.Find("zone")!.Create() with { Name = Zones.NameFor(p, parent!.Id) };
         if (template is not null)
         {
             if (TemplateSet.BuiltIn.Find(template) is { } t && t.Kind == kind) return t.Create();
@@ -310,16 +313,6 @@ internal static partial class ChangeTools
             return TemplateSet.BuiltIn.All.FirstOrDefault(t => t.Node is ItemNode f && f.Type.Equals(type, StringComparison.OrdinalIgnoreCase))?.Create()
                    ?? (ItemNode)TemplateSet.BuiltIn.Find("app")!.Create() with { Icons = [] };
         return TemplateSet.BuiltIn.ContainerFor(p, parent!.Id).Create();
-    }
-
-    /// <summary>The column of a zone with the fewest groups and chips (the first of those), so a zone fills evenly.</summary>
-    private static int FreeColumn(Project p, ZoneNode z, string? except = null)
-    {
-        var cols = Math.Max(1, z.Columns);
-        var counts = new int[cols];
-        foreach (var c in p.Children(z.Id).Where(c => c.Id != except))
-            counts[Math.Clamp(c switch { ItemNode i => i.Column, GroupNode g => g.Column, _ => 0 }, 0, cols - 1)]++;
-        return Array.IndexOf(counts, counts.Min());
     }
 
     /// <summary>A free spot right of everything placed, for an area or note added outside any area.</summary>
@@ -638,7 +631,7 @@ internal static partial class ChangeTools
             if (OneLevel(p, into, n) is { } why) throw new Refused(why);
             var move = TreeMove.MoveTo(p, n.Id, into.Id) ?? throw new Refused($"{Named(n)} can't go into {Named(into)}: it is inside it.");
             w.Do(move);
-            if (into is ZoneNode zone && w.P.Find(n.Id) is ItemNode or GroupNode && FreeColumn(p, zone) is var col
+            if (into is ZoneNode zone && w.P.Find(n.Id) is ItemNode or GroupNode && Zones.FreeColumn(p, zone) is var col
                 && (w.P.Find(n.Id) switch { ItemNode i => i.Column, GroupNode g => g.Column, _ => col }) != col)
                 w.Do(new SetNodeProps { Id = n.Id, Props = new JsonObject { ["column"] = col } });
         }

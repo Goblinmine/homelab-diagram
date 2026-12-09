@@ -216,7 +216,7 @@
     },
     {
       "id": "docker", "name": "Docker container", "group": "Inside a device", "icon": "glyph-docker",
-      "description": "One container; drop it on a device, a zone or a group",
+      "description": "One container: a compact chip in a zone, a wide card directly in a device",
       "node": { "kind": "item", "name": "Container", "type": "DOCKER", "icons": ["glyph-docker"] }
     },
     {
@@ -237,8 +237,8 @@
     },
     {
       "id": "zone", "name": "Zone", "group": "Inside a device", "icon": "glyph-zone",
-      "description": "Bordered area such as a DMZ, Docker or Storage; drop it on a device",
-      "node": { "kind": "zone", "name": "DMZ", "columns": 2 }
+      "description": "A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side",
+      "node": { "kind": "zone", "name": "Zone", "columns": 2 }
     },
     {
       "id": "group", "name": "Group", "group": "Inside a device", "icon": "glyph-folder",

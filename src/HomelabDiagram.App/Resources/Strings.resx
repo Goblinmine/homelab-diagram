@@ -96,6 +96,9 @@
   <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
     <value>A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay.</value>
   </data>
+  <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
+    <value>A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side</value>
+  </data>
   <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
     <value>A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip.</value>
   </data>
@@ -500,9 +503,6 @@
   </data>
   <data name="Border" xml:space="preserve">
     <value>Border</value>
-  </data>
-  <data name="Bordered area such as a DMZ, Docker or Storage; drop it on a device" xml:space="preserve">
-    <value>Bordered area such as a DMZ, Docker or Storage; drop it on a device</value>
   </data>
   <data name="Bring to front" xml:space="preserve">
     <value>Bring to front</value>
@@ -1992,8 +1992,8 @@
   <data name="On the canvas" xml:space="preserve">
     <value>On the canvas</value>
   </data>
-  <data name="One container; drop it on a device, a zone or a group" xml:space="preserve">
-    <value>One container; drop it on a device, a zone or a group</value>
+  <data name="One container: a compact chip in a zone, a wide card directly in a device" xml:space="preserve">
+    <value>One container: a compact chip in a zone, a wide card directly in a device</value>
   </data>
   <data name="One end" xml:space="preserve">
     <value>One end</value>
@@ -2288,6 +2288,9 @@
   </data>
   <data name="Purchased" xml:space="preserve">
     <value>Purchased</value>
+  </data>
+  <data name="Put in a zone" xml:space="preserve">
+    <value>Put in a zone</value>
   </data>
   <data name="Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor." xml:space="preserve">
     <value>Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor.</value>
