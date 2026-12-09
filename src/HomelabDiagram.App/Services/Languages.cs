@@ -12,6 +12,7 @@ public static class Languages
     public static readonly IReadOnlyList<(string Code, string Name)> Available =
     [
         ("en", "English"),
+        ("vi", "Tiếng Việt"),
     ];
 
     /// <summary>Apply the stored language before the app starts (satellite resources load for it).</summary>
