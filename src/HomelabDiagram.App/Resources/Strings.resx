@@ -1995,6 +1995,9 @@
   <data name="On the canvas" xml:space="preserve">
     <value>On the canvas</value>
   </data>
+  <data name="One adapter of a powerline (PLC) pair: cable it to a device and link it to its partner" xml:space="preserve">
+    <value>One adapter of a powerline (PLC) pair: cable it to a device and link it to its partner</value>
+  </data>
   <data name="One container: a compact chip in a zone, a wide card directly in a device" xml:space="preserve">
     <value>One container: a compact chip in a zone, a wide card directly in a device</value>
   </data>
@@ -2243,6 +2246,12 @@
   </data>
   <data name="Powered by" xml:space="preserve">
     <value>Powered by</value>
+  </data>
+  <data name="Powerline adapter" xml:space="preserve">
+    <value>Powerline adapter</value>
+  </data>
+  <data name="Powerline from {0} goes to {1}; powerline runs between devices" xml:space="preserve">
+    <value>Powerline from {0} goes to {1}; powerline runs between devices</value>
   </data>
   <data name="Preview" xml:space="preserve">
     <value>Preview</value>
@@ -3491,6 +3500,15 @@
   </data>
   <data name="power (plug at the powered device)" xml:space="preserve">
     <value>power (plug at the powered device)</value>
+  </data>
+  <data name="powerline (network over the mains wiring)" xml:space="preserve">
+    <value>powerline (network over the mains wiring)</value>
+  </data>
+  <data name="powerline from {0}" xml:space="preserve">
+    <value>powerline from {0}</value>
+  </data>
+  <data name="powerline runs between devices, and {0} isn't one: draw the link in the diagram" xml:space="preserve">
+    <value>powerline runs between devices, and {0} isn't one: draw the link in the diagram</value>
   </data>
   <data name="public via reverse proxy" xml:space="preserve">
     <value>public via reverse proxy</value>

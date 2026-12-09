@@ -269,11 +269,11 @@ public abstract record Command
     /// <summary>Nodes a link may end on: anything drawn as a box (a device, the internet, a zone, an item).</summary>
     public static bool IsLinkEnd(Node n) => n is DeviceNode or InternetNode or ZoneNode or ItemNode;
 
-    /// <summary>Can a link of this kind end on this node? Power only on devices (a UPS feeds boxes, not containers or pools),
-    /// a cable only where there are ports, the rest on any box.</summary>
+    /// <summary>Can a link of this kind end on this node? Power and powerline only on devices (a UPS feeds boxes, not
+    /// containers or pools; a powerline adapter plugs into a device), a cable only where there are ports, the rest on any box.</summary>
     public static bool CanEnd(LinkKind kind, Node n) => kind switch
     {
-        LinkKind.Power => n is DeviceNode,
+        LinkKind.Power or LinkKind.Powerline => n is DeviceNode,
         LinkKind.Cable => PortsOf(n) is not null,
         _ => IsLinkEnd(n),
     };
@@ -299,6 +299,8 @@ public abstract record Command
             else if (!IsLinkEnd(n)) throw Err($"a link can't end on {A(n)} ({name})");
             if (c.Kind == LinkKind.Power && n is not DeviceNode)
                 throw Err($"power runs between devices (a UPS or PDU and what it feeds), not to {(n is InternetNode ? "the internet" : $"{A(n)} ({name})")}");
+            if (c.Kind == LinkKind.Powerline && n is not DeviceNode)
+                throw Err($"powerline runs between devices (two adapters, or the devices behind them), not to {(n is InternetNode ? "the internet" : $"{A(n)} ({name})")}");
             if (end.Port is not { } port) continue;
             var ports = PortsOf(n) ?? throw Err($"{name} is {A(n)} and has no ports");
             if (ports.Find(x => x.Id == port) is not { } jack) throw Err($"{name} has no port {port}");

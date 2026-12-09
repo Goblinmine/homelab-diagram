@@ -302,9 +302,18 @@ public static class Connections
     {
         static bool Feeds(Node? n) => n is DeviceNode { Role: "ups" or "pdu" };
         if (kind == LinkKind.Power && Feeds(p.Find(to)) && !Feeds(p.Find(from))) (from, to) = (to, from);
-        var vlan = kind == LinkKind.Wireless ? WifiNetwork(p, from, to) : null;
+        var vlan = kind switch
+        {
+            LinkKind.Wireless => WifiNetwork(p, from, to),
+            LinkKind.Powerline => SharedNetwork(p, from, to),
+            _ => null,
+        };
         return new Connect { Link = new Link { Id = "", Kind = kind, A = new PortRef(from), B = new PortRef(to), Label = label, Vlan = vlan } };
     }
+
+    /// <summary>What a powerline link carries, when the editor can tell: the network both devices are in. Null otherwise.</summary>
+    public static string? SharedNetwork(Project p, string a, string b) =>
+        p.Find<DeviceNode>(a)?.Vlan is { } v && p.Find<DeviceNode>(b)?.Vlan == v && p.FindVlan(v) is not null ? v : null;
 
     /// <summary>
     /// The network a new Wi-Fi link is coloured with: that of the end that sends it (one with SSIDs, else an access point, else a

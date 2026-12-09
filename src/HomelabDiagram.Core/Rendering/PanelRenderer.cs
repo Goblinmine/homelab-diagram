@@ -140,6 +140,7 @@ internal sealed class PanelRenderer(Draw d)
             "console" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 2, "5 5", 0, cap: "butt"), Text(key)),
             "logical" => (d.Line([new Pt(22, y), new Pt(72, y)], T.Muted, 1.8, "2 5", 0), Text(key)),
             "wireless" => (d.Line([new Pt(22, y), new Pt(72, y)], WifiColor(), 3, "0.1 6.5", 0), Text(key)),
+            "powerline" => (d.Line([new Pt(22, y), new Pt(72, y)], PowerlineColor(), LinkRenderer.PowerlineWidth, LinkRenderer.PowerlineDash, 0), Text(key)),
             "power" or "flow" => (LinkSample(key, y), Text(key)),
             "overlay" => (d.OverlayDots(22, y, OverlaySample()), Text(key)),
             "speed" => (Speeds(y), null),
@@ -153,6 +154,10 @@ internal sealed class PanelRenderer(Draw d)
         // a Wi-Fi link's colour is its network's: the first one a Wi-Fi link uses, else the muted text colour
         string WifiColor() => Ctx.Project.Links.FirstOrDefault(l => l.Kind == LinkKind.Wireless && l.Vlan is not null) is { } w
             ? Ctx.VlanColor(w.Vlan) : T.Muted;
+
+        // a powerline link's colour: that of the first one in the diagram, else the muted text colour
+        string PowerlineColor() => Ctx.Project.Links.FirstOrDefault(l => l.Kind == LinkKind.Powerline) is { } pl
+            ? LinkRenderer.LookOf(Ctx, pl).Color : T.Muted;
 
         // the overlay networks' own colours (up to three), or a sample
         IReadOnlyList<Vlan> OverlaySample() =>

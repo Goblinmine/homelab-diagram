@@ -5,7 +5,8 @@ namespace HomelabDiagram.Core.Rendering;
 
 /// <summary>
 /// Links. Cables: width = link speed; trunks (tagged VLANs) are light with a dark core; access links use the VLAN colour.
-/// Console: dashed grey. Tunnel: dotted, in its network's colour. Wi-Fi: round dots in its network's colour. Power: a thin line
+/// Console: dashed grey. Tunnel: dotted, in its network's colour. Wi-Fi: round dots in its network's colour. Powerline: dash-dot,
+/// in its network's colour (else its ports'). Power: a thin line
 /// in the theme's power colour with a plug at the powered end. Flow: a thin line in the theme's flow colour with an arrow.
 /// Links with an end inside a card are drawn over the cards with an outline in the background colour. The cables of a bond
 /// (LACP) run side by side with a ring across them and one label for all.
@@ -23,14 +24,20 @@ public static class LinkRenderer
             case LinkKind.Flow: return new Look(false, t.Flow, 1.6);
             case LinkKind.Wireless: return new Look(false, c.Vlan is not null ? ctx.VlanColor(c.Vlan) : t.Muted, 3);
             case LinkKind.Tunnel when c.Vlan is not null: return new Look(false, ctx.VlanColor(c.Vlan), t.SpeedWidth(c.Speed));
+            case LinkKind.Powerline when c.Vlan is not null: return new Look(false, ctx.VlanColor(c.Vlan), PowerlineWidth);
         }
         var pa = PortOf(ctx.Project, c.A);
         var pb = PortOf(ctx.Project, c.B);
         var trunk = (pa?.Tagged.Count ?? 0) > 0 || (pb?.Tagged.Count ?? 0) > 0;
         var vlan = pa?.Untagged ?? pb?.Untagged;
         var color = trunk ? t.Trunk : vlan is not null ? ctx.VlanColor(vlan) : t.Unknown;
+        if (c.Kind == LinkKind.Powerline) return new Look(false, color, PowerlineWidth);
         return new Look(trunk, color, trunk ? t.TrunkWidth(c.Speed) : t.SpeedWidth(c.Speed));
     }
+
+    /// <summary>A powerline link's dash-dot (with round caps) and width: thinner than a cable, as every link that isn't one.</summary>
+    public const string PowerlineDash = "11 6 0.1 6";
+    public const double PowerlineWidth = 2.4;
 
     /// <summary>The word for a kind in class names and the legend ("cable", "power"…).</summary>
     public static string Key(LinkKind k) => k switch
@@ -40,6 +47,7 @@ public static class LinkRenderer
         LinkKind.Tunnel => "tunnel",
         LinkKind.Wireless => "wireless",
         LinkKind.Power => "power",
+        LinkKind.Powerline => "powerline",
         _ => "flow",
     };
 
@@ -59,7 +67,7 @@ public static class LinkRenderer
         var t = ctx.Theme;
         var c = rc.Link;
         var look = LookOf(ctx, c);
-        var g = d.Group(c.Kind is LinkKind.Cable or LinkKind.Console or LinkKind.Tunnel ? "cable" : $"link link-{Key(c.Kind)}").A("data-cable", c.Id);
+        var g = d.Group(c.Kind is LinkKind.Cable or LinkKind.Console or LinkKind.Tunnel or LinkKind.Powerline ? "cable" : $"link link-{Key(c.Kind)}").A("data-cable", c.Id);
         var pts = rc.Points;
         var drawn = look.Width;
         if (rc.Over && pts.Count >= 2)
@@ -75,6 +83,10 @@ public static class LinkRenderer
             case LinkKind.Wireless:
                 if (!rc.Over) g.Add(d.Line(pts, t.Background, 7, r: Corner));   // knock-out where it crosses a cable
                 g.Add(d.Line(pts, look.Color, 3, "0.1 6.5", r: Corner));
+                break;
+            case LinkKind.Powerline:
+                if (!rc.Over) g.Add(d.Line(pts, t.Background, look.Width + 5, r: Corner));   // knock-out where it crosses a cable
+                g.Add(d.Line(pts, look.Color, look.Width, PowerlineDash, r: Corner));
                 break;
             case LinkKind.Power:
                 if (!rc.Over) g.Add(d.Line(pts, t.Background, 6, r: Corner));

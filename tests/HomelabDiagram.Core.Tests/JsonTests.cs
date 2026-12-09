@@ -36,6 +36,23 @@ public class JsonTests
     }
 
     [Fact]
+    public void A_powerline_link_and_its_hidden_layer_survive_save_and_open()
+    {
+        var p = TestData.Small().Run(
+            new Connect { Link = new Link { Id = "plc", Kind = LinkKind.Powerline, A = new("pc"), B = new("srv"), Label = "600 Mbit/s", Vlan = "10" } },
+            new SetLayers { Hidden = [LinkKind.Powerline] });
+        var json = ProjectJson.Serialize(p);
+        Assert.Contains("\"kind\": \"powerline\"", json);
+        var back = ProjectJson.Deserialize(json);
+        Assert.Equal((LinkKind.Powerline, "600 Mbit/s", "10"), (back.FindLink("plc")!.Kind, back.FindLink("plc")!.Label, back.FindLink("plc")!.Vlan));
+        Assert.Equal([LinkKind.Powerline], back.HiddenLayers!);
+        Assert.Equal(json, ProjectJson.Serialize(back));
+        // only between devices
+        Assert.Contains("powerline runs between devices", TestData.Small().Fails(
+            new Connect { Link = new Link { Id = "x", Kind = LinkKind.Powerline, A = new("pc"), B = new("ct1") } }));
+    }
+
+    [Fact]
     public void A_label_moved_along_its_link_is_saved_and_files_without_it_still_open()
     {
         var p = TestData.Small().Run(new MoveLinkLabel { Id = "c1", At = 0.25 });

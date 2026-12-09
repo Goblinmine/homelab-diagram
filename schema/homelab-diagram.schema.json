@@ -1213,7 +1213,7 @@
                 "type": "string"
               },
               "rows": {
-                "description": "Rows to show, in order (trunk, access, console, logical (tunnels), wireless, power, flow, speed, public, internal, lan, ticks). Null = automatic: a row for everything the diagram uses.",
+                "description": "Rows to show, in order (trunk, access, bond, console, logical (tunnels), wireless, powerline, power, flow, speed, public, internal, lan, ticks, overlay). Null = automatic: a row for everything the diagram uses.",
                 "type": [
                   "array",
                   "null"
@@ -1520,7 +1520,8 @@
               "tunnel",
               "wireless",
               "power",
-              "flow"
+              "flow",
+              "powerline"
             ]
           },
           "a": {
@@ -1664,7 +1665,8 @@
           "tunnel",
           "wireless",
           "power",
-          "flow"
+          "flow",
+          "powerline"
         ]
       }
     },

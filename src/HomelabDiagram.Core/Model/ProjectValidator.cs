@@ -96,6 +96,8 @@ public static class ProjectValidator
                     yield return new Problem(N("A link from {0} ends on {1}, which can't take a link"), [from, Name(node)], shown, c.Id);
                 else if (c.Kind == LinkKind.Power && node is not DeviceNode)
                     yield return new Problem(N("Power from {0} goes to {1}; power runs between devices"), [from, Name(node)], shown, c.Id);
+                else if (c.Kind == LinkKind.Powerline && node is not DeviceNode)
+                    yield return new Problem(N("Powerline from {0} goes to {1}; powerline runs between devices"), [from, Name(node)], shown, c.Id);
                 else if (end.Port is null)
                 {
                     if (c.Kind == LinkKind.Cable)

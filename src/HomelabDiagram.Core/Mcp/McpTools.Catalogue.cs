@@ -77,7 +77,7 @@ public static partial class McpTools
         // ------------------------------------------------------------------ changing
         Adder("add_device", "Add a device",
             """
-            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: what the name suggests, nas01 → NAS, else Other device); template internet adds the internet cloud. network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point (and from a box with SSIDs to a phone or client), a tunnel to or from a cloud host, the internet's line (a tunnel into the box's WAN port), power from a UPS or PDU. medium says how it reaches connected_to when that guess is wrong, as in add_devices: wifi for a phone or laptop on the ISP box's or router's Wi-Fi, ethernet for a cable, vpn, bluetooth, zigbee, usb. Anything else goes into props, as in the project file. For many devices use add_devices.
+            Adds one device (a box with its own hardware, or a host you rent) and places it beside its kind. template says what it is (list_templates; default: what the name suggests, nas01 → NAS, else Other device); template internet adds the internet cloud. network is a network's key, name or VLAN number (a new one is added). connected_to links it from its upstream the way the editor does: a cable into a free port at both ends (ports are added when none is free), Wi-Fi from an access point (and from a box with SSIDs to a phone or client), a tunnel to or from a cloud host, the internet's line (a tunnel into the box's WAN port), power from a UPS or PDU. medium says how it reaches connected_to when that guess is wrong, as in add_devices: wifi for a phone or laptop on the ISP box's or router's Wi-Fi, ethernet for a cable, vpn, powerline, bluetooth, zigbee, usb. Anything else goes into props, as in the project file. For many devices use add_devices.
             """,
             """
             {"type":"object","properties":{
@@ -86,14 +86,14 @@ public static partial class McpTools
               "ip":{"type":"string","description":"Its address (192.168.1.10)."},
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
               "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
-              "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
+              "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), powerline, bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
               "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),
 
         Adder("add_devices", "Add or update many devices",
             """
-            Adds or updates many devices and items in one step, like the editor's device-list import. A row updates the card with the same name, else IP, else MAC, and adds the rest. parent is what the row is connected to (upstream: switch, access point, router), with medium ethernet (a cable into free or added ports), wifi, vpn (a member of the row's overlay network, else a tunnel), bluetooth or zigbee; with no medium, medium virtual, or an item kind (vm, ct, docker, app, pod, pool) the row runs inside parent as an item. parent may name another row (by id or name, in any order) or a card. Other keys become fields. dry_run reports what would happen without changing anything.
+            Adds or updates many devices and items in one step, like the editor's device-list import. A row updates the card with the same name, else IP, else MAC, and adds the rest. parent is what the row is connected to (upstream: switch, access point, router), with medium ethernet (a cable into free or added ports), wifi, vpn (a member of the row's overlay network, else a tunnel), powerline, bluetooth or zigbee; with no medium, medium virtual, or an item kind (vm, ct, docker, app, pod, pool) the row runs inside parent as an item. parent may name another row (by id or name, in any order) or a card. Other keys become fields. dry_run reports what would happen without changing anything.
             """,
             """
             {"type":"object","properties":{
@@ -103,7 +103,7 @@ public static partial class McpTools
                 "ip":{"type":"string"},
                 "mac":{"type":"string"},
                 "parent":{"type":"string","description":"Upstream device, or the host it runs on: another row's id or name, or a card's id or name."},
-                "medium":{"type":"string","description":"ethernet, wifi, vpn, bluetooth, zigbee or another radio; virtual or none = runs inside parent."},
+                "medium":{"type":"string","description":"ethernet, wifi, vpn, powerline, bluetooth, zigbee or another radio; virtual or none = runs inside parent."},
                 "network":{"type":"string","description":"A network's key, name or VLAN number; an overlay network makes it a member."},
                 "kind":{"type":"string","description":"A device template or role (server, nas, ap, switch, router, pi, phone, vps…) or an item type (vm, ct, docker, app, pod, pool)."},
                 "vendor":{"type":"string"},
@@ -147,18 +147,18 @@ public static partial class McpTools
 
         Adder("connect", "Link two cards",
             """
-            Adds a link from a to b. kind: cable (network cable, port to port; from_port/to_port default to a free port, or a new one), wireless (Wi-Fi from the access point or router to the client; label = the SSID), tunnel (WireGuard or site-to-site VPN, the internet line to the ISP box), power (from the UPS or PDU to what it feeds; label = the outlet), console (KVM, serial, a UPS's USB to the host it shuts down), flow (data a → b: port forward from the internet, label 443/tcp; reverse proxy to an app, label = host name; backup from the pool to its target; mount from a host to a pool, label = the shares). Default kind: what the editor picks for the two cards (the internet and a box: the tunnel into its WAN port). Wi-Fi, power and flows end on the card, without ports. Link aggregation: one connect per member cable, each with the same bond.
+            Adds a link from a to b. kind: cable (network cable, port to port; from_port/to_port default to a free port, or a new one), wireless (Wi-Fi from the access point or router to the client; label = the SSID), tunnel (WireGuard or site-to-site VPN, the internet line to the ISP box), power (from the UPS or PDU to what it feeds; label = the outlet), console (KVM, serial, a UPS's USB to the host it shuts down), flow (data a → b: port forward from the internet, label 443/tcp; reverse proxy to an app, label = host name; backup from the pool to its target; mount from a host to a pool, label = the shares), powerline (network over the mains wiring between two devices, or two powerline adapter cards (template plc); label = the rate, e.g. 600 Mbit/s; network = what it carries). Default kind: what the editor picks for the two cards (the internet and a box: the tunnel into its WAN port). Wi-Fi, power and flows end on the card, without ports. Link aggregation: one connect per member cable, each with the same bond.
             """,
             """
             {"type":"object","properties":{
               "from":{"type":"string","description":"Id of end a: the upstream end of a cable, the access point, the UPS, where a flow starts."},
               "to":{"type":"string","description":"Id of end b."},
-              "kind":{"type":"string","enum":["cable","wireless","tunnel","power","console","flow"]},
+              "kind":{"type":"string","enum":["cable","wireless","tunnel","power","console","flow","powerline"]},
               "from_port":{"type":"string","description":"Port id on from."},
               "to_port":{"type":"string","description":"Port id on to."},
               "speed":{"type":"string","description":"Cable speed: 10G, 5G, 2.5G, 1G (default) or 100M."},
               "label":{"type":"string"},
-              "network":{"type":"string","description":"Network key. Wi-Fi and tunnels: the line's colour. Cable: the untagged network of both ports where they have none."},
+              "network":{"type":"string","description":"Network key. Wi-Fi, tunnels and powerline: the line's colour. Cable: the untagged network of both ports where they have none."},
               "bond":{"type":"string","description":"The bond's name (LACP, lagg0), the same on each of its cables."}
             },"required":["from","to"],"additionalProperties":false}
             """),

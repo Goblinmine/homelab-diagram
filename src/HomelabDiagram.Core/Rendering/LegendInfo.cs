@@ -7,7 +7,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
 {
     /// <summary>Every row, in the standard order. "logical" is the tunnel row (its key from before links had kinds).</summary>
     public static readonly IReadOnlyList<string> AllKeys =
-        ["trunk", "access", "bond", "console", "logical", "wireless", "power", "flow", "speed", "public", "internal", "lan", "ticks", "overlay"];
+        ["trunk", "access", "bond", "console", "logical", "wireless", "powerline", "power", "flow", "speed", "public", "internal", "lan", "ticks", "overlay"];
 
     /// <summary>English default text of a row (translate with RenderContext.L).</summary>
     public static string DefaultText(string key) => key switch
@@ -18,6 +18,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
         "console" => "console (HDMI + USB)",
         "logical" => "over the internet (not a cable)",
         "wireless" => "Wi-Fi",
+        "powerline" => "powerline (network over the mains wiring)",
         "power" => "power (plug at the powered device)",
         "flow" => "data flow or dependency",
         "speed" => "line width = speed",
@@ -43,6 +44,7 @@ public sealed record LegendInfo(IReadOnlyList<string> Used, IReadOnlyList<string
                 case LinkKind.Tunnel: used.Add("logical"); break;
                 case LinkKind.Wireless: used.Add("wireless"); break;
                 case LinkKind.Power: used.Add("power"); break;
+                case LinkKind.Powerline: used.Add("powerline"); break;
                 case LinkKind.Flow: used.Add("flow"); break;
                 default:
                     used.Add(LinkRenderer.LookOf(ctx, c).Trunk ? "trunk" : "access");

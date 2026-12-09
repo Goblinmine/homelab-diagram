@@ -334,6 +334,27 @@ public class DeviceListTests
     }
 
     [Fact]
+    public void A_powerline_medium_makes_a_powerline_link_from_the_parent()
+    {
+        var p = Flat();
+        var r = DeviceList.Plan(p, DeviceList.Parse("""
+            name,parent,medium
+            office-plc,fritz,ethernet
+            office-pc,office-plc,powerline
+            paperless,office-pc,dlan
+            """));
+        var after = p.Run(r.Command!);
+        var id = after.Nodes.Single(n => n.DisplayName == "office-pc").Id;
+        var adapter = after.Nodes.Single(n => n.DisplayName == "office-plc").Id;
+        var plc = after.Links.Single(l => l.Touches(id) && l.Touches(adapter));
+        Assert.Equal((LinkKind.Powerline, adapter), (plc.Kind, plc.A.Node));
+        Assert.DoesNotContain(after.Links, l => l.Touches(id) && l.Kind == LinkKind.Wireless);
+        Assert.Contains(after.Links, l => l.Kind == LinkKind.Powerline && l.Touches(after.Nodes.Single(n => n.DisplayName == "paperless").Id));
+        // a second run adds nothing twice
+        Assert.Null(DeviceList.Plan(after, DeviceList.Parse("name,parent,medium\noffice-pc,office-plc,powerline\n")).Command);
+    }
+
+    [Fact]
     public void Files_that_are_not_device_lists_are_refused_with_a_reason()
     {
         Assert.Contains("name the columns", Assert.Throws<FormatException>(() => DeviceList.Parse("a,b\n1,2\n")).Message);

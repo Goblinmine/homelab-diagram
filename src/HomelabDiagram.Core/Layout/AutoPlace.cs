@@ -258,7 +258,7 @@ public static class AutoPlace
     /// where the new card is the downstream end first), as a top-level card. Null when none of them is placed.
     /// </summary>
     private static string? Upstream(Project p, Node n, List<Link> links, Dictionary<string, Rect> bounds) =>
-        links.Where(l => l.Kind is LinkKind.Cable or LinkKind.Tunnel or LinkKind.Wireless or LinkKind.Console)
+        links.Where(l => l.Kind is LinkKind.Cable or LinkKind.Tunnel or LinkKind.Wireless or LinkKind.Console or LinkKind.Powerline)
             .OrderBy(l => l.B.Node == n.Id ? 0 : 1)
             .Select(l => l.Other(n.Id) is { } end ? DiagramLayout.TopLevelOf(p, end.Node) : null)
             .FirstOrDefault(id => id is not null && id != n.Id && bounds.ContainsKey(id) && p.Find(id) is { } c && !IsPanelOrPlace(c));

@@ -18,6 +18,9 @@ public enum LinkKind
     [JsonStringEnumMemberName("power")] Power,
     /// <summary>Data flow or dependency, a → b: a port forward, a backup job, an app using a database (arrow at b).</summary>
     [JsonStringEnumMemberName("flow")] Flow,
+    /// <summary>Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them (dash-dot, in its
+    /// network's colour). No speed: its rate goes into the label.</summary>
+    [JsonStringEnumMemberName("powerline")] Powerline,
 }
 
 /// <summary>The card edge a link end touches.</summary>
@@ -91,8 +94,9 @@ public sealed record Link
     /// <summary>The route was edited by hand (waypoints or end placement): the router keeps it.</summary>
     [JsonIgnore] public bool Manual => !Waypoints.IsEmpty || A.Placed || B.Placed;
 
-    /// <summary>Drawn by the cable router (under the cards, with lanes): cables, and console or tunnel links from port to port.</summary>
-    [JsonIgnore] public bool PortToPort => Kind == LinkKind.Cable || (Kind is LinkKind.Console or LinkKind.Tunnel && A.Port is not null && B.Port is not null);
+    /// <summary>Drawn by the cable router (under the cards, with lanes): cables, and console, tunnel or powerline links from port to port.</summary>
+    [JsonIgnore] public bool PortToPort => Kind == LinkKind.Cable
+        || (Kind is LinkKind.Console or LinkKind.Tunnel or LinkKind.Powerline && A.Port is not null && B.Port is not null);
 
     public PortRef? Other(string node) => A.Node == node ? B : B.Node == node ? A : null;
     /// <summary>The other end of the link at this port (also right for a link between two ports of one card).</summary>

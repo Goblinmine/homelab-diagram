@@ -76,7 +76,7 @@ internal static partial class ChangeTools
         var up = Text(a, "connected_to") is { } upId ? NodeArg(p, upId, "connected_to") : null;
         var medium = Text(a, "medium");
         if (medium is not null && Import.DeviceList.RunsInside(medium))
-            throw new Refused($"medium {medium} means it runs inside a device: add it with add_node (an item: VM, container, app). add_device's medium says how a device reaches connected_to: ethernet, wifi, vpn, bluetooth, zigbee, usb.");
+            throw new Refused($"medium {medium} means it runs inside a device: add it with add_node (an item: VM, container, app). add_device's medium says how a device reaches connected_to: ethernet, wifi, vpn, powerline, bluetooth, zigbee, usb.");
         if (template == "internet") return AddInternet(p, name, ip, network, up, props);
         var guessed = false;
         if (template is not null)
@@ -444,7 +444,8 @@ internal static partial class ChangeTools
         "power" => LinkKind.Power,
         "console" => LinkKind.Console,
         "flow" => LinkKind.Flow,
-        _ => throw new ArgumentException("kind must be cable, wireless, tunnel, power, console or flow"),
+        "powerline" or "plc" => LinkKind.Powerline,
+        _ => throw new ArgumentException("kind must be cable, wireless, tunnel, power, console, flow or powerline"),
     };
 
     private static string KindWord(LinkKind k) => k switch

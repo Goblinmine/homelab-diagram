@@ -87,6 +87,20 @@
       }
     },
     {
+      "id": "plc", "name": "Powerline adapter", "group": "Network", "icon": "glyph-plug",
+      "description": "One adapter of a powerline (PLC) pair: cable it to a device and link it to its partner",
+      "alsoTypes": ["powerline", "PLC", "dLAN", "HomePlug"],
+      "node": {
+        "kind": "device",
+        "role": "other",
+        "name": "Powerline",
+        "type": "powerline adapter",
+        "icons": ["glyph-plug"],
+        "ports": [{ "id": "eth0", "label": "LAN" }],
+        "hide": ["wifi", "hardware", "services", "items"]
+      }
+    },
+    {
       "id": "server", "name": "Server", "group": "Compute", "icon": "glyph-server",
       "description": "Hypervisor host; holds VMs, containers and zones",
       "node": {

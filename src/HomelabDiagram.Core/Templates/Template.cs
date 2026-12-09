@@ -87,8 +87,8 @@ public sealed record Template
 
     /// <summary>
     /// The kind a new link from <paramref name="from"/> to <paramref name="to"/> starts as (the link handle's menu offers it
-    /// first). From or to a zone, an item or a cluster: a flow, data between apps. Between two boxes, the first that fits: power when one
-    /// is a UPS or PDU; a tunnel when one is a cloud host; Wi-Fi when one is an access point, or a router (ISP box, firewall)
+    /// first). From or to a zone, an item or a cluster: a flow, data between apps. Between two boxes, the first that fits: powerline
+    /// between two powerline adapters; power when one is a UPS or PDU; a tunnel when one is a cloud host; Wi-Fi when one is an access point, or a router (ISP box, firewall)
     /// and the other device has no free port; else a network cable (it takes free ports, or new ones).
     /// </summary>
     public static LinkKind DefaultLink(Project p, Node from, Node? to = null)
@@ -98,6 +98,8 @@ public sealed record Template
         bool Any(Func<Node, bool> test) => ends.Any(test);
         // a cluster has no cable of its own (its nodes do): what goes to it is data, as to the workloads in it
         if (Any(n => n is DeviceNode { IsCluster: true })) return LinkKind.Flow;
+        if (ends.Length == 2 && TemplateSet.BuiltIn.Find("plc") is { } plc && ends.All(n => n is DeviceNode d && plc.Matches(d)))
+            return LinkKind.Powerline;
         if (Any(n => n is DeviceNode { Role: "ups" or "pdu" }) && ends.All(n => n is DeviceNode)) return LinkKind.Power;
         if (Any(n => n is DeviceNode { Role: "cloud" })) return LinkKind.Tunnel;
         if (Any(n => n is DeviceNode { Role: "ap" })) return LinkKind.Wireless;

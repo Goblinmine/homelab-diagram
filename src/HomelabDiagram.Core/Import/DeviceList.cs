@@ -415,13 +415,14 @@ public static class DeviceList
     {
         LinkKind.Wireless => "wifi",
         LinkKind.Tunnel => "vpn",
+        LinkKind.Powerline => "powerline",
         _ => "ethernet",
     };
 
     private static string Named(Node n) => string.IsNullOrWhiteSpace(n.DisplayName) ? n.Id : n.DisplayName;
 
     /// <summary>How a row with a parent relates to it, from its medium and kind.</summary>
-    private enum Via { Inside, Cable, Wifi, Vpn, Console, Radio }
+    private enum Via { Inside, Cable, Wifi, Vpn, Console, Powerline, Radio }
 
     /// <param name="addOnly">Every row makes a new card, whatever cards share its name, IP or MAC (the inventory's add row).</param>
     private sealed class Planner(Project start, bool addOnly = false)
@@ -676,6 +677,7 @@ public static class DeviceList
                     or "hosted" or "runson" or "inside" => Via.Inside,
                 "ethernet" or "wired" or "cable" or "copper" or "eth" or "lan" or "fiber" or "fibre" or "sfp" or "rj45" or "dac" => Via.Cable,
                 "usb" or "serial" or "hdmi" or "console" or "kvm" => Via.Console,
+                "powerline" or "plc" or "dlan" or "homeplug" => Via.Powerline,
                 _ when OnWifi(row) => Via.Wifi,
                 _ when OnVpn(row) => Via.Vpn,
                 _ => Via.Radio,
@@ -761,6 +763,16 @@ public static class DeviceList
                     if (Linked(LinkKind.Console, parent.Id, id)) return;
                     if (!Do(Connections.NewLink(_p, LinkKind.Console, parent.Id, id, what))) return;
                     _via = new ImportWarning(N("{0} from {1}"), what, Named(parent));
+                    break;
+                case Via.Powerline:
+                    if (Linked(LinkKind.Powerline, parent.Id, id)) return;
+                    if (parent is not DeviceNode || child is not DeviceNode)
+                    {
+                        Note(N("powerline runs between devices, and {0} isn't one: draw the link in the diagram"), Named(parent is DeviceNode ? child : parent));
+                        return;
+                    }
+                    if (!Do(Connections.NewLink(_p, LinkKind.Powerline, parent.Id, id))) return;
+                    _via = new ImportWarning(N("powerline from {0}"), Named(parent));
                     break;
                 case Via.Radio:
                     var radio = MediumName(row.Medium!);
