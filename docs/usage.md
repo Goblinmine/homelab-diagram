@@ -75,7 +75,7 @@ A bond is one link in the editor. Clicking any of its cables selects the bond: a
 - **Tags:** words to find things by in the outline, such as `backup` or `critical`. Type one and press <kbd>Enter</kbd>; tags used elsewhere are suggested.
 - **Fields:** named facts such as Serial, MAC, Purchased, Warranty until, Credentials in or Rack position (suggested; any name works). On a device, tick **On card** to draw `name: value` under the OS line. Redacted exports leave those lines out (Project tab → **Hide card fields when redacted**).
 
-**Icons.** Service icons (Proxmox, Jellyfin, UniFi…) come from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) collection. Pick them with **Add icon…**; a chosen icon is stored in your project file. Drag icons to change their order.
+**Icons.** Service icons (Proxmox, Jellyfin, UniFi…) come from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) collection. Pick them with **Add icon…**; a chosen icon is stored in your project file. Drag icons to change their order. For a logo the collection doesn't have, click **Upload an image…** in the icon dialog: an SVG, PNG, JPG, WebP or ICO file (up to 5 MB). It is stored in the project file too (a picture is scaled down to 256 px), so it travels with the file and works offline; nothing is uploaded to a server. **In this diagram** at the top of the dialog lists the icons your project already holds, also without an internet connection. The × on one removes it from the project and from every card that uses it (**Undo** brings both back); **Remove … unused** clears out icons no card uses any more.
 
 ## Arrange
 
