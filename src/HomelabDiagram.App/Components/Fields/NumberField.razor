@@ -1,6 +1,6 @@
 <div class="field">
     <label for="@_id">@Label</label>
-    <input id="@_id" type="number" value="@Value" min="@Min" max="@Max" step="@Step" @onchange="Changed" />
+    <input id="@_id" type="number" value="@Value?.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="@Min" max="@Max" step="@Step" @onchange="Changed" />
     @if (Hint is not null)
     {
         <p class="field-hint">@Hint</p>
