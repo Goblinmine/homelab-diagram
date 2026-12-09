@@ -16,6 +16,7 @@ public static class LinkKinds
         new(LinkKind.Power, N("Power"), N("Power")),
         new(LinkKind.Wireless, N("Wi-Fi"), N("Wi-Fi")),
         new(LinkKind.Tunnel, N("Tunnel / VPN"), N("Tunnel")),
+        new(LinkKind.Powerline, N("Powerline"), N("Powerline")),
         new(LinkKind.Flow, N("Flow / depends on"), N("Flow")),
         new(LinkKind.Console, N("Console (HDMI + USB)"), N("Console")),
     ];
@@ -52,6 +53,7 @@ public static class LinkKinds
         LinkKind.Tunnel => ("dotted thin", t.Muted),
         LinkKind.Wireless => ("dotted", t.Muted),
         LinkKind.Power => ("thin", t.Power),
+        LinkKind.Powerline => ("dashdot", t.Muted),
         _ => ("thin", t.Flow),
     };
 }

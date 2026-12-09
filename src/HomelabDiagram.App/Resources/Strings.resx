@@ -99,8 +99,8 @@
   <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
     <value>A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side</value>
   </data>
-  <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
-    <value>A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip.</value>
+  <data name="A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip." xml:space="preserve">
+    <value>A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip.</value>
   </data>
   <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
     <value>A cluster has no cables of its own: its nodes do.</value>
@@ -677,6 +677,9 @@
   </data>
   <data name="Colours the line, e.g. the VPN's network" xml:space="preserve">
     <value>Colours the line, e.g. the VPN's network</value>
+  </data>
+  <data name="Colours the line: the network it carries" xml:space="preserve">
+    <value>Colours the line: the network it carries</value>
   </data>
   <data name="Column" xml:space="preserve">
     <value>Column</value>
@@ -1836,6 +1839,9 @@
   <data name="Network of port {0}" xml:space="preserve">
     <value>Network of port {0}</value>
   </data>
+  <data name="Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them. Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
+    <value>Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them. Drag any stretch or corner of the link to route it by hand; right-click it to add a bend.</value>
+  </data>
   <data name="Network part" xml:space="preserve">
     <value>Network part</value>
   </data>
@@ -2247,11 +2253,17 @@
   <data name="Powered by" xml:space="preserve">
     <value>Powered by</value>
   </data>
+  <data name="Powerline" xml:space="preserve">
+    <value>Powerline</value>
+  </data>
   <data name="Powerline adapter" xml:space="preserve">
     <value>Powerline adapter</value>
   </data>
   <data name="Powerline from {0} goes to {1}; powerline runs between devices" xml:space="preserve">
     <value>Powerline from {0} goes to {1}; powerline runs between devices</value>
+  </data>
+  <data name="Powerline link" xml:space="preserve">
+    <value>Powerline link</value>
   </data>
   <data name="Preview" xml:space="preserve">
     <value>Preview</value>

@@ -9,7 +9,7 @@
     <h3>@L[LinkKinds.Name(Link.Kind)]</h3>
     <p class="muted">@End(Link.A) @(Directed ? "→" : "↔") @End(Link.B)</p>
     <SelectField Label="@L["Kind"]" Value="@LinkKinds.Key(Link.Kind)" Options="KindOptions"
-                 Hint="@(Fits(LinkKind.Cable) && Fits(LinkKind.Power) ? null : L["A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip."])"
+                 Hint="@(Fits(LinkKind.Cable) && Fits(LinkKind.Power) ? null : L["A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip."])"
                  ValueChanged="v => SetKind(v)" />
     @if (Link.Kind == LinkKind.Cable)
     {
@@ -17,10 +17,15 @@
                      CustomPlaceholder="@L["e.g. 25G, 40G, 500M"]" Hint="@L["Line width follows the speed"]" ValueChanged="v => Set(Link with { Speed = v ?? string.Empty })" />
     }
     <TextField Label="@L["Label"]" Value="@Link.Label" Placeholder="@L["e.g. {0}", L[LabelExample]]" ValueChanged="v => Set(Link with { Label = v })" />
-    @if (Link.Kind is LinkKind.Tunnel or LinkKind.Wireless)
+    @if (Link.Kind is LinkKind.Tunnel or LinkKind.Wireless or LinkKind.Powerline)
     {
         <SelectField Label="@L["Network"]" Value="@Link.Vlan" Options="VlanOptions" AllowEmpty
-                     Hint="@(Link.Kind == LinkKind.Wireless ? L["Colours the dots, e.g. the network of the SSID"] : L["Colours the line, e.g. the VPN's network"])"
+                     Hint="@(Link.Kind switch
+                     {
+                         LinkKind.Wireless => L["Colours the dots, e.g. the network of the SSID"],
+                         LinkKind.Powerline => L["Colours the line: the network it carries"],
+                         _ => L["Colours the line, e.g. the VPN's network"],
+                     })"
                      ValueChanged="v => Set(Link with { Vlan = v })" />
     }
     @if (Directed)
@@ -117,6 +122,7 @@
         LinkKind.Wireless => N("Home · 5 GHz"),
         LinkKind.Tunnel => N("WireGuard"),
         LinkKind.Flow => N("nightly backup"),
+        LinkKind.Powerline => N("600 Mbit/s"),
         _ => N("HDMI + USB console"),
     };
 
@@ -125,6 +131,7 @@
         LinkKind.Cable => N("Drag any stretch, corner or end of the cable to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network."),
         LinkKind.Power => N("Power runs from the UPS or PDU to what it feeds; the plug marks the powered end."),
         LinkKind.Flow => N("A flow shows data moving or a dependency: a port forward, a backup job, an app using a database. The arrow points to where it goes."),
+        LinkKind.Powerline => N("Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them. Drag any stretch or corner of the link to route it by hand; right-click it to add a bend."),
         _ => N("Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete."),
     };
 
@@ -175,7 +182,12 @@
         {
             Kind = kind,
             SpeedSet = null,
-            Vlan = kind == LinkKind.Wireless ? Link.Vlan ?? Connections.WifiNetwork(State.Project, Link.A.Node, Link.B.Node) : Link.Vlan,
+            Vlan = kind switch
+            {
+                LinkKind.Wireless => Link.Vlan ?? Connections.WifiNetwork(State.Project, Link.A.Node, Link.B.Node),
+                LinkKind.Powerline => Link.Vlan ?? Connections.SharedNetwork(State.Project, Link.A.Node, Link.B.Node),
+                _ => Link.Vlan,
+            },
         });
     }
 

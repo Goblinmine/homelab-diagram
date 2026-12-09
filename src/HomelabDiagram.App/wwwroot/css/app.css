@@ -732,6 +732,11 @@ a.menu-item { text-decoration: none; }
 .layer-sample.dotted { border-top-style: dotted; }
 .layer-sample.dashed { border-top-style: dashed; border-top-width: 2px; }
 .layer-sample.thin { border-top-width: 2px; }
+/* powerline: dash-dot, drawn as a gradient (a border has no dash-dot style) */
+.layer-sample.dashdot {
+    border-top: 0; height: 2px;
+    background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 10px, currentColor 10px 12px, transparent 12px 15px);
+}
 .keys dl { display: grid; grid-template-columns: 200px 1fr; gap: var(--s2) var(--s4); margin: var(--s2) 0 0; }
 .keys dt { margin: 0; }
 .keys dd { margin: 0; color: var(--text-muted); }
