@@ -163,13 +163,25 @@ public class CommandTests
         var p = TestData.Small().Run(
             new AddIcon { Name = "custom-logo", Svg = "<svg/>" },
             new AddIcon { Name = "jellyfin", Svg = "<svg/>" },
-            new SetNodeProps { Id = "srv", Props = new JsonObject {
-                ["icons"] = new JsonArray("custom-logo", "jellyfin"),
-                ["hardware"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["label"] = "CPU", ["value"] = "x" }),
-                ["services"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "DNS" }) } },
-            new SetNodeProps { Id = "ct1", Props = new JsonObject {
-                ["icons"] = new JsonArray("custom-logo"),
-                ["rows"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "app" }) } });
+            new SetNodeProps
+            {
+                Id = "srv",
+                Props = new JsonObject
+                {
+                    ["icons"] = new JsonArray("custom-logo", "jellyfin"),
+                    ["hardware"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["label"] = "CPU", ["value"] = "x" }),
+                    ["services"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "DNS" })
+                }
+            },
+            new SetNodeProps
+            {
+                Id = "ct1",
+                Props = new JsonObject
+                {
+                    ["icons"] = new JsonArray("custom-logo"),
+                    ["rows"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "app" })
+                }
+            });
         var ct2 = p.Find("ct2");
 
         p = p.Run(new RemoveIcon { Name = "custom-logo" });

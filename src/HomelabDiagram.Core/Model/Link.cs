@@ -95,7 +95,8 @@ public sealed record Link
     [JsonIgnore] public bool Manual => !Waypoints.IsEmpty || A.Placed || B.Placed;
 
     /// <summary>Drawn by the cable router (under the cards, with lanes): cables, and console, tunnel or powerline links from port to port.</summary>
-    [JsonIgnore] public bool PortToPort => Kind == LinkKind.Cable
+    [JsonIgnore]
+    public bool PortToPort => Kind == LinkKind.Cable
         || (Kind is LinkKind.Console or LinkKind.Tunnel or LinkKind.Powerline && A.Port is not null && B.Port is not null);
 
     public PortRef? Other(string node) => A.Node == node ? B : B.Node == node ? A : null;
