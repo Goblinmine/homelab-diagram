@@ -1423,6 +1423,14 @@ public partial class Canvas
                 "zone" => L["Drop a zone onto a device."],
                 _ => L["This item needs a container."],
             };
+        // a zone is named after what its device runs ("Docker" on a NAS); a click puts an item into its device's zone for that
+        // type, as a chip beside the others, rather than in the device as a wide card; a click fills a zone's columns evenly
+        if (node is ZoneNode z && State.Project.Find(parent) is DeviceNode)
+            node = z with { Name = Zones.NameFor(State.Project, parent) };
+        if (!dropped && node is ItemNode it && State.Project.Find(parent) is DeviceNode dev && Zones.For(State.Project, dev, it.Type) is { } zone)
+            parent = zone.Id;
+        if (!dropped && column is null && State.Project.Find(parent) is ZoneNode inZone)
+            column = Zones.FreeColumn(State.Project, inZone);
         node = node with { Parent = parent };
         if (column is { } c)
             node = node switch { GroupNode g => g with { Column = c }, ItemNode i => i with { Column = c }, _ => node };

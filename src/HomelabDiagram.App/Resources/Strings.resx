@@ -927,6 +927,9 @@
   <data name="Diagram canvas" xml:space="preserve">
     <value>Diagram canvas</value>
   </data>
+  <data name="Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others." xml:space="preserve">
+    <value>Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others.</value>
+  </data>
   <data name="Discard changes" xml:space="preserve">
     <value>Discard changes</value>
   </data>
@@ -3222,8 +3225,8 @@
   <data name="VM, Docker, pool…" xml:space="preserve">
     <value>VM, Docker, pool…</value>
   </data>
-  <data name="VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage." xml:space="preserve">
-    <value>VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage.</value>
+  <data name="VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side." xml:space="preserve">
+    <value>VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side.</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>Value</value>

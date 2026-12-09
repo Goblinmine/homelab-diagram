@@ -29,6 +29,16 @@
         <NumberField Label="@L["Column"]" Value="g.Column + 1" Min="1" Max="12" Hint="@L["Or drag the chip to another column"]"
                      ValueChanged="v => Set(g, g with { Column = Math.Max(0, (int)(v ?? 1) - 1) })" />
     }
+    else if (State.Project.Find(g.Parent ?? "") is DeviceNode && inside.Count == 0)
+    {
+        @* directly in a device it is a wide card: say how to get the compact chips, and do it in one click *@
+        <div class="field">
+            <p class="field-hint">@L["Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others."]</p>
+            <div class="button-row">
+                <button type="button" class="btn ghost small" @onclick="() => PutInZone(g)">@L["Put in a zone"]</button>
+            </div>
+        </div>
+    }
 </section>
 @* a pool's disks and how full it is: on a pool, or on any item that has them *@
 @if (IsPool(g) || g.Pool is not null)
@@ -186,6 +196,12 @@
 }
 
 @code {
+    /// <summary>Move an item from its device into the device's zone for its type, or a new one: a chip. It stays selected.</summary>
+    private void PutInZone(ItemNode g)
+    {
+        if (HomelabDiagram.Core.Commands.Zones.PutIn(State.Project, g) is { } put) State.Dispatch(put);
+    }
+
     /// <summary>Add pool, container or app inside the item: the new one is selected.</summary>
     private void AddInside(ItemNode g, string template)
     {

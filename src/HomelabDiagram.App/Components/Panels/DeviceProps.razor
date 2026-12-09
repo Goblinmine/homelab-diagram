@@ -160,7 +160,7 @@
     <h3>@L["Inside"] <span class="count">@inside.Count</span></h3>
     @if (inside.Count == 0)
     {
-        <p class="empty-inline">@L["VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage."]</p>
+        <p class="empty-inline">@L["VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side."]</p>
     }
     else
     {
@@ -168,7 +168,7 @@
     }
     <div class="button-row">
         <button type="button" class="btn ghost small" @onclick="() => AddChild(TemplateSet.BuiltIn.ContainerFor(State.Project, d.Id).Create() with { Parent = d.Id })">@L["Add container or app"]</button>
-        <button type="button" class="btn ghost small" @onclick='() => AddChild(new ZoneNode { Id = "", Name = "Zone", Columns = 2, Parent = d.Id })'>@L["Add zone"]</button>
+        <button type="button" class="btn ghost small" @onclick="() => AddChild(new ZoneNode { Id = string.Empty, Name = HomelabDiagram.Core.Commands.Zones.NameFor(State.Project, d.Id), Columns = 2, Parent = d.Id })">@L["Add zone"]</button>
     </div>
 </section>
 }
