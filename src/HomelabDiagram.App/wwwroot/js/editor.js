@@ -929,6 +929,79 @@ export function openText(accept) {
   });
 }
 
+/** Let the user pick an image for an icon. Resolves to { name, svg } (the file name, the icon as SVG text),
+ *  { error: 'not-image' | 'too-big' }, or null when cancelled.
+ *  - SVG: parsed and cleaned (no scripts, event handlers, foreign content or javascript: links; icons are only ever
+ *    drawn as images, so this is a second line of defence) and given a viewBox so it scales into the icon's box.
+ *  - PNG, JPG, WebP, GIF, ICO, and an SVG too big for a project file: drawn onto a square of at most 256 px (padded,
+ *    never stretched) and wrapped in an SVG, because a project stores its icons as SVG. */
+export function pickIconFile() {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.svg,.png,.jpg,.jpeg,.webp,.gif,.ico,image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/x-icon';
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return resolve(null);
+      if (f.size > 5 * 1024 * 1024) return resolve({ error: 'too-big' });
+      try {
+        const isSvg = f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
+        let svg = isSvg ? cleanSvg(await f.text()) : null;
+        if (isSvg && svg === null) return resolve({ error: 'not-image' });
+        if (svg === null || svg.length > 400 * 1024) svg = await rasterIcon(f);
+        resolve(svg === null ? { error: 'not-image' } : { name: f.name, svg });
+      } catch {
+        resolve({ error: 'not-image' });
+      }
+    };
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
+/** The SVG text cleaned for use as an icon, or null when it isn't an SVG. */
+function cleanSvg(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (doc.querySelector('parsererror') || root.localName !== 'svg') return null;
+  for (const el of [...root.querySelectorAll('script, foreignObject')]) el.remove();
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const a of [...el.attributes]) {
+      const isLink = a.localName === 'href' && /^\s*javascript:/i.test(a.value);
+      if (/^on/i.test(a.name) || isLink) el.removeAttribute(a.name);
+    }
+  }
+  if (!root.hasAttribute('viewBox')) {
+    const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
+    if (w > 0 && h > 0) root.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  }
+  // the icon's box sets the size: a fixed width and height would draw it at that size, clipped
+  if (root.hasAttribute('viewBox')) { root.removeAttribute('width'); root.removeAttribute('height'); }
+  return new XMLSerializer().serializeToString(root);
+}
+
+/** A raster image (or an SVG file) drawn centred onto a square PNG of at most 256 px, wrapped in an SVG; null when the
+ *  browser can't decode it. */
+async function rasterIcon(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    const loaded = await new Promise(ok => { img.onload = () => ok(true); img.onerror = () => ok(false); img.src = url; });
+    const w = img.naturalWidth || 256, h = img.naturalHeight || 256;
+    if (!loaded) return null;
+    const side = Math.min(256, Math.max(w, h));
+    const k = side / Math.max(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = side;
+    canvas.getContext('2d').drawImage(img, (side - w * k) / 2, (side - h * k) / 2, w * k, h * k);
+    const png = canvas.toDataURL('image/png');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}">` +
+      `<image width="${side}" height="${side}" href="${png}"/></svg>`;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Draw an SVG string on a canvas of its size (width, height: the SVG's own, or null to read them from the image) times the
  *  scale scaleFor(width, height) gives, at most 16384 px a side. */
 async function drawSvg(svgText, width, height, scaleFor) {

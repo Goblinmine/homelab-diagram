@@ -1,4 +1,5 @@
 @using HomelabDiagram.App.Services
+@using HomelabDiagram.Core.Commands
 @using HomelabDiagram.Core.Rendering
 @inject IconService Icons
 @inject EditorState State
@@ -6,6 +7,8 @@
 
 @if (Icons.PickerOpen)
 {
+    var inDiagram = InDiagram();
+    var unused = State.Project.Icons.Keys.Where(n => IconService.UsesOf(State.Project, n) == 0).ToList();
     <div class="modal-backdrop" @onclick="() => Icons.ClosePicker(null)">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" @onclick:stopPropagation="true">
             <header class="modal-head">
@@ -15,13 +18,59 @@
             @* the search stays in place while the icon grid scrolls below it *@
             <div class="modal-search field">
                 <label for="icon-search">@L["Search icons"]</label>
-                <input id="icon-search" type="search" placeholder="@L["jellyfin, proxmox, unifi…"]" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
-                <p class="field-hint">@L["Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file."]</p>
+                <div class="icon-search-row">
+                    <input id="icon-search" type="search" placeholder="@L["jellyfin, proxmox, unifi…"]" @bind="Query" @bind:event="oninput" @bind:after="Filter" autofocus />
+                    <button type="button" class="btn ghost" disabled="@_uploading" @onclick="Upload">
+                        @if (_uploading)
+                        {
+                            <span class="spinner"></span>
+                        }
+                        @L["Upload an image…"]
+                    </button>
+                </div>
+                <p class="field-hint">@L["Service icons come from the dashboard-icons collection. Your own images work too (SVG, PNG, JPG, WebP, ICO). A chosen icon is saved in the project file."]</p>
             </div>
             <div class="modal-body">
                 @if (_error is not null)
                 {
                     <p class="field-error" role="alert">@_error</p>
+                }
+                @if (_removed is { } r && ReferenceEquals(State.Project, r.After))
+                {
+                    <p class="field-hint" role="status">
+                        @(r.Uses switch
+                        {
+                            0 => L["Removed “{0}” from the diagram.", r.Name],
+                            1 => L["Removed “{0}” from the diagram and from the card that used it.", r.Name],
+                            _ => L["Removed “{0}” from the diagram and from {1} cards.", r.Name, r.Uses],
+                        })
+                        <button type="button" class="link-btn" @onclick="UndoRemove">@L["Undo"]</button>
+                    </p>
+                }
+                @if (inDiagram.Count > 0)
+                {
+                    <div class="subhead-row">
+                        <h3 class="subhead">@L["In this diagram"] <span class="count">@inDiagram.Count</span></h3>
+                        @if (unused.Count > 0)
+                        {
+                            <button type="button" class="link-btn" title="@L["Icons saved in the project file that no card uses"]" @onclick="() => RemoveUnused(unused)">@L["Remove {0} unused", unused.Count]</button>
+                        }
+                    </div>
+                    <div class="icon-grid">
+                        @foreach (var name in inDiagram)
+                        {
+                            var uses = IconService.UsesOf(State.Project, name);
+                            <div class="icon-cell-wrap">
+                                <button type="button" class="icon-cell" title="@name" @onclick="() => Choose(name)">
+                                    <img src="@IconStore.DataUri(State.Project, name)" alt="" />
+                                    <span>@(IconService.IsCustom(name) ? name[IconService.CustomPrefix.Length..] : name)</span>
+                                </button>
+                                <button type="button" class="icon-btn small icon-remove" aria-label="@L["Remove icon {0}", name]"
+                                        title="@(uses == 0 ? L["Remove from the diagram (no card uses it)"] : L["Remove from the diagram and from the cards that use it ({0})", uses])"
+                                        @onclick="() => Remove(name)">×</button>
+                            </div>
+                        }
+                    </div>
                 }
                 @if (IconStore.BundledNames.Any(Matches))
                 {
@@ -37,9 +86,13 @@
                     </div>
                 }
                 <h3 class="subhead">dashboard-icons @if (_index is not null) { <span class="count">@_index.Count</span> }</h3>
-                @if (_index is null && _error is null)
+                @if (_index is null && _indexError is null)
                 {
                     <div class="loading" role="status"><span class="spinner"></span> @L["Loading the icon list…"]</div>
+                }
+                else if (_indexError is not null)
+                {
+                    <p class="muted">@_indexError</p>
                 }
                 else if (_results.Count == 0 && _index is not null)
                 {
@@ -71,28 +124,55 @@
     private IReadOnlyList<string>? _index;
     private List<string> _results = [];
     private string? _error;
+    private string? _indexError;
     private string? _busy;
+    private bool _uploading;
+    /// <summary>The last removal, for its Undo link: shown while the project is still the one it left.</summary>
+    private Removal? _removed;
 
-    protected override void OnInitialized() => Icons.PickerChanged += OnPicker;
-    public void Dispose() => Icons.PickerChanged -= OnPicker;
+    private sealed record Removal(string Name, int Uses, Core.Model.Project After);
+
+    protected override void OnInitialized()
+    {
+        Icons.PickerChanged += OnPicker;
+        State.Changed += OnState;
+    }
+
+    public void Dispose()
+    {
+        Icons.PickerChanged -= OnPicker;
+        State.Changed -= OnState;
+    }
+
+    private void OnState()
+    {
+        if (Icons.PickerOpen) InvokeAsync(StateHasChanged);
+    }
 
     private async void OnPicker()
     {
+        _error = null;
+        _removed = null;
         await InvokeAsync(StateHasChanged);
         if (!Icons.PickerOpen || _index is not null) return;
         try
         {
             _index = await Icons.IndexAsync();
+            _indexError = null;
             Filter();
         }
         catch (Exception e)
         {
-            _error = L["Could not load the icon list ({0}). Built-in icons still work.", e.Message];
+            _indexError = L["Could not load the icon list ({0}). Built-in icons and your own images still work.", e.Message];
         }
         await InvokeAsync(StateHasChanged);
     }
 
     private bool Matches(string name) => Query.Length == 0 || name.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The icons saved in this project (downloaded ones and the user's own), the user's own first: usable offline.</summary>
+    private List<string> InDiagram() =>
+        [.. State.Project.Icons.Keys.Where(Matches).OrderBy(n => IconService.IsCustom(n) ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal)];
 
     private void Filter()
     {
@@ -110,5 +190,50 @@
         _busy = null;
         if (ok) Icons.ClosePicker(name);
         else _error = L["Could not download “{0}”. Check your connection and try again.", name];
+    }
+
+    private async Task Upload()
+    {
+        _error = null;
+        _uploading = true;
+        try
+        {
+            var (name, error) = await Icons.UploadAsync();
+            if (name is not null) Icons.ClosePicker(name);
+            else if (error is not null)
+                _error = error switch
+                {
+                    "not-image" => L["That file is not an image the editor can read. Use an SVG, PNG, JPG, WebP or ICO file."],
+                    "too-big" => L["That file is larger than 5 MB. Use a smaller image."],
+                    _ => L["Could not add the image ({0}).", error],
+                };
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private void Remove(string name)
+    {
+        _error = null;
+        var uses = IconService.UsesOf(State.Project, name);
+        var r = State.Dispatch(new RemoveIcon { Name = name });
+        _removed = r.Ok ? new Removal(name, uses, State.Project) : null;
+        if (!r.Ok) _error = r.Error;
+    }
+
+    private void RemoveUnused(List<string> unused)
+    {
+        _error = null;
+        _removed = null;
+        var r = State.Dispatch(new Batch { Name = "Remove unused icons", Commands = [.. unused.Select(n => (Command)new RemoveIcon { Name = n })] });
+        if (!r.Ok) _error = r.Error;
+    }
+
+    private void UndoRemove()
+    {
+        _removed = null;
+        State.Undo();
     }
 }

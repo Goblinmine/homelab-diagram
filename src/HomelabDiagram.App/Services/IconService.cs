@@ -7,11 +7,15 @@ using HomelabDiagram.Core.Rendering;
 namespace HomelabDiagram.App.Services;
 
 /// <summary>
-/// Service icons from the dashboard-icons collection (jsDelivr). A chosen icon is downloaded once and stored
-/// in the project, so saved files and exports work offline. Also drives the icon picker dialog.
+/// Service icons from the dashboard-icons collection (jsDelivr), and the user's own images. A chosen icon is downloaded
+/// (or read from the file) once and stored in the project, so saved files and exports work offline. Also drives the icon
+/// picker dialog.
 /// </summary>
-public sealed partial class IconService(HttpClient http, EditorState state)
+public sealed partial class IconService(HttpClient http, EditorState state, JsBridge js)
 {
+    /// <summary>The start of every name the user's own images get, so one never takes a collection icon's name.</summary>
+    public const string CustomPrefix = "custom-";
+
     private const string Cdn = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons";
     private const string Raw = "https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main";
     private List<string>? _index;
@@ -71,6 +75,33 @@ public sealed partial class IconService(HttpClient http, EditorState state)
         }
         return null;
     }
+
+    public static bool IsCustom(string name) => name.StartsWith(CustomPrefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Let the user pick an image file and store it in the project as a new icon (<c>custom-</c> + the file name).
+    /// Returns its name, or an error code ("not-image", "too-big", or the command's message); both null when cancelled.
+    /// </summary>
+    public async Task<(string? Name, string? Error)> UploadAsync()
+    {
+        var file = await js.Invoke<PickedIcon?>("pickIconFile");
+        if (file is null) return (null, null);
+        if (file.Error is not null || file.Svg is null) return (null, file.Error ?? "not-image");
+        var stem = Ids.Slug(Path.GetFileNameWithoutExtension(file.Name ?? ""));
+        var name = Ids.Unique(CustomPrefix + (stem == "item" ? "icon" : stem), n => IconStore.Exists(state.Project, n));
+        var r = state.Dispatch(new AddIcon { Name = name, Svg = file.Svg });
+        return r.Ok ? (name, null) : (null, r.Error);
+    }
+
+    private sealed record PickedIcon(string? Name, string? Svg, string? Error);
+
+    /// <summary>How many cards use the icon (on the card, a hardware tile, a service or a row).</summary>
+    public static int UsesOf(Project p, string name) => p.Nodes.Count(n => n switch
+    {
+        DeviceNode d => d.Icons.Contains(name) || d.Hardware.Any(h => h.Icon == name) || d.Services.Any(s => s.Icon == name),
+        ItemNode i => i.Icons.Contains(name) || i.Rows.Any(r => r.Icon == name),
+        _ => false,
+    });
 
     /// <summary>Every icon name the project uses.</summary>
     public static IEnumerable<string> Used(Project p) => p.Nodes.SelectMany(n => n switch

@@ -47,7 +47,7 @@ public class McpBridgeTests
         var runs = 0;
         // the user answers only after the same call has come again (held here, so no thread can finish the first one sooner)
         var answered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var mcp = new McpBridge(state, bridge, new ExportService(http, state, bridge, l), new IconService(http, state), l)
+        var mcp = new McpBridge(state, bridge, new ExportService(http, state, bridge, l), new IconService(http, state, bridge), l)
         {
             AskConsent = (_, _) => answered.Task,
             RunTool = (_, _, ctx) =>

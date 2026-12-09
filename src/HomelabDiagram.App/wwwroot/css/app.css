@@ -534,6 +534,15 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .icon-cell span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .icon-cell:hover { border-color: var(--accent); color: var(--text); background: var(--surface-3); }
 .icon-cell:active { transform: translateY(1px); }
+/* icon picker: the search with Upload an image… beside it; icons in this diagram with a remove button on each */
+.icon-search-row { display: flex; gap: var(--s2); }
+.icon-search-row input[type=search] { flex: 1; min-width: 0; }
+.icon-search-row .btn { flex: none; }
+.subhead-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.subhead-row .link-btn { font-size: var(--fs-caption); }
+.icon-cell-wrap { position: relative; display: grid; min-width: 0; }
+.icon-cell-wrap .icon-remove { position: absolute; top: var(--s1); right: var(--s1); color: var(--text-muted); }
+.icon-cell-wrap .icon-remove:hover { color: var(--danger); background: var(--surface-3); }
 
 /* ---------------------------------------------------------------- modal */
 .modal-backdrop { position: fixed; inset: 0; background: rgb(2 6 23 / .6); display: grid; place-items: center; z-index: 50; padding: var(--s5); }

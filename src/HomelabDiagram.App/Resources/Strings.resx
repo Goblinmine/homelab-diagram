@@ -759,14 +759,17 @@
   <data name="Copy, cut, paste" xml:space="preserve">
     <value>Copy, cut, paste</value>
   </data>
+  <data name="Could not add the image ({0})." xml:space="preserve">
+    <value>Could not add the image ({0}).</value>
+  </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Could not download “{0}”. Check your connection and try again.</value>
   </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>Could not load the example: {0}</value>
   </data>
-  <data name="Could not load the icon list ({0}). Built-in icons still work." xml:space="preserve">
-    <value>Could not load the icon list ({0}). Built-in icons still work.</value>
+  <data name="Could not load the icon list ({0}). Built-in icons and your own images still work." xml:space="preserve">
+    <value>Could not load the icon list ({0}). Built-in icons and your own images still work.</value>
   </data>
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Could not open {0}: {1}</value>
@@ -1365,6 +1368,9 @@
   <data name="Icon" xml:space="preserve">
     <value>Icon</value>
   </data>
+  <data name="Icons saved in the project file that no card uses" xml:space="preserve">
+    <value>Icons saved in the project file that no card uses</value>
+  </data>
   <data name="Import 1 change" xml:space="preserve">
     <value>Import 1 change</value>
   </data>
@@ -1394,6 +1400,9 @@
   </data>
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>Imported {0}: {1} updated, {2} added.</value>
+  </data>
+  <data name="In this diagram" xml:space="preserve">
+    <value>In this diagram</value>
   </data>
   <data name="Inside" xml:space="preserve">
     <value>Inside</value>
@@ -2361,8 +2370,17 @@
   <data name="Remove from bond" xml:space="preserve">
     <value>Remove from bond</value>
   </data>
+  <data name="Remove from the diagram (no card uses it)" xml:space="preserve">
+    <value>Remove from the diagram (no card uses it)</value>
+  </data>
+  <data name="Remove from the diagram and from the cards that use it ({0})" xml:space="preserve">
+    <value>Remove from the diagram and from the cards that use it ({0})</value>
+  </data>
   <data name="Remove icon" xml:space="preserve">
     <value>Remove icon</value>
+  </data>
+  <data name="Remove icon {0}" xml:space="preserve">
+    <value>Remove icon {0}</value>
   </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Remove label {0}</value>
@@ -2373,11 +2391,23 @@
   <data name="Remove tag {0} from all" xml:space="preserve">
     <value>Remove tag {0} from all</value>
   </data>
+  <data name="Remove {0} unused" xml:space="preserve">
+    <value>Remove {0} unused</value>
+  </data>
   <data name="Removed the field {0}." xml:space="preserve">
     <value>Removed the field {0}.</value>
   </data>
   <data name="Removed the tag “{0}”." xml:space="preserve">
     <value>Removed the tag “{0}”.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from the card that used it." xml:space="preserve">
+    <value>Removed “{0}” from the diagram and from the card that used it.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from {1} cards." xml:space="preserve">
+    <value>Removed “{0}” from the diagram and from {1} cards.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram." xml:space="preserve">
+    <value>Removed “{0}” from the diagram.</value>
   </data>
   <data name="Rename" xml:space="preserve">
     <value>Rename</value>
@@ -2592,8 +2622,8 @@
   <data name="Servers and storage" xml:space="preserve">
     <value>Servers and storage</value>
   </data>
-  <data name="Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file." xml:space="preserve">
-    <value>Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file.</value>
+  <data name="Service icons come from the dashboard-icons collection. Your own images work too (SVG, PNG, JPG, WebP, ICO). A chosen icon is saved in the project file." xml:space="preserve">
+    <value>Service icons come from the dashboard-icons collection. Your own images work too (SVG, PNG, JPG, WebP, ICO). A chosen icon is saved in the project file.</value>
   </data>
   <data name="Services" xml:space="preserve">
     <value>Services</value>
@@ -2868,6 +2898,12 @@
   <data name="Text under the jack" xml:space="preserve">
     <value>Text under the jack</value>
   </data>
+  <data name="That file is larger than 5 MB. Use a smaller image." xml:space="preserve">
+    <value>That file is larger than 5 MB. Use a smaller image.</value>
+  </data>
+  <data name="That file is not an image the editor can read. Use an SVG, PNG, JPG, WebP or ICO file." xml:space="preserve">
+    <value>That file is not an image the editor can read. Use an SVG, PNG, JPG, WebP or ICO file.</value>
+  </data>
   <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
     <value>The DMZ groups were spread over {0} columns; drag them where you had them.</value>
   </data>
@@ -3137,6 +3173,9 @@
   </data>
   <data name="Upload" xml:space="preserve">
     <value>Upload</value>
+  </data>
+  <data name="Upload an image…" xml:space="preserve">
+    <value>Upload an image…</value>
   </data>
   <data name="Usable" xml:space="preserve">
     <value>Usable</value>
