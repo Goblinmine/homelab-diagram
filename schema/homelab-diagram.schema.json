@@ -1669,7 +1669,7 @@
       }
     },
     "icons": {
-      "description": "Embedded icon SVGs by name (downloaded icons), so a project file is self-contained.",
+      "description": "Embedded icon SVGs by name: downloaded icons and the user's own images (custom-…), so a project file is self-contained.",
       "type": "object",
       "additionalProperties": {
         "type": "string"

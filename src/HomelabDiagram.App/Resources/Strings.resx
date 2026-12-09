@@ -2361,6 +2361,9 @@
   <data name="Remove from bond" xml:space="preserve">
     <value>Remove from bond</value>
   </data>
+  <data name="Remove icon" xml:space="preserve">
+    <value>Remove icon</value>
+  </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Remove label {0}</value>
   </data>

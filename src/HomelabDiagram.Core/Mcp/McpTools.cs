@@ -43,8 +43,8 @@ public static partial class McpTools
     public const int DefaultMaxPx = 1568;
 
     /// <summary>The editor commands <c>apply_commands</c> runs. Not here: moveNode and moveLinkLabel (the editor places cards
-    /// and labels; <c>arrange</c> lays cards out again), setLinkRoute (<c>route_link</c>), addIcon (icons are fetched by
-    /// name), batch (the call is the batch).</summary>
+    /// and labels; <c>arrange</c> lays cards out again), setLinkRoute (<c>route_link</c>), addIcon and removeIcon
+    /// (icons are fetched by name; the user's own images are theirs), batch (the call is the batch).</summary>
     public static readonly IReadOnlyList<string> AllowedOps =
     [
         "addNode", "removeNode", "setNodeProps", "reparentNode", "reorderNode", "applyTemplate",

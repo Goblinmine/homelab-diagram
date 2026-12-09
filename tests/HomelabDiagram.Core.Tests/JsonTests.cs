@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Model;
 
@@ -20,6 +21,18 @@ public class JsonTests
         Assert.IsType<ItemNode>(back.Find("ct1"));
         Assert.Contains("\"kind\": \"item\"", json);
         Assert.Contains("\"ref\": \"149\"", json);
+    }
+
+    [Fact]
+    public void An_uploaded_image_icon_survives_save_and_open()
+    {
+        const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><image width=\"4\" height=\"4\" " +
+            "href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"/></svg>";
+        var p = TestData.Small().Run(new AddIcon { Name = "custom-my-nas", Svg = svg },
+            new SetNodeProps { Id = "srv", Props = new JsonObject { ["icons"] = new JsonArray("custom-my-nas") } });
+        var back = ProjectJson.Deserialize(ProjectJson.Serialize(p));
+        Assert.Equal(svg, back.Icons["custom-my-nas"]);
+        Assert.Equal(["custom-my-nas"], back.Find<DeviceNode>("srv")!.Icons);
     }
 
     [Fact]

@@ -154,6 +154,38 @@ public class CommandTests
         Assert.False(p.Redaction.Domain);
         Assert.True(p.Icons.ContainsKey("jellyfin"));
         Assert.Contains("not an SVG", p.Fails(new AddIcon { Name = "x", Svg = "hello" }));
+        Assert.Contains("built-in", p.Fails(new AddIcon { Name = "glyph-cpu", Svg = "<svg/>" }));
+    }
+
+    [Fact]
+    public void Removing_an_icon_removes_every_use_of_it()
+    {
+        var p = TestData.Small().Run(
+            new AddIcon { Name = "custom-logo", Svg = "<svg/>" },
+            new AddIcon { Name = "jellyfin", Svg = "<svg/>" },
+            new SetNodeProps { Id = "srv", Props = new JsonObject {
+                ["icons"] = new JsonArray("custom-logo", "jellyfin"),
+                ["hardware"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["label"] = "CPU", ["value"] = "x" }),
+                ["services"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "DNS" }) } },
+            new SetNodeProps { Id = "ct1", Props = new JsonObject {
+                ["icons"] = new JsonArray("custom-logo"),
+                ["rows"] = new JsonArray(new JsonObject { ["icon"] = "custom-logo", ["name"] = "app" }) } });
+        var ct2 = p.Find("ct2");
+
+        p = p.Run(new RemoveIcon { Name = "custom-logo" });
+        Assert.False(p.Icons.ContainsKey("custom-logo"));
+        Assert.True(p.Icons.ContainsKey("jellyfin"));
+        var srv = p.Find<DeviceNode>("srv")!;
+        Assert.Equal(["jellyfin"], srv.Icons);
+        Assert.Null(srv.Hardware[0].Icon);
+        Assert.Equal("CPU", srv.Hardware[0].Label);
+        Assert.Null(srv.Services[0].Icon);
+        var ct1 = p.Find<ItemNode>("ct1")!;
+        Assert.Empty(ct1.Icons);
+        Assert.Null(ct1.Rows[0].Icon);
+        Assert.Equal("app", ct1.Rows[0].Name);
+        Assert.Same(ct2, p.Find("ct2"));   // untouched nodes stay the same object
+        Assert.Contains("no icon", p.Fails(new RemoveIcon { Name = "custom-logo" }));
     }
 }
 

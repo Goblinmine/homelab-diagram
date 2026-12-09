@@ -20,7 +20,7 @@ public sealed record Project
     public ImmutableList<Link> Links { get; init; } = [];
     /// <summary>Link kinds that are not drawn, on the canvas and in exports (and get no legend row). Null = all are drawn.</summary>
     public ImmutableList<LinkKind>? HiddenLayers { get; init; }
-    /// <summary>Embedded icon SVGs by name (downloaded icons), so a project file is self-contained.</summary>
+    /// <summary>Embedded icon SVGs by name: downloaded icons and the user's own images (custom-…), so a project file is self-contained.</summary>
     public ImmutableDictionary<string, string> Icons { get; init; } = ImmutableDictionary<string, string>.Empty;
 
     public Node? Find(string id) => Nodes.Find(n => n.Id == id);

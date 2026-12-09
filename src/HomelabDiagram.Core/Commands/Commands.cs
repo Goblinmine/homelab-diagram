@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using HomelabDiagram.Core.Model;
+using HomelabDiagram.Core.Rendering;
 
 namespace HomelabDiagram.Core.Commands;
 
@@ -35,6 +36,7 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(SetMeta), "setMeta")]
 [JsonDerivedType(typeof(SetRedaction), "setRedaction")]
 [JsonDerivedType(typeof(AddIcon), "addIcon")]
+[JsonDerivedType(typeof(RemoveIcon), "removeIcon")]
 [JsonDerivedType(typeof(SetThemeColors), "setThemeColors")]
 [JsonDerivedType(typeof(Batch), "batch")]
 public abstract record Command
@@ -844,9 +846,40 @@ public sealed record AddIcon : Command
     protected override CommandResult Run(Project p)
     {
         if (!Ids.IsValid(Name)) throw Err($"invalid icon name '{Name}'");
+        // project icons are looked up first: one with a built-in name would replace that icon everywhere
+        if (IconStore.BundledSvg(Name) is not null) throw Err($"'{Name}' is a built-in icon");
         if (!Svg.Contains("<svg", StringComparison.OrdinalIgnoreCase)) throw Err("icon is not an SVG");
         if (Svg.Length > 512 * 1024) throw Err("icon is larger than 512 KB");
         return CommandResult.Success(p with { Icons = p.Icons.SetItem(Name, Svg) });
+    }
+}
+
+/// <summary>
+/// Remove an embedded icon and every use of it (cards, hardware tiles, services, rows): a name left behind would be
+/// downloaded again from the icon collection on the next open, or show the placeholder.
+/// </summary>
+public sealed record RemoveIcon : Command
+{
+    public required string Name { get; init; }
+    protected override string Describe() => "Remove icon";
+
+    protected override CommandResult Run(Project p)
+    {
+        if (!p.Icons.ContainsKey(Name)) throw Err($"no icon '{Name}' in the project");
+        var nodes = p.Nodes.Select(n => n switch
+        {
+            DeviceNode d when d.Icons.Contains(Name) || d.Hardware.Any(h => h.Icon == Name) || d.Services.Any(s => s.Icon == Name) =>
+                d with
+                {
+                    Icons = d.Icons.Remove(Name),
+                    Hardware = [.. d.Hardware.Select(h => h.Icon == Name ? h with { Icon = null } : h)],
+                    Services = [.. d.Services.Select(s => s.Icon == Name ? s with { Icon = null } : s)],
+                },
+            ItemNode i when i.Icons.Contains(Name) || i.Rows.Any(r => r.Icon == Name) =>
+                i with { Icons = i.Icons.Remove(Name), Rows = [.. i.Rows.Select(r => r.Icon == Name ? r with { Icon = null } : r)] },
+            _ => n,
+        }).ToImmutableList();
+        return CommandResult.Success(p with { Icons = p.Icons.Remove(Name), Nodes = nodes });
     }
 }
 
