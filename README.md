@@ -60,7 +60,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 <h3 align="center">Document the whole lab, not just the rack</h3>
 
 <p align="center">
-  Wi-Fi clients, WireGuard tunnels, Tailscale networks, UPS power, LACP bonds, port forwards and backup jobs each have their own kind of line.<br>
+  Wi-Fi clients, WireGuard tunnels, Tailscale networks, UPS power, powerline adapters, LACP bonds, port forwards and backup jobs each have their own kind of line.<br>
   Clusters list their nodes; rooms, racks and sites hold what is drawn inside them. Every card keeps notes, links, tags, serials and warranty dates.<br>
   The <b>Inventory</b> view lists every device and app with its IP, network and location, grouped as you like, with a details pane for each; type in your devices there and the diagram arranges and cables them. It edits many at once, exports CSV or Markdown, and points out duplicate IPs and broken links.
 </p>
