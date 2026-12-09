@@ -96,9 +96,6 @@
   <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
     <value>Địa chỉ WAN hoặc VPS sẽ thành x.x.x.x. Địa chỉ riêng, địa chỉ Tailscale và địa chỉ ví dụ được giữ nguyên.</value>
   </data>
-  <data name="A cable needs a port at both ends and power runs between devices; the other kinds can end on any card or chip." xml:space="preserve">
-    <value>Một sợi cáp cần cổng ở cả hai đầu và đường điện chạy giữa các thiết bị; các loại liên kết khác có thể kết thúc trên bất kỳ thẻ hoặc chip nào.</value>
-  </data>
   <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
     <value>Cluster không có cáp riêng: các node của nó mới có.</value>
   </data>
@@ -501,9 +498,6 @@
   <data name="Border" xml:space="preserve">
     <value>Viền</value>
   </data>
-  <data name="Bordered area such as a DMZ, Docker or Storage; drop it on a device" xml:space="preserve">
-    <value>Khu vực có viền như DMZ, Docker hoặc Storage; thả nó lên một thiết bị</value>
-  </data>
   <data name="Bring to front" xml:space="preserve">
     <value>Đưa lên trước</value>
   </data>
@@ -764,9 +758,6 @@
   </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>Không tải được ví dụ: {0}</value>
-  </data>
-  <data name="Could not load the icon list ({0}). Built-in icons still work." xml:space="preserve">
-    <value>Không tải được danh sách biểu tượng ({0}). Các biểu tượng tích hợp sẵn vẫn hoạt động.</value>
   </data>
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Không mở được {0}: {1}</value>
@@ -1983,9 +1974,6 @@
   <data name="On the canvas" xml:space="preserve">
     <value>Trên khung vẽ</value>
   </data>
-  <data name="One container; drop it on a device, a zone or a group" xml:space="preserve">
-    <value>Một container; thả nó lên một thiết bị, một vùng hoặc một nhóm</value>
-  </data>
   <data name="One end" xml:space="preserve">
     <value>Một đầu</value>
   </data>
@@ -2589,9 +2577,6 @@
   <data name="Servers and storage" xml:space="preserve">
     <value>Máy chủ và lưu trữ</value>
   </data>
-  <data name="Service icons come from the dashboard-icons collection. A chosen icon is saved in the project file." xml:space="preserve">
-    <value>Các biểu tượng dịch vụ lấy từ bộ sưu tập dashboard-icons. Biểu tượng đã chọn được lưu trong file dự án.</value>
-  </data>
   <data name="Services" xml:space="preserve">
     <value>Các dịch vụ</value>
   </data>
@@ -3176,9 +3161,6 @@
   </data>
   <data name="VM, Docker, pool…" xml:space="preserve">
     <value>VM, Docker, pool…</value>
-  </data>
-  <data name="VMs, containers, apps and storage pools that run on it. Zones group them, e.g. Docker or Storage." xml:space="preserve">
-    <value>Các VM, container, app và pool lưu trữ chạy trên nó. Các vùng nhóm chúng lại, ví dụ Docker hoặc Storage.</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>Giá trị</value>
