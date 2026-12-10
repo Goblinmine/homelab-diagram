@@ -96,6 +96,12 @@
   <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
     <value>Địa chỉ WAN hoặc VPS sẽ thành x.x.x.x. Địa chỉ riêng, địa chỉ Tailscale và địa chỉ ví dụ được giữ nguyên.</value>
   </data>
+  <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
+    <value>Một hộp trong một thiết bị, như Docker hoặc Storage: những gì ở trong nó được vẽ thành các chip nhỏ gọn nằm cạnh nhau</value>
+  </data>
+  <data name="A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip." xml:space="preserve">
+    <value>Một cáp cần một cổng ở cả hai đầu; điện và powerline chạy giữa các thiết bị; các loại còn lại có thể kết thúc trên bất kỳ thẻ hoặc chip nào.</value>
+  </data>
   <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
     <value>Cluster không có cáp riêng: các node của nó mới có.</value>
   </data>
@@ -672,6 +678,9 @@
   <data name="Colours the line, e.g. the VPN's network" xml:space="preserve">
     <value>Tô màu cho đường kẻ, ví dụ mạng của VPN</value>
   </data>
+  <data name="Colours the line: the network it carries" xml:space="preserve">
+    <value>Tô màu cho đường kẻ: mạng mà nó mang theo</value>
+  </data>
   <data name="Column" xml:space="preserve">
     <value>Cột</value>
   </data>
@@ -753,11 +762,17 @@
   <data name="Copy, cut, paste" xml:space="preserve">
     <value>Sao chép, cắt, dán</value>
   </data>
+  <data name="Could not add the image ({0})." xml:space="preserve">
+    <value>Không thêm được hình ảnh ({0}).</value>
+  </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Không tải xuống được “{0}”. Hãy kiểm tra kết nối và thử lại.</value>
   </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>Không tải được ví dụ: {0}</value>
+  </data>
+  <data name="Could not load the icon list ({0}). Built-in icons and your own images still work." xml:space="preserve">
+    <value>Không tải được danh sách biểu tượng ({0}). Các biểu tượng tích hợp sẵn và hình ảnh của riêng bạn vẫn hoạt động.</value>
   </data>
   <data name="Could not open {0}: {1}" xml:space="preserve">
     <value>Không mở được {0}: {1}</value>
@@ -914,6 +929,9 @@
   </data>
   <data name="Diagram canvas" xml:space="preserve">
     <value>Khung vẽ sơ đồ</value>
+  </data>
+  <data name="Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others." xml:space="preserve">
+    <value>Nằm trực tiếp trong một thiết bị, nó là một thẻ rộng. Trong một vùng, nó là một chip nhỏ gọn, nằm cạnh các chip khác.</value>
   </data>
   <data name="Discard changes" xml:space="preserve">
     <value>Hủy các thay đổi</value>
@@ -1356,6 +1374,9 @@
   <data name="Icon" xml:space="preserve">
     <value>Biểu tượng</value>
   </data>
+  <data name="Icons saved in the project file that no card uses" xml:space="preserve">
+    <value>Các biểu tượng được lưu trong file dự án mà không thẻ nào dùng</value>
+  </data>
   <data name="Import 1 change" xml:space="preserve">
     <value>Nhập 1 thay đổi</value>
   </data>
@@ -1385,6 +1406,9 @@
   </data>
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>Đã nhập {0}: {1} đã cập nhật, {2} đã thêm.</value>
+  </data>
+  <data name="In this diagram" xml:space="preserve">
+    <value>Trong sơ đồ này</value>
   </data>
   <data name="Inside" xml:space="preserve">
     <value>Bên trong</value>
@@ -1815,6 +1839,9 @@
   <data name="Network of port {0}" xml:space="preserve">
     <value>Mạng của cổng {0}</value>
   </data>
+  <data name="Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them. Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
+    <value>Mạng qua đường dây điện, giữa hai bộ chuyển đổi powerline (PLC) hoặc các thiết bị phía sau chúng. Kéo bất kỳ đoạn hoặc góc nào của liên kết để định tuyến thủ công; nhấp chuột phải vào nó để thêm điểm gập.</value>
+  </data>
   <data name="Network part" xml:space="preserve">
     <value>Phần mạng</value>
   </data>
@@ -1973,6 +2000,12 @@
   </data>
   <data name="On the canvas" xml:space="preserve">
     <value>Trên khung vẽ</value>
+  </data>
+  <data name="One adapter of a powerline (PLC) pair: cable it to a device and link it to its partner" xml:space="preserve">
+    <value>Một bộ chuyển đổi trong một cặp powerline (PLC): nối cáp nó tới một thiết bị và liên kết nó với bộ còn lại của cặp</value>
+  </data>
+  <data name="One container: a compact chip in a zone, a wide card directly in a device" xml:space="preserve">
+    <value>Một container: một chip nhỏ gọn trong một vùng, một thẻ rộng khi nằm trực tiếp trong một thiết bị</value>
   </data>
   <data name="One end" xml:space="preserve">
     <value>Một đầu</value>
@@ -2220,6 +2253,18 @@
   <data name="Powered by" xml:space="preserve">
     <value>Được cấp điện bởi</value>
   </data>
+  <data name="Powerline" xml:space="preserve">
+    <value>Powerline</value>
+  </data>
+  <data name="Powerline adapter" xml:space="preserve">
+    <value>Bộ chuyển đổi Powerline</value>
+  </data>
+  <data name="Powerline from {0} goes to {1}; powerline runs between devices" xml:space="preserve">
+    <value>Powerline từ {0} đi tới {1}; powerline chạy giữa các thiết bị</value>
+  </data>
+  <data name="Powerline link" xml:space="preserve">
+    <value>Liên kết Powerline</value>
+  </data>
   <data name="Preview" xml:space="preserve">
     <value>Xem trước</value>
   </data>
@@ -2267,6 +2312,9 @@
   </data>
   <data name="Purchased" xml:space="preserve">
     <value>Ngày mua</value>
+  </data>
+  <data name="Put in a zone" xml:space="preserve">
+    <value>Đặt vào một vùng</value>
   </data>
   <data name="Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor." xml:space="preserve">
     <value>Nhập đường dẫn đầy đủ tới HomelabDiagram.Server trong bản tải xuống của bạn (HomelabDiagram.Server.exe trên Windows): Claude Desktop khởi động nó, và nó chuyển các lệnh gọi của Claude tới trình soạn thảo này.</value>
@@ -2349,6 +2397,18 @@
   <data name="Remove from bond" xml:space="preserve">
     <value>Loại bỏ khỏi bond</value>
   </data>
+  <data name="Remove from the diagram (no card uses it)" xml:space="preserve">
+    <value>Loại bỏ khỏi sơ đồ (không thẻ nào dùng nó)</value>
+  </data>
+  <data name="Remove from the diagram and from the cards that use it ({0})" xml:space="preserve">
+    <value>Loại bỏ khỏi sơ đồ và khỏi các thẻ đang dùng nó ({0})</value>
+  </data>
+  <data name="Remove icon" xml:space="preserve">
+    <value>Loại bỏ biểu tượng</value>
+  </data>
+  <data name="Remove icon {0}" xml:space="preserve">
+    <value>Loại bỏ biểu tượng {0}</value>
+  </data>
   <data name="Remove label {0}" xml:space="preserve">
     <value>Loại bỏ nhãn {0}</value>
   </data>
@@ -2358,11 +2418,23 @@
   <data name="Remove tag {0} from all" xml:space="preserve">
     <value>Loại bỏ tag {0} khỏi tất cả</value>
   </data>
+  <data name="Remove {0} unused" xml:space="preserve">
+    <value>Loại bỏ {0} biểu tượng không dùng</value>
+  </data>
   <data name="Removed the field {0}." xml:space="preserve">
     <value>Đã loại bỏ trường {0}.</value>
   </data>
   <data name="Removed the tag “{0}”." xml:space="preserve">
     <value>Đã loại bỏ tag “{0}”.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from the card that used it." xml:space="preserve">
+    <value>Đã loại bỏ “{0}” khỏi sơ đồ và khỏi thẻ đã dùng nó.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from {1} cards." xml:space="preserve">
+    <value>Đã loại bỏ “{0}” khỏi sơ đồ và khỏi {1} thẻ.</value>
+  </data>
+  <data name="Removed “{0}” from the diagram." xml:space="preserve">
+    <value>Đã loại bỏ “{0}” khỏi sơ đồ.</value>
   </data>
   <data name="Rename" xml:space="preserve">
     <value>Đổi tên</value>
@@ -2576,6 +2648,9 @@
   </data>
   <data name="Servers and storage" xml:space="preserve">
     <value>Máy chủ và lưu trữ</value>
+  </data>
+  <data name="Service icons come from the dashboard-icons collection. Your own images work too (SVG, PNG, JPG, WebP, ICO). A chosen icon is saved in the project file." xml:space="preserve">
+    <value>Các biểu tượng dịch vụ đến từ bộ sưu tập dashboard-icons. Hình ảnh của riêng bạn cũng dùng được (SVG, PNG, JPG, WebP, ICO). Biểu tượng đã chọn được lưu trong file dự án.</value>
   </data>
   <data name="Services" xml:space="preserve">
     <value>Các dịch vụ</value>
@@ -2850,6 +2925,12 @@
   <data name="Text under the jack" xml:space="preserve">
     <value>Chữ dưới giắc cắm</value>
   </data>
+  <data name="That file is larger than 5 MB. Use a smaller image." xml:space="preserve">
+    <value>File đó lớn hơn 5 MB. Hãy dùng một hình ảnh nhỏ hơn.</value>
+  </data>
+  <data name="That file is not an image the editor can read. Use an SVG, PNG, JPG, WebP or ICO file." xml:space="preserve">
+    <value>File đó không phải là hình ảnh mà trình soạn thảo đọc được. Hãy dùng một file SVG, PNG, JPG, WebP hoặc ICO.</value>
+  </data>
   <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
     <value>Các nhóm DMZ đã bị trải ra trên {0} cột; hãy kéo chúng về nơi bạn đã đặt.</value>
   </data>
@@ -3120,6 +3201,9 @@
   <data name="Upload" xml:space="preserve">
     <value>Tải lên</value>
   </data>
+  <data name="Upload an image…" xml:space="preserve">
+    <value>Tải lên một hình ảnh…</value>
+  </data>
   <data name="Usable" xml:space="preserve">
     <value>Dùng được</value>
   </data>
@@ -3161,6 +3245,9 @@
   </data>
   <data name="VM, Docker, pool…" xml:space="preserve">
     <value>VM, Docker, pool…</value>
+  </data>
+  <data name="VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side." xml:space="preserve">
+    <value>Các VM, container, app và pool lưu trữ chạy trên nó. Trong một vùng (ví dụ Docker hoặc Storage), chúng là các chip nhỏ gọn nằm cạnh nhau.</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>Giá trị</value>
@@ -3425,6 +3512,15 @@
   </data>
   <data name="power (plug at the powered device)" xml:space="preserve">
     <value>điện (phích cắm ở thiết bị được cấp điện)</value>
+  </data>
+  <data name="powerline (network over the mains wiring)" xml:space="preserve">
+    <value>powerline (mạng qua đường dây điện)</value>
+  </data>
+  <data name="powerline from {0}" xml:space="preserve">
+    <value>powerline từ {0}</value>
+  </data>
+  <data name="powerline runs between devices, and {0} isn't one: draw the link in the diagram" xml:space="preserve">
+    <value>powerline chạy giữa các thiết bị, và {0} không phải là thiết bị: hãy vẽ liên kết trong sơ đồ</value>
   </data>
   <data name="public via reverse proxy" xml:space="preserve">
     <value>công khai qua reverse proxy</value>
