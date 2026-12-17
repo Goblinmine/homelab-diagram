@@ -13,6 +13,7 @@ public static class Languages
     [
         ("en", "English"),
         ("vi", "Tiếng Việt"),
+        ("zh", "简体中文"),
     ];
 
     /// <summary>Apply the stored language before the app starts (satellite resources load for it).</summary>
