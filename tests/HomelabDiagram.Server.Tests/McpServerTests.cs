@@ -27,6 +27,7 @@ public class McpServerTests
         app.UseWebSockets();
         app.MapHomelabMcp(settings);
         app.Map("/ws/lifetime", () => Results.Ok());   // stands in for Program's
+        app.Map("/api/project", () => Results.Ok());   // stands in for Program's shared project endpoint
         await app.StartAsync();
         return app;
     }
@@ -128,6 +129,7 @@ public class McpServerTests
         Assert.Contains("list_templates", await ok.Content.ReadAsStringAsync());
         // behind a proxy that ends TLS: the page is https, the request http, the host the same
         Assert.Equal(HttpStatusCode.BadRequest, (await http.SendAsync(Get(Wire.SocketPath, "https://diagram.example.com"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/project")).StatusCode);
     }
 
     [Fact]
