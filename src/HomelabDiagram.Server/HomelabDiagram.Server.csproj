@@ -19,7 +19,27 @@
   <ItemGroup>
     <!-- MCP at /mcp (Streamable HTTP); the tools themselves are in Core (HomelabDiagram.Core.Mcp) -->
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <!-- PNG for the export API (ExportApi). SkiaSharp is named to keep it at its native library's version;
+         NoDependencies: the container has no fontconfig -->
+    <PackageReference Include="Svg.Skia" Version="6.0.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
+
+  <!-- the editor's fonts: WOFF2 to embed in an SVG, the same as TTF to draw a PNG with (Skia reads no WOFF2); tools/make-fonts.sh -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\HomelabDiagram.App\wwwroot\fonts\*.woff2" LogicalName="Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Fonts\*.ttf" LogicalName="Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Skia's native libraries stay next to the executable: inside it, they would be unpacked into the home folder at every
+       first start, also for somebody who never exports (and a service without a home folder would not start) -->
+  <Target Name="KeepNativeLibrariesBeside" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'libSkiaSharp' or '%(Filename)' == 'libHarfBuzzSharp'"
+                             ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 
   <!-- The editor is an executable project (WebAssembly), so the SDK hands its runtimeconfig.json to this project's
        publish. The server doesn't run it, and the single-file bundler drops it with warning NETSDK1236. -->

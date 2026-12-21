@@ -103,11 +103,12 @@ public static class McpEndpoint
     }
 
     /// <summary>
-    /// In front of <see cref="Wire.McpPath"/>, <see cref="Wire.SocketPath"/> and <c>/ws/lifetime</c>:
+    /// In front of <see cref="Wire.McpPath"/>, <see cref="Wire.SocketPath"/>, <see cref="ExportApi.Path"/> and <c>/ws/lifetime</c>:
     /// <list type="bullet">
     /// <item>Local mode: the Host must be 127.0.0.1, localhost or [::1] with our port, so a page on another name that resolves to
     /// 127.0.0.1 (DNS rebinding) gets 403.</item>
     /// <item>MCP off (hosted without a token): 404 for both MCP paths.</item>
+    /// <item><see cref="ExportApi.Path"/>: a browser's Origin from another site gets 403 (scripts send none).</item>
     /// <item><see cref="Wire.McpPath"/>: a browser's Origin from another site gets 403 (MCP clients send none); hosted: the
     /// Bearer token or 401.</item>
     /// <item><see cref="Wire.SocketPath"/>: only from the editor page itself (its Origin). Hosted, a program can fake that
@@ -121,7 +122,8 @@ public static class McpEndpoint
         var path = ctx.Request.Path;
         var mcp = path.StartsWithSegments(Wire.McpPath);
         var socket = path.StartsWithSegments(Wire.SocketPath);
-        if (!mcp && !socket && !path.StartsWithSegments("/ws/lifetime"))
+        var export = path.StartsWithSegments(ExportApi.Path);
+        if (!mcp && !socket && !export && !path.StartsWithSegments("/ws/lifetime"))
         {
             await next();
             return;
@@ -137,7 +139,7 @@ public static class McpEndpoint
             return;
         }
         var origin = ctx.Request.Headers.Origin.ToString();
-        if ((mcp && origin.Length > 0 && !SameOrigin(ctx.Request, origin)) || (socket && !SameOrigin(ctx.Request, origin)))
+        if (((mcp || export) && origin.Length > 0 && !SameOrigin(ctx.Request, origin)) || (socket && !SameOrigin(ctx.Request, origin)))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;

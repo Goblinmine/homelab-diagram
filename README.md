@@ -187,10 +187,29 @@ docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=paste-you
 
 With Compose, put `HOMELAB_MCP_TOKEN: "<your token>"` under `environment:`. The log then says `MCP at /mcp with the token`. Clients send the token as a header: `claude mcp add --transport http homelab-diagram https://diagram.example.com/mcp --header "Authorization: Bearer <your token>"`; for Claude Desktop, `--url` is the server's address and `"env": { "HOMELAB_MCP_TOKEN": "<your token>" }` goes next to `args`. Each browser enters the token once in **Connect an assistant** before its tab takes calls. The token is the same for everyone who has it, so this is for a server you use alone or share with people you trust. Behind a reverse proxy, the tab talks to the server over a WebSocket: Caddy and Traefik pass it on, in Nginx Proxy Manager turn on **Websockets Support**.
 
+### Export from a script
+
+The server can turn a project file into a picture without a browser. **This is off by default,** because the diagram is then sent to the server. To turn it on, start the server with `HOMELAB_EXPORT_API=true` (Docker: `-e HOMELAB_EXPORT_API=true`, or under `environment:` in Compose). Then:
+
+```bash
+curl --fail-with-body --data-binary @lab.homelab.json "http://nas:8080/api/export" -o lab.png
+```
+
+| Option | |
+|---|---|
+| `format` | `png` (default) or `svg` |
+| `scale` | PNG only: `0.1` to `8`, default `1.6` |
+| `redacted` | `true` (default) hides private details as the editor's export does; `false` shows them |
+
+For example `/api/export?format=svg&redacted=false`. The server draws the picture in memory, stores nothing, and downloads icons that the file names but doesn't contain. What it had to leave out is in the answer's `X-Export-Warning` header. An old `inventory.yaml` works too.
+
+There is no login: anyone who can reach the server can use it, so turn it on only in your own network. Over plain `http://` the file travels unencrypted.
+
 ## Your data stays with you
 
 - The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
 - The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab. The Docker image serves it to your network and keeps running; it stores nothing either, and diagrams stay in each visitor's browser.
+- Nothing sends a diagram to the server unless you turn on the [export API](#export-from-a-script), which is off by default. Then the server gets the files your scripts send it, and stores none of them.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
 - An AI assistant connected over MCP sees nothing until you click **Allow** in the editor tab. After that, what it reads (the diagram as it is, with real names and addresses) goes to that assistant's provider, as anything you type into its chat does. The editor itself sends it nowhere: the assistant's program talks to your server, which passes each call to your tab. The diagram stays in your browser and your files as before.
@@ -228,3 +247,4 @@ The code and the built-in icons are MIT licensed, see [LICENSE](LICENSE).
 
 - Service icons come from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) and are downloaded on demand. The logos belong to their projects.
 - The fonts [Fira Sans and Fira Code](https://github.com/mozilla/Fira) are bundled under the SIL Open Font License (licences in `src/HomelabDiagram.App/wwwroot/fonts/`).
+- The export API draws PNGs with [SkiaSharp and HarfBuzzSharp](https://github.com/mono/SkiaSharp) and [Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia) (MIT).

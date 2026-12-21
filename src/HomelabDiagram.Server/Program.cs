@@ -14,6 +14,7 @@ using HomelabDiagram.Server.Mcp;
 // MCP at /mcp (AI assistants drive the open tab, Server/Mcp): on in local mode; hosted only with HOMELAB_MCP_TOKEN set.
 //   --mcp-stdio [--url <mcp url>]   no server: MCP on stdin/stdout for Claude Desktop, relayed to the running editor's /mcp
 //                                   (default http://127.0.0.1:4780/mcp; the token from HOMELAB_MCP_TOKEN)
+//   HOMELAB_EXPORT_API=true         POST /api/export draws a project file as PNG or SVG (ExportApi); off by default
 
 const int DefaultPort = 4780;
 var version = typeof(TabTracker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "dev";
@@ -82,6 +83,8 @@ app.MapStaticAssets();
 app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version }));
 app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled }));
 app.MapHomelabMcp(mcp);
+var export = ExportApi.On(builder.Configuration);
+app.MapExportApi(export);
 
 app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
 {
@@ -118,6 +121,7 @@ if (!hosted)
     {
         Console.WriteLine($"Homelab Diagram {version} is running at {url}");
         if (url is not null) Console.WriteLine($"AI assistants connect over MCP at {url}mcp");
+        if (export) Console.WriteLine($"The export API is on: POST a project file to {url}{ExportApi.Path[1..]}");
         Console.WriteLine("Close the browser tab to stop it, or press Ctrl+C.");
         if (!noBrowser && url is not null) OpenBrowser(url);
     });
@@ -126,9 +130,8 @@ if (!hosted)
 else
 {
     // the logs of a container or service say which version runs
-    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine(mcp.Enabled
-        ? $"Homelab Diagram {version} (hosted mode, MCP at /mcp with the token)"
-        : $"Homelab Diagram {version} (hosted mode)"));
+    var more = (mcp.Enabled ? ", MCP at /mcp with the token" : "") + (export ? $", export API at {ExportApi.Path}" : "");
+    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine($"Homelab Diagram {version} (hosted mode{more})"));
 }
 
 app.Run();
