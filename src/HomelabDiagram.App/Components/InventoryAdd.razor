@@ -189,7 +189,7 @@
         var added = p.Nodes.FirstOrDefault(x => !before.Contains(x.Id) && x is DeviceNode && x.Parent is null);
         var kind = L[TemplateSet.BuiltIn.Find(template)?.Name ?? "Other device"].Value;
         var line = result.Lines.FirstOrDefault();
-        State.Notify(line?.Via is { } via ? L["Added {0} ({1}): {2}.", name, kind, L[via.Text, via.Args].Value] : L["Added {0} ({1}).", name, kind], undoable: true);
+        State.Notify(line?.Via is { } via ? L["Added {0} ({1}): {2}.", name, kind, State.Describe(via)] : L["Added {0} ({1}).", name, kind], undoable: true);
         // the next one: the same network (the new one by its id now) and upstream, a fresh name, type and address
         if (network is not null && !ReferenceEquals(network, _network) && p.Vlans.FirstOrDefault(v => v.Name == network) is { } fresh) _network = fresh.Id;
         (_name, _ip, _type, _error, _nameError, _ipError) = ("", "", null, null, false, false);

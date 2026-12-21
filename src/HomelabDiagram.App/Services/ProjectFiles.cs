@@ -138,7 +138,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }
         catch (Exception e)
         {
-            state.Fail(l["Could not open {0}: {1}", file.Name, e.Message]);
+            state.Fail(l["Could not open {0}: {1}", file.Name, state.Describe(e)]);
             return null;
         }
         state.ClearError(); // an earlier "could not open" no longer applies

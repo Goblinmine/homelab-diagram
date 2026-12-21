@@ -57,22 +57,26 @@ public abstract record Command
     public CommandResult Apply(Project p)
     {
         try { return Run(p); }
-        catch (CommandException e) { return CommandResult.Fail(e.Message); }
-        catch (JsonException e) { return CommandResult.Fail($"invalid properties: {e.Message}"); }
-        catch (InvalidOperationException e) { return CommandResult.Fail($"invalid properties: {e.Message}"); }
+        catch (CommandException e) { return CommandResult.Fail(e.Reason); }
+        catch (JsonException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }
+        catch (InvalidOperationException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }
     }
 
     protected abstract CommandResult Run(Project p);
 
     // ---- helpers shared by the commands
-    protected static CommandException Err(string msg) => new(msg);
+    /// <summary>A refusal somebody can meet in the editor (also by editing a card from a file written by hand): translated there.</summary>
+    protected static CommandException Err(string text, params object[] args) => new(new ErrorText(text, args));
 
-    protected static Node Need(Project p, string id) => p.Find(id) ?? throw Err($"no node '{id}'");
+    /// <summary>A refusal only a script or an assistant can cause: English, not in the list for translators.</summary>
+    protected static CommandException Misuse(string english) => new(new ErrorText(english));
+
+    protected static Node Need(Project p, string id) => p.Find(id) ?? throw Err("no node '{0}'", id);
 
     protected static Project Replace(Project p, Node old, Node updated) =>
         p with { Nodes = p.Nodes.Replace(old, updated) };
 
-    protected static Vlan NeedVlan(Project p, string id) => p.FindVlan(id) ?? throw Err($"no VLAN '{id}'");
+    protected static Vlan NeedVlan(Project p, string id) => p.FindVlan(id) ?? throw Err("no VLAN '{0}'", id);
 
     internal static ImmutableList<Port>? PortsOf(Node n) => n switch
     {
@@ -88,7 +92,7 @@ public abstract record Command
     {
         DeviceNode d => d with { Ports = ports },
         InternetNode i => i with { Ports = ports },
-        _ => throw Err($"'{n.Id}' ({n.Kind}) has no ports"),
+        _ => throw Misuse($"'{n.Id}' ({n.Kind}) has no ports"),
     };
 
     /// <summary>Which child kinds a parent kind accepts (null = top level). An item holds items, one level deep: see
@@ -111,17 +115,17 @@ public abstract record Command
     public static bool CanHold(Project p, Node? parent, Node child, bool? holds = null) => WhyNot(p, parent, child, holds) is null;
 
     /// <summary>Why <paramref name="parent"/> can't hold <paramref name="child"/> (English, naming the cards), or null when it can.</summary>
-    public static string? WhyNot(Project p, Node? parent, Node child, bool? holds = null)
+    public static ErrorText? WhyNot(Project p, Node? parent, Node child, bool? holds = null)
     {
         if (!Accepts(parent?.Kind, child.Kind))
-            return parent is null ? $"a {child.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {child.Kind}";
+            return new ErrorText(parent is null ? $"a {child.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {child.Kind}");   // the editor never offers it
         if (parent is not ItemNode item) return null;
         if (item.Parent is { } up && p.Find(up) is ItemNode outer)
-            return $"{item.DisplayName} is inside {outer.DisplayName}, and an item inside an item can't hold items (one level deep)";
+            return new ErrorText("{0} is inside {1}, and an item inside an item can't hold items (one level deep)", item.DisplayName, outer.DisplayName);
         if (HoldsNoItems(item))
-            return $"{item.DisplayName} is a {item.Type.Trim()} item: it holds data (datasets, shares, readings), not other items";
+            return new ErrorText("{0} is a {1} item: it holds data (datasets, shares, readings), not other items", item.DisplayName, item.Type.Trim());
         if (holds ?? HoldsItems(p, child.Id))
-            return $"{child.DisplayName} holds items itself, so it can't go into an item (items hold items one level deep)";
+            return new ErrorText("{0} holds items itself, so it can't go into an item (items hold items one level deep)", child.DisplayName);
         return null;
     }
 
@@ -135,7 +139,7 @@ public abstract record Command
     {
         foreach (var id in ids)
             if (id is not null && p.FindVlan(id) is null)
-                throw Err($"no VLAN '{id}'");
+                throw Err("no VLAN '{0}'", id);
     }
 
     /// <summary>Most fields a node may carry (they are for a few facts, not a database).</summary>
@@ -167,7 +171,7 @@ public abstract record Command
         if (n.Tags?.Any(string.IsNullOrWhiteSpace) == true) throw Err("a tag can't be empty");
         if (n.Fields is { } fields)
         {
-            if (fields.Count > MaxFields) throw Err($"at most {MaxFields} fields per node");
+            if (fields.Count > MaxFields) throw Err("at most {0} fields per node", MaxFields);
             if (fields.Any(f => string.IsNullOrWhiteSpace(f.Name))) throw Err("every field needs a name");
         }
     }
@@ -182,8 +186,8 @@ public abstract record Command
                 CheckPorts(p, d.Ports);
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 CheckMembers(p, d);
-                if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err($"serviceColumns must be 1–{MaxServiceColumns}");
-                if (d.PortRows is < 1 or > MaxPortRows) throw Err($"portRows must be 1–{MaxPortRows}");
+                if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err("serviceColumns must be 1–{0}", MaxServiceColumns);
+                if (d.PortRows is < 1 or > MaxPortRows) throw Err("portRows must be 1–{0}", MaxPortRows);
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;
             case ZoneNode z:
@@ -197,11 +201,11 @@ public abstract record Command
                 break;
             case ItemNode i:
                 CheckVlanRefs(p, [i.Vlan, .. i.Overlays ?? []]);
-                if (i.Type.Length > MaxTypeLength) throw Err($"type must be at most {MaxTypeLength} characters (CT, VM, DOCKER, POOL…)");
-                if (i.Ref?.Length > MaxRefLength) throw Err($"ref must be at most {MaxRefLength} characters");
+                if (i.Type.Length > MaxTypeLength) throw Err("type must be at most {0} characters (CT, VM, DOCKER, POOL…)", MaxTypeLength);
+                if (i.Ref?.Length > MaxRefLength) throw Err("ref must be at most {0} characters", MaxRefLength);
                 if (i.Exposure is not (null or "public" or "local")) throw Err("exposure must be public, local or null");
                 if (i.Column < 0) throw Err("item column must be ≥ 0");
-                if (i.Columns is < 1 or > MaxItemColumns) throw Err($"an item's columns must be 1–{MaxItemColumns}");
+                if (i.Columns is < 1 or > MaxItemColumns) throw Err("an item's columns must be 1–{0}", MaxItemColumns);
                 if (i.Pool is { } pool) CheckPool(pool);
                 break;
         }
@@ -214,15 +218,15 @@ public abstract record Command
     {
         if (pool.UsedPercent is { } pct && (double.IsNaN(pct) || pct is < 0 or > 100)) throw Err("pool usedPercent must be 0–100");
         if (pool.WarnPercent is { } warn && (double.IsNaN(warn) || warn is < 0 or > 100)) throw Err("pool warnPercent must be 0–100");
-        if (pool.Vdevs.Count > MaxVdevs) throw Err($"at most {MaxVdevs} vdevs per pool");
-        if (pool.Vdevs.Any(v => v.Count is < 1 or > MaxDisks)) throw Err($"a vdev's count must be 1–{MaxDisks}");
+        if (pool.Vdevs.Count > MaxVdevs) throw Err("at most {0} vdevs per pool", MaxVdevs);
+        if (pool.Vdevs.Any(v => v.Count is < 1 or > MaxDisks)) throw Err("a vdev's count must be 1–{0}", MaxDisks);
     }
 
     /// <summary>
     /// Why a node can't be added as it is, by the checks every new node passes, against an empty project (a template's node
-    /// names no network or card); null when it can. The text is the command's English message.
+    /// names no network or card); null when it can.
     /// </summary>
-    internal static string? NodeProblem(Node n)
+    internal static ErrorText? NodeProblem(Node n)
     {
         try
         {
@@ -231,7 +235,7 @@ public abstract record Command
         }
         catch (CommandException e)
         {
-            return e.Message;
+            return e.Reason;
         }
     }
 
@@ -242,13 +246,13 @@ public abstract record Command
         var seen = new HashSet<string>();
         foreach (var id in members)
         {
-            if (id == d.Id) throw Err($"{d.Name} can't be a node of itself");
-            if (!seen.Add(id)) throw Err($"{p.Find(id)?.DisplayName ?? id} is a node of {d.Name} twice");
+            if (id == d.Id) throw Err("{0} can't be a node of itself", d.Name);
+            if (!seen.Add(id)) throw Err("{0} is a node of {1} twice", p.Find(id)?.DisplayName ?? id, d.Name);
             switch (p.Find(id))
             {
-                case null: throw Err($"a node of {d.Name} (“{id}”) isn't in the diagram");
+                case null: throw Err("a node of {0} (“{1}”) isn't in the diagram", d.Name, id);
                 case DeviceNode or ItemNode: break;
-                case var other: throw Err($"a cluster's nodes are devices or items, not {A(other)} ({other.DisplayName})");
+                case var other: throw Err("a cluster's nodes are devices or items; {0} is neither", other.DisplayName);
             }
         }
     }
@@ -267,10 +271,10 @@ public abstract record Command
         var seen = new HashSet<string>();
         foreach (var port in ports)
         {
-            if (!Ids.IsValid(port.Id)) throw Err($"invalid port id '{port.Id}'");
-            if (!seen.Add(port.Id)) throw Err($"duplicate port id '{port.Id}'");
+            if (!Ids.IsValid(port.Id)) throw Err("invalid port id '{0}'", port.Id);
+            if (!seen.Add(port.Id)) throw Err("duplicate port id '{0}'", port.Id);
             CheckVlanRefs(p, port.Tagged.Prepend(port.Untagged));
-            if (port.CustomType is { } t && p.FindPortType(t) is null) throw Err($"no port type '{t}' (port '{port.Id}')");
+            if (port.CustomType is { } t && p.FindPortType(t) is null) throw Err("no port type '{0}' (port '{1}')", t, port.Id);
         }
     }
 
@@ -297,7 +301,7 @@ public abstract record Command
     protected static void CheckLink(Project p, Link c)
     {
         if (c.A.Node == c.B.Node && c.A.Port == c.B.Port)
-            throw Err(c.Kind == LinkKind.Cable ? "a cable needs two different ports" : "a link needs two different ends");
+            throw c.Kind == LinkKind.Cable ? Err("a cable needs two different ports") : Err("a link needs two different ends");
         // the messages name the cards as the canvas shows them, not by their keys
         foreach (var end in new[] { c.A, c.B })
         {
@@ -305,39 +309,33 @@ public abstract record Command
             var name = n.DisplayName;
             if (c.Kind == LinkKind.Cable)
             {
-                if (PortsOf(n) is null) throw Err($"{name} is {A(n)} and has no ports; a cable goes from port to port");
-                if (end.Port is null) throw Err($"a cable needs a port at both ends; pick one on {name}");
+                if (PortsOf(n) is null) throw Err("{0} has no ports; a cable goes from port to port", name);
+                if (end.Port is null) throw Err("a cable needs a port at both ends; pick one on {0}", name);
             }
-            else if (!IsLinkEnd(n)) throw Err($"a link can't end on {A(n)} ({name})");
+            else if (!IsLinkEnd(n)) throw Err("a link can't end on {0}, only on devices, items, zones and the internet", name);
             if (c.Kind == LinkKind.Power && n is not DeviceNode)
-                throw Err($"power runs between devices (a UPS or PDU and what it feeds), not to {(n is InternetNode ? "the internet" : $"{A(n)} ({name})")}");
+                throw Err("power runs between devices (a UPS or PDU and what it feeds); {0} is not a device", name);
             if (c.Kind == LinkKind.Powerline && n is not DeviceNode)
-                throw Err($"powerline runs between devices (two adapters, or the devices behind them), not to {(n is InternetNode ? "the internet" : $"{A(n)} ({name})")}");
+                throw Err("powerline runs between devices (two adapters, or the devices behind them); {0} is not a device", name);
             if (end.Port is not { } port) continue;
-            var ports = PortsOf(n) ?? throw Err($"{name} is {A(n)} and has no ports");
-            if (ports.Find(x => x.Id == port) is not { } jack) throw Err($"{name} has no port {port}");
+            var ports = PortsOf(n) ?? throw Err("{0} has no ports", name);
+            if (ports.Find(x => x.Id == port) is not { } jack) throw Err("{0} has no port {1}", name, port);
             if (p.LinkAt(end.Node, port) is { } used && used.Id != c.Id)
             {
                 var other = used.Other(end.Node, port) is { } o ? p.Find(o.Node)?.DisplayName ?? o.Node : null;
-                throw Err($"port {jack.Label ?? jack.Id} on {name} is taken by the {(used.Kind == LinkKind.Cable ? "cable" : "link")}{(other is null ? "" : $" to {other}")}");
+                var label = jack.Label ?? jack.Id;
+                throw other is null ? Err("port {0} on {1} is taken", label, name)
+                    : used.Kind == LinkKind.Cable ? Err("port {0} on {1} is taken by the cable to {2}", label, name, other)
+                    : Err("port {0} on {1} is taken by the link to {2}", label, name, other);
             }
         }
         CheckVlanRefs(p, [c.Vlan]);
         if (c.Type is { } type)
         {
-            if (c.Kind != LinkKind.Console) throw Err($"a link type goes on a console link; this is a {LinkRenderer.Key(c.Kind)} link");
-            if (p.FindLinkType(type) is null) throw Err($"no link type '{type}'");
+            if (c.Kind != LinkKind.Console) throw Err("a link type goes on a console link; this is a {0} link", LinkRenderer.Key(c.Kind));
+            if (p.FindLinkType(type) is null) throw Err("no link type '{0}'", type);
         }
     }
-
-    /// <summary>"an item", "a zone", "a device"… for messages.</summary>
-    private static string A(Node n) => n switch
-    {
-        ItemNode => "an item",
-        InternetNode => "the internet",
-        VlanTableNode => "a network table",
-        _ => $"a {n.Kind}",
-    };
 
     /// <summary>A port goes away: its cable goes with it; other links stay, on the card.</summary>
     internal static Project Unplug(Project p, string node, string port) => p with
@@ -354,7 +352,7 @@ public abstract record Command
     {
         foreach (var k in props.Select(kv => kv.Key))
             if (k is "id" or "kind" or "parent")
-                throw Err($"'{k}' can't be set here (use reparentNode to move a node into another container)");
+                throw Misuse($"'{k}' can't be set here (use reparentNode to move a node into another container)");
         return ProjectJson.NodeFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(n), props));
     }
 
@@ -385,11 +383,11 @@ public sealed record AddNode : Command
     {
         var n = Node;
         if (string.IsNullOrEmpty(n.Id)) n = n with { Id = Ids.NewNodeId(p, n.DisplayName == "" ? n.Kind : n.DisplayName) };
-        if (!Ids.IsValid(n.Id)) throw Err($"invalid id '{n.Id}' (letters, digits, - _ .)");
-        if (p.HasId(n.Id)) throw Err($"id '{n.Id}' is already used");
+        if (!Ids.IsValid(n.Id)) throw Misuse($"invalid id '{n.Id}' (letters, digits, - _ .)");
+        if (p.HasId(n.Id)) throw Misuse($"id '{n.Id}' is already used");
         var parent = n.Parent is null ? null : Need(p, n.Parent);
         // a new node holds nothing yet (what goes inside it is added after it)
-        if (WhyNot(p, parent, n, holds: false) is { } why) throw Err(why);
+        if (WhyNot(p, parent, n, holds: false) is { } why) throw new CommandException(why);
         if (parent is not null) n = n with { X = null, Y = null, W = null, Locked = false };
         CheckNode(p, n);
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes, n, Index) }, n.Id);
@@ -424,9 +422,9 @@ public sealed record MoveNode : Command
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Id);
-        if (n.Parent is not null) throw Err($"'{Id}' is inside '{n.Parent}'; only top-level nodes have positions");
-        if (!double.IsFinite(X) || !double.IsFinite(Y)) throw Err("position must be finite");
-        if (Locks.IsPinned(n) && (n.X != X || n.Y != Y)) throw Err($"{Locks.NameOf(p, n)} is locked; unlock it to move it");
+        if (n.Parent is not null) throw Misuse($"'{Id}' is inside '{n.Parent}'; only top-level nodes have positions");
+        if (!double.IsFinite(X) || !double.IsFinite(Y)) throw Misuse("position must be finite");
+        if (Locks.IsPinned(n) && (n.X != X || n.Y != Y)) throw Err("{0} is locked; unlock it to move it", Locks.NameOf(p, n));
         return CommandResult.Success(Replace(p, n, n with { X = X, Y = Y }));
     }
 }
@@ -462,7 +460,7 @@ public sealed record SetNodeProps : Command
         if (n.Parent is not null && (updated.X is not null || updated.Y is not null || updated.Locked))
             updated = updated with { X = null, Y = null, Locked = false };
         if (Locks.IsPinned(n) && Locks.IsLocked(updated) && (updated.X != n.X || updated.Y != n.Y))
-            throw Err($"{Locks.NameOf(p, n)} is locked; unlock it to move it");
+            throw Err("{0} is locked; unlock it to move it", Locks.NameOf(p, n));
         CheckNode(p, updated);
         // ports removed by the patch take their cables with them (other links stay, on the card)
         var p2 = Replace(p, n, updated);
@@ -491,7 +489,7 @@ public sealed record ReparentNode : Command
         var parent = Parent is null ? null : Need(p, Parent);
         if (Parent is not null && (Parent == Id || p.Descendants(Id).Any(d => d.Id == Parent)))
             throw Err("can't move a node into itself");
-        if (WhyNot(p, parent, n) is { } why) throw Err(why);
+        if (WhyNot(p, parent, n) is { } why) throw new CommandException(why);
         var moved = parent is null ? n with { Parent = null, X = X ?? n.X ?? 0, Y = Y ?? n.Y ?? 0 }
                                    : n with { Parent = Parent, X = null, Y = null, W = null, Locked = false };
         return CommandResult.Success(p with { Nodes = InsertAt(p.Nodes.Remove(n), moved, Index) });
@@ -527,9 +525,9 @@ public sealed record ApplyTemplate : Command
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Id);
-        var t = Templates.TemplateSet.BuiltIn.Find(Template) ?? throw Err($"no template '{Template}'");
-        if (n is not (DeviceNode or ItemNode or AreaNode)) throw Err($"a {n.Kind} has no type to change");
-        var updated = t.Apply(n) ?? throw Err($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
+        var t = Templates.TemplateSet.BuiltIn.Find(Template) ?? throw Misuse($"no template '{Template}'");
+        if (n is not (DeviceNode or ItemNode or AreaNode)) throw Misuse($"a {n.Kind} has no type to change");
+        var updated = t.Apply(n) ?? throw Misuse($"the template '{Template}' makes another kind of node ({t.Kind}) than '{Id}' ({n.Kind})");
         CheckNode(p, updated);
         return CommandResult.Success(Replace(p, n, updated));
     }
@@ -546,9 +544,9 @@ public sealed record AddPort : Command
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Node);
-        var ports = PortsOf(n) ?? throw Err($"'{Node}' ({n.Kind}) has no ports");
+        var ports = PortsOf(n) ?? throw Misuse($"'{Node}' ({n.Kind}) has no ports");
         var port = string.IsNullOrEmpty(Port.Id) ? Port with { Id = Ids.NewPortId(ports, Port.Label ?? "port") } : Port;
-        if (ports.Any(x => x.Id == port.Id)) throw Err($"'{Node}' already has a port '{port.Id}'");
+        if (ports.Any(x => x.Id == port.Id)) throw Misuse($"'{Node}' already has a port '{port.Id}'");
         var list = Index is { } i && i >= 0 && i < ports.Count ? ports.Insert(i, port) : ports.Add(port);
         CheckPorts(p, list);
         return CommandResult.Success(Replace(p, n, WithPorts(n, list)), port.Id);
@@ -567,9 +565,9 @@ public sealed record SetPort : Command
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Node);
-        var ports = PortsOf(n) ?? throw Err($"'{Node}' has no ports");
-        var old = ports.Find(x => x.Id == Port) ?? throw Err($"'{Node}' has no port '{Port}'");
-        if (Props.ContainsKey("id")) throw Err("a port's id can't be changed");
+        var ports = PortsOf(n) ?? throw Misuse($"'{Node}' has no ports");
+        var old = ports.Find(x => x.Id == Port) ?? throw Misuse($"'{Node}' has no port '{Port}'");
+        if (Props.ContainsKey("id")) throw Misuse("a port's id can't be changed");
         var updated = ProjectJson.PortFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(old), Props));
         var list = ports.Replace(old, updated);
         CheckPorts(p, list);
@@ -598,8 +596,8 @@ public sealed record RemovePort : Command
     protected override CommandResult Run(Project p)
     {
         var n = Need(p, Node);
-        var ports = PortsOf(n) ?? throw Err($"'{Node}' has no ports");
-        var old = ports.Find(x => x.Id == Port) ?? throw Err($"'{Node}' has no port '{Port}'");
+        var ports = PortsOf(n) ?? throw Misuse($"'{Node}' has no ports");
+        var old = ports.Find(x => x.Id == Port) ?? throw Misuse($"'{Node}' has no port '{Port}'");
         return CommandResult.Success(Unplug(Replace(p, n, WithPorts(n, ports.Remove(old))), Node, Port));
     }
 }
@@ -619,8 +617,8 @@ public sealed record Connect : Command
     protected override CommandResult Run(Project p)
     {
         var c = string.IsNullOrEmpty(Link.Id) ? Link with { Id = Ids.NewNodeId(p, $"{Link.A.Node}-{Link.B.Node}") } : Link;
-        if (!Ids.IsValid(c.Id)) throw Err($"invalid link id '{c.Id}'");
-        if (p.HasId(c.Id)) throw Err($"id '{c.Id}' is already used");
+        if (!Ids.IsValid(c.Id)) throw Misuse($"invalid link id '{c.Id}'");
+        if (p.HasId(c.Id)) throw Misuse($"id '{c.Id}' is already used");
         CheckLink(p, c);
         p = p with { Links = p.Links.Add(c) };
         if (ShareNetworks && PortOf(p, c.A) is { } pa && PortOf(p, c.B) is { } pb)
@@ -640,7 +638,7 @@ public sealed record Disconnect : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
         return CommandResult.Success(p with { Links = p.Links.Remove(c) });
     }
 }
@@ -655,9 +653,9 @@ public sealed record SetLink : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
         foreach (var k in Props.Select(kv => kv.Key))
-            if (k is "id" or "a" or "b") throw Err($"'{k}' can't be changed here; use moveLinkEnd to plug an end in elsewhere");
+            if (k is "id" or "a" or "b") throw Misuse($"'{k}' can't be changed here; use moveLinkEnd to plug an end in elsewhere");
         var updated = ProjectJson.LinkFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(c), Props));
         // another kind: the link type was the console link's look, so it goes with it
         if (updated.Kind != LinkKind.Console && !Props.ContainsKey("type")) updated = updated with { Type = null };
@@ -680,7 +678,7 @@ public sealed record SetLinkRoute : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
         var updated = c with
         {
             Waypoints = Waypoints,
@@ -701,7 +699,7 @@ public sealed record MoveLinkLabel : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
         var at = At is { } v ? Math.Round(Math.Clamp(v, 0, 1), 4) : (double?)null;
         return CommandResult.Success(p with { Links = p.Links.Replace(c, c with { LabelAt = at }) });
     }
@@ -721,8 +719,8 @@ public sealed record MoveLinkEnd : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
-        var isA = End switch { "a" or "A" => true, "b" or "B" => false, _ => throw Err("end must be a or b") };
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
+        var isA = End switch { "a" or "A" => true, "b" or "B" => false, _ => throw Misuse("end must be a or b") };
         var to = To with { Side = null, At = null };
         var old = isA ? c.A : c.B;
         if (old.Node == to.Node && old.Port == to.Port) return CommandResult.Success(p);
@@ -745,7 +743,7 @@ public sealed record ReverseLink : Command
 
     protected override CommandResult Run(Project p)
     {
-        var c = p.FindLink(Id) ?? throw Err($"no link '{Id}'");
+        var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
         return CommandResult.Success(p with { Links = p.Links.Replace(c, c with { A = c.B, B = c.A, Waypoints = c.Waypoints.Reverse() }) });
     }
 }
@@ -780,8 +778,8 @@ public sealed record AddLinkType : Command
 
     protected override CommandResult Run(Project p)
     {
-        if (LinkType.Problem() is { } wrong) throw Err(wrong);
-        if (p.FindLinkType(LinkType.Id) is not null) throw Err($"link type '{LinkType.Id}' exists");
+        if (LinkType.Problem() is { } wrong) throw new CommandException(wrong);
+        if (p.FindLinkType(LinkType.Id) is not null) throw Misuse($"link type '{LinkType.Id}' exists");
         var t = LinkType with { Name = LinkType.Name.Trim() };
         var list = Index is { } i && i >= 0 && i < p.LinkTypes.Count ? p.LinkTypes.Insert(i, t) : p.LinkTypes.Add(t);
         return CommandResult.Success(p with { LinkTypes = list }, t.Id);
@@ -798,10 +796,10 @@ public sealed record SetLinkType : Command
 
     protected override CommandResult Run(Project p)
     {
-        var t = p.FindLinkType(Id) ?? throw Err($"no link type '{Id}'");
-        if (Props.ContainsKey("id")) throw Err("a link type's key can't be changed");
+        var t = p.FindLinkType(Id) ?? throw Err("no link type '{0}'", Id);
+        if (Props.ContainsKey("id")) throw Misuse("a link type's key can't be changed");
         var updated = ProjectJson.LinkTypeFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(t), Props));
-        if (updated.Problem() is { } wrong) throw Err(wrong);
+        if (updated.Problem() is { } wrong) throw new CommandException(wrong);
         return CommandResult.Success(p with { LinkTypes = p.LinkTypes.Replace(t, updated with { Name = updated.Name.Trim() }) });
     }
 }
@@ -814,7 +812,7 @@ public sealed record RemoveLinkType : Command
 
     protected override CommandResult Run(Project p)
     {
-        var t = p.FindLinkType(Id) ?? throw Err($"no link type '{Id}'");
+        var t = p.FindLinkType(Id) ?? throw Err("no link type '{0}'", Id);
         var hidden = p.HiddenLinkTypes?.Remove(Id);
         return CommandResult.Success(p with
         {
@@ -834,8 +832,8 @@ public sealed record AddPortType : Command
 
     protected override CommandResult Run(Project p)
     {
-        if (PortType.Problem() is { } wrong) throw Err(wrong);
-        if (p.FindPortType(PortType.Id) is not null) throw Err($"port type '{PortType.Id}' exists");
+        if (PortType.Problem() is { } wrong) throw new CommandException(wrong);
+        if (p.FindPortType(PortType.Id) is not null) throw Misuse($"port type '{PortType.Id}' exists");
         var t = PortType with { Name = PortType.Name.Trim() };
         var list = Index is { } i && i >= 0 && i < p.PortTypes.Count ? p.PortTypes.Insert(i, t) : p.PortTypes.Add(t);
         return CommandResult.Success(p with { PortTypes = list }, t.Id);
@@ -852,10 +850,10 @@ public sealed record SetPortType : Command
 
     protected override CommandResult Run(Project p)
     {
-        var t = p.FindPortType(Id) ?? throw Err($"no port type '{Id}'");
-        if (Props.ContainsKey("id")) throw Err("a port type's key can't be changed");
+        var t = p.FindPortType(Id) ?? throw Err("no port type '{0}'", Id);
+        if (Props.ContainsKey("id")) throw Misuse("a port type's key can't be changed");
         var updated = ProjectJson.PortTypeFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(t), Props));
-        if (updated.Problem() is { } wrong) throw Err(wrong);
+        if (updated.Problem() is { } wrong) throw new CommandException(wrong);
         return CommandResult.Success(p with { PortTypes = p.PortTypes.Replace(t, updated with { Name = updated.Name.Trim() }) });
     }
 }
@@ -868,7 +866,7 @@ public sealed record RemovePortType : Command
 
     protected override CommandResult Run(Project p)
     {
-        var t = p.FindPortType(Id) ?? throw Err($"no port type '{Id}'");
+        var t = p.FindPortType(Id) ?? throw Err("no port type '{0}'", Id);
         var nodes = p.Nodes.Select(n => PortsOf(n) is { } ports && ports.Any(x => x.CustomType == Id)
             ? WithPorts(n, [.. ports.Select(x => x.CustomType == Id ? x with { CustomType = null } : x)])
             : n);
@@ -884,9 +882,9 @@ public sealed record AddVlan : Command
 
     protected override CommandResult Run(Project p)
     {
-        if (!Ids.IsValid(Vlan.Id)) throw Err($"invalid VLAN key '{Vlan.Id}'");
-        if (p.FindVlan(Vlan.Id) is not null) throw Err($"VLAN '{Vlan.Id}' exists");
-        if (p.HasId(Vlan.Id)) throw Err($"id '{Vlan.Id}' is already used by a node or link");
+        if (!Ids.IsValid(Vlan.Id)) throw Err("invalid VLAN key '{0}'", Vlan.Id);
+        if (p.FindVlan(Vlan.Id) is not null) throw Err("VLAN '{0}' exists", Vlan.Id);
+        if (p.HasId(Vlan.Id)) throw Err("id '{0}' is already used by a node or link", Vlan.Id);
         var list = Index is { } i && i >= 0 && i < p.Vlans.Count ? p.Vlans.Insert(i, Vlan) : p.Vlans.Add(Vlan);
         return CommandResult.Success(p with { Vlans = list }, Vlan.Id);
     }
@@ -901,7 +899,7 @@ public sealed record SetVlan : Command
     protected override CommandResult Run(Project p)
     {
         var v = NeedVlan(p, Id);
-        if (Props.ContainsKey("id")) throw Err("a VLAN's key can't be changed");
+        if (Props.ContainsKey("id")) throw Misuse("a VLAN's key can't be changed");
         var updated = ProjectJson.VlanFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(v), Props));
         p = p with { Vlans = p.Vlans.Replace(v, updated) };
         // no longer an overlay: nothing is a member of it any more
@@ -979,9 +977,9 @@ public sealed record AddIcon : Command
 
     protected override CommandResult Run(Project p)
     {
-        if (!Ids.IsValid(Name)) throw Err($"invalid icon name '{Name}'");
+        if (!Ids.IsValid(Name)) throw Misuse($"invalid icon name '{Name}'");
         // project icons are looked up first: one with a built-in name would replace that icon everywhere
-        if (IconStore.BundledSvg(Name) is not null) throw Err($"'{Name}' is a built-in icon");
+        if (IconStore.BundledSvg(Name) is not null) throw Misuse($"'{Name}' is a built-in icon");
         if (!Svg.Contains("<svg", StringComparison.OrdinalIgnoreCase)) throw Err("icon is not an SVG");
         if (Svg.Length > 512 * 1024) throw Err("icon is larger than 512 KB");
         return CommandResult.Success(p with { Icons = p.Icons.SetItem(Name, Svg) });
@@ -999,7 +997,7 @@ public sealed record RemoveIcon : Command
 
     protected override CommandResult Run(Project p)
     {
-        if (!p.Icons.ContainsKey(Name)) throw Err($"no icon '{Name}' in the project");
+        if (!p.Icons.ContainsKey(Name)) throw Misuse($"no icon '{Name}' in the project");
         var nodes = p.Nodes.Select(n => n switch
         {
             DeviceNode d when d.Icons.Contains(Name) || d.Hardware.Any(h => h.Icon == Name) || d.Services.Any(s => s.Icon == Name) =>
@@ -1030,10 +1028,10 @@ public sealed record SetThemeColors : Command
         var colors = ResetAll ? ImmutableDictionary<string, string>.Empty : p.ThemeColors;
         foreach (var (k, v) in Colors)
         {
-            if (!Themes.Theme.ColorKeys.Contains(k)) throw Err($"unknown theme colour '{k}'");
+            if (!Themes.Theme.ColorKeys.Contains(k)) throw Misuse($"unknown theme colour '{k}'");
             if (v is null) { colors = colors.Remove(k); continue; }
             var s = v.GetValue<string>();
-            if (!Themes.Theme.IsColor(s)) throw Err($"'{s}' is not a colour (use #rrggbb)");
+            if (!Themes.Theme.IsColor(s)) throw Err("'{0}' is not a colour (use #rrggbb)", s);
             colors = colors.SetItem(k, s.ToLowerInvariant());
         }
         return CommandResult.Success(p with { ThemeColors = colors });
@@ -1058,7 +1056,8 @@ public sealed record Batch : Command
         for (var i = 0; i < Commands.Count; i++)
         {
             var r = Commands[i].Apply(p);
-            if (!r.Ok) return CommandResult.Fail(Commands.Count == 1 ? r.Error! : $"step {i + 1} ({Commands[i].Label}): {r.Error}");
+            if (!r.Ok) return CommandResult.Fail(Commands.Count == 1 ? r.Reason!
+                : new ErrorText("step {0} ({1}): {2}", i + 1, new ErrorText(Commands[i].Label, [.. Commands[i].LabelArgs]), r.Reason!));
             p = r.Project!;
             created.AddRange(r.Created);
         }

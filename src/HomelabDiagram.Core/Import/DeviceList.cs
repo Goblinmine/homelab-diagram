@@ -187,13 +187,13 @@ public static class DeviceList
     {
         JsonNode? root;
         try { root = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
-        catch (JsonException e) { throw new FormatException($"the JSON can't be read: {e.Message}"); }
+        catch (JsonException e) { throw new ImportException("the JSON can't be read: {0}", e.Message); }
         var list = root switch
         {
             JsonArray a => a,
             JsonObject o => o.FirstOrDefault(kv => kv.Value is JsonArray && Key(kv.Key) is "devices" or "hosts" or "items" or "clients" or "nodes").Value as JsonArray,
             _ => null,
-        } ?? throw new FormatException("the JSON is not a list of devices (expected [ { \"name\": …, \"ip\": … }, … ])");
+        } ?? throw new ImportException("the JSON is not a list of devices (expected [ { \"name\": …, \"ip\": … }, … ])");
         var rows = new List<DeviceListRow>();
         var line = 0;
         foreach (var entry in list)
@@ -203,7 +203,7 @@ public static class DeviceList
             rows.Add(Row(line, o.Select(kv => (kv.Key, Scalar(kv.Value)))));
         }
         if (rows.Count > 0 && rows.All(r => r.Name is null && r.Ip is null && r.Mac is null))
-            throw new FormatException("the JSON objects have no name, ip or mac");
+            throw new ImportException("the JSON objects have no name, ip or mac");
         return rows;
     }
 
@@ -218,10 +218,10 @@ public static class DeviceList
     private static IReadOnlyList<DeviceListRow> ParseCsv(string text)
     {
         var lines = CsvRecords(text).Where(r => r.Cells.Any(c => c.Trim().Length > 0)).ToList();
-        if (lines.Count == 0) throw new FormatException("the file is empty");
+        if (lines.Count == 0) throw new ImportException("the file is empty");
         var header = lines[0].Cells;
         if (!header.Any(h => ColumnFor(h) is "name" or "ip" or "mac"))
-            throw new FormatException("the first line must name the columns, with at least name, ip or mac");
+            throw new ImportException("the first line must name the columns, with at least name, ip or mac");
         return [.. lines.Skip(1).Select(r => Row(r.Line, header.Select((h, i) => (h, i < r.Cells.Count ? r.Cells[i] : ""))))];
     }
 
@@ -261,7 +261,7 @@ public static class DeviceList
             }
             else { cell.Append(c); any = true; }
         }
-        if (quoted) throw new FormatException($"line {start}: a quote is not closed");
+        if (quoted) throw new ImportException("line {0}: a quote is not closed", start);
         if (any || cell.Length > 0)
         {
             cells.Add(cell.ToString().TrimEnd('\r'));
@@ -455,7 +455,7 @@ public static class DeviceList
             result = c.Apply(_p);
             if (!result.Ok)
             {
-                Note(N("refused: {0}"), result.Error!);
+                _details.Add(new ImportWarning(N("refused: {0}"), result.Error!) { Cause = result.Reason });
                 return false;
             }
             _p = result.Project!;

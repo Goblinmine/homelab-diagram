@@ -75,7 +75,7 @@ public sealed class IconService(HttpClient http, EditorState state, JsBridge js)
         var stem = Ids.Slug(Path.GetFileNameWithoutExtension(file.Name ?? ""));
         var name = Ids.Unique(CustomPrefix + (stem == "item" ? "icon" : stem), n => IconStore.Exists(state.Project, n));
         var r = state.Dispatch(new AddIcon { Name = name, Svg = file.Svg });
-        return r.Ok ? (name, null) : (null, r.Error);
+        return r.Reason is { } why ? (null, state.Describe(why)) : (name, null);
     }
 
     private sealed record PickedIcon(string? Name, string? Svg, string? Error);

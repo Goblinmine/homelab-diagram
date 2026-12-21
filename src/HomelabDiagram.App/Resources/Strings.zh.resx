@@ -12,6 +12,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="'{0}' is not a colour (use #rrggbb)" xml:space="preserve">
+    <value>“{0}”不是颜色（请使用 #rrggbb）</value>
+  </data>
+  <data name="'{0}' is not a link type key" xml:space="preserve">
+    <value>“{0}”不是链路类型的键</value>
+  </data>
   <data name="+1 tagged VLAN on port {0}: {1}" xml:space="preserve">
     <value>端口 {0} 上 +1 个带标签 VLAN：{1}</value>
   </data>
@@ -3075,6 +3081,9 @@
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>此拓扑图有未保存到文件的更改。{0} 会将其替换。你的浏览器只保留最新的拓扑图。</value>
   </data>
+  <data name="This file was made with a newer version of the app (file format {0}, this app reads up to {1}). Update the app to open it." xml:space="preserve">
+    <value>此文件由更新版本的应用创建（文件格式 {0}，此应用最高支持 {1}）。请更新应用后再打开。</value>
+  </data>
   <data name="This item needs a container." xml:space="preserve">
     <value>此条目需要一个容器。</value>
   </data>
@@ -3243,6 +3252,9 @@
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>使用每个 SSID 的脱敏名称</value>
   </data>
+  <data name="VLAN '{0}' exists" xml:space="preserve">
+    <value>VLAN“{0}”已存在</value>
+  </data>
   <data name="VLAN ID" xml:space="preserve">
     <value>VLAN ID</value>
   </data>
@@ -3342,14 +3354,59 @@
   <data name="a cable needs a port at both ends, and {0} has none: draw the link in the diagram" xml:space="preserve">
     <value>网线两端都需要端口，而 {0} 没有端口：请在拓扑图中绘制链路</value>
   </data>
+  <data name="a cable needs a port at both ends; pick one on {0}" xml:space="preserve">
+    <value>线缆两端都需要端口；请在 {0} 上选择一个</value>
+  </data>
+  <data name="a cable needs two different ports" xml:space="preserve">
+    <value>线缆需要两个不同的端口</value>
+  </data>
+  <data name="a cluster's nodes are devices or items; {0} is neither" xml:space="preserve">
+    <value>集群的节点是设备或条目；{0} 两者都不是</value>
+  </data>
   <data name="a device keeps its place: the parent “{0}” is left out" xml:space="preserve">
     <value>设备保持原位：父级 “{0}” 被省略</value>
+  </data>
+  <data name="a guest's vmid must be a number, not {0}" xml:space="preserve">
+    <value>guest 的 vmid 必须是数字，而不是 {0}</value>
+  </data>
+  <data name="a link can't end on {0}, only on devices, items, zones and the internet" xml:space="preserve">
+    <value>链路不能终止于 {0}，只能终止于设备、条目、分区和互联网</value>
+  </data>
+  <data name="a link needs two different ends" xml:space="preserve">
+    <value>链路需要两个不同的端点</value>
+  </data>
+  <data name="a link type goes on a console link; this is a {0} link" xml:space="preserve">
+    <value>链路类型只能用于控制台链路；这是 {0} 链路</value>
+  </data>
+  <data name="a link type's width is {0} to {1} px (only network cables are thicker)" xml:space="preserve">
+    <value>链路类型的线宽为 {0} 到 {1} px（只有网线更粗）</value>
+  </data>
+  <data name="a node of {0} (“{1}”) isn't in the diagram" xml:space="preserve">
+    <value>{0} 的一个节点（“{1}”）不在拓扑图中</value>
+  </data>
+  <data name="a tag can't be empty" xml:space="preserve">
+    <value>标签不能为空</value>
+  </data>
+  <data name="a vdev's count must be 1–{0}" xml:space="preserve">
+    <value>vdev 的磁盘数量必须为 1–{0}</value>
   </data>
   <data name="access link, coloured by network" xml:space="preserve">
     <value>接入链路，按网络着色</value>
   </data>
   <data name="all from the theme" xml:space="preserve">
     <value>全部来自主题</value>
+  </data>
+  <data name="an item's columns must be 1–{0}" xml:space="preserve">
+    <value>条目的列数必须为 1–{0}</value>
+  </data>
+  <data name="area height must be 40–20000" xml:space="preserve">
+    <value>区域高度必须为 40–20000</value>
+  </data>
+  <data name="at most {0} fields per node" xml:space="preserve">
+    <value>每张卡片最多 {0} 个字段</value>
+  </data>
+  <data name="at most {0} vdevs per pool" xml:space="preserve">
+    <value>每个存储池最多 {0} 个 vdev</value>
   </data>
   <data name="bridge mode" xml:space="preserve">
     <value>桥接模式</value>
@@ -3365,6 +3422,15 @@
   </data>
   <data name="cable from {0}, port {1}" xml:space="preserve">
     <value>网线来自 {0}，端口 {1}</value>
+  </data>
+  <data name="cable {0}: style must be a text, not {1}" xml:space="preserve">
+    <value>线缆 {0}：style 必须是文本，而不是 {1}</value>
+  </data>
+  <data name="cable {0}: unknown style '{1}' (physical, logical or console)" xml:space="preserve">
+    <value>线缆 {0}：未知的 style“{1}”（应为 physical、logical 或 console）</value>
+  </data>
+  <data name="can't move a node into itself" xml:space="preserve">
+    <value>无法将卡片移入其自身</value>
   </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>配置为纯 L2 交换机</value>
@@ -3387,6 +3453,9 @@
   <data name="drop workloads or zones here" xml:space="preserve">
     <value>将工作负载或区域拖放到此处</value>
   </data>
+  <data name="duplicate port id '{0}'" xml:space="preserve">
+    <value>端口 id“{0}”重复</value>
+  </data>
   <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
     <value>如 25G、40G、500M</value>
   </data>
@@ -3405,11 +3474,23 @@
   <data name="e.g. {0}" xml:space="preserve">
     <value>如 {0}</value>
   </data>
+  <data name="empty project file" xml:space="preserve">
+    <value>项目文件为空</value>
+  </data>
+  <data name="every field needs a name" xml:space="preserve">
+    <value>每个字段都需要名称</value>
+  </data>
+  <data name="exposure must be public, local or null" xml:space="preserve">
+    <value>exposure 必须是 public、local 或 null</value>
+  </data>
   <data name="free" xml:space="preserve">
     <value>空闲</value>
   </data>
   <data name="from the ID: {0}" xml:space="preserve">
     <value>来自 ID：{0}</value>
+  </data>
+  <data name="group column must be ≥ 0" xml:space="preserve">
+    <value>分组的列必须 ≥ 0</value>
   </data>
   <data name="here now" xml:space="preserve">
     <value>当前在此</value>
@@ -3417,8 +3498,26 @@
   <data name="hourly snapshots" xml:space="preserve">
     <value>每小时快照</value>
   </data>
+  <data name="icon is larger than 512 KB" xml:space="preserve">
+    <value>图标超过 512 KB</value>
+  </data>
+  <data name="icon is not an SVG" xml:space="preserve">
+    <value>图标不是 SVG</value>
+  </data>
+  <data name="id '{0}' is already used by a node or link" xml:space="preserve">
+    <value>id“{0}”已被某个卡片或链路使用</value>
+  </data>
   <data name="in {0}" xml:space="preserve">
     <value>位于 {0}</value>
+  </data>
+  <data name="invalid VLAN key '{0}'" xml:space="preserve">
+    <value>无效的 VLAN 键“{0}”</value>
+  </data>
+  <data name="invalid port id '{0}'" xml:space="preserve">
+    <value>无效的端口 id“{0}”</value>
+  </data>
+  <data name="item column must be ≥ 0" xml:space="preserve">
+    <value>条目的列必须 ≥ 0</value>
   </data>
   <data name="its parent “{0}” is the row itself" xml:space="preserve">
     <value>其父级 “{0}” 就是该行本身</value>
@@ -3428,6 +3527,9 @@
   </data>
   <data name="line width = speed" xml:space="preserve">
     <value>线宽 = 速率</value>
+  </data>
+  <data name="line {0}: a quote is not closed" xml:space="preserve">
+    <value>第 {0} 行：引号未闭合</value>
   </data>
   <data name="link aggregation (LACP): cables bonded into one link" xml:space="preserve">
     <value>链路聚合（LACP）：多条网线绑定为一条链路</value>
@@ -3459,11 +3561,26 @@
   <data name="nightly backup" xml:space="preserve">
     <value>每晚备份</value>
   </data>
+  <data name="no VLAN '{0}'" xml:space="preserve">
+    <value>没有 VLAN“{0}”</value>
+  </data>
+  <data name="no link type '{0}'" xml:space="preserve">
+    <value>没有链路类型“{0}”</value>
+  </data>
   <data name="no name, IP or MAC" xml:space="preserve">
     <value>无名称、IP 或 MAC</value>
   </data>
+  <data name="no node '{0}'" xml:space="preserve">
+    <value>拓扑图中没有“{0}”</value>
+  </data>
   <data name="no nodes yet: pick them in the panel" xml:space="preserve">
     <value>尚无节点：请在面板中选择</value>
+  </data>
+  <data name="no port type '{0}'" xml:space="preserve">
+    <value>没有端口类型“{0}”</value>
+  </data>
+  <data name="no port type '{0}' (port '{1}')" xml:space="preserve">
+    <value>没有端口类型“{0}”（端口“{1}”）</value>
   </data>
   <data name="no redundancy" xml:space="preserve">
     <value>无冗余</value>
@@ -3474,8 +3591,20 @@
   <data name="none yet" xml:space="preserve">
     <value>暂无</value>
   </data>
+  <data name="not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)" xml:space="preserve">
+    <value>不是 homelab-diagram 项目文件（没有 schemaVersion、nodes、links、vlans 或 meta）</value>
+  </data>
+  <data name="not a project file (expected a JSON object)" xml:space="preserve">
+    <value>不是项目文件（应为 JSON 对象）</value>
+  </data>
   <data name="not used in this diagram" xml:space="preserve">
     <value>未在此拓扑图中使用</value>
+  </data>
+  <data name="not valid YAML (line {0}): {1}" xml:space="preserve">
+    <value>不是有效的 YAML（第 {0} 行）：{1}</value>
+  </data>
+  <data name="not valid YAML: the file ends in the middle of a value" xml:space="preserve">
+    <value>不是有效的 YAML：文件在某个值中间结束</value>
   </data>
   <data name="notes" xml:space="preserve">
     <value>备注</value>
@@ -3513,11 +3642,32 @@
   <data name="passthrough → TrueNAS" xml:space="preserve">
     <value>直通 → TrueNAS</value>
   </data>
+  <data name="pool usedPercent must be 0–100" xml:space="preserve">
+    <value>存储池的已用百分比必须为 0–100</value>
+  </data>
+  <data name="pool warnPercent must be 0–100" xml:space="preserve">
+    <value>存储池的警告阈值必须为 0–100</value>
+  </data>
   <data name="port networks (tall = untagged)" xml:space="preserve">
     <value>端口网络（较高 = 未标记）</value>
   </data>
+  <data name="port {0} on {1} is taken" xml:space="preserve">
+    <value>{1} 上的端口 {0} 已被占用</value>
+  </data>
+  <data name="port {0} on {1} is taken by the cable to {2}" xml:space="preserve">
+    <value>{1} 上的端口 {0} 已被连接到 {2} 的线缆占用</value>
+  </data>
+  <data name="port {0} on {1} is taken by the link to {2}" xml:space="preserve">
+    <value>{1} 上的端口 {0} 已被通往 {2} 的链路占用</value>
+  </data>
+  <data name="portRows must be 1–{0}" xml:space="preserve">
+    <value>端口行数必须为 1–{0}</value>
+  </data>
   <data name="power (plug at the powered device)" xml:space="preserve">
     <value>供电（插在受电设备端）</value>
+  </data>
+  <data name="power runs between devices (a UPS or PDU and what it feeds); {0} is not a device" xml:space="preserve">
+    <value>电源连接在设备之间（UPS 或 PDU 与其供电对象）；{0} 不是设备</value>
   </data>
   <data name="powerline (network over the mains wiring)" xml:space="preserve">
     <value>电力线（通过电线传输的网络）</value>
@@ -3525,11 +3675,17 @@
   <data name="powerline from {0}" xml:space="preserve">
     <value>来自 {0} 的电力线</value>
   </data>
+  <data name="powerline runs between devices (two adapters, or the devices behind them); {0} is not a device" xml:space="preserve">
+    <value>电力线在设备之间传输（两个适配器，或其后面的设备）；{0} 不是设备</value>
+  </data>
   <data name="powerline runs between devices, and {0} isn't one: draw the link in the diagram" xml:space="preserve">
     <value>电力线在设备之间传输，而 {0} 不是设备：请在拓扑图中绘制该链路</value>
   </data>
   <data name="public via reverse proxy" xml:space="preserve">
     <value>通过反向代理公开</value>
+  </data>
+  <data name="ref must be at most {0} characters" xml:space="preserve">
+    <value>引用 ID 最多 {0} 个字符</value>
   </data>
   <data name="refused: {0}" xml:space="preserve">
     <value>已拒绝：{0}</value>
@@ -3540,11 +3696,56 @@
   <data name="semi-static public IPv4" xml:space="preserve">
     <value>半静态公网 IPv4</value>
   </data>
+  <data name="serviceColumns must be 1–{0}" xml:space="preserve">
+    <value>服务列数必须为 1–{0}</value>
+  </data>
+  <data name="step {0} ({1}): {2}" xml:space="preserve">
+    <value>第 {0} 步（{1}）：{2}</value>
+  </data>
   <data name="tags {0}" xml:space="preserve">
     <value>标签 {0}</value>
   </data>
+  <data name="the JSON can't be read: {0}" xml:space="preserve">
+    <value>无法读取 JSON：{0}</value>
+  </data>
+  <data name="the JSON is not a list of devices (expected [ { &quot;name&quot;: …, &quot;ip&quot;: … }, … ])" xml:space="preserve">
+    <value>JSON 不是设备列表（应为 [ { "name": …, "ip": … }, … ]）</value>
+  </data>
+  <data name="the JSON objects have no name, ip or mac" xml:space="preserve">
+    <value>JSON 对象没有 name、ip 或 mac</value>
+  </data>
+  <data name="the file is empty" xml:space="preserve">
+    <value>文件为空</value>
+  </data>
+  <data name="the first line must name the columns, with at least name, ip or mac" xml:space="preserve">
+    <value>第一行必须是列名，且至少包含 name、ip 或 mac</value>
+  </data>
   <data name="the internet" xml:space="preserve">
     <value>互联网</value>
+  </data>
+  <data name="the link type '{0}' has an unknown line or end" xml:space="preserve">
+    <value>链路类型“{0}”的线条或端点样式未知</value>
+  </data>
+  <data name="the link type '{0}' has no name" xml:space="preserve">
+    <value>链路类型“{0}”没有名称</value>
+  </data>
+  <data name="the link type key '{0}' must be letters, digits, - _ and . (at most 64)" xml:space="preserve">
+    <value>链路类型的键“{0}”只能包含字母、数字、- _ 和 .（最多 64 个字符）</value>
+  </data>
+  <data name="the picture of the port type '{0}' is larger than {1} KB" xml:space="preserve">
+    <value>端口类型“{0}”的图片超过 {1} KB</value>
+  </data>
+  <data name="the port type '{0}' has an unknown width (narrow, normal or wide)" xml:space="preserve">
+    <value>端口类型“{0}”的宽度未知（应为 narrow、normal 或 wide）</value>
+  </data>
+  <data name="the port type '{0}' has no SVG picture" xml:space="preserve">
+    <value>端口类型“{0}”没有 SVG 图片</value>
+  </data>
+  <data name="the port type '{0}' has no name" xml:space="preserve">
+    <value>端口类型“{0}”没有名称</value>
+  </data>
+  <data name="the port type key '{0}' must be letters, digits, - _ and . (at most 64)" xml:space="preserve">
+    <value>端口类型的键“{0}”只能包含字母、数字、- _ 和 .（最多 64 个字符）</value>
   </data>
   <data name="the same card as row {0} ({1})" xml:space="preserve">
     <value>与第 {0} 行（{1}）使用同一张卡片</value>
@@ -3558,17 +3759,29 @@
   <data name="there is no device called “{0}”, so it stays where it is" xml:space="preserve">
     <value>没有名为 “{0}” 的设备，因此保持原位</value>
   </data>
+  <data name="this does not look like an inventory.yaml of the old tool: it has none of its sections (meta, vlans, devices, opnsense, terra …) and nothing with a name and an IP, model, OS or type" xml:space="preserve">
+    <value>这不像旧工具的 inventory.yaml：没有它的任何部分（meta、vlans、devices、opnsense、terra …），也没有任何带名称以及 IP、型号、操作系统或类型的内容</value>
+  </data>
   <data name="trusted, full access" xml:space="preserve">
     <value>受信任，完全访问</value>
   </data>
   <data name="tunnel from {0}" xml:space="preserve">
     <value>来自 {0} 的隧道</value>
   </data>
+  <data name="type must be at most {0} characters (CT, VM, DOCKER, POOL…)" xml:space="preserve">
+    <value>类型最多 {0} 个字符（CT、VM、DOCKER、POOL…）</value>
+  </data>
+  <data name="url must start with http:// or https://" xml:space="preserve">
+    <value>链接必须以 http:// 或 https:// 开头</value>
+  </data>
   <data name="used in this diagram" xml:space="preserve">
     <value>已在此拓扑图中使用</value>
   </data>
   <data name="used: {0}" xml:space="preserve">
     <value>已用：{0}</value>
+  </data>
+  <data name="zone columns must be 1–12" xml:space="preserve">
+    <value>分区的列数必须为 1–12</value>
   </data>
   <data name="{0} % used" xml:space="preserve">
     <value>已用 {0} %</value>
@@ -3587,6 +3800,9 @@
   </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} 条网线没有链路速率，因为旧文件未提供：请在编辑器中为每条网线设置。</value>
+  </data>
+  <data name="{0} can't be a node of itself" xml:space="preserve">
+    <value>{0} 不能是自身的节点</value>
   </data>
   <data name="{0} can't hold items, so it is added as a device" xml:space="preserve">
     <value>{0} 无法容纳条目，因此将其添加为设备</value>
@@ -3636,8 +3852,20 @@
   <data name="{0} groups" xml:space="preserve">
     <value>{0} 个分组</value>
   </data>
+  <data name="{0} has no port {1}" xml:space="preserve">
+    <value>{0} 没有端口 {1}</value>
+  </data>
+  <data name="{0} has no ports" xml:space="preserve">
+    <value>{0} 没有端口</value>
+  </data>
+  <data name="{0} has no ports; a cable goes from port to port" xml:space="preserve">
+    <value>{0} 没有端口；线缆从端口连到端口</value>
+  </data>
   <data name="{0} has {1}, outside {2} ({3})" xml:space="preserve">
     <value>{0} 有 {1}，位于 {2} 之外（{3}）</value>
+  </data>
+  <data name="{0} holds items itself, so it can't go into an item (items hold items one level deep)" xml:space="preserve">
+    <value>{0} 自身包含条目，因此不能放入条目中（条目只能嵌套一层）</value>
   </data>
   <data name="{0} is a member of the overlay network “{1}”, which doesn't exist" xml:space="preserve">
     <value>{0} 是覆盖网络 “{1}” 的成员，但该网络不存在</value>
@@ -3645,8 +3873,17 @@
   <data name="{0} is a member of {1}, which is not an overlay network" xml:space="preserve">
     <value>{0} 是 {1} 的成员，但它不是覆盖网络</value>
   </data>
+  <data name="{0} is a node of {1} twice" xml:space="preserve">
+    <value>{0} 两次被列为 {1} 的节点</value>
+  </data>
+  <data name="{0} is a {1} item: it holds data (datasets, shares, readings), not other items" xml:space="preserve">
+    <value>{0} 是 {1} 条目：它包含数据（数据集、共享、读数），而不是其他条目</value>
+  </data>
   <data name="{0} is a {1} now." xml:space="preserve">
     <value>{0} 现在是{1}。</value>
+  </data>
+  <data name="{0} is inside {1}, and an item inside an item can't hold items (one level deep)" xml:space="preserve">
+    <value>{0} 位于 {1} 内，而条目内的条目不能再包含条目（只能嵌套一层）</value>
   </data>
   <data name="{0} is inside {1}, which can't hold it, so it isn't drawn" xml:space="preserve">
     <value>{0} 位于 {1} 内部，而后者无法容纳它，因此不绘制</value>
@@ -3659,6 +3896,9 @@
   </data>
   <data name="{0} is linked to {1} already." xml:space="preserve">
     <value>{0} 已与 {1} 链接。</value>
+  </data>
+  <data name="{0} is locked; unlock it to move it" xml:space="preserve">
+    <value>{0} 已锁定；解锁后才能移动</value>
   </data>
   <data name="{0} is not a device list ({1}), so nothing was imported." xml:space="preserve">
     <value>{0} 不是设备列表（{1}），因此未导入任何内容。</value>

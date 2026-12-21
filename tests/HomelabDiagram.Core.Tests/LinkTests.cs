@@ -119,7 +119,7 @@ public class LinkTests
             Link(LinkKind.Tunnel, new("pc"), new("vps"), "t1"));
         Assert.Equal(6, p.Links.Count(l => l.Kind != LinkKind.Cable));
         Assert.Empty(ProjectValidator.Check(p));
-        Assert.Contains("can't end on a group", p.Fails(Link(LinkKind.Flow, new("ct1"), new("g1"))));
+        Assert.Contains("can't end on Web, only on", p.Fails(Link(LinkKind.Flow, new("ct1"), new("g1"))));
         Assert.Contains("has no port nope", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "nope"))));
         Assert.Contains("has no ports", p.Fails(Link(LinkKind.Flow, new("pc"), new("ct1", "x"))));
         Assert.Contains("is taken by the cable", p.Fails(Link(LinkKind.Power, new("ups"), new("pc", "eth0"))));   // the cable's port

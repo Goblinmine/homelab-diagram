@@ -1425,8 +1425,8 @@
         if (row.Node is ItemNode)
             State.Notify(L["Moved {0} to {1}.", row.Name, InventoryEdits.PathOf(State.Project, row.Id)], undoable: true);
         else if (line?.Via is { } via)
-            State.Notify(L["Connected {0}: {1}.", row.Name, L[via.Text, via.Args].Value], undoable: true);
+            State.Notify(L["Connected {0}: {1}.", row.Name, State.Describe(via)], undoable: true);
         else
-            State.Notify(line?.Details.FirstOrDefault() is { } why ? L[why.Text, why.Args].Value : L["Connected {0} to {1}.", row.Name, o.Text], undoable: true);
+            State.Notify(line?.Details.FirstOrDefault() is { } why ? State.Describe(why) : L["Connected {0} to {1}.", row.Name, o.Text], undoable: true);
     }
 }

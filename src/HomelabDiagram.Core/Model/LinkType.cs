@@ -51,14 +51,14 @@ public sealed record LinkType
     [JsonIgnore] public bool Directed => Start != End;
 
     /// <summary>Why this link type can't be used (English), or null when it is fine: an id, a name, a colour, a width in range.</summary>
-    public string? Problem()
+    public ErrorText? Problem()
     {
-        if (!Commands.Ids.IsValid(Id)) return $"the link type key '{Id}' must be letters, digits, - _ and . (at most 64)";
-        if (string.IsNullOrWhiteSpace(Name)) return $"the link type '{Id}' has no name";
-        if (!Themes.Theme.IsColor(Color)) return $"'{Color}' is not a colour (use #rrggbb)";
+        if (!Commands.Ids.IsValid(Id)) return new ErrorText("the link type key '{0}' must be letters, digits, - _ and . (at most 64)", Id);
+        if (string.IsNullOrWhiteSpace(Name)) return new ErrorText("the link type '{0}' has no name", Id);
+        if (!Themes.Theme.IsColor(Color)) return new ErrorText("'{0}' is not a colour (use #rrggbb)", Color);
         if (!double.IsFinite(Width) || Width < MinWidth || Width > MaxWidth)
-            return $"a link type's width is {MinWidth} to {MaxWidth} px (only network cables are thicker)";
-        if (!Enum.IsDefined(Pattern) || !Enum.IsDefined(Start) || !Enum.IsDefined(End)) return $"the link type '{Id}' has an unknown line or end";
+            return new ErrorText("a link type's width is {0} to {1} px (only network cables are thicker)", MinWidth, MaxWidth);
+        if (!Enum.IsDefined(Pattern) || !Enum.IsDefined(Start) || !Enum.IsDefined(End)) return new ErrorText("the link type '{0}' has an unknown line or end", Id);
         return null;
     }
 }

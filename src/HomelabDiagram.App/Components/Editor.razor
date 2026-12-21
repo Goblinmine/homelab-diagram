@@ -412,11 +412,12 @@
         try { p = HomelabDiagram.Core.Model.ProjectJson.Deserialize(text); }
         catch (Exception e)
         {
-            State.Fail(L["The clipboard does not hold a project: {0}", e.Message]);
+            State.Fail(L["The clipboard does not hold a project: {0}", State.Describe(e)]);
             return;
         }
         if (!await ConfirmDiscardAsync(N("Opening a project from the clipboard"))) return;
         State.Load(p, null);
+        State.ClearError();   // an earlier "does not hold a project" no longer applies
         await Icons.FetchMissingAsync();
         await Task.Delay(30);
         await FitCanvas();
@@ -482,10 +483,11 @@
         try
         {
             await Files.LoadExampleAsync(file);
+            State.ClearError();
         }
         catch (Exception e)
         {
-            State.Fail(L["Could not load the example: {0}", e.Message]);
+            State.Fail(L["Could not load the example: {0}", State.Describe(e)]);
         }
         await Task.Delay(30);
         await FitCanvas();
@@ -679,7 +681,7 @@
         }
         catch (FormatException e)
         {
-            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, e.Message]);
+            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, State.Describe(e)]);
         }
     }
 

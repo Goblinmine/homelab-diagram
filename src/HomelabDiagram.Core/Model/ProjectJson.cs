@@ -67,11 +67,11 @@ public static class ProjectJson
     public static Project Deserialize(string json)
     {
         var node = JsonNode.Parse(json, documentOptions: ReadOptions)
-                   as JsonObject ?? throw new JsonException("not a project file (expected a JSON object)");
+                   as JsonObject ?? throw new ProjectFileException("not a project file (expected a JSON object)");
         if (!ProjectKeys.Any(node.ContainsKey))
-            throw new JsonException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
+            throw new ProjectFileException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
-        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new JsonException("empty project file");
+        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
         return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
     }
 

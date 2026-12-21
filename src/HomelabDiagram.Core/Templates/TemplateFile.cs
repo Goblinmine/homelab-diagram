@@ -160,7 +160,7 @@ public sealed record TemplateFile
         {
             return No(N("Port type “{0}” can't be read: {1}"), called, x.Message);
         }
-        if (t.Problem() is { } wrong) return No(N("Port type “{0}” is not valid: {1}"), called, wrong);
+        if (t.Problem() is { } wrong) return (null, new ImportWarning(N("Port type “{0}” is not valid: {1}"), called, wrong.ToString()) { Cause = wrong });
         if (!seen.Add(t.Id)) return No(N("Port type “{0}” has the key “{1}” of a port type before it; kept the first."), called, t.Id);
         return (t with { Name = t.Name.Trim() }, null);
     }
@@ -179,7 +179,7 @@ public sealed record TemplateFile
         {
             return No(N("Link type “{0}” can't be read: {1}"), called, x.Message);
         }
-        if (t.Problem() is { } wrong) return No(N("Link type “{0}” is not valid: {1}"), called, wrong);
+        if (t.Problem() is { } wrong) return (null, new ImportWarning(N("Link type “{0}” is not valid: {1}"), called, wrong.ToString()) { Cause = wrong });
         if (!seen.Add(t.Id)) return No(N("Link type “{0}” has the key “{1}” of a link type before it; kept the first."), called, t.Id);
         return (t with { Name = t.Name.Trim() }, null);
     }
@@ -218,7 +218,7 @@ public sealed record TemplateFile
         {
             return No(N("Template “{0}” can't be read: {1}"), called, x.Message);
         }
-        if (Command.NodeProblem(t.Node) is { } wrong) return No(N("Template “{0}” is not valid: {1}"), called, wrong);
+        if (Command.NodeProblem(t.Node) is { } wrong) return (null, new ImportWarning(N("Template “{0}” is not valid: {1}"), called, wrong.ToString()) { Cause = wrong });
         return (t, null);
     }
 

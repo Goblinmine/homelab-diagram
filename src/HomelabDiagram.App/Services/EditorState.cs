@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Import;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 using HomelabDiagram.Core.Rendering;
@@ -129,6 +130,20 @@ public sealed class EditorState
     /// <summary>A problem's text in the editor's language, with its values filled in.</summary>
     public string Describe(Problem p) => L[p.Text, [.. p.Args]];
 
+    /// <summary>Why something was refused, in the editor's language.</summary>
+    public string Describe(ErrorText e)
+    {
+        if (e.Args.Count == 0) return L[e.Text];
+        try { return L[e.Text, [.. e.Args.Select(a => a is ErrorText inner ? Describe(inner) : a)]]; }
+        catch (FormatException) { return e.ToString(); }
+    }
+
+    /// <summary>What an import reports, in the editor's language.</summary>
+    public string Describe(ImportWarning w) => L[w.Text, w.Cause is { } cause ? [.. w.Args[..^1], Describe(cause)] : w.Args];
+
+    /// <summary>An exception's message, in the editor's language when it is one of ours.</summary>
+    public string Describe(Exception e) => e is IExplained ours ? Describe(ours.Reason) : e.Message;
+
     private void OnHistoryChanged()
     {
         LastInfo = null;
@@ -156,7 +171,7 @@ public sealed class EditorState
         if (!History.InPreview)
             c = MakeRoom.With(Project, c, Options, CardBounds());
         var r = History.Dispatch(c);
-        LastError = r.Error;
+        LastError = r.Reason is { } why ? Describe(why) : null;
         if (!r.Ok) Changed?.Invoke();
         return r;
     }
@@ -171,7 +186,7 @@ public sealed class EditorState
         if (makeRoom)
             c = MakeRoom.With(History.Base, c, Options, CardBounds());
         var r = History.Commit(c);
-        LastError = r.Error;
+        LastError = r.Reason is { } why ? Describe(why) : null;
         return r;
     }
     public void CancelPreview() => History.CancelPreview();

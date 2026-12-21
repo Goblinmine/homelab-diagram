@@ -83,7 +83,7 @@ To add a language:
 
 Untranslated entries fall back to English, so a partial translation works too. Texts users type into their diagram are not translated.
 
-In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, and use `Ctx.L("…")` for built-in texts in the diagram. The names, groups and descriptions of the built-in templates are keys too: the strings test reads them from `builtin.templates.json`.
+In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, refuse a change in a command with `Err("{0} has no port {1}", name, port)`, and use `Ctx.L("…")` for built-in texts in the diagram. The names, groups and descriptions of the built-in templates are keys too: the strings test reads them from `builtin.templates.json`.
 
 ## Releases and the preview
 

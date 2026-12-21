@@ -30,7 +30,7 @@ public static class ProjectMigrations
         var to = target ?? Project.CurrentSchemaVersion;
         var version = VersionOf(o);
         if (version > to)
-            throw new JsonException($"This file was made with a newer version of the app (file format {version}, this app reads up to {to}). Update the app to open it.");
+            throw new ProjectFileException("This file was made with a newer version of the app (file format {0}, this app reads up to {1}). Update the app to open it.", version, to);
         while (version < to)
         {
             if (!steps.TryGetValue(version, out var step))
@@ -88,7 +88,7 @@ public static class ProjectMigrations
         JsonValue v when v.TryGetValue<long>(out var l) => l.ToString(CultureInfo.InvariantCulture),
         JsonValue v when v.TryGetValue<double>(out var d) => d.ToString(CultureInfo.InvariantCulture),
         JsonValue v when v.TryGetValue<string>(out var s) => s,
-        _ => throw new JsonException($"a guest's vmid must be a number, not {vmid.ToJsonString()}"),
+        _ => throw new ProjectFileException("a guest's vmid must be a number, not {0}", vmid.ToJsonString()),
     };
 
     // ---------------------------------------------------------------- 2 → 3: cables become links
@@ -130,9 +130,9 @@ public static class ProjectMigrations
                 "physical" => "cable",
                 "logical" => "tunnel",
                 "console" => "console",
-                _ => throw new JsonException($"cable {c["id"]?.ToJsonString()}: unknown style '{s}' (physical, logical or console)"),
+                _ => throw new ProjectFileException("cable {0}: unknown style '{1}' (physical, logical or console)", c["id"]?.ToJsonString() ?? "", s),
             },
-            var other => throw new JsonException($"cable {c["id"]?.ToJsonString()}: style must be a text, not {other.ToJsonString()}"),
+            var other => throw new ProjectFileException("cable {0}: style must be a text, not {1}", c["id"]?.ToJsonString() ?? "", other.ToJsonString()),
         };
         var link = new JsonObject();
         foreach (var (key, value) in c.ToList())

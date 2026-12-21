@@ -36,7 +36,7 @@
             read = new TemplateFileResult(types, []);
         if (read.File is not { } f)
         {
-            State.Fail(read.Problems.Count > 0 ? L[read.Problems[0].Text, read.Problems[0].Args] : L["This is not a template file."]);
+            State.Fail(read.Problems.Count > 0 ? State.Describe(read.Problems[0]) : L["This is not a template file."]);
             return;
         }
         var result = TypeImport.Into(State.Project, f.LinkTypes, f.PortTypes);
@@ -49,7 +49,7 @@
         if (result.Same > 0) parts.Add(result.Same == 1 ? L["1 was here already"] : L["{0} were here already", result.Same]);
         if (result.Kept.Count > 0) parts.Add(L["{0} kept as in this diagram, where it looks different", string.Join(", ", result.Kept)]);
         if (result.Renamed.Count > 0) parts.Add(L["{0} got a new key, as the project uses theirs", string.Join(", ", result.Renamed)]);
-        if (read.Problems.Count > 0) parts.Add(L["{0} skipped: {1}", read.Problems.Count, L[read.Problems[0].Text, read.Problems[0].Args].Value]);
+        if (read.Problems.Count > 0) parts.Add(L["{0} skipped: {1}", read.Problems.Count, State.Describe(read.Problems[0])]);
         if (f.Templates.Count > 0) parts.Add(L["the file's {0} device templates can't be imported yet", f.Templates.Count]);
         State.Notify(string.Join("; ", parts) + ".", undoable: result.Added > 0);
     }

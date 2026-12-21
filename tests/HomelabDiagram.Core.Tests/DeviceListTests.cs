@@ -357,9 +357,9 @@ public class DeviceListTests
     [Fact]
     public void Files_that_are_not_device_lists_are_refused_with_a_reason()
     {
-        Assert.Contains("name the columns", Assert.Throws<FormatException>(() => DeviceList.Parse("a,b\n1,2\n")).Message);
-        Assert.Contains("not a list of devices", Assert.Throws<FormatException>(() => DeviceList.Parse("""{"title": "x"}""")).Message);
-        Assert.Contains("quote is not closed", Assert.Throws<FormatException>(() => DeviceList.Parse("name,ip\n\"nas,1.2.3.4\n")).Message);
+        Assert.Contains("name the columns", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("a,b\n1,2\n")).Message);
+        Assert.Contains("not a list of devices", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("""{"title": "x"}""")).Message);
+        Assert.Contains("quote is not closed", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("name,ip\n\"nas,1.2.3.4\n")).Message);
         Assert.False(DeviceList.Looks("hello"));
         Assert.True(DeviceList.Looks(Fixture("devices.csv")));
     }

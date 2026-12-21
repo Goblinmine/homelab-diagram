@@ -63,14 +63,14 @@ public sealed record CustomPortType
     }
 
     /// <summary>Why this port type can't be used (English), or null when it is fine: an id, a name, an SVG picture, a known width.</summary>
-    public string? Problem()
+    public ErrorText? Problem()
     {
-        if (!Commands.Ids.IsValid(Id)) return $"the port type key '{Id}' must be letters, digits, - _ and . (at most 64)";
-        if (string.IsNullOrWhiteSpace(Name)) return $"the port type '{Id}' has no name";
-        if (!Enum.IsDefined(Width)) return $"the port type '{Id}' has an unknown width (narrow, normal or wide)";
-        if (string.IsNullOrWhiteSpace(Svg) || !Svg.Contains("<svg", StringComparison.OrdinalIgnoreCase)) return $"the port type '{Id}' has no SVG picture";
-        if (Svg.Length > MaxSvgLength) return $"the picture of the port type '{Id}' is larger than {MaxSvgLength / 1024} KB";
-        if (Link is not null && !Commands.Ids.IsValid(Link)) return $"'{Link}' is not a link type key";
+        if (!Commands.Ids.IsValid(Id)) return new ErrorText("the port type key '{0}' must be letters, digits, - _ and . (at most 64)", Id);
+        if (string.IsNullOrWhiteSpace(Name)) return new ErrorText("the port type '{0}' has no name", Id);
+        if (!Enum.IsDefined(Width)) return new ErrorText("the port type '{0}' has an unknown width (narrow, normal or wide)", Id);
+        if (string.IsNullOrWhiteSpace(Svg) || !Svg.Contains("<svg", StringComparison.OrdinalIgnoreCase)) return new ErrorText("the port type '{0}' has no SVG picture", Id);
+        if (Svg.Length > MaxSvgLength) return new ErrorText("the picture of the port type '{0}' is larger than {1} KB", Id, MaxSvgLength / 1024);
+        if (Link is not null && !Commands.Ids.IsValid(Link)) return new ErrorText("'{0}' is not a link type key", Link);
         return null;
     }
 }

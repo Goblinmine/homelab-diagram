@@ -9,6 +9,9 @@ namespace HomelabDiagram.Core.Import;
 /// <summary>Something the import could not carry over one to one. <see cref="Text"/> is an English format string (localizable), <see cref="Args"/> fill its placeholders.</summary>
 public sealed record ImportWarning(string Text, params string[] Args)
 {
+    /// <summary>The last of <see cref="Args"/> when it is a refusal's text: the same, to be shown in the editor's language.</summary>
+    public ErrorText? Cause { get; init; }
+
     public override string ToString() => string.Format(Text, Args);
 }
 
@@ -28,11 +31,6 @@ public sealed record ImportResult(Project Project, ImmutableList<ImportWarning> 
 /// </summary>
 public static partial class LegacyInventory
 {
-    /// <summary>Why <see cref="Import"/> refused a file (English; the editor shows its own localized text).</summary>
-    public const string NotAnInventory =
-        "this does not look like an inventory.yaml of the old tool: it has none of its sections (meta, vlans, devices, opnsense, terra …) " +
-        "and nothing with a name and an IP, model, OS or type";
-
     /// <summary>
     /// True when the text looks like an old inventory: a section of the old tool, or something device-like.
     /// Broken YAML counts when it has an old section, so <see cref="Import"/> can say where it breaks.
@@ -54,6 +52,9 @@ public static partial class LegacyInventory
     /// <summary>Converts the file. Throws <see cref="FormatException"/> for broken YAML or a file that isn't an inventory.</summary>
     public static ImportResult Import(string yaml) => new Importer().Run(yaml);
 
+    private static ImportException NotAnInventory() =>
+        new ImportException("this does not look like an inventory.yaml of the old tool: it has none of its sections (meta, vlans, devices, opnsense, terra …) and nothing with a name and an IP, model, OS or type");
+
     private static YamlMappingNode? Parse(string yaml)
     {
         var stream = new YamlStream();
@@ -63,11 +64,11 @@ public static partial class LegacyInventory
         }
         catch (YamlException e)
         {
-            throw new FormatException($"not valid YAML (line {e.Start.Line}): {e.InnerException?.Message ?? e.Message}", e);
+            throw new ImportException("not valid YAML (line {0}): {1}", e.Start.Line, e.InnerException?.Message ?? e.Message);
         }
-        catch (InvalidOperationException e)
+        catch (InvalidOperationException)
         {
-            throw new FormatException("not valid YAML: the file ends in the middle of a value", e);
+            throw new ImportException("not valid YAML: the file ends in the middle of a value");
         }
         return stream.Documents.Count > 0 ? stream.Documents[0].RootNode as YamlMappingNode : null;
     }
@@ -123,8 +124,8 @@ public static partial class LegacyInventory
 
         public ImportResult Run(string yaml)
         {
-            var root = Parse(yaml) ?? throw new FormatException(string.IsNullOrWhiteSpace(yaml) ? "the file is empty" : NotAnInventory);
-            if (!Recognised(root)) throw new FormatException(NotAnInventory);
+            var root = Parse(yaml) ?? throw (string.IsNullOrWhiteSpace(yaml) ? new ImportException("the file is empty") : NotAnInventory());
+            if (!Recognised(root)) throw NotAnInventory();
 
             var meta = Map(root, "meta");
             _domain = Str(meta, "domain") ?? "";

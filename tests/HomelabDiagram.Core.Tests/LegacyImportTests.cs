@@ -200,7 +200,7 @@ public class LegacyImportTests
     [Fact]
     public void Broken_yaml_gives_a_clear_error()
     {
-        var e = Assert.Throws<FormatException>(() => LegacyInventory.Import("meta: {title: \"x\"\nvlans: ["));
+        var e = Assert.ThrowsAny<FormatException>(() => LegacyInventory.Import("meta: {title: \"x\"\nvlans: ["));
         Assert.Contains("YAML", e.Message);
     }
 
