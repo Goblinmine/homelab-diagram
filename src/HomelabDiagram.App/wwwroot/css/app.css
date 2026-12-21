@@ -159,7 +159,7 @@ body.resizing { cursor: col-resize; user-select: none; }
     font-size: var(--fs-small);
 }
 .status-error { color: var(--danger); display: flex; gap: var(--s2); align-items: center; font-weight: 500; }
-.status-warn { color: var(--warn); font-weight: 500; }
+.status-warn { color: var(--warn); display: flex; gap: var(--s2); align-items: center; font-weight: 500; }
 .status-ok { color: var(--ok); display: flex; gap: var(--s2); align-items: center; font-weight: 500; }
 
 /* ---------------------------------------------------------------- canvas */

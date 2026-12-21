@@ -3747,4 +3747,19 @@
   <data name="…" xml:space="preserve">
     <value>…</value>
   </data>
+  <data name="Changed on another device — local changes kept" xml:space="preserve"><value>已在另一台设备上更改 — 已保留本地更改</value></data>
+  <data name="Changes not synced" xml:space="preserve"><value>更改尚未同步</value></data>
+  <data name="Changes not synced to the server" xml:space="preserve"><value>更改尚未同步到服务器</value></data>
+  <data name="Discard local changes" xml:space="preserve"><value>放弃本地更改</value></data>
+  <data name="Keep local changes" xml:space="preserve"><value>保留本地更改</value></data>
+  <data name="Reload server version" xml:space="preserve"><value>重新加载服务器版本</value></data>
+  <data name="Reload server version?" xml:space="preserve"><value>重新加载服务器版本？</value></data>
+  <data name="Replace unsynced changes?" xml:space="preserve"><value>替换未同步的更改？</value></data>
+  <data name="Save backup file" xml:space="preserve"><value>保存备份文件</value></data>
+  <data name="Saved to server {0}" xml:space="preserve"><value>已保存到服务器 {0}</value></data>
+  <data name="Saving…" xml:space="preserve"><value>正在保存…</value></data>
+  <data name="Server unavailable — changes kept in this browser" xml:space="preserve"><value>服务器不可用 — 更改已保存在此浏览器中</value></data>
+  <data name="Shared project" xml:space="preserve"><value>共享项目</value></data>
+  <data name="This discards the changes kept in this browser and replaces them with the current shared project." xml:space="preserve"><value>这将放弃保存在此浏览器中的更改，并用当前共享项目替换它们。</value></data>
+  <data name="{0} replaces the shared project changes kept in this browser. You can save a backup file first." xml:space="preserve"><value>{0} 将替换保存在此浏览器中的共享项目更改。您可以先保存备份文件。</value></data>
 </root>

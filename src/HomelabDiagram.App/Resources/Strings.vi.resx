@@ -3747,4 +3747,19 @@
   <data name="…" xml:space="preserve">
     <value>…</value>
   </data>
+  <data name="Changed on another device — local changes kept" xml:space="preserve"><value>Đã thay đổi trên thiết bị khác — các thay đổi cục bộ được giữ lại</value></data>
+  <data name="Changes not synced" xml:space="preserve"><value>Các thay đổi chưa được đồng bộ</value></data>
+  <data name="Changes not synced to the server" xml:space="preserve"><value>Các thay đổi chưa được đồng bộ với máy chủ</value></data>
+  <data name="Discard local changes" xml:space="preserve"><value>Hủy các thay đổi cục bộ</value></data>
+  <data name="Keep local changes" xml:space="preserve"><value>Giữ các thay đổi cục bộ</value></data>
+  <data name="Reload server version" xml:space="preserve"><value>Tải lại phiên bản trên máy chủ</value></data>
+  <data name="Reload server version?" xml:space="preserve"><value>Tải lại phiên bản trên máy chủ?</value></data>
+  <data name="Replace unsynced changes?" xml:space="preserve"><value>Thay thế các thay đổi chưa đồng bộ?</value></data>
+  <data name="Save backup file" xml:space="preserve"><value>Lưu tệp sao lưu</value></data>
+  <data name="Saved to server {0}" xml:space="preserve"><value>Đã lưu lên máy chủ {0}</value></data>
+  <data name="Saving…" xml:space="preserve"><value>Đang lưu…</value></data>
+  <data name="Server unavailable — changes kept in this browser" xml:space="preserve"><value>Máy chủ không khả dụng — các thay đổi được giữ trong trình duyệt này</value></data>
+  <data name="Shared project" xml:space="preserve"><value>Dự án dùng chung</value></data>
+  <data name="This discards the changes kept in this browser and replaces them with the current shared project." xml:space="preserve"><value>Thao tác này sẽ hủy các thay đổi được giữ trong trình duyệt này và thay thế chúng bằng dự án dùng chung hiện tại.</value></data>
+  <data name="{0} replaces the shared project changes kept in this browser. You can save a backup file first." xml:space="preserve"><value>{0} sẽ thay thế các thay đổi của dự án dùng chung được giữ trong trình duyệt này. Bạn có thể lưu tệp sao lưu trước.</value></data>
 </root>
