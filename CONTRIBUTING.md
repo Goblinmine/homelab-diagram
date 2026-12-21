@@ -75,7 +75,7 @@ To add a language:
 
 1. Copy `Strings.resx` to `Strings.<code>.resx` (for example `Strings.de.resx`) and translate the `<value>` of each entry. Keep `{0}`, `{1}` placeholders.
 2. Add the language to `Languages.Available` in `src/HomelabDiagram.App/Services/Languages.cs`.
-3. Pick it in the editor under Project → Editor → Language.
+3. Pick it in the editor under Project → Editor → Language. Until someone picks one, the editor takes the first of the browser's languages it has (Chinese by script: Traditional for zh-Hant, Taiwan, Hong Kong and Macau), else English.
 
 Untranslated entries fall back to English, so a partial translation works too. Texts users type into their diagram are not translated.
 
