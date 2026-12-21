@@ -1170,6 +1170,9 @@
   <data name="Empty: the chip shows {0}, the ID as the last part. Type an address to use another one." xml:space="preserve">
     <value>空：小卡顯示 {0}，ID 為最後一部分。輸入位址可使用其他位址。</value>
   </data>
+  <data name="Empty: {0} %" xml:space="preserve">
+    <value>空：{0} %</value>
+  </data>
   <data name="Ends" xml:space="preserve">
     <value>端點</value>
   </data>
@@ -2144,6 +2147,9 @@
   </data>
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>微移（Shift：步幅更大）</value>
+  </data>
+  <data name="Orange from (%)" xml:space="preserve">
+    <value>轉為橘色起點 (%)</value>
   </data>
   <data name="OS" xml:space="preserve">
     <value>OS</value>
@@ -3143,9 +3149,6 @@
   </data>
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>此裝置廣播的 Wi-Fi 名稱（SSID）及其各自對應的網路。顯示在卡片上；遮蔽匯出會隱藏這些名稱。</value>
-  </data>
-  <data name="The bar turns orange from 85 %" xml:space="preserve">
-    <value>使用量達 85 % 起，長條轉為橘色</value>
   </data>
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>該聚合共用一條走線：拖曳其任一纜線的一段或轉角可同時移動全部纜線，按右鍵可新增彎折。拖曳圓環或其標籤可讓它們沿線束移動。在顯示連接埠列的卡片上，把纜線端點拖到另一個連接埠（拖到另一張卡片則脫離該聚合）；其他位置聚合與卡片相交於一點，可沿卡片拖曳該點。</value>

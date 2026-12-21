@@ -71,7 +71,7 @@ public class JsonTests
     public void A_pools_disks_and_use_are_saved_and_other_items_write_none()
     {
         var props = System.Text.Json.Nodes.JsonNode.Parse("""
-            {"type": "POOL", "pool": {"usedPercent": 48.5, "free": "44.2 TiB", "usable": "85.6 TiB", "layout": "7 HDD + 2 SSD", "vdevs": [
+            {"type": "POOL", "pool": {"usedPercent": 48.5, "warnPercent": 40, "free": "44.2 TiB", "usable": "85.6 TiB", "layout": "7 HDD + 2 SSD", "vdevs": [
               {"role": "data", "layout": "RAIDZ1", "disk": "hdd", "count": 7, "model": "Seagate Exos 16 TB"},
               {"role": "special", "layout": "mirror", "disk": "ssd", "count": 2, "note": "metadata"},
               {"disk": "nvme"}]}}
@@ -81,7 +81,7 @@ public class JsonTests
         var back = ProjectJson.Deserialize(json);
         Assert.Equal(json, ProjectJson.Serialize(back));
         var pool = back.Find<ItemNode>("ct1")!.Pool!;
-        Assert.Equal((48.5, "44.2 TiB", "85.6 TiB", "7 HDD + 2 SSD"), (pool.UsedPercent, pool.Free, pool.Usable, pool.Layout));
+        Assert.Equal((48.5, 40.0, "44.2 TiB", "85.6 TiB", "7 HDD + 2 SSD"), (pool.UsedPercent, pool.WarnPercent, pool.Free, pool.Usable, pool.Layout));
         Assert.Equal(
             [
                 new PoolVdev { Role = "data", Layout = "RAIDZ1", Disk = DiskKind.Hdd, Count = 7, Model = "Seagate Exos 16 TB" },

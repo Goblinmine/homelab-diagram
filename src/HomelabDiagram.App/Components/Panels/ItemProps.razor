@@ -46,8 +46,12 @@
     var pool = g.Pool ?? new PoolInfo();
     <section class="panel-section">
         <h3>@L["Usage"]</h3>
-        <NumberField Label="@L["Used (%)"]" Value="pool.UsedPercent" Min="0" Max="100" Hint="@L["The bar turns orange from 85 %"]"
-                     ValueChanged="v => Set(g, WithPool(g, p => p with { UsedPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+        <div class="field-pair">
+            <NumberField Label="@L["Used (%)"]" Value="pool.UsedPercent" Min="0" Max="100"
+                         ValueChanged="v => Set(g, WithPool(g, p => p with { UsedPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+            <NumberField Label="@L["Orange from (%)"]" Value="pool.WarnPercent" Min="0" Max="100" Hint="@L["Empty: {0} %", PoolInfo.DefaultWarnPercent]"
+                         ValueChanged="v => Set(g, WithPool(g, p => p with { WarnPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+        </div>
         <div class="field-pair">
             <TextField Label="@L["Free"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
             <TextField Label="@L["Usable"]" Value="@pool.Usable" Placeholder="@L["e.g. {0}", "85.6 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Usable = v }))" />

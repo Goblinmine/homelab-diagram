@@ -1086,6 +1086,9 @@
   <data name="Empty: the chip shows {0}, the ID as the last part. Type an address to use another one." xml:space="preserve">
     <value>Để trống: chip hiển thị {0}, với ID ở phần cuối. Nhập một địa chỉ để dùng địa chỉ khác.</value>
   </data>
+  <data name="Empty: {0} %" xml:space="preserve">
+    <value>Để trống: {0} %</value>
+  </data>
   <data name="Ends" xml:space="preserve">
     <value>Các đầu</value>
   </data>
@@ -1985,6 +1988,9 @@
   </data>
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Dịch nhẹ (Shift: bước lớn hơn)</value>
+  </data>
+  <data name="Orange from (%)" xml:space="preserve">
+    <value>Màu cam từ (%)</value>
   </data>
   <data name="OS" xml:space="preserve">
     <value>Hệ điều hành</value>
@@ -2939,9 +2945,6 @@
   </data>
   <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
     <value>Các tên Wi-Fi (SSID) mà thiết bị này phát, mỗi tên kèm mạng của nó. Hiển thị trên thẻ; các bản xuất đã che thông tin ẩn các tên này.</value>
-  </data>
-  <data name="The bar turns orange from 85 %" xml:space="preserve">
-    <value>Thanh chuyển sang màu cam từ 85 %</value>
   </data>
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>Bond có một tuyến duy nhất: kéo một đoạn hoặc góc của bất kỳ cáp nào của nó để di chuyển tất cả, hoặc nhấp chuột phải vào nó để thêm điểm gập. Kéo vòng tròn hoặc nhãn của nó để di chuyển chúng dọc theo bó cáp. Nơi một thẻ hiển thị hàng cổng của nó, hãy kéo đầu cáp tới một cổng khác (sang một thẻ khác thì nó rời khỏi bond); ở nơi khác, bond gặp thẻ tại một điểm, và bạn kéo điểm đó dọc theo thẻ.</value>

@@ -469,8 +469,7 @@ public static partial class LegacyInventory
                     : new ItemRow { Name = Scalar(s) });
             var vdevs = Seq(pool, "groups").OfType<YamlMappingNode>().Select(Vdev).ToList();
             var used = UsedParts(Str(pool, "used"));
-            var pct = double.TryParse(Str(pool, "pct")?.TrimEnd('%', ' '), System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out var p) && p is >= 0 and <= 100 ? p : used.Percent;
+            var pct = Percent(Str(pool, "pct")) ?? used.Percent;
             PoolInfo? info = null;
             string note;
             if (vdevs.Count > 0 || pct is not null || used.Free is not null || used.Usable is not null)
@@ -478,6 +477,7 @@ public static partial class LegacyInventory
                 info = new PoolInfo
                 {
                     UsedPercent = pct,
+                    WarnPercent = Percent(Str(pool, "warn")),
                     Free = used.Free,
                     Usable = used.Usable ?? Str(pool, "size"),
                     Vdevs = [.. vdevs],
@@ -502,7 +502,11 @@ public static partial class LegacyInventory
             return Extras(item, pool, PoolKeys);
         }
 
-        private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "groups", "datasets", "shares", "icon", "icons"];
+        /// <summary>"48" or "48 %" as a number; null when it is none from 0 to 100.</summary>
+        private static double? Percent(string? s) => double.TryParse(s?.TrimEnd('%', ' '), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) && v is >= 0 and <= 100 ? v : null;
+
+        private static readonly HashSet<string> PoolKeys = ["name", "hostname", "layout", "size", "used", "pct", "warn", "groups", "datasets", "shares", "icon", "icons"];
 
         /// <summary>
         /// An old disk group as a vdev: kind (hdd, ssd, nvme), count, label "data · RAIDZ1" (role · layout; a label that is only

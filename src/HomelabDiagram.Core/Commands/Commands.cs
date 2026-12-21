@@ -213,6 +213,7 @@ public abstract record Command
     private static void CheckPool(PoolInfo pool)
     {
         if (pool.UsedPercent is { } pct && (double.IsNaN(pct) || pct is < 0 or > 100)) throw Err("pool usedPercent must be 0–100");
+        if (pool.WarnPercent is { } warn && (double.IsNaN(warn) || warn is < 0 or > 100)) throw Err("pool warnPercent must be 0–100");
         if (pool.Vdevs.Count > MaxVdevs) throw Err($"at most {MaxVdevs} vdevs per pool");
         if (pool.Vdevs.Any(v => v.Count is < 1 or > MaxDisks)) throw Err($"a vdev's count must be 1–{MaxDisks}");
     }

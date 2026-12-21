@@ -729,7 +729,14 @@
                     ],
                     "properties": {
                       "usedPercent": {
-                        "description": "How full the pool is, in percent (0–100): the usage bar, orange from 85 %.",
+                        "description": "How full the pool is, in percent (0–100): the usage bar, orange from 85 % or from warnPercent.",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "warnPercent": {
+                        "description": "From this percent used (0–100) the usage bar turns orange. Missing: 85.",
                         "type": [
                           "number",
                           "null"

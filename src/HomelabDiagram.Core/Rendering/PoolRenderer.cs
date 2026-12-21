@@ -5,15 +5,12 @@ namespace HomelabDiagram.Core.Rendering;
 
 /// <summary>
 /// A storage pool with details (<see cref="ItemNode.Pool"/>): a header (name, layout summary, how full it is), a usage bar
-/// (orange from <see cref="WarnAt"/> %), a drawing per disk grouped by vdev with a bracket and up to three lines under each
+/// (orange from <see cref="PoolInfo.WarnPercent"/>), a drawing per disk grouped by vdev with a bracket and up to three lines under each
 /// group (an M.2 stick has them to its right), then the rows (datasets, shares). The same box is a chip in a zone column and
 /// a wide card in a device: disks and groups wrap to the next line where the box is narrow, and nothing runs past its edge.
 /// </summary>
 internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
 {
-    /// <summary>From this share used the bar turns orange.</summary>
-    public const double WarnAt = 85;
-
     private const double Pad = 14;
     /// <summary>A disk band's height, the gap between disks, and between wrapped lines of disks.</summary>
     private const double DiskH = 40, DiskGap = 7, DiskLineGap = 8;
@@ -150,7 +147,7 @@ internal sealed class PoolRenderer(Draw d, DeviceRenderer dev)
             var share = Math.Clamp(double.IsNaN(pct) ? 0 : pct, 0, 100);
             body.Add(d.Fill(left, barY, inner, 8, T.UsageTrack, 4));
             if (share > 0)
-                body.Add(d.Fill(left, barY, Math.Max(inner * share / 100, 8), 8, share >= WarnAt ? T.UsageWarn : T.DiskAccent, 4));
+                body.Add(d.Fill(left, barY, Math.Max(inner * share / 100, 8), 8, share >= (pool.WarnPercent ?? PoolInfo.DefaultWarnPercent) ? T.UsageWarn : T.DiskAccent, 4));
             bottom = barY + 8;
         }
 

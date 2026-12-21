@@ -359,8 +359,13 @@ public sealed record NodeField
 /// </summary>
 public sealed record PoolInfo
 {
-    /// <summary>How full the pool is, in percent (0–100): the usage bar, orange from 85 %.</summary>
+    /// <summary>From this share used the bar turns orange, unless the pool sets its own (<see cref="WarnPercent"/>).</summary>
+    public const double DefaultWarnPercent = 85;
+
+    /// <summary>How full the pool is, in percent (0–100): the usage bar, orange from 85 % or from warnPercent.</summary>
     public double? UsedPercent { get; init; }
+    /// <summary>From this percent used (0–100) the usage bar turns orange. Missing: 85.</summary>
+    public double? WarnPercent { get; init; }
     /// <summary>Free space as text, e.g. "44.2 TiB".</summary>
     public string? Free { get; init; }
     /// <summary>Usable size as text, e.g. "85.6 TiB".</summary>
