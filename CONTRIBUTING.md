@@ -2,9 +2,12 @@
 
 Thanks for wanting to help! Bug reports, ideas, translations and pull requests are all welcome.
 
-- **Bugs:** open an issue with steps to reproduce, and attach your `.homelab.json` if you can (use a redacted copy).
-- **Ideas and questions:** use [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). Agreed features become issues when someone starts working on them.
-- **Pull requests:** for anything bigger than a fix, say in a discussion or issue what you plan first, so nobody does the same work twice.
+- **Bugs:** open an issue with steps to reproduce, and attach your `.homelab.json` if you can. The file isn't redacted, so remove what is private first.
+- **Security problems:** report them privately, see [SECURITY.md](SECURITY.md).
+- **Ideas and questions:** use [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). Agreed features become [issues](https://github.com/Goblinmine/homelab-diagram/issues).
+- **Pull requests:** for anything bigger than a fix, say what you plan first, in a discussion or in the issue if there is one, so nobody does the same work twice.
+
+Please keep to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Setup
 
@@ -58,6 +61,7 @@ An AI assistant connects to the server at `/mcp` (Streamable HTTP, stateless) an
 | Where | What |
 |---|---|
 | `src/HomelabDiagram.Core/Mcp/` | The contract and the tools, testable without a browser. `McpTools.Catalogue.cs`: the 19 tools (names, descriptions for the model, argument schemas). `McpTools.cs`: the server's `Instructions`, `Run`, the commands `apply_commands` allows. `ReadTools.cs`: `get_overview`, `find`, `get_node`, `get_problems`, `render`. `ChangeTools.cs`: the tools that change the diagram. `ToolTypes.cs`: a call's context and outcome, the result of a change. `Wire.cs`: the messages between the server and the tab. |
+| `src/HomelabDiagram.Server/ExportApi.cs`, `TextOutlines.cs` | `POST /api/export`: a project file as PNG or SVG, with the same `SvgExporter` as the editor. Off unless `HOMELAB_EXPORT_API=true`: whatever sends a diagram to the server is off by default. A PNG is drawn by Skia; its text is turned into outlines first (HarfBuzz and the TTFs in `Fonts/`), so it looks as in a browser. |
 | `src/HomelabDiagram.Server/Mcp/` | `McpEndpoint.cs`: `/mcp`, the tool list and the guard in front of it (Host and Origin checks, the hosted token `HOMELAB_MCP_TOKEN`). `McpRelay.cs`: the tabs connected at `/ws/mcp` and the calls sent to them. The `--mcp-stdio` bridge for clients that only start a program. |
 | `src/HomelabDiagram.App` | `Services/McpBridge.cs`: the tab's end; it asks for consent, runs the tool and dispatches its command. The socket is `connectMcp` in `wwwroot/js/editor.js`; **Connect an assistant** is `Components/AssistantDialog.razor`, the status bar entry is in `Components/Editor.razor`. |
 

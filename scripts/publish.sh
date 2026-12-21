@@ -40,7 +40,7 @@ for rid in "${RIDS[@]}"; do
 #!/bin/sh
 # Double-click in Finder. First time: see "First start" in README.txt (the app is not notarized).
 cd "$(dirname "$0")"
-xattr -d com.apple.quarantine HomelabDiagram.Server 2>/dev/null
+xattr -d com.apple.quarantine HomelabDiagram.Server *.dylib 2>/dev/null
 exec ./HomelabDiagram.Server "$@"
 SH
       chmod +x "$out/start.command" "$out/HomelabDiagram.Server"

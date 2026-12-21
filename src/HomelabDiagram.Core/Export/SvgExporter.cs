@@ -18,7 +18,15 @@ public sealed record ExportOptions
     public Rect? Region { get; init; }
 }
 
-public sealed record FontFile(string Family, int Weight, byte[] Woff2);
+public sealed record FontFile(string Family, int Weight, byte[] Woff2)
+{
+    /// <summary>The Fira fonts an export embeds, by file name without extension (App/wwwroot/fonts).</summary>
+    public static readonly IReadOnlyList<(string Family, int Weight, string File)> Files =
+    [
+        ("Fira Sans", 400, "FiraSans-Regular"), ("Fira Sans", 500, "FiraSans-Medium"), ("Fira Sans", 600, "FiraSans-SemiBold"),
+        ("Fira Sans", 700, "FiraSans-Bold"), ("Fira Code", 400, "FiraCode-Regular"), ("Fira Code", 500, "FiraCode-Medium"),
+    ];
+}
 
 /// <summary>Standalone SVG of the whole diagram: background, cables, nodes, labels; icons as data URIs.</summary>
 public static class SvgExporter
