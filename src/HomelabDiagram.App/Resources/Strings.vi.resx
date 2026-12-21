@@ -780,8 +780,8 @@
   <data name="Console" xml:space="preserve">
     <value>Console</value>
   </data>
-  <data name="Console (HDMI + USB)" xml:space="preserve">
-    <value>Console (HDMI + USB)</value>
+  <data name="Console (HDMI, USB)" xml:space="preserve">
+    <value>Console (HDMI, USB)</value>
   </data>
   <data name="Console cable" xml:space="preserve">
     <value>Cáp console</value>
@@ -1356,11 +1356,11 @@
   <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
     <value>Tìm thấy {0} SSID nhưng không có thiết bị để đặt chúng lên.</value>
   </data>
-  <data name="Free" xml:space="preserve">
-    <value>Trống</value>
-  </data>
   <data name="Free port" xml:space="preserve">
     <value>Cổng trống</value>
+  </data>
+  <data name="Free space" xml:space="preserve">
+    <value>Dung lượng trống</value>
   </data>
   <data name="Free text anywhere" xml:space="preserve">
     <value>Chữ tự do ở bất kỳ đâu</value>
@@ -1400,9 +1400,6 @@
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>Nhóm là các tiêu đề tùy chọn. VM, container, app và pool có thể nằm trực tiếp trong vùng.</value>
-  </data>
-  <data name="HARDWARE" xml:space="preserve">
-    <value>PHẦN CỨNG</value>
   </data>
   <data name="HDMI + USB console" xml:space="preserve">
     <value>Console HDMI + USB</value>
@@ -1740,9 +1737,6 @@
   <data name="Line at the top of the zone" xml:space="preserve">
     <value>Đường kẻ ở trên cùng của vùng</value>
   </data>
-  <data name="Line width = speed" xml:space="preserve">
-    <value>Độ dày đường kẻ = tốc độ</value>
-  </data>
   <data name="Line width follows the speed" xml:space="preserve">
     <value>Độ dày đường kẻ theo tốc độ</value>
   </data>
@@ -1881,8 +1875,8 @@
   <data name="Member of" xml:space="preserve">
     <value>Thành viên của</value>
   </data>
-  <data name="Member of {0}" xml:space="preserve">
-    <value>Thành viên của {0}</value>
+  <data name="Member of the overlay network {0}" xml:space="preserve">
+    <value>Thành viên của mạng overlay {0}</value>
   </data>
   <data name="Members" xml:space="preserve">
     <value>Các thành viên</value>
@@ -1964,9 +1958,6 @@
   </data>
   <data name="NAS, switch, single-board…" xml:space="preserve">
     <value>NAS, switch, máy tính bo mạch đơn…</value>
-  </data>
-  <data name="NODES" xml:space="preserve">
-    <value>CÁC NODE</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Tên</value>
@@ -2750,9 +2741,6 @@
   </data>
   <data name="Runs on" xml:space="preserve">
     <value>Chạy trên</value>
-  </data>
-  <data name="SERVICES" xml:space="preserve">
-    <value>DỊCH VỤ</value>
   </data>
   <data name="SSIDs" xml:space="preserve">
     <value>Các SSID</value>
@@ -3750,6 +3738,9 @@
   <data name="id '{0}' is already used by a node or link" xml:space="preserve">
     <value>id '{0}' đã được một thẻ hoặc liên kết sử dụng</value>
   </data>
+  <data name="in the network {0}" xml:space="preserve">
+    <value>trong mạng {0}</value>
+  </data>
   <data name="in {0}" xml:space="preserve">
     <value>trong {0}</value>
   </data>
@@ -3769,7 +3760,7 @@
     <value>jellyfin, proxmox, unifi…</value>
   </data>
   <data name="line width = speed" xml:space="preserve">
-    <value>độ dày đường kẻ = tốc độ</value>
+    <value>độ dày = tốc độ</value>
   </data>
   <data name="line {0}: a quote is not closed" xml:space="preserve">
     <value>dòng {0}: một dấu ngoặc kép chưa được đóng</value>
@@ -3797,9 +3788,6 @@
   </data>
   <data name="moves to {0}" xml:space="preserve">
     <value>di chuyển tới {0}</value>
-  </data>
-  <data name="network {0}" xml:space="preserve">
-    <value>mạng {0}</value>
   </data>
   <data name="nightly backup" xml:space="preserve">
     <value>sao lưu hàng đêm</value>
@@ -3843,17 +3831,11 @@
   <data name="not used in this diagram" xml:space="preserve">
     <value>không được dùng trong sơ đồ này</value>
   </data>
-  <data name="not used yet" xml:space="preserve">
-    <value>chưa được sử dụng</value>
-  </data>
   <data name="not valid YAML (line {0}): {1}" xml:space="preserve">
     <value>YAML không hợp lệ (dòng {0}): {1}</value>
   </data>
   <data name="not valid YAML: the file ends in the middle of a value" xml:space="preserve">
     <value>YAML không hợp lệ: file kết thúc giữa chừng một giá trị</value>
-  </data>
-  <data name="notes" xml:space="preserve">
-    <value>ghi chú</value>
   </data>
   <data name="nothing new" xml:space="preserve">
     <value>không có gì mới</value>
@@ -3980,6 +3962,9 @@
   </data>
   <data name="the link type key '{0}' must be letters, digits, - _ and . (at most 64)" xml:space="preserve">
     <value>key của loại liên kết '{0}' chỉ được gồm chữ cái, chữ số, - _ và . (tối đa 64)</value>
+  </data>
+  <data name="the notes" xml:space="preserve">
+    <value>ghi chú</value>
   </data>
   <data name="the picture of the port type '{0}' is larger than {1} KB" xml:space="preserve">
     <value>hình ảnh của loại cổng '{0}' lớn hơn {1} KB</value>

@@ -972,7 +972,7 @@ public static class DeviceList
                 else Note(N("IP {0} → {1}"), ipBefore, ipNow);
             }
             var (netBefore, netNow) = (Search.NetworkOf(was, before), Search.NetworkOf(_p, now));
-            if (netNow != netBefore && netNow is not null) Note(N("network {0}"), _p.FindVlan(netNow)?.Name ?? netNow);
+            if (netNow != netBefore && netNow is not null) Note(N("in the network {0}"), _p.FindVlan(netNow)?.Name ?? netNow);
             foreach (var o in now.OverlayIds.Except(before.OverlayIds)) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
             var oldFields = before.Fields ?? [];
             foreach (var f in now.Fields ?? [])
@@ -990,7 +990,7 @@ public static class DeviceList
             var newTags = (now.Tags ?? []).Except(before.Tags ?? []).ToList();
             if (newTags.Count > 0) Note(N("tags {0}"), string.Join(", ", newTags));
             if (now.Url != before.Url && now.Url is not null) Note(N("link {0}"), now.Url);
-            if (now.Notes != before.Notes) Note(N("notes"));
+            if (now.Notes != before.Notes) Note(N("the notes"));
         }
 
         // ---- adding
@@ -1023,7 +1023,7 @@ public static class DeviceList
             // what the new card gets, in the order the summary reads it
             if (row.Ip is not null) Note(N("IP {0}"), row.Ip.Trim());
             // its own network (an item on its zone's network has none of its own; the place says the zone)
-            if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("network {0}"), _p.FindVlan(net)?.Name ?? net);
+            if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("in the network {0}"), _p.FindVlan(net)?.Name ?? net);
             foreach (var o in added.OverlayIds) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
             if (row.Mac is { } mac) Note(N("MAC {0}"), mac.Trim());
             if (parent is not null && via != Via.Inside) LinkFromParent(parent, id, row, via);

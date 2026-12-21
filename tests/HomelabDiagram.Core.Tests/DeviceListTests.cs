@@ -163,7 +163,7 @@ public class DeviceListTests
             : "";
         Assert.Equal("Updated by name : MAC dc:a6:32:00:00:01 added", Line("pi"));
         Assert.Equal("Updated by IP 192.168.178.3 : MAC 00:11:32:aa:bb:cc added", Line("nas"));   // a row without a name takes the card's
-        Assert.Equal("Added  Device (other): IP 192.168.178.40; network LAN; Wi-Fi from fritz (LAN)", Line("tv"));
+        Assert.Equal("Added  Device (other): IP 192.168.178.40; in the network LAN; Wi-Fi from fritz (LAN)", Line("tv"));
         Assert.Equal("Added  Docker container in nas › Docker: ", Line("paperless"));
         Assert.Equal("Added  Workstation: member of Tailscale", Line("work-laptop"));
         Assert.Equal("Skipped  : no name, IP or MAC", Line("7"));

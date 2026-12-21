@@ -18,7 +18,7 @@ public static class LinkKinds
         new(LinkKind.Tunnel, N("Tunnel / VPN"), N("Tunnel")),
         new(LinkKind.Powerline, N("Powerline"), N("Powerline")),
         new(LinkKind.Flow, N("Flow / depends on"), N("Flow")),
-        new(LinkKind.Console, N("Console (HDMI + USB)"), N("Console")),
+        new(LinkKind.Console, N("Console (HDMI, USB)"), N("Console")),
     ];
 
     /// <summary>The kinds the link handle's menu offers: all but the console (a network cable between two cards takes a free

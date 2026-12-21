@@ -780,8 +780,8 @@
   <data name="Console" xml:space="preserve">
     <value>主控台</value>
   </data>
-  <data name="Console (HDMI + USB)" xml:space="preserve">
-    <value>主控台（HDMI + USB）</value>
+  <data name="Console (HDMI, USB)" xml:space="preserve">
+    <value>主控台（HDMI、USB）</value>
   </data>
   <data name="Console cable" xml:space="preserve">
     <value>主控台纜線</value>
@@ -1356,11 +1356,11 @@
   <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
     <value>找到 {0} 個 SSID，但沒有可放置的裝置。</value>
   </data>
-  <data name="Free" xml:space="preserve">
-    <value>閒置</value>
-  </data>
   <data name="Free port" xml:space="preserve">
     <value>閒置連接埠</value>
+  </data>
+  <data name="Free space" xml:space="preserve">
+    <value>可用空間</value>
   </data>
   <data name="Free text anywhere" xml:space="preserve">
     <value>任意位置的自由文字</value>
@@ -1400,9 +1400,6 @@
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>群組是可選的標題。虛擬機器、容器、應用程式和儲存池可直接放在分區中。</value>
-  </data>
-  <data name="HARDWARE" xml:space="preserve">
-    <value>硬體</value>
   </data>
   <data name="HDMI + USB console" xml:space="preserve">
     <value>HDMI + USB 主控台</value>
@@ -1740,9 +1737,6 @@
   <data name="Line at the top of the zone" xml:space="preserve">
     <value>分區頂部的線條</value>
   </data>
-  <data name="Line width = speed" xml:space="preserve">
-    <value>線寬 = 速度</value>
-  </data>
   <data name="Line width follows the speed" xml:space="preserve">
     <value>線寬隨速度變化</value>
   </data>
@@ -1881,8 +1875,8 @@
   <data name="Member of" xml:space="preserve">
     <value>所屬網路</value>
   </data>
-  <data name="Member of {0}" xml:space="preserve">
-    <value>{0} 的成員</value>
+  <data name="Member of the overlay network {0}" xml:space="preserve">
+    <value>疊加網路 {0} 的成員</value>
   </data>
   <data name="Members" xml:space="preserve">
     <value>成員</value>
@@ -1964,9 +1958,6 @@
   </data>
   <data name="NAS, switch, single-board…" xml:space="preserve">
     <value>NAS、交換器、單板機…</value>
-  </data>
-  <data name="NODES" xml:space="preserve">
-    <value>節點</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>名稱</value>
@@ -2750,9 +2741,6 @@
   </data>
   <data name="Runs on" xml:space="preserve">
     <value>執行於</value>
-  </data>
-  <data name="SERVICES" xml:space="preserve">
-    <value>服務</value>
   </data>
   <data name="SSIDs" xml:space="preserve">
     <value>SSIDs</value>
@@ -3750,6 +3738,9 @@
   <data name="id '{0}' is already used by a node or link" xml:space="preserve">
     <value>id「{0}」已被某個卡片或連結使用</value>
   </data>
+  <data name="in the network {0}" xml:space="preserve">
+    <value>在網路 {0} 中</value>
+  </data>
   <data name="in {0}" xml:space="preserve">
     <value>位於 {0}</value>
   </data>
@@ -3798,9 +3789,6 @@
   <data name="moves to {0}" xml:space="preserve">
     <value>移動到 {0}</value>
   </data>
-  <data name="network {0}" xml:space="preserve">
-    <value>網路 {0}</value>
-  </data>
   <data name="nightly backup" xml:space="preserve">
     <value>每晚備份</value>
   </data>
@@ -3843,17 +3831,11 @@
   <data name="not used in this diagram" xml:space="preserve">
     <value>未在此拓撲圖中使用</value>
   </data>
-  <data name="not used yet" xml:space="preserve">
-    <value>尚未使用</value>
-  </data>
   <data name="not valid YAML (line {0}): {1}" xml:space="preserve">
     <value>不是有效的 YAML（第 {0} 行）：{1}</value>
   </data>
   <data name="not valid YAML: the file ends in the middle of a value" xml:space="preserve">
     <value>不是有效的 YAML：檔案在某個值中間結束</value>
-  </data>
-  <data name="notes" xml:space="preserve">
-    <value>備註</value>
   </data>
   <data name="nothing new" xml:space="preserve">
     <value>無新增</value>
@@ -3980,6 +3962,9 @@
   </data>
   <data name="the link type key '{0}' must be letters, digits, - _ and . (at most 64)" xml:space="preserve">
     <value>連結類型的鍵「{0}」只能包含字母、數字、- _ 和 .（最多 64 個字元）</value>
+  </data>
+  <data name="the notes" xml:space="preserve">
+    <value>備註</value>
   </data>
   <data name="the picture of the port type '{0}' is larger than {1} KB" xml:space="preserve">
     <value>連接埠類型「{0}」的圖片超過 {1} KB</value>

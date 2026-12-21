@@ -85,6 +85,14 @@ public partial class StringsTests
         Assert.True(unused.Count == 0, "unused keys in Strings.resx (run UPDATE_STRINGS=1 dotnet test):\n" + string.Join("\n", unused));
     }
 
+    /// <summary>The build keeps one of them and drops the other ("free" beside "Free"), which then stays English everywhere.</summary>
+    [Fact]
+    public void No_two_texts_differ_only_in_capitals()
+    {
+        var twins = CollectKeys().GroupBy(k => k.ToLowerInvariant()).Where(g => g.Count() > 1).Select(g => string.Join(" / ", g)).ToList();
+        Assert.True(twins.Count == 0, "word one of each pair differently:\n" + string.Join("\n", twins));
+    }
+
     [Fact]
     public void Translations_have_no_unknown_keys()
     {

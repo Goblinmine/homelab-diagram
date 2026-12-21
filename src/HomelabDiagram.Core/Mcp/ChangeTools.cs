@@ -114,7 +114,7 @@ internal static partial class ChangeTools
         // what the device list noted beyond the summary's IP and network: Wi-Fi it found the access point for (a medium
         // without connected_to), or why it linked nothing
         var unlinked = false;
-        foreach (var d in line.Details.Where(d => d.Text is not ("IP {0}" or "network {0}" or "member of {0}" or "MAC {0}")))
+        foreach (var d in line.Details.Where(d => d.Text is not ("IP {0}" or "in the network {0}" or "member of {0}" or "MAC {0}")))
             if (d.Text.StartsWith("Wi-Fi from", StringComparison.Ordinal)) via ??= d.ToString();
             else
             {

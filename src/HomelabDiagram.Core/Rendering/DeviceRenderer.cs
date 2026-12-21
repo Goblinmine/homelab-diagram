@@ -216,7 +216,7 @@ internal sealed class DeviceRenderer(Draw d)
         var members = MembersOf(n);
         if (members.Count > 0 || (n.IsCluster && Ctx.Options.Editor))
         {
-            body.Add(d.Text(18, y + 10, Ctx.L("NODES"), 11, T.Faint, 600, ls: 1.2));
+            body.Add(d.Text(18, y + 10, Ctx.L("Nodes").ToUpperInvariant(), 11, T.Faint, 600, ls: 1.2));
             if (members.Count == 0)
             {
                 body.Add(d.Text(18, y + 34, Ctx.L("no nodes yet: pick them in the panel"), 12, T.Faint));
@@ -291,7 +291,7 @@ internal sealed class DeviceRenderer(Draw d)
             var x = 20.0;
             if (n.Hardware.Count > 0)
             {
-                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("HARDWARE"), 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("Hardware").ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Hardware.Count; i++)
                 {
                     var hy = y0 + 22 + i * (HwH + HwGap);
@@ -305,7 +305,7 @@ internal sealed class DeviceRenderer(Draw d)
             if (n.Services.Count > 0)
             {
                 var cols = ServiceColumns(n);
-                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("SERVICES"), 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("Services").ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Services.Count; i++)
                 {
                     var sx = x + i % cols * (SvcW + 9);

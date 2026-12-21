@@ -780,8 +780,8 @@
   <data name="Console" xml:space="preserve">
     <value>Console</value>
   </data>
-  <data name="Console (HDMI + USB)" xml:space="preserve">
-    <value>Console (HDMI + USB)</value>
+  <data name="Console (HDMI, USB)" xml:space="preserve">
+    <value>Console (HDMI, USB)</value>
   </data>
   <data name="Console cable" xml:space="preserve">
     <value>Console cable</value>
@@ -1356,11 +1356,11 @@
   <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
     <value>Found {0} SSIDs but no device to put them on.</value>
   </data>
-  <data name="Free" xml:space="preserve">
-    <value>Free</value>
-  </data>
   <data name="Free port" xml:space="preserve">
     <value>Free port</value>
+  </data>
+  <data name="Free space" xml:space="preserve">
+    <value>Free space</value>
   </data>
   <data name="Free text anywhere" xml:space="preserve">
     <value>Free text anywhere</value>
@@ -1400,9 +1400,6 @@
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly.</value>
-  </data>
-  <data name="HARDWARE" xml:space="preserve">
-    <value>HARDWARE</value>
   </data>
   <data name="HDMI + USB console" xml:space="preserve">
     <value>HDMI + USB console</value>
@@ -1740,9 +1737,6 @@
   <data name="Line at the top of the zone" xml:space="preserve">
     <value>Line at the top of the zone</value>
   </data>
-  <data name="Line width = speed" xml:space="preserve">
-    <value>Line width = speed</value>
-  </data>
   <data name="Line width follows the speed" xml:space="preserve">
     <value>Line width follows the speed</value>
   </data>
@@ -1881,8 +1875,8 @@
   <data name="Member of" xml:space="preserve">
     <value>Member of</value>
   </data>
-  <data name="Member of {0}" xml:space="preserve">
-    <value>Member of {0}</value>
+  <data name="Member of the overlay network {0}" xml:space="preserve">
+    <value>Member of the overlay network {0}</value>
   </data>
   <data name="Members" xml:space="preserve">
     <value>Members</value>
@@ -1964,9 +1958,6 @@
   </data>
   <data name="NAS, switch, single-board…" xml:space="preserve">
     <value>NAS, switch, single-board…</value>
-  </data>
-  <data name="NODES" xml:space="preserve">
-    <value>NODES</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
@@ -2750,9 +2741,6 @@
   </data>
   <data name="Runs on" xml:space="preserve">
     <value>Runs on</value>
-  </data>
-  <data name="SERVICES" xml:space="preserve">
-    <value>SERVICES</value>
   </data>
   <data name="SSIDs" xml:space="preserve">
     <value>SSIDs</value>
@@ -3750,6 +3738,9 @@
   <data name="id '{0}' is already used by a node or link" xml:space="preserve">
     <value>id '{0}' is already used by a node or link</value>
   </data>
+  <data name="in the network {0}" xml:space="preserve">
+    <value>in the network {0}</value>
+  </data>
   <data name="in {0}" xml:space="preserve">
     <value>in {0}</value>
   </data>
@@ -3798,9 +3789,6 @@
   <data name="moves to {0}" xml:space="preserve">
     <value>moves to {0}</value>
   </data>
-  <data name="network {0}" xml:space="preserve">
-    <value>network {0}</value>
-  </data>
   <data name="nightly backup" xml:space="preserve">
     <value>nightly backup</value>
   </data>
@@ -3843,17 +3831,11 @@
   <data name="not used in this diagram" xml:space="preserve">
     <value>not used in this diagram</value>
   </data>
-  <data name="not used yet" xml:space="preserve">
-    <value>not used yet</value>
-  </data>
   <data name="not valid YAML (line {0}): {1}" xml:space="preserve">
     <value>not valid YAML (line {0}): {1}</value>
   </data>
   <data name="not valid YAML: the file ends in the middle of a value" xml:space="preserve">
     <value>not valid YAML: the file ends in the middle of a value</value>
-  </data>
-  <data name="notes" xml:space="preserve">
-    <value>notes</value>
   </data>
   <data name="nothing new" xml:space="preserve">
     <value>nothing new</value>
@@ -3980,6 +3962,9 @@
   </data>
   <data name="the link type key '{0}' must be letters, digits, - _ and . (at most 64)" xml:space="preserve">
     <value>the link type key '{0}' must be letters, digits, - _ and . (at most 64)</value>
+  </data>
+  <data name="the notes" xml:space="preserve">
+    <value>the notes</value>
   </data>
   <data name="the picture of the port type '{0}' is larger than {1} KB" xml:space="preserve">
     <value>the picture of the port type '{0}' is larger than {1} KB</value>

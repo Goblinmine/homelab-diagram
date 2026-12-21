@@ -53,7 +53,7 @@
                          ValueChanged="v => Set(g, WithPool(g, p => p with { WarnPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
         </div>
         <div class="field-pair">
-            <TextField Label="@L["Free"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
+            <TextField Label="@L["Free space"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
             <TextField Label="@L["Usable"]" Value="@pool.Usable" Placeholder="@L["e.g. {0}", "85.6 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Usable = v }))" />
         </div>
         <TextField Label="@L["Summary"]" Value="@pool.Layout" Placeholder="@SummaryPlaceholder(pool)"
