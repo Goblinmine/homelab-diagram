@@ -183,7 +183,7 @@ public static partial class McpTools
 
         Changer("move_node", "Move into another container",
             """
-            Moves an item, zone or group into another device, zone or group, or an item into an item (a pool into its TrueNAS VM; one level deep) (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. Never positions: the editor places it. After moving many cards, call arrange once.
+            Moves an item, zone or group into another device, zone or group, or an item into an item (a pool into its TrueNAS VM; one level deep) (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. The editor picks its place there. After moving many cards, call arrange once.
             """,
             """
             {"type":"object","properties":{
@@ -200,6 +200,20 @@ public static partial class McpTools
             {"type":"object","properties":{
               "area":{"type":"string","description":"Id of an area (room, rack, site): arrange only its content. Default: the whole diagram."}
             },"additionalProperties":false}
+            """),
+
+        Changer("place_cards", "Place cards at a position",
+            """
+            Puts top-level cards at a position, as when the user drags them there: when they ask for a certain layout ("the NAS left of the switch"), or to fix a spot that arrange leaves wrong. Otherwise leave it to the editor, which places new cards and arranges the diagram. x and y are the card's top-left corner in diagram px (get_node gives cards' bounds in them, render the picture); leave 60 px or more between cards for the links. An area takes what is inside it along. A card whose middle is inside an area's frame belongs to that area. Cards cabled or linked get new routes, except routes made by hand. The answer warns when cards lie on top of each other.
+            """,
+            """
+            {"type":"object","properties":{
+              "cards":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"object","properties":{
+                "id":{"type":"string","description":"Id of a top-level card or area."},
+                "x":{"type":"number","description":"Left edge, diagram px."},
+                "y":{"type":"number","description":"Top edge, diagram px."}
+              },"required":["id","x","y"],"additionalProperties":false}}
+            },"required":["cards"],"additionalProperties":false}
             """),
 
         Changer("route_link", "Route a link by hand",

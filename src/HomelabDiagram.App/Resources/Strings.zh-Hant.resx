@@ -489,6 +489,12 @@
   <data name="Assistant: move {0} into {1}" xml:space="preserve">
     <value>助理：將 {0} 移入 {1}</value>
   </data>
+  <data name="Assistant: place {0}" xml:space="preserve">
+    <value>助理：放置 {0}</value>
+  </data>
+  <data name="Assistant: place {0} cards" xml:space="preserve">
+    <value>助理：放置 {0} 張卡片</value>
+  </data>
   <data name="Assistant: reset the route of {0}" xml:space="preserve">
     <value>助理：重設 {0} 的路由</value>
   </data>

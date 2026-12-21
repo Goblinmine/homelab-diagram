@@ -24,7 +24,7 @@ public static partial class McpTools
         - Use the project-file vocabulary: kinds device, item, zone, group, area, note; device roles isp, firewall, switch, ap, server, nas, workstation, kvm, iot, cloud, cluster, ups, pdu, other; item types CT, VM, DOCKER, APP, POD, POOL; links cable, wireless, tunnel, power, console, flow. list_templates gives the types to pick.
         - A function of the box itself (DNS, DHCP, a VPN server) is a service of the device; anything with its own name, address or ID is an item. Several apps in one VM or container: one item with a row per app. An item holds items one level deep: a TrueNAS VM its pools, a Docker VM its containers (add_node with the VM as parent).
         - Ports are for network cables only; Wi-Fi, tunnels and power end on the card. A device on Wi-Fi: add_device with medium wifi (a cable is the guess unless connected_to is an access point). Overlay networks (Tailscale): members get overlays, no tunnels.
-        - Never set positions (x, y) or sizes: the editor places and routes everything, and the user drags it into shape. After adding areas (rooms, racks) and moving cards into them, or when render shows big gaps or crowded cards, call arrange. Only when render shows a link through a card or on top of another that arrange doesn't fix, route it with route_link.
+        - Leave positions to the editor: it places and routes everything, and the user drags it into shape. Only when they ask for a certain layout, use place_cards. After adding areas (rooms, racks) and moving cards into them, or when render shows big gaps or crowded cards, call arrange. Only when render shows a link through a card or on top of another that arrange doesn't fix, route it with route_link.
         - Icons: dashboard-icons names (proxmox, jellyfin, opnsense, raspberry-pi; -light for dark logos) or the built-in glyph-* names.
         - After each round call get_problems and fix what you caused. Call render at milestones, not after every change: the user sees the tab.
         - Bulk work: add_devices and apply_commands (one call, one undo step). Every call re-draws the diagram.
@@ -42,8 +42,8 @@ public static partial class McpTools
     /// <summary>The default longest side of a rendered image (what Claude takes without scaling it down).</summary>
     public const int DefaultMaxPx = 1568;
 
-    /// <summary>The editor commands <c>apply_commands</c> runs. Not here: moveNode and moveLinkLabel (the editor places cards
-    /// and labels; <c>arrange</c> lays cards out again), setLinkRoute (<c>route_link</c>), addIcon and removeIcon
+    /// <summary>The editor commands <c>apply_commands</c> runs. Not here: moveNode (<c>place_cards</c>, <c>arrange</c>),
+    /// moveLinkLabel (the editor places labels), setLinkRoute (<c>route_link</c>), addIcon and removeIcon
     /// (icons are fetched by name; the user's own images are theirs), batch (the call is the batch).</summary>
     public static readonly IReadOnlyList<string> AllowedOps =
     [

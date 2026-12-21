@@ -23,7 +23,7 @@ internal static partial class ChangeTools
 {
     public static readonly IReadOnlySet<string> Names = new HashSet<string>
     {
-        "add_device", "add_devices", "add_node", "update_node", "connect", "set_network", "move_node", "arrange", "route_link", "remove", "apply_commands",
+        "add_device", "add_devices", "add_node", "update_node", "connect", "set_network", "move_node", "arrange", "place_cards", "route_link", "remove", "apply_commands",
         "undo_last",
     };
 
@@ -44,6 +44,7 @@ internal static partial class ChangeTools
                 "set_network" => SetNetwork(args, ctx),
                 "move_node" => MoveNode(args, ctx),
                 "arrange" => Arrange(args, ctx),
+                "place_cards" => PlaceCards(args, ctx),
                 "route_link" => RouteLink(args, ctx),
                 "remove" => Remove(args, ctx),
                 "apply_commands" => ApplyCommands(args, ctx),
@@ -753,7 +754,7 @@ internal static partial class ChangeTools
 
     private static string NotHere(string op) => op switch
     {
-        "moveNode" => "The editor places cards, and the user drags them; arrange lays them out again. ",
+        "moveNode" => "place_cards puts cards at a position; arrange lays them all out again. ",
         "setLinkRoute" => "The editor routes links; route_link sets a route by hand. ",
         "moveLinkLabel" => "The editor places link labels, and the user drags them. ",
         "addIcon" => "Icons are fetched by name: put the name into icons. ",

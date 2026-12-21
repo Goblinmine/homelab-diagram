@@ -114,6 +114,8 @@ public class McpChangeToolsTests(ITestOutputHelper output)
         var rack = Id(Step("add_node", """{"kind":"area","template":"rack","props":{"name":"Rack"}}"""), "area");
         Step("move_node", $$$"""{"id":"{{{sw}}}","into":"{{{rack}}}"}""");
         Step("move_node", $$$"""{"id":"{{{jellyfin}}}","into":"{{{nas}}}"}""");
+        Assert.Contains("is in no area now", (string)Step("place_cards", $$$"""{"cards":[{"id":"{{{sw}}}","x":-3000,"y":40}]}""")["summary"]!);
+        Step("move_node", $$$"""{"id":"{{{sw}}}","into":"{{{rack}}}"}""");
         Step("apply_commands", $$$"""
             {"commands":[{"op":"setMeta","props":{"title":"Home lab"}},{"op":"addPort","node":"{{{sw}}}","port":{"id":"p9","label":"9","type":"sfp"}}],
              "label":"title and a spare port"}

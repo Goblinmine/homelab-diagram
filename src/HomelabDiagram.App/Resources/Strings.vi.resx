@@ -450,6 +450,12 @@
   <data name="Assistant: move {0} into {1}" xml:space="preserve">
     <value>Trợ lý: di chuyển {0} vào {1}</value>
   </data>
+  <data name="Assistant: place {0}" xml:space="preserve">
+    <value>Trợ lý: đặt {0}</value>
+  </data>
+  <data name="Assistant: place {0} cards" xml:space="preserve">
+    <value>Trợ lý: đặt {0} thẻ</value>
+  </data>
   <data name="Assistant: reset the route of {0}" xml:space="preserve">
     <value>Trợ lý: đặt lại tuyến của {0}</value>
   </data>
