@@ -1,0 +1,4026 @@
+<!-- UI texts. The English text is the key. Generated: UPDATE_STRINGS=1 dotnet test. Translations: Strings.<lang>.resx -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="+1 tagged VLAN on port {0}: {1}" xml:space="preserve">
+    <value>連接埠 {0} 上 +1 個已標記 VLAN：{1}</value>
+  </data>
+  <data name="+{0} tagged" xml:space="preserve">
+    <value>+{0} 個已標記</value>
+  </data>
+  <data name="+{0} tagged VLANs on port {1}: {2}" xml:space="preserve">
+    <value>連接埠 {1} 上 +{0} 個已標記 VLAN：{2}</value>
+  </data>
+  <data name="1 SSID" xml:space="preserve">
+    <value>1 個 SSID</value>
+  </data>
+  <data name="1 above 2 (odd ports on top)" xml:space="preserve">
+    <value>1 在 2 上方（奇數連接埠在上排）</value>
+  </data>
+  <data name="1 card" xml:space="preserve">
+    <value>1 張卡片</value>
+  </data>
+  <data name="1 device" xml:space="preserve">
+    <value>1 個裝置</value>
+  </data>
+  <data name="1 disk may fail" xml:space="preserve">
+    <value>1 顆磁碟可能故障</value>
+  </data>
+  <data name="1 field" xml:space="preserve">
+    <value>1 個欄位</value>
+  </data>
+  <data name="1 group" xml:space="preserve">
+    <value>1 個群組</value>
+  </data>
+  <data name="1 item" xml:space="preserve">
+    <value>1 個項目</value>
+  </data>
+  <data name="1 link" xml:space="preserve">
+    <value>1 條連結</value>
+  </data>
+  <data name="1 link type" xml:space="preserve">
+    <value>1 種連結類型</value>
+  </data>
+  <data name="1 match" xml:space="preserve">
+    <value>1 個符合</value>
+  </data>
+  <data name="1 member" xml:space="preserve">
+    <value>1 個成員</value>
+  </data>
+  <data name="1 other" xml:space="preserve">
+    <value>1 個其他</value>
+  </data>
+  <data name="1 port" xml:space="preserve">
+    <value>1 個連接埠</value>
+  </data>
+  <data name="1 port type" xml:space="preserve">
+    <value>1 種連接埠類型</value>
+  </data>
+  <data name="1 problem" xml:space="preserve">
+    <value>1 個問題</value>
+  </data>
+  <data name="1 row" xml:space="preserve">
+    <value>1 列</value>
+  </data>
+  <data name="1 selected" xml:space="preserve">
+    <value>已選取 1 個</value>
+  </data>
+  <data name="1 tag" xml:space="preserve">
+    <value>1 個標籤</value>
+  </data>
+  <data name="1 was here already" xml:space="preserve">
+    <value>1 個已存在</value>
+  </data>
+  <data name="1 zone" xml:space="preserve">
+    <value>1 個分區</value>
+  </data>
+  <data name="1.6× is sharp on most screens." xml:space="preserve">
+    <value>1.6× 在大多數螢幕上都很清晰。</value>
+  </data>
+  <data name="50 Mbit/s" xml:space="preserve">
+    <value>50 Mbit/s</value>
+  </data>
+  <data name="600 Mbit/s" xml:space="preserve">
+    <value>600 Mbit/s</value>
+  </data>
+  <data name="8 RJ45 + 2 SFP+ ports in a row" xml:space="preserve">
+    <value>8 個 RJ45 + 2 個 SFP+ 連接埠排成一排</value>
+  </data>
+  <data name="802.1Q trunk (tagged VLANs)" xml:space="preserve">
+    <value>802.1Q Trunk（已標記 VLAN）</value>
+  </data>
+  <data name="A Kubernetes pod or workload" xml:space="preserve">
+    <value>Kubernetes Pod 或工作負載</value>
+  </data>
+  <data name="A VLAN ID is a number from 1 to 4094." xml:space="preserve">
+    <value>VLAN ID 是 1 到 4094 之間的數字。</value>
+  </data>
+  <data name="A VPS or an online service (DNS, VPN, backup), next to the internet" xml:space="preserve">
+    <value>VPS 或線上服務（DNS、VPN、備份），位於網際網路旁</value>
+  </data>
+  <data name="A WAN or VPS address becomes x.x.x.x. Private, Tailscale and example addresses stay." xml:space="preserve">
+    <value>WAN 或 VPS 位址會變成 x.x.x.x。內網位址、Tailscale 位址和範例位址保持不變。</value>
+  </data>
+  <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
+    <value>裝置中的一個框（如 Docker 或 Storage）：其中的內容以小卡並排顯示</value>
+  </data>
+  <data name="A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip." xml:space="preserve">
+    <value>纜線兩端都需要連接埠；電力和電力線在裝置之間傳輸；其他類型可以落在任意卡片或小卡上。</value>
+  </data>
+  <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
+    <value>叢集本身沒有纜線：它的節點有。</value>
+  </data>
+  <data name="A cluster runs on its nodes: pick them in its panel." xml:space="preserve">
+    <value>叢集執行在其節點上：請在其面板中選擇節點。</value>
+  </data>
+  <data name="A drag from the port makes" xml:space="preserve">
+    <value>從此連接埠拖曳時建立</value>
+  </data>
+  <data name="A field needs a name." xml:space="preserve">
+    <value>欄位需要名稱。</value>
+  </data>
+  <data name="A flow shows data moving or a dependency: a port forward, a backup job, an app using a database. The arrow points to where it goes." xml:space="preserve">
+    <value>流向表示資料的移動或相依關係：連接埠轉送、備份工作、應用程式使用資料庫。箭頭指向資料的去處。</value>
+  </data>
+  <data name="A group can go into any zone." xml:space="preserve">
+    <value>群組可以放入任意分區。</value>
+  </data>
+  <data name="A group goes into a zone. Add a zone to a device first." xml:space="preserve">
+    <value>群組要放入分區。請先為裝置新增分區。</value>
+  </data>
+  <data name="A link between “{0}” and “{1}”: neither is in the diagram" xml:space="preserve">
+    <value>「{0}」與「{1}」之間的連結：兩者都不在拓撲圖中</value>
+  </data>
+  <data name="A link from {0} ends on {1}, which can't take a link" xml:space="preserve">
+    <value>來自 {0} 的連結終止於 {1}，而它無法接收連結</value>
+  </data>
+  <data name="A link from {0} goes to “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>來自 {0} 的連結指向「{1}」，但它不在拓撲圖中</value>
+  </data>
+  <data name="A name can't be empty." xml:space="preserve">
+    <value>名稱不能為空。</value>
+  </data>
+  <data name="A network can be a VLAN (give it a VLAN ID) or a plain network without tagging." xml:space="preserve">
+    <value>網路可以是 VLAN（為其指定 VLAN ID），也可以是未標記的普通網路。</value>
+  </data>
+  <data name="A rack or a shelf, inside a room or on its own" xml:space="preserve">
+    <value>機櫃或層架，位於房間內或獨立放置</value>
+  </data>
+  <data name="A room or a floor: the cards inside move with it" xml:space="preserve">
+    <value>房間或樓層：其中的卡片隨之移動</value>
+  </data>
+  <data name="A table to paste into a wiki or a README." xml:space="preserve">
+    <value>可貼上到 wiki 或 README 的表格。</value>
+  </data>
+  <data name="A zone can go into any device." xml:space="preserve">
+    <value>分區可以放入任意裝置。</value>
+  </data>
+  <data name="Accent" xml:space="preserve">
+    <value>強調色</value>
+  </data>
+  <data name="Access cable" xml:space="preserve">
+    <value>存取纜線</value>
+  </data>
+  <data name="Access point" xml:space="preserve">
+    <value>存取點</value>
+  </data>
+  <data name="Actions for an item" xml:space="preserve">
+    <value>項目操作</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="Add LAN and use it here" xml:space="preserve">
+    <value>新增 LAN 並在此使用</value>
+  </data>
+  <data name="Add SSID" xml:space="preserve">
+    <value>新增 SSID</value>
+  </data>
+  <data name="Add a cable to the bond" xml:space="preserve">
+    <value>向聚合新增纜線</value>
+  </data>
+  <data name="Add a device" xml:space="preserve">
+    <value>新增裝置</value>
+  </data>
+  <data name="Add a device first: VMs, containers, apps and pools go inside a device." xml:space="preserve">
+    <value>請先新增裝置：VM、容器、應用程式和儲存池都放在裝置內。</value>
+  </data>
+  <data name="Add a device first: a zone goes inside a device." xml:space="preserve">
+    <value>請先新增裝置：分區放在裝置內。</value>
+  </data>
+  <data name="Add a link first" xml:space="preserve">
+    <value>請先新增連結</value>
+  </data>
+  <data name="Add a power, Wi-Fi, tunnel or flow link" xml:space="preserve">
+    <value>新增電源、Wi-Fi、通道或流向連結</value>
+  </data>
+  <data name="Add a tag" xml:space="preserve">
+    <value>新增標籤</value>
+  </data>
+  <data name="Add a tag to all, then Enter" xml:space="preserve">
+    <value>為全部新增標籤，然後按 Enter</value>
+  </data>
+  <data name="Add a tag, then Enter" xml:space="preserve">
+    <value>新增標籤，然後按 Enter</value>
+  </data>
+  <data name="Add a zone to a device first: a group goes inside a zone." xml:space="preserve">
+    <value>請先為裝置新增分區：群組放在分區內。</value>
+  </data>
+  <data name="Add and outline" xml:space="preserve">
+    <value>新增並描邊</value>
+  </data>
+  <data name="Add app" xml:space="preserve">
+    <value>新增應用程式</value>
+  </data>
+  <data name="Add app item" xml:space="preserve">
+    <value>新增應用程式項目</value>
+  </data>
+  <data name="Add area here" xml:space="preserve">
+    <value>在此新增區域</value>
+  </data>
+  <data name="Add bend here" xml:space="preserve">
+    <value>在此新增折點</value>
+  </data>
+  <data name="Add container" xml:space="preserve">
+    <value>新增容器</value>
+  </data>
+  <data name="Add container or app" xml:space="preserve">
+    <value>新增容器或應用程式</value>
+  </data>
+  <data name="Add device" xml:space="preserve">
+    <value>新增裝置</value>
+  </data>
+  <data name="Add devices" xml:space="preserve">
+    <value>新增裝置</value>
+  </data>
+  <data name="Add field" xml:space="preserve">
+    <value>新增欄位</value>
+  </data>
+  <data name="Add first link type" xml:space="preserve">
+    <value>新增第一種連結類型</value>
+  </data>
+  <data name="Add first network" xml:space="preserve">
+    <value>新增第一個網路</value>
+  </data>
+  <data name="Add first port type" xml:space="preserve">
+    <value>新增第一種連接埠類型</value>
+  </data>
+  <data name="Add group" xml:space="preserve">
+    <value>新增群組</value>
+  </data>
+  <data name="Add icon" xml:space="preserve">
+    <value>新增圖示</value>
+  </data>
+  <data name="Add icon…" xml:space="preserve">
+    <value>新增圖示…</value>
+  </data>
+  <data name="Add it (Enter in any field)" xml:space="preserve">
+    <value>新增（在任一欄位中按 Enter）</value>
+  </data>
+  <data name="Add label" xml:space="preserve">
+    <value>新增標籤</value>
+  </data>
+  <data name="Add link type" xml:space="preserve">
+    <value>新增連結類型</value>
+  </data>
+  <data name="Add network" xml:space="preserve">
+    <value>新增網路</value>
+  </data>
+  <data name="Add networks in the Networks tab first." xml:space="preserve">
+    <value>請先在「網路」分頁中新增網路。</value>
+  </data>
+  <data name="Add note here" xml:space="preserve">
+    <value>在此新增備註</value>
+  </data>
+  <data name="Add part" xml:space="preserve">
+    <value>新增元件</value>
+  </data>
+  <data name="Add pool" xml:space="preserve">
+    <value>新增儲存池</value>
+  </data>
+  <data name="Add port" xml:space="preserve">
+    <value>新增連接埠</value>
+  </data>
+  <data name="Add port type" xml:space="preserve">
+    <value>新增連接埠類型</value>
+  </data>
+  <data name="Add ports" xml:space="preserve">
+    <value>新增連接埠</value>
+  </data>
+  <data name="Add row" xml:space="preserve">
+    <value>新增列</value>
+  </data>
+  <data name="Add service" xml:space="preserve">
+    <value>新增服務</value>
+  </data>
+  <data name="Add share" xml:space="preserve">
+    <value>新增共用資料夾</value>
+  </data>
+  <data name="Add something" xml:space="preserve">
+    <value>新增內容</value>
+  </data>
+  <data name="Add tag…" xml:space="preserve">
+    <value>新增標籤…</value>
+  </data>
+  <data name="Add the hosts first: a cluster's nodes are devices or VMs in the diagram." xml:space="preserve">
+    <value>請先新增主機：叢集的節點是拓撲圖中的裝置或 VM。</value>
+  </data>
+  <data name="Add to the selection" xml:space="preserve">
+    <value>新增到所選內容</value>
+  </data>
+  <data name="Add to {0} rows" xml:space="preserve">
+    <value>新增到 {0} 列</value>
+  </data>
+  <data name="Add vdev" xml:space="preserve">
+    <value>新增 vdev</value>
+  </data>
+  <data name="Add your devices here and arrange them on the canvas afterwards: a name and a type are enough, IP, network and what each one is connected to are quick to add too. Or import a list from a script, your router's DHCP table or a spreadsheet." xml:space="preserve">
+    <value>在這裡新增你的裝置，之後在畫布上排布：有名稱和類型就夠了，IP、網路以及每台裝置連線到什麼也都可以快速新增。也可以從指令碼、路由器的 DHCP 表或試算表匯入清單。</value>
+  </data>
+  <data name="Add your first device" xml:space="preserve">
+    <value>新增你的第一台裝置</value>
+  </data>
+  <data name="Add zone" xml:space="preserve">
+    <value>新增分區</value>
+  </data>
+  <data name="Add {0} ports" xml:space="preserve">
+    <value>新增 {0} 個連接埠</value>
+  </data>
+  <data name="Added &quot;{0}&quot; to the item {1} {2} it describes." xml:space="preserve">
+    <value>已將「{0}」新增到項目 {1} {2}，即它所描述的物件。</value>
+  </data>
+  <data name="Added the network {0} for row {1}: set its subnet and colour in the Networks tab." xml:space="preserve">
+    <value>已為第 {1} 列新增網路 {0}：請在「網路」分頁中設定其子網路和顏色。</value>
+  </data>
+  <data name="Added the tag “{0}”." xml:space="preserve">
+    <value>已新增標籤「{0}」。</value>
+  </data>
+  <data name="Added {0}" xml:space="preserve">
+    <value>已新增 {0}</value>
+  </data>
+  <data name="Added {0} ({1})." xml:space="preserve">
+    <value>已新增 {0}（{1}）。</value>
+  </data>
+  <data name="Added {0} ({1}): {2}." xml:space="preserve">
+    <value>已新增 {0}（{1}）：{2}。</value>
+  </data>
+  <data name="Added {0} and {1}" xml:space="preserve">
+    <value>已新增 {0} 和 {1}</value>
+  </data>
+  <data name="Added {0} tags to {1} rows." xml:space="preserve">
+    <value>已為 {1} 列新增 {0} 個標籤。</value>
+  </data>
+  <data name="Added {0} tags." xml:space="preserve">
+    <value>已新增 {0} 個標籤。</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>位址</value>
+  </data>
+  <data name="Adds the Docker badge" xml:space="preserve">
+    <value>新增 Docker 徽章</value>
+  </data>
+  <data name="Admin login is in Vaultwarden." xml:space="preserve">
+    <value>管理員登入憑證在 Vaultwarden 中。</value>
+  </data>
+  <data name="All {0}" xml:space="preserve">
+    <value>全部 {0}</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>允許</value>
+  </data>
+  <data name="Allow an AI assistant?" xml:space="preserve">
+    <value>允許 AI 助理嗎？</value>
+  </data>
+  <data name="Already up to date" xml:space="preserve">
+    <value>已是最新</value>
+  </data>
+  <data name="Also" xml:space="preserve">
+    <value>另外</value>
+  </data>
+  <data name="An AI assistant can build and change this diagram with you: it reads it and adds devices, networks and links while you watch. You can undo each change." xml:space="preserve">
+    <value>AI 助理可以與你一起建置和修改這張拓撲圖：它會讀取拓撲圖，並在你觀看時新增裝置、網路和連結。每次更改都可以復原。</value>
+  </data>
+  <data name="An AI assistant can read and change this diagram until you disconnect or close the tab." xml:space="preserve">
+    <value>AI 助理可以讀取並修改此拓撲圖，直到你斷開連線或關閉分頁。</value>
+  </data>
+  <data name="An AI assistant wants to read and change this diagram. What it reads is sent to that assistant's provider." xml:space="preserve">
+    <value>AI 助理想要讀取並修改此拓撲圖。它讀取的內容會傳送給該助理的服務供應商。</value>
+  </data>
+  <data name="An app or package running on the device itself" xml:space="preserve">
+    <value>在裝置本身上執行的應用程式或套件</value>
+  </data>
+  <data name="An item on its zone's network keeps none of its own." xml:space="preserve">
+    <value>使用所屬分區網路的項目不再保留自己的網路。</value>
+  </data>
+  <data name="Another place with its own internet: parents, office, holiday home" xml:space="preserve">
+    <value>另一個擁有獨立網際網路的地點：父母家、辦公室、度假屋</value>
+  </data>
+  <data name="Any MCP client that connects over HTTP, with the token as Authorization: Bearer: {0}" xml:space="preserve">
+    <value>任何透過 HTTP 連線的 MCP 用戶端，權杖作為 Authorization: Bearer：{0}</value>
+  </data>
+  <data name="Any MCP client that connects over HTTP: {0}" xml:space="preserve">
+    <value>任何透過 HTTP 連線的 MCP 用戶端：{0}</value>
+  </data>
+  <data name="Any device can hold it. Add another device first." xml:space="preserve">
+    <value>任何裝置都可以容納它。請先新增另一台裝置。</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>應用程式</value>
+  </data>
+  <data name="Apps" xml:space="preserve">
+    <value>應用程式</value>
+  </data>
+  <data name="Area" xml:space="preserve">
+    <value>區域</value>
+  </data>
+  <data name="Arrange" xml:space="preserve">
+    <value>排列</value>
+  </data>
+  <data name="Arrange everything automatically" xml:space="preserve">
+    <value>自動排列全部內容</value>
+  </data>
+  <data name="Arranged as" xml:space="preserve">
+    <value>排列方式為</value>
+  </data>
+  <data name="Arrow" xml:space="preserve">
+    <value>箭頭</value>
+  </data>
+  <data name="Assistant connected" xml:space="preserve">
+    <value>助理已連線</value>
+  </data>
+  <data name="Assistant working…" xml:space="preserve">
+    <value>助理處理中…</value>
+  </data>
+  <data name="Assistant: add area {0}" xml:space="preserve">
+    <value>助理：新增區域 {0}</value>
+  </data>
+  <data name="Assistant: add device {0}" xml:space="preserve">
+    <value>助理：新增裝置 {0}</value>
+  </data>
+  <data name="Assistant: add group {0}" xml:space="preserve">
+    <value>助理：新增群組 {0}</value>
+  </data>
+  <data name="Assistant: add item {0}" xml:space="preserve">
+    <value>助理：新增項目 {0}</value>
+  </data>
+  <data name="Assistant: add network {0}" xml:space="preserve">
+    <value>助理：新增網路 {0}</value>
+  </data>
+  <data name="Assistant: add note" xml:space="preserve">
+    <value>助理：新增備註</value>
+  </data>
+  <data name="Assistant: add or update {0} devices" xml:space="preserve">
+    <value>助理：新增或更新 {0} 台裝置</value>
+  </data>
+  <data name="Assistant: add zone {0}" xml:space="preserve">
+    <value>助理：新增分區 {0}</value>
+  </data>
+  <data name="Assistant: arrange the diagram" xml:space="preserve">
+    <value>助理：排列拓撲圖</value>
+  </data>
+  <data name="Assistant: arrange {0}" xml:space="preserve">
+    <value>助理：排列 {0}</value>
+  </data>
+  <data name="Assistant: change network {0}" xml:space="preserve">
+    <value>助理：修改網路 {0}</value>
+  </data>
+  <data name="Assistant: change {0}" xml:space="preserve">
+    <value>助理：修改 {0}</value>
+  </data>
+  <data name="Assistant: connect {0} to {1}" xml:space="preserve">
+    <value>助理：將 {0} 連線到 {1}</value>
+  </data>
+  <data name="Assistant: delete {0}" xml:space="preserve">
+    <value>助理：刪除 {0}</value>
+  </data>
+  <data name="Assistant: delete {0} and {1} more" xml:space="preserve">
+    <value>助理：刪除 {0} 和另外 {1} 個</value>
+  </data>
+  <data name="Assistant: move {0} into {1}" xml:space="preserve">
+    <value>助理：將 {0} 移入 {1}</value>
+  </data>
+  <data name="Assistant: reset the route of {0}" xml:space="preserve">
+    <value>助理：重設 {0} 的路由</value>
+  </data>
+  <data name="Assistant: route {0}" xml:space="preserve">
+    <value>助理：路由 {0}</value>
+  </data>
+  <data name="Assistant: run a command" xml:space="preserve">
+    <value>助理：執行指令</value>
+  </data>
+  <data name="Assistant: run {0} commands" xml:space="preserve">
+    <value>助理：執行 {0} 條指令</value>
+  </data>
+  <data name="Assistant: {0}" xml:space="preserve">
+    <value>助理：{0}</value>
+  </data>
+  <data name="At the end" xml:space="preserve">
+    <value>終點端</value>
+  </data>
+  <data name="At the start" xml:space="preserve">
+    <value>起點端</value>
+  </data>
+  <data name="Autosave on" xml:space="preserve">
+    <value>自動儲存已開啟</value>
+  </data>
+  <data name="Autosaved {0}" xml:space="preserve">
+    <value>已於 {0} 自動儲存</value>
+  </data>
+  <data name="Back to the default columns" xml:space="preserve">
+    <value>還原預設欄</value>
+  </data>
+  <data name="Back to the diagram's order" xml:space="preserve">
+    <value>還原拓撲圖順序</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="Battery backup for your gear" xml:space="preserve">
+    <value>為你的裝置提供電池備用電源</value>
+  </data>
+  <data name="Below: a name and its type are enough; IP, network and what it is connected to are optional. Enter adds it and starts the next one, so you can type in your whole lab. Afterwards the diagram shows them arranged, with their cables." xml:space="preserve">
+    <value>下面只需名稱和類型即可；IP、網路及其連線物件均為可選。按 Enter 新增並開始下一條，即可輸入整個實驗室。之後拓撲圖會將它們排列展示，並連好纜線。</value>
+  </data>
+  <data name="Bond" xml:space="preserve">
+    <value>聚合</value>
+  </data>
+  <data name="Bond cables" xml:space="preserve">
+    <value>聚合纜線</value>
+  </data>
+  <data name="Bond name" xml:space="preserve">
+    <value>聚合名稱</value>
+  </data>
+  <data name="Bond with another cable" xml:space="preserve">
+    <value>與另一條纜線聚合</value>
+  </data>
+  <data name="Bonded cables (LACP)" xml:space="preserve">
+    <value>聚合纜線（LACP）</value>
+  </data>
+  <data name="Border" xml:space="preserve">
+    <value>邊框</value>
+  </data>
+  <data name="Bring to front" xml:space="preserve">
+    <value>置於頂層</value>
+  </data>
+  <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
+    <value>失效的引用、重複的 IP 以及超出其子網路的 IP</value>
+  </data>
+  <data name="Built from main ({0}). Things may break; your diagrams here are stored separately from the release version." xml:space="preserve">
+    <value>從 main 建置（{0}）。可能不穩定；此處的拓撲圖與正式版分開儲存。</value>
+  </data>
+  <data name="Built from main. Things may break; your diagrams here are stored separately from the release version." xml:space="preserve">
+    <value>從 main 建置。可能不穩定；此處的拓撲圖與正式版分開儲存。</value>
+  </data>
+  <data name="Built in" xml:space="preserve">
+    <value>內建</value>
+  </data>
+  <data name="Cable" xml:space="preserve">
+    <value>纜線</value>
+  </data>
+  <data name="Cable deleted." xml:space="preserve">
+    <value>已刪除纜線。</value>
+  </data>
+  <data name="Cabled the hosts the old file marks as wired or connected to a device; check the ports, the file doesn't always name one: {0}." xml:space="preserve">
+    <value>已為舊檔案中標記為有線或連線到裝置的主機繞線；請檢查連接埠，檔案並非總是指明連接埠：{0}。</value>
+  </data>
+  <data name="Cables and ports" xml:space="preserve">
+    <value>纜線與連接埠</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Canvas" xml:space="preserve">
+    <value>畫布</value>
+  </data>
+  <data name="Card" xml:space="preserve">
+    <value>卡片</value>
+  </data>
+  <data name="Card, raised" xml:space="preserve">
+    <value>卡片（浮起）</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>卡片</value>
+  </data>
+  <data name="Change cells, add devices, delete rows" xml:space="preserve">
+    <value>修改儲存格、新增裝置、刪除列</value>
+  </data>
+  <data name="Change colours" xml:space="preserve">
+    <value>更改顏色</value>
+  </data>
+  <data name="Change the nodes of {0}" xml:space="preserve">
+    <value>更改 {0} 的節點</value>
+  </data>
+  <data name="Change type" xml:space="preserve">
+    <value>更改類型</value>
+  </data>
+  <data name="Change type of “{0}”" xml:space="preserve">
+    <value>更改「{0}」的類型</value>
+  </data>
+  <data name="Change type…" xml:space="preserve">
+    <value>更改類型…</value>
+  </data>
+  <data name="Changed them to {0}." xml:space="preserve">
+    <value>已將它們更改為 {0}。</value>
+  </data>
+  <data name="Changed “{0}” to {1}." xml:space="preserve">
+    <value>已將「{0}」更改為 {1}。</value>
+  </data>
+  <data name="Changes apply to the canvas and to exports, and are saved in the project file. Network colours are set in the Networks tab." xml:space="preserve">
+    <value>更改適用於畫布和匯出內容，並儲存到專案檔案中。網路顏色在「網路」分頁中設定。</value>
+  </data>
+  <data name="Changes not saved to a file" xml:space="preserve">
+    <value>更改尚未儲存到檔案</value>
+  </data>
+  <data name="Change…" xml:space="preserve">
+    <value>更改…</value>
+  </data>
+  <data name="Chip" xml:space="preserve">
+    <value>小卡</value>
+  </data>
+  <data name="Choose a card or chip" xml:space="preserve">
+    <value>選擇卡片或小卡</value>
+  </data>
+  <data name="Choose a device" xml:space="preserve">
+    <value>選擇裝置</value>
+  </data>
+  <data name="Choose an icon" xml:space="preserve">
+    <value>選擇圖示</value>
+  </data>
+  <data name="Choose rows automatically" xml:space="preserve">
+    <value>自動選擇列</value>
+  </data>
+  <data name="Choose the columns to show" xml:space="preserve">
+    <value>選擇要顯示的欄</value>
+  </data>
+  <data name="Claude Code: run this in a terminal" xml:space="preserve">
+    <value>Claude Code：在終端中執行此指令</value>
+  </data>
+  <data name="Claude Desktop: add this to claude_desktop_config.json" xml:space="preserve">
+    <value>Claude Desktop：將此內容新增到 claude_desktop_config.json</value>
+  </data>
+  <data name="Clear the filter" xml:space="preserve">
+    <value>清除篩選</value>
+  </data>
+  <data name="Clear the search" xml:space="preserve">
+    <value>清除搜尋</value>
+  </data>
+  <data name="Clear the selection" xml:space="preserve">
+    <value>清除選擇</value>
+  </data>
+  <data name="Clear the ticks, then stop editing" xml:space="preserve">
+    <value>清除勾選，然後停止編輯</value>
+  </data>
+  <data name="Cleared Reachable from." xml:space="preserve">
+    <value>已清除「可從何處存取」。</value>
+  </data>
+  <data name="Cleared {0} of {1}." xml:space="preserve">
+    <value>已清除 {0}（共 {1}）。</value>
+  </data>
+  <data name="Click a card, chip or link to edit it. Drag from a free port to another port to add a cable, or drag the dot on a selected card to link it another way." xml:space="preserve">
+    <value>點一下卡片、小卡或連結即可編輯。從閒置連接埠拖曳到另一個連接埠可新增纜線，或拖曳所選卡片上的圓點以其他方式連結。</value>
+  </data>
+  <data name="Click a row for its details. Edit to change cells, add devices or delete rows." xml:space="preserve">
+    <value>點選列檢視其詳細資訊。編輯可修改儲存格、新增裝置或刪除列。</value>
+  </data>
+  <data name="Click a row to edit all of it here, or tick several rows to change them together." xml:space="preserve">
+    <value>點選列即可在此編輯全部內容，或勾選多列以批次修改。</value>
+  </data>
+  <data name="Click a row to see everything about it here: its addresses, ports, what runs on it and its links." xml:space="preserve">
+    <value>點選列即可在此檢視其全部資訊：位址、連接埠、其上執行的服務以及連結。</value>
+  </data>
+  <data name="Click one to go to its row" xml:space="preserve">
+    <value>點選一項可跳到對應列</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Close the details" xml:space="preserve">
+    <value>關閉詳細資訊</value>
+  </data>
+  <data name="Cloud host / service" xml:space="preserve">
+    <value>雲端主機 / 服務</value>
+  </data>
+  <data name="Cloud outline" xml:space="preserve">
+    <value>雲形輪廓</value>
+  </data>
+  <data name="Cloud provider" xml:space="preserve">
+    <value>雲端服務供應商</value>
+  </data>
+  <data name="Cluster" xml:space="preserve">
+    <value>叢集</value>
+  </data>
+  <data name="Cluster node" xml:space="preserve">
+    <value>叢集節點</value>
+  </data>
+  <data name="Coax" xml:space="preserve">
+    <value>同軸</value>
+  </data>
+  <data name="Collapse the sidebar" xml:space="preserve">
+    <value>摺疊側邊欄</value>
+  </data>
+  <data name="Colour" xml:space="preserve">
+    <value>顏色</value>
+  </data>
+  <data name="Colours" xml:space="preserve">
+    <value>顏色</value>
+  </data>
+  <data name="Colours the border and the address" xml:space="preserve">
+    <value>為邊框和位址著色</value>
+  </data>
+  <data name="Colours the dots, e.g. the network of the SSID" xml:space="preserve">
+    <value>為圓點著色，例如 SSID 所在網路</value>
+  </data>
+  <data name="Colours the line, e.g. the VPN's network" xml:space="preserve">
+    <value>為線條著色，例如 VPN 所在網路</value>
+  </data>
+  <data name="Colours the line: the network it carries" xml:space="preserve">
+    <value>為線路著色：它承載的網路</value>
+  </data>
+  <data name="Column" xml:space="preserve">
+    <value>欄</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>欄</value>
+  </data>
+  <data name="Columns: {0}." xml:space="preserve">
+    <value>欄：{0}。</value>
+  </data>
+  <data name="Completed with the network's subnet" xml:space="preserve">
+    <value>已用該網路的子網路補全</value>
+  </data>
+  <data name="Compute" xml:space="preserve">
+    <value>運算</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>連線</value>
+  </data>
+  <data name="Connect a cable" xml:space="preserve">
+    <value>連接纜線</value>
+  </data>
+  <data name="Connect an assistant" xml:space="preserve">
+    <value>連線助理</value>
+  </data>
+  <data name="Connect to…" xml:space="preserve">
+    <value>連線到…</value>
+  </data>
+  <data name="Connected to" xml:space="preserve">
+    <value>已連線到</value>
+  </data>
+  <data name="Connected {0} to {1}." xml:space="preserve">
+    <value>已將 {0} 連線到 {1}。</value>
+  </data>
+  <data name="Connected {0}: {1}." xml:space="preserve">
+    <value>已連線 {0}：{1}。</value>
+  </data>
+  <data name="Connecting…" xml:space="preserve">
+    <value>正在連線…</value>
+  </data>
+  <data name="Console" xml:space="preserve">
+    <value>主控台</value>
+  </data>
+  <data name="Console (HDMI + USB)" xml:space="preserve">
+    <value>主控台（HDMI + USB）</value>
+  </data>
+  <data name="Console cable" xml:space="preserve">
+    <value>主控台纜線</value>
+  </data>
+  <data name="Console link" xml:space="preserve">
+    <value>主控台連結</value>
+  </data>
+  <data name="Container" xml:space="preserve">
+    <value>容器</value>
+  </data>
+  <data name="Container (CT)" xml:space="preserve">
+    <value>容器（CT）</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>已複製</value>
+  </data>
+  <data name="Copied the table. Paste it into your wiki." xml:space="preserve">
+    <value>已複製表格。可貼上到你的 wiki 中。</value>
+  </data>
+  <data name="Copied {0}." xml:space="preserve">
+    <value>已複製 {0}。</value>
+  </data>
+  <data name="Copied. Paste it into a spreadsheet." xml:space="preserve">
+    <value>已複製。可貼上到試算表中。</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Copy IP" xml:space="preserve">
+    <value>複製 IP</value>
+  </data>
+  <data name="Copy project as JSON" xml:space="preserve">
+    <value>將專案複製為 JSON</value>
+  </data>
+  <data name="Copy {0}" xml:space="preserve">
+    <value>複製 {0}</value>
+  </data>
+  <data name="Copy, cut, paste" xml:space="preserve">
+    <value>複製、剪下、貼上</value>
+  </data>
+  <data name="Could not add the image ({0})." xml:space="preserve">
+    <value>無法新增圖片（{0}）。</value>
+  </data>
+  <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
+    <value>無法下載「{0}」。請檢查網路連線後重試。</value>
+  </data>
+  <data name="Could not load the example: {0}" xml:space="preserve">
+    <value>無法載入範例：{0}</value>
+  </data>
+  <data name="Could not load the icon list ({0}). Built-in icons and your own images still work." xml:space="preserve">
+    <value>無法載入圖示清單（{0}）。內建圖示和你自己的圖片仍可使用。</value>
+  </data>
+  <data name="Could not open {0}: {1}" xml:space="preserve">
+    <value>無法開啟 {0}：{1}</value>
+  </data>
+  <data name="Could not read the &quot;{0}&quot; section: expected a list of networks with key, name and subnet." xml:space="preserve">
+    <value>無法讀取「{0}」部分：需要包含鍵、名稱和子網路的網路清單。</value>
+  </data>
+  <data name="Credentials in" xml:space="preserve">
+    <value>憑證位置</value>
+  </data>
+  <data name="Custom value for {0}" xml:space="preserve">
+    <value>自訂 {0} 的值</value>
+  </data>
+  <data name="Custom…" xml:space="preserve">
+    <value>自訂…</value>
+  </data>
+  <data name="DNS ad blocker" xml:space="preserve">
+    <value>DNS 廣告攔截器</value>
+  </data>
+  <data name="Dash-dot" xml:space="preserve">
+    <value>點虛線</value>
+  </data>
+  <data name="Dashed" xml:space="preserve">
+    <value>虛線</value>
+  </data>
+  <data name="Dashed border" xml:space="preserve">
+    <value>虛線邊框</value>
+  </data>
+  <data name="Datasets and shares" xml:space="preserve">
+    <value>資料集與共用資料夾</value>
+  </data>
+  <data name="Default: the connected device" xml:space="preserve">
+    <value>預設：已連線的裝置</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>刪除</value>
+  </data>
+  <data name="Delete (the selected ports, when a port is selected)" xml:space="preserve">
+    <value>刪除（選取連接埠時刪除所選連接埠）</value>
+  </data>
+  <data name="Delete SSID" xml:space="preserve">
+    <value>刪除 SSID</value>
+  </data>
+  <data name="Delete app" xml:space="preserve">
+    <value>刪除應用程式</value>
+  </data>
+  <data name="Delete bond" xml:space="preserve">
+    <value>刪除聚合</value>
+  </data>
+  <data name="Delete cable" xml:space="preserve">
+    <value>刪除纜線</value>
+  </data>
+  <data name="Delete link" xml:space="preserve">
+    <value>刪除連結</value>
+  </data>
+  <data name="Delete link type" xml:space="preserve">
+    <value>刪除連結類型</value>
+  </data>
+  <data name="Delete network" xml:space="preserve">
+    <value>刪除網路</value>
+  </data>
+  <data name="Delete part" xml:space="preserve">
+    <value>刪除元件</value>
+  </data>
+  <data name="Delete port" xml:space="preserve">
+    <value>刪除連接埠</value>
+  </data>
+  <data name="Delete port type" xml:space="preserve">
+    <value>刪除連接埠類型</value>
+  </data>
+  <data name="Delete port {0}" xml:space="preserve">
+    <value>刪除連接埠 {0}</value>
+  </data>
+  <data name="Delete row" xml:space="preserve">
+    <value>刪除列</value>
+  </data>
+  <data name="Delete service" xml:space="preserve">
+    <value>刪除服務</value>
+  </data>
+  <data name="Delete share" xml:space="preserve">
+    <value>刪除共用資料夾</value>
+  </data>
+  <data name="Delete the ticked rows" xml:space="preserve">
+    <value>刪除勾選的列</value>
+  </data>
+  <data name="Delete them (Delete); one undo brings them back" xml:space="preserve">
+    <value>刪除它們（Delete）；復原一次即可救回</value>
+  </data>
+  <data name="Delete vdev" xml:space="preserve">
+    <value>刪除 vdev</value>
+  </data>
+  <data name="Delete {0}" xml:space="preserve">
+    <value>刪除 {0}</value>
+  </data>
+  <data name="Delete {0} devices" xml:space="preserve">
+    <value>刪除 {0} 個裝置</value>
+  </data>
+  <data name="Delete {0} items" xml:space="preserve">
+    <value>刪除 {0} 個項目</value>
+  </data>
+  <data name="Delete {0} ports" xml:space="preserve">
+    <value>刪除 {0} 個連接埠</value>
+  </data>
+  <data name="Deleted 1 item." xml:space="preserve">
+    <value>已刪除 1 個項目。</value>
+  </data>
+  <data name="Deleted port {0} and its cable to {1}." xml:space="preserve">
+    <value>已刪除連接埠 {0} 及其到 {1} 的纜線。</value>
+  </data>
+  <data name="Deleted port {0}." xml:space="preserve">
+    <value>已刪除連接埠 {0}。</value>
+  </data>
+  <data name="Deleted the bond and its {0} cables." xml:space="preserve">
+    <value>已刪除該聚合及其 {0} 條纜線。</value>
+  </data>
+  <data name="Deleted {0} devices." xml:space="preserve">
+    <value>已刪除 {0} 個裝置。</value>
+  </data>
+  <data name="Deleted {0} items." xml:space="preserve">
+    <value>已刪除 {0} 個項目。</value>
+  </data>
+  <data name="Deleted {0} ports and 1 cable." xml:space="preserve">
+    <value>已刪除 {0} 個連接埠和 1 條纜線。</value>
+  </data>
+  <data name="Deleted {0} ports and {1} cables." xml:space="preserve">
+    <value>已刪除 {0} 個連接埠和 {1} 條纜線。</value>
+  </data>
+  <data name="Deleted {0} ports." xml:space="preserve">
+    <value>已刪除 {0} 個連接埠。</value>
+  </data>
+  <data name="Deleted {0}." xml:space="preserve">
+    <value>已刪除 {0}。</value>
+  </data>
+  <data name="Deleted {0}: its link is a console link now." xml:space="preserve">
+    <value>已刪除 {0}：它的連結現在是主控台連結。</value>
+  </data>
+  <data name="Deleted {0}: its port is a plain jack now." xml:space="preserve">
+    <value>已刪除 {0}：它的連接埠現在是一般插孔。</value>
+  </data>
+  <data name="Deleted {0}: its {1} links are console links now." xml:space="preserve">
+    <value>已刪除 {0}：它的 {1} 條連結現在是主控台連結。</value>
+  </data>
+  <data name="Deleted {0}: its {1} ports are plain jacks now." xml:space="preserve">
+    <value>已刪除 {0}：它的 {1} 個連接埠現在是一般插孔。</value>
+  </data>
+  <data name="Deleted “{0}”." xml:space="preserve">
+    <value>已刪除「{0}」。</value>
+  </data>
+  <data name="Desktop or laptop" xml:space="preserve">
+    <value>桌上型或筆記型電腦</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>詳細資訊</value>
+  </data>
+  <data name="Details of port {0}" xml:space="preserve">
+    <value>連接埠 {0} 的詳細資訊</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>裝置</value>
+  </data>
+  <data name="Device, zone or group name, IP…" xml:space="preserve">
+    <value>裝置、分區或群組名稱、IP…</value>
+  </data>
+  <data name="Device, zone, group or item name, IP…" xml:space="preserve">
+    <value>裝置、分區、群組或項目名稱、IP…</value>
+  </data>
+  <data name="Devices" xml:space="preserve">
+    <value>裝置</value>
+  </data>
+  <data name="Devices and items join it under Member of in their panel; each member shows a dot in its colour. Unticking removes every member." xml:space="preserve">
+    <value>裝置和項目在其面板的「所屬網路」中加入；每個成員會顯示該網路顏色的圓點。取消勾選會移除所有成員。</value>
+  </data>
+  <data name="Devices run on their own: Runs on is for VMs, containers and apps." xml:space="preserve">
+    <value>裝置獨立執行：「執行於」用於 VM、容器和應用程式。</value>
+  </data>
+  <data name="Diagram" xml:space="preserve">
+    <value>拓撲圖</value>
+  </data>
+  <data name="Diagram canvas" xml:space="preserve">
+    <value>拓撲圖畫布</value>
+  </data>
+  <data name="Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others." xml:space="preserve">
+    <value>直接放在裝置中時是寬卡片；放在分區中時是小卡，與其他小卡並排。</value>
+  </data>
+  <data name="Discard changes" xml:space="preserve">
+    <value>放棄更改</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>斷開連線</value>
+  </data>
+  <data name="Disk" xml:space="preserve">
+    <value>磁碟</value>
+  </data>
+  <data name="Disk accent and usage bar" xml:space="preserve">
+    <value>磁碟強調色與使用量條</value>
+  </data>
+  <data name="Disk group" xml:space="preserve">
+    <value>磁碟群組</value>
+  </data>
+  <data name="Disk outline" xml:space="preserve">
+    <value>磁碟描邊</value>
+  </data>
+  <data name="Disk type" xml:space="preserve">
+    <value>磁碟類型</value>
+  </data>
+  <data name="Disks" xml:space="preserve">
+    <value>磁碟</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Docker container" xml:space="preserve">
+    <value>Docker 容器</value>
+  </data>
+  <data name="Doesn't match the filter any more" xml:space="preserve">
+    <value>不再符合篩選條件</value>
+  </data>
+  <data name="Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory." xml:space="preserve">
+    <value>不再符合篩選條件。它會留在這裡，直到你更改篩選、排序表格或離開清單。</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>完成</value>
+  </data>
+  <data name="Dot" xml:space="preserve">
+    <value>圓點</value>
+  </data>
+  <data name="Dot grid" xml:space="preserve">
+    <value>點狀格線</value>
+  </data>
+  <data name="Dotted" xml:space="preserve">
+    <value>點線</value>
+  </data>
+  <data name="Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows." xml:space="preserve">
+    <value>按兩下列或按 Enter 檢視其詳細資訊。編輯可更改儲存格、新增裝置或刪除列。</value>
+  </data>
+  <data name="Double-click or Enter changes a cell, Tab moves on. Tick rows to delete or change them together. Esc stops editing." xml:space="preserve">
+    <value>按兩下或按 Enter 修改儲存格，Tab 移到下一個。勾選列可一起刪除或修改。Esc 結束編輯。</value>
+  </data>
+  <data name="Download" xml:space="preserve">
+    <value>下載</value>
+  </data>
+  <data name="Download the file format (JSON Schema)" xml:space="preserve">
+    <value>下載檔案格式（JSON Schema）</value>
+  </data>
+  <data name="Drag a device from the palette onto the canvas, type in a list of your devices (they are arranged and cabled for you), open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
+    <value>從面板拖曳裝置到畫布，輸入你的裝置清單（系統會為你排布並連線），開啟專案檔案，或載入範例瞭解其工作方式：一個含 VLAN 和 Proxmox 伺服器的實驗室，或一個單網路的小型範例。</value>
+  </data>
+  <data name="Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete." xml:space="preserve">
+    <value>拖曳連結的任意線段或轉角可手動繞線（按住 Alt 拖曳可關閉貼齊）；按右鍵可新增彎折。要移除轉角，按兩下它，或點一下後按 Delete。</value>
+  </data>
+  <data name="Drag any stretch, corner or end of the cable to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete. Both ends carry the same networks. Tagged VLANs make it a trunk; otherwise it takes the colour of the port's network." xml:space="preserve">
+    <value>拖曳網路線的任意線段、轉角或端點可手動繞線（按住 Alt 拖曳可關閉貼齊）；按右鍵可新增彎折。要移除轉角，按兩下它，或點一下後按 Delete。兩端承載相同的網路。已標記 VLAN 使其成為Trunk；否則它採用連接埠所屬網路的顏色。</value>
+  </data>
+  <data name="Drag icons to change their order." xml:space="preserve">
+    <value>拖曳圖示可更改其順序。</value>
+  </data>
+  <data name="Drag one of them to move them together, or use the arrow keys." xml:space="preserve">
+    <value>拖曳其中一個可一起移動，或使用方向鍵。</value>
+  </data>
+  <data name="Drag onto the canvas, or click to add." xml:space="preserve">
+    <value>拖到畫布上，或點一下新增。</value>
+  </data>
+  <data name="Drag the label to move it along the line." xml:space="preserve">
+    <value>拖曳標籤可沿線條移動。</value>
+  </data>
+  <data name="Drag to another card or chip to link them (power, Wi-Fi, tunnel, flow)" xml:space="preserve">
+    <value>拖曳到另一張卡片或小卡上即可連結（電源、Wi-Fi、通道、流向）</value>
+  </data>
+  <data name="Dragging the area moves the cards inside it. Hold Alt to move the frame alone." xml:space="preserve">
+    <value>拖曳區域會移動其中的卡片。按住 Alt 只移動邊框。</value>
+  </data>
+  <data name="Drop a group onto a zone." xml:space="preserve">
+    <value>將群組拖放到分區上。</value>
+  </data>
+  <data name="Drop a zone onto a device." xml:space="preserve">
+    <value>將分區拖放到裝置上。</value>
+  </data>
+  <data name="Drop it on a device, a zone or a group" xml:space="preserve">
+    <value>將其放到裝置、分區或群組上</value>
+  </data>
+  <data name="Drop it onto a device, a zone or a group." xml:space="preserve">
+    <value>將其拖放到裝置、分區或群組上。</value>
+  </data>
+  <data name="Duplicate" xml:space="preserve">
+    <value>再製</value>
+  </data>
+  <data name="Edge" xml:space="preserve">
+    <value>邊緣</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Edit label" xml:space="preserve">
+    <value>編輯標籤</value>
+  </data>
+  <data name="Edit link" xml:space="preserve">
+    <value>編輯連結</value>
+  </data>
+  <data name="Edit link type" xml:space="preserve">
+    <value>編輯連結類型</value>
+  </data>
+  <data name="Edit network" xml:space="preserve">
+    <value>編輯網路</value>
+  </data>
+  <data name="Edit port" xml:space="preserve">
+    <value>編輯連接埠</value>
+  </data>
+  <data name="Edit port type" xml:space="preserve">
+    <value>編輯連接埠類型</value>
+  </data>
+  <data name="Edit project" xml:space="preserve">
+    <value>編輯專案</value>
+  </data>
+  <data name="Edit properties" xml:space="preserve">
+    <value>編輯屬性</value>
+  </data>
+  <data name="Edit redaction" xml:space="preserve">
+    <value>編輯遮蔽</value>
+  </data>
+  <data name="Edit selected" xml:space="preserve">
+    <value>編輯所選</value>
+  </data>
+  <data name="Edit the cell (Enter saves, Esc cancels)" xml:space="preserve">
+    <value>編輯儲存格（Enter 儲存，Esc 取消）</value>
+  </data>
+  <data name="Edit the list, starting at this row" xml:space="preserve">
+    <value>從該列開始編輯清單</value>
+  </data>
+  <data name="Edit them together" xml:space="preserve">
+    <value>一起編輯</value>
+  </data>
+  <data name="Edit them together…" xml:space="preserve">
+    <value>一起編輯…</value>
+  </data>
+  <data name="Editing" xml:space="preserve">
+    <value>編輯中</value>
+  </data>
+  <data name="Editor" xml:space="preserve">
+    <value>編輯器</value>
+  </data>
+  <data name="Empty: how many disks may fail, told from the layout" xml:space="preserve">
+    <value>空：根據版面配置可知可損壞的磁碟數量</value>
+  </data>
+  <data name="Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one." xml:space="preserve">
+    <value>空：小卡顯示 {0}（{1}），ID 為最後一部分。輸入位址可使用其他位址。</value>
+  </data>
+  <data name="Empty: the chip shows {0}, the ID as the last part. Type an address to use another one." xml:space="preserve">
+    <value>空：小卡顯示 {0}，ID 為最後一部分。輸入位址可使用其他位址。</value>
+  </data>
+  <data name="Ends" xml:space="preserve">
+    <value>端點</value>
+  </data>
+  <data name="Enter adds it and starts the next one; network and “connected to” stay for the next." xml:space="preserve">
+    <value>按 Enter 新增並開始下一條；網路和「連線到」會保留給下一條。</value>
+  </data>
+  <data name="Entry {0} in the link types is not a link type." xml:space="preserve">
+    <value>連結類型中的第 {0} 筆不是連結類型。</value>
+  </data>
+  <data name="Entry {0} in the list is not a template." xml:space="preserve">
+    <value>清單中的第 {0} 條不是範本。</value>
+  </data>
+  <data name="Entry {0} in the port types is not a port type." xml:space="preserve">
+    <value>連接埠類型中的第 {0} 筆不是連接埠類型。</value>
+  </data>
+  <data name="Every device and item" xml:space="preserve">
+    <value>每個裝置和項目</value>
+  </data>
+  <data name="Every device and item as a list" xml:space="preserve">
+    <value>所有裝置和項目清單</value>
+  </data>
+  <data name="Every device and item as a list, with {0} problems to check" xml:space="preserve">
+    <value>所有裝置和項目清單，含 {0} 個待檢查問題</value>
+  </data>
+  <data name="Every item in the diagram" xml:space="preserve">
+    <value>拓撲圖中的每個項目</value>
+  </data>
+  <data name="Everything you add shows up here as a list you can search." xml:space="preserve">
+    <value>你新增的所有內容都會在此顯示為可搜尋的清單。</value>
+  </data>
+  <data name="Expand the sidebar" xml:space="preserve">
+    <value>展開側邊欄</value>
+  </data>
+  <data name="Explains line styles and colours" xml:space="preserve">
+    <value>說明線條樣式和顏色</value>
+  </data>
+  <data name="Export an image" xml:space="preserve">
+    <value>匯出圖片</value>
+  </data>
+  <data name="Export cancelled." xml:space="preserve">
+    <value>匯出已取消。</value>
+  </data>
+  <data name="Export failed: {0}" xml:space="preserve">
+    <value>匯出失敗：{0}</value>
+  </data>
+  <data name="Export image" xml:space="preserve">
+    <value>匯出圖片</value>
+  </data>
+  <data name="Export list" xml:space="preserve">
+    <value>匯出清單</value>
+  </data>
+  <data name="Export saves this diagram's link and port types as a template file to share, for example on GitHub. Import adds those of such a file, or of another diagram's project file. A diagram keeps the types it uses." xml:space="preserve">
+    <value>「匯出」會把此拓撲圖的連結類型和連接埠類型存成範本檔案，方便分享（例如放到 GitHub）。「匯入」會加入這類檔案或其他拓撲圖專案檔案中的類型。拓撲圖會保留它用到的類型。</value>
+  </data>
+  <data name="Export the list" xml:space="preserve">
+    <value>匯出清單</value>
+  </data>
+  <data name="Export the list…" xml:space="preserve">
+    <value>匯出清單…</value>
+  </data>
+  <data name="Export to file…" xml:space="preserve">
+    <value>匯出成檔案…</value>
+  </data>
+  <data name="Export {0}" xml:space="preserve">
+    <value>匯出 {0}</value>
+  </data>
+  <data name="Exposure" xml:space="preserve">
+    <value>對外公開</value>
+  </data>
+  <data name="Exposure is set on items (apps, containers, VMs), not on devices." xml:space="preserve">
+    <value>對外公開設定在項目（應用程式、容器、VM）上，而非裝置上。</value>
+  </data>
+  <data name="Extra line" xml:space="preserve">
+    <value>額外行</value>
+  </data>
+  <data name="Facts" xml:space="preserve">
+    <value>資訊</value>
+  </data>
+  <data name="Facts with a name, e.g. a serial number or a purchase date." xml:space="preserve">
+    <value>帶名稱的資訊，例如序號或購買日期。</value>
+  </data>
+  <data name="Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports leave it out." xml:space="preserve">
+    <value>帶名稱的資訊，例如序號。勾選「在卡片上」可在 OS 行下方顯示；遮蔽匯出會將其省略。</value>
+  </data>
+  <data name="Facts with a name, e.g. a serial number. Tick On card to draw one under the OS line; redacted exports show it too (Project tab)." xml:space="preserve">
+    <value>帶名稱的資訊，例如序號。勾選「在卡片上」可在 OS 行下方顯示；遮蔽匯出也會顯示它（專案分頁）。</value>
+  </data>
+  <data name="Faint text" xml:space="preserve">
+    <value>淡色文字</value>
+  </data>
+  <data name="Field {0}" xml:space="preserve">
+    <value>欄位 {0}</value>
+  </data>
+  <data name="Fields" xml:space="preserve">
+    <value>欄位</value>
+  </data>
+  <data name="Fields shown on cards, such as serial numbers or warranty dates" xml:space="preserve">
+    <value>卡片上顯示的欄位，例如序號或保固日期</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>檔案</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>篩選</value>
+  </data>
+  <data name="Filter the list" xml:space="preserve">
+    <value>篩選清單</value>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>尋找</value>
+  </data>
+  <data name="Find a device or VM" xml:space="preserve">
+    <value>尋找裝置或虛擬機器</value>
+  </data>
+  <data name="Find a place" xml:space="preserve">
+    <value>尋找場所</value>
+  </data>
+  <data name="Find a type" xml:space="preserve">
+    <value>尋找類型</value>
+  </data>
+  <data name="Firewall" xml:space="preserve">
+    <value>防火牆</value>
+  </data>
+  <data name="Firewall / router" xml:space="preserve">
+    <value>防火牆/路由器</value>
+  </data>
+  <data name="First half on top (1–24 above 25–48)" xml:space="preserve">
+    <value>前半在上排（1–24 在 25–48 上方）</value>
+  </data>
+  <data name="Fit diagram" xml:space="preserve">
+    <value>符合拓撲圖大小</value>
+  </data>
+  <data name="Fit diagram (Ctrl+0)" xml:space="preserve">
+    <value>符合拓撲圖大小（Ctrl+0）</value>
+  </data>
+  <data name="Fit the diagram" xml:space="preserve">
+    <value>讓拓撲圖符合視窗大小</value>
+  </data>
+  <data name="Flow" xml:space="preserve">
+    <value>流向</value>
+  </data>
+  <data name="Flow / depends on" xml:space="preserve">
+    <value>流向／相依</value>
+  </data>
+  <data name="Flow link" xml:space="preserve">
+    <value>流向連結</value>
+  </data>
+  <data name="For AI tools" xml:space="preserve">
+    <value>供 AI 工具使用</value>
+  </data>
+  <data name="For Tailscale, ZeroTier and other mesh VPNs: devices and items are members instead of being cabled to it." xml:space="preserve">
+    <value>對於 Tailscale、ZeroTier 等Mesh VPN：裝置和項目作為成員加入，而不是用網路線連線到它。</value>
+  </data>
+  <data name="For every cable of the bond; line width follows the speed" xml:space="preserve">
+    <value>適用於聚合中的每條網路線；線寬隨速率變化</value>
+  </data>
+  <data name="For spreadsheets and scripts." xml:space="preserve">
+    <value>供試算表和指令碼使用。</value>
+  </data>
+  <data name="For the devices and items among them." xml:space="preserve">
+    <value>用於其中的裝置和項目。</value>
+  </data>
+  <data name="For you: saved in the project file, never drawn on the diagram." xml:space="preserve">
+    <value>僅供你自己：儲存在專案檔案中，不會繪製在拓撲圖上。</value>
+  </data>
+  <data name="Format" xml:space="preserve">
+    <value>格式</value>
+  </data>
+  <data name="Found {0} SSIDs but no device to put them on." xml:space="preserve">
+    <value>找到 {0} 個 SSID，但沒有可放置的裝置。</value>
+  </data>
+  <data name="Free" xml:space="preserve">
+    <value>閒置</value>
+  </data>
+  <data name="Free port" xml:space="preserve">
+    <value>閒置連接埠</value>
+  </data>
+  <data name="Free text anywhere" xml:space="preserve">
+    <value>任意位置的自由文字</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>來自</value>
+  </data>
+  <data name="From its zone or device ({0})" xml:space="preserve">
+    <value>來自其分區或裝置（{0}）</value>
+  </data>
+  <data name="From port" xml:space="preserve">
+    <value>來源連接埠</value>
+  </data>
+  <data name="From the zone or device it is in" xml:space="preserve">
+    <value>來自它所在的分區或裝置</value>
+  </data>
+  <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
+    <value>來自 {0}（{1}）。輸入其餘部分，或貼上完整位址。</value>
+  </data>
+  <data name="Generic" xml:space="preserve">
+    <value>通用</value>
+  </data>
+  <data name="Give it a name first." xml:space="preserve">
+    <value>請先為其命名。</value>
+  </data>
+  <data name="Gives the frame the network's colour" xml:space="preserve">
+    <value>使邊框採用網路的顏色</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>群組</value>
+  </data>
+  <data name="Group by" xml:space="preserve">
+    <value>分組依據</value>
+  </data>
+  <data name="Group the rows by network, location, host or type" xml:space="preserve">
+    <value>按網路、位置、主機或類型對列群組</value>
+  </data>
+  <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
+    <value>群組是可選的標題。虛擬機器、容器、應用程式和儲存池可直接放在分區中。</value>
+  </data>
+  <data name="HARDWARE" xml:space="preserve">
+    <value>硬體</value>
+  </data>
+  <data name="HDMI + USB console" xml:space="preserve">
+    <value>HDMI + USB 主控台</value>
+  </data>
+  <data name="Hardware" xml:space="preserve">
+    <value>硬體</value>
+  </data>
+  <data name="Hardware accent" xml:space="preserve">
+    <value>硬體強調色</value>
+  </data>
+  <data name="Hardware tile" xml:space="preserve">
+    <value>硬體圖塊</value>
+  </data>
+  <data name="Hardware tile border" xml:space="preserve">
+    <value>硬體圖塊邊框</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>高度</value>
+  </data>
+  <data name="Hidden kinds are left out of exports too, and get no legend row." xml:space="preserve">
+    <value>隱藏的類型也會從匯出中省略，且沒有圖例列。</value>
+  </data>
+  <data name="Hide SSID names when redacted" xml:space="preserve">
+    <value>遮蔽時隱藏 SSID 名稱</value>
+  </data>
+  <data name="Hide card fields when redacted" xml:space="preserve">
+    <value>遮蔽時隱藏卡片欄位</value>
+  </data>
+  <data name="Hide public IP addresses when redacted" xml:space="preserve">
+    <value>遮蔽時隱藏公用 IP 位址</value>
+  </data>
+  <data name="Hide the domain when redacted" xml:space="preserve">
+    <value>遮蔽時隱藏網域</value>
+  </data>
+  <data name="Hide the properties panel" xml:space="preserve">
+    <value>隱藏屬性面板</value>
+  </data>
+  <data name="Home · 5 GHz" xml:space="preserve">
+    <value>Home · 5 GHz</value>
+  </data>
+  <data name="Homelab Diagram" xml:space="preserve">
+    <value>Homelab Diagram</value>
+  </data>
+  <data name="Host" xml:space="preserve">
+    <value>主機</value>
+  </data>
+  <data name="Host part" xml:space="preserve">
+    <value>主機部分</value>
+  </data>
+  <data name="Hostname" xml:space="preserve">
+    <value>主機名稱</value>
+  </data>
+  <data name="Hosts rented from one provider, e.g. Hetzner or AWS" xml:space="preserve">
+    <value>從同一供應商租用的主機，例如 Hetzner 或 AWS</value>
+  </data>
+  <data name="How many" xml:space="preserve">
+    <value>數量</value>
+  </data>
+  <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
+    <value>虛擬化主機；承載虛擬機器、容器和分區</value>
+  </data>
+  <data name="ID" xml:space="preserve">
+    <value>ID</value>
+  </data>
+  <data name="IP" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="IP address" xml:space="preserve">
+    <value>IP 位址</value>
+  </data>
+  <data name="IP {0}" xml:space="preserve">
+    <value>IP {0}</value>
+  </data>
+  <data name="IP {0} → {1}" xml:space="preserve">
+    <value>IP {0} → {1}</value>
+  </data>
+  <data name="ISP router" xml:space="preserve">
+    <value>ISP 路由器</value>
+  </data>
+  <data name="ISP router / modem" xml:space="preserve">
+    <value>ISP 路由器/數據機</value>
+  </data>
+  <data name="Icon" xml:space="preserve">
+    <value>圖示</value>
+  </data>
+  <data name="Icons saved in the project file that no card uses" xml:space="preserve">
+    <value>專案檔案中已儲存但沒有任何卡片使用的圖示</value>
+  </data>
+  <data name="Import 1 change" xml:space="preserve">
+    <value>匯入 1 項更改</value>
+  </data>
+  <data name="Import a device list (CSV or JSON)…" xml:space="preserve">
+    <value>匯入裝置清單（CSV 或 JSON）…</value>
+  </data>
+  <data name="Import a device list, export the list" xml:space="preserve">
+    <value>匯入裝置清單，匯出清單</value>
+  </data>
+  <data name="Import a device list…" xml:space="preserve">
+    <value>匯入裝置清單…</value>
+  </data>
+  <data name="Import device list" xml:space="preserve">
+    <value>匯入裝置清單</value>
+  </data>
+  <data name="Import from file…" xml:space="preserve">
+    <value>從檔案匯入…</value>
+  </data>
+  <data name="Import types" xml:space="preserve">
+    <value>匯入類型</value>
+  </data>
+  <data name="Import {0}" xml:space="preserve">
+    <value>匯入 {0}</value>
+  </data>
+  <data name="Import {0} changes" xml:space="preserve">
+    <value>匯入 {0} 項更改</value>
+  </data>
+  <data name="Imported from {0}" xml:space="preserve">
+    <value>從 {0} 匯入</value>
+  </data>
+  <data name="Imported the storage pools as a note: there is no NAS or server to put them in." xml:space="preserve">
+    <value>已將儲存池作為備註匯入：沒有可放入它們的 NAS 或伺服器。</value>
+  </data>
+  <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
+    <value>已匯入 {0}：更新 {1} 項，新增 {2} 項。</value>
+  </data>
+  <data name="In this diagram" xml:space="preserve">
+    <value>在本拓撲圖中</value>
+  </data>
+  <data name="In two rows" xml:space="preserve">
+    <value>分成兩排</value>
+  </data>
+  <data name="Inside" xml:space="preserve">
+    <value>內部</value>
+  </data>
+  <data name="Inside a device" xml:space="preserve">
+    <value>裝置內部</value>
+  </data>
+  <data name="Inside a zone, the last part is enough: .49" xml:space="preserve">
+    <value>在分區內部，只需最後一段即可：.49</value>
+  </data>
+  <data name="Inside a zone: only when it differs from the zone's network" xml:space="preserve">
+    <value>在分區內部：僅當與分區網路不同時才填寫</value>
+  </data>
+  <data name="Internet" xml:space="preserve">
+    <value>網際網路</value>
+  </data>
+  <data name="Internet (via reverse proxy)" xml:space="preserve">
+    <value>網際網路（經反向代理）</value>
+  </data>
+  <data name="Internet cloud" xml:space="preserve">
+    <value>網際網路雲</value>
+  </data>
+  <data name="Inventory" xml:space="preserve">
+    <value>清單</value>
+  </data>
+  <data name="Inventory, editing" xml:space="preserve">
+    <value>清單，編輯中</value>
+  </data>
+  <data name="IoT" xml:space="preserve">
+    <value>IoT</value>
+  </data>
+  <data name="IoT device" xml:space="preserve">
+    <value>IoT 裝置</value>
+  </data>
+  <data name="It appears in the diagram too, arranged with the others; drag it from there." xml:space="preserve">
+    <value>它也會出現在拓撲圖中，與其他項目一起排列；可從那裡拖曳它。</value>
+  </data>
+  <data name="It can't be moved, resized or box-selected on the canvas. Click its name to select it." xml:space="preserve">
+    <value>它無法在畫布上移動、調整大小或框選。點選其名稱以選取它。</value>
+  </data>
+  <data name="It can't be moved, resized or box-selected on the canvas. Click the lock beside it to select it." xml:space="preserve">
+    <value>它無法在畫布上移動、調整大小或框選。點選旁邊的鎖以選取它。</value>
+  </data>
+  <data name="It connects as {0}." xml:space="preserve">
+    <value>它以 {0} 方式連線。</value>
+  </data>
+  <data name="It gets Wi-Fi from {0}." xml:space="preserve">
+    <value>它從 {0} 獲取 Wi-Fi。</value>
+  </data>
+  <data name="It gets a cable to a free port of {0}." xml:space="preserve">
+    <value>它透過網路線連線到 {0} 的一個閒置連接埠。</value>
+  </data>
+  <data name="It gets a tunnel to {0}." xml:space="preserve">
+    <value>它會建立到 {0} 的通道。</value>
+  </data>
+  <data name="It goes into a free port of the same type, else onto the card. Network cables leave these ports out." xml:space="preserve">
+    <value>會接到同類型的閒置連接埠，沒有則接到卡片上。網路線不會使用這些連接埠。</value>
+  </data>
+  <data name="It goes last into the device, zone or group you pick, or into an item such as a VM." xml:space="preserve">
+    <value>它最後放入你選擇的裝置、分區或群組，或放入 VM 等項目中。</value>
+  </data>
+  <data name="It goes last into the device, zone or group you pick, with what is inside it." xml:space="preserve">
+    <value>它最後放入你選擇的裝置、分區或群組，並包含其內部內容。</value>
+  </data>
+  <data name="It goes last into the device, zone or group you pick." xml:space="preserve">
+    <value>它最後放入你選擇的裝置、分區或群組。</value>
+  </data>
+  <data name="It has no IP address" xml:space="preserve">
+    <value>它沒有 IP 位址</value>
+  </data>
+  <data name="It is inside {0}: an item inside an item holds nothing, so these aren't drawn. Select each and use Move to… to put it elsewhere." xml:space="preserve">
+    <value>它位於 {0} 內部：項目套項目不承載內容，因此不會繪製。請逐個選取並使用「移動到…」將其移到別處。</value>
+  </data>
+  <data name="Item" xml:space="preserve">
+    <value>項目</value>
+  </data>
+  <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
+    <value>它的外觀來自其連結類型：請在「專案」分頁的「連結類型」中修改。</value>
+  </data>
+  <data name="KVM" xml:space="preserve">
+    <value>KVM</value>
+  </data>
+  <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
+    <value>卡片無處容納的詳細資訊已保留為欄位（備註與詳細資訊）：{0}。</value>
+  </data>
+  <data name="Kept the backup steps as a note: fewer than two of them name an item or device." xml:space="preserve">
+    <value>備份步驟已保留為備註：其中提到項目或裝置的不足兩步。</value>
+  </data>
+  <data name="Kept the media pipeline as a note: its steps are not apps the import can put in order (request app, indexer, *arr app, download client, share, player)." xml:space="preserve">
+    <value>媒體流程已保留為備註：其步驟並非匯入功能可排序的應用程式（請求應用程式、索引器、*arr 應用程式、下載用戶端、共用、播放器）。</value>
+  </data>
+  <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
+    <value>媒體流程已保留為備註：檔案中沒有任何內容以其步驟名稱命名。</value>
+  </data>
+  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
+    <value>連接埠轉送已保留為備註：檔案中沒有可供繪製的網際網路部分。</value>
+  </data>
+  <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
+    <value>這些備份任務已保留為備註，因為其來源或目標未指向檔案中的任何項目：{0}。</value>
+  </data>
+  <data name="Kept these steps of the media pipeline in a note, because the import can't tell where they fit: {0}." xml:space="preserve">
+    <value>媒體流程的這些步驟已保留為備註，因為匯入功能無法確定它們的位置：{0}。</value>
+  </data>
+  <data name="Key" xml:space="preserve">
+    <value>鍵</value>
+  </data>
+  <data name="Key in the project file: {0}" xml:space="preserve">
+    <value>專案檔案中的鍵：{0}</value>
+  </data>
+  <data name="Key: {0}" xml:space="preserve">
+    <value>鍵：{0}</value>
+  </data>
+  <data name="Keyboard and mouse" xml:space="preserve">
+    <value>鍵盤和滑鼠</value>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="LAN / VPN" xml:space="preserve">
+    <value>LAN / VPN</value>
+  </data>
+  <data name="LAN / VPN only" xml:space="preserve">
+    <value>僅 LAN / VPN</value>
+  </data>
+  <data name="LAN-only badge" xml:space="preserve">
+    <value>僅 LAN 徽章</value>
+  </data>
+  <data name="LXC container; drop it on a device, a zone or a group" xml:space="preserve">
+    <value>LXC 容器；將其拖放到裝置、分區或群組上</value>
+  </data>
+  <data name="Label" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Label of port {0}" xml:space="preserve">
+    <value>連接埠 {0} 的標籤</value>
+  </data>
+  <data name="Label prefix" xml:space="preserve">
+    <value>標籤字首</value>
+  </data>
+  <data name="Label {0}" xml:space="preserve">
+    <value>標籤 {0}</value>
+  </data>
+  <data name="Labelled frame behind cards, e.g. a rack or a room" xml:space="preserve">
+    <value>卡片後方帶名稱的框，例如機櫃或房間</value>
+  </data>
+  <data name="Labels under the title" xml:space="preserve">
+    <value>標題下方的標籤</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>語言</value>
+  </data>
+  <data name="Layers" xml:space="preserve">
+    <value>圖層</value>
+  </data>
+  <data name="Layers, {0} hidden" xml:space="preserve">
+    <value>圖層，{0} 個已隱藏</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>版面配置</value>
+  </data>
+  <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
+    <value>若網路不使用 VLAN 標記，請留空</value>
+  </data>
+  <data name="Leave empty for a self-built machine" xml:space="preserve">
+    <value>若為自組裝機器，請留空</value>
+  </data>
+  <data name="Leave empty to fit the content" xml:space="preserve">
+    <value>留空以自適應內容</value>
+  </data>
+  <data name="Left empty: up to 3 side by side. 1 puts them one below the other." xml:space="preserve">
+    <value>留空：最多 3 個並排。填 1 則上下排列。</value>
+  </data>
+  <data name="Left out details the editor can't hold yet: {0}." xml:space="preserve">
+    <value>已省略編輯器尚無法容納的詳細資訊：{0}。</value>
+  </data>
+  <data name="Left out entries that repeat a device: {0}." xml:space="preserve">
+    <value>已省略重複某裝置的項目：{0}。</value>
+  </data>
+  <data name="Left out references to networks that are not in the networks list: {0}." xml:space="preserve">
+    <value>已省略對網路清單中不存在的網路的引用：{0}。</value>
+  </data>
+  <data name="Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet." xml:space="preserve">
+    <value>已省略 SSID 的 Wi-Fi 頻段：編輯器尚無對應位置。</value>
+  </data>
+  <data name="Legend" xml:space="preserve">
+    <value>圖例</value>
+  </data>
+  <data name="Let an AI assistant such as Claude Code build and change this diagram with you" xml:space="preserve">
+    <value>讓 Claude Code 等 AI 助理與你一起建置和修改此拓撲圖</value>
+  </data>
+  <data name="Let go of the selected ports, then of the card" xml:space="preserve">
+    <value>先鬆開所選連接埠，再鬆開卡片</value>
+  </data>
+  <data name="Like a 24- or 48-port switch" xml:space="preserve">
+    <value>如同 24 或 48 埠交換器</value>
+  </data>
+  <data name="Like a switch: jacks with network ticks" xml:space="preserve">
+    <value>如同交換器：插孔附網路刻度</value>
+  </data>
+  <data name="Like an RJ45 port." xml:space="preserve">
+    <value>如同 RJ45 連接埠。</value>
+  </data>
+  <data name="Line" xml:space="preserve">
+    <value>線條</value>
+  </data>
+  <data name="Line at the top of the zone" xml:space="preserve">
+    <value>分區頂部的線條</value>
+  </data>
+  <data name="Line width = speed" xml:space="preserve">
+    <value>線寬 = 速度</value>
+  </data>
+  <data name="Line width follows the speed" xml:space="preserve">
+    <value>線寬隨速度變化</value>
+  </data>
+  <data name="Line widths per speed come from the theme; each cable's speed is set on the cable." xml:space="preserve">
+    <value>各速度對應的線寬來自主題；每條網路線的速度在網路線上設定。</value>
+  </data>
+  <data name="Link" xml:space="preserve">
+    <value>連結</value>
+  </data>
+  <data name="Link aggregation" xml:space="preserve">
+    <value>連結聚合</value>
+  </data>
+  <data name="Link deleted." xml:space="preserve">
+    <value>連結已刪除。</value>
+  </data>
+  <data name="Link speed" xml:space="preserve">
+    <value>連結速度</value>
+  </data>
+  <data name="Link type {0}" xml:space="preserve">
+    <value>連結類型 {0}</value>
+  </data>
+  <data name="Link type “{0}” can't be read: {1}" xml:space="preserve">
+    <value>無法讀取連結類型「{0}」：{1}</value>
+  </data>
+  <data name="Link type “{0}” has the key “{1}” of a link type before it; kept the first." xml:space="preserve">
+    <value>連結類型「{0}」的鍵「{1}」與前面的連結類型相同；已保留第一個。</value>
+  </data>
+  <data name="Link type “{0}” is not valid: {1}" xml:space="preserve">
+    <value>連結類型「{0}」無效：{1}</value>
+  </data>
+  <data name="Link types" xml:space="preserve">
+    <value>連結類型</value>
+  </data>
+  <data name="Link {0} to {1} as…" xml:space="preserve">
+    <value>將 {0} 與 {1} 連線為…</value>
+  </data>
+  <data name="Links" xml:space="preserve">
+    <value>連結</value>
+  </data>
+  <data name="Links are drawn in the diagram: change them there." xml:space="preserve">
+    <value>連結繪製在拓撲圖中：請在那裡修改。</value>
+  </data>
+  <data name="Lists every network with subnet and policy" xml:space="preserve">
+    <value>列出每個網路及其子網路與政策</value>
+  </data>
+  <data name="Load example lab" xml:space="preserve">
+    <value>載入範例實驗室</value>
+  </data>
+  <data name="Load small lab" xml:space="preserve">
+    <value>載入小型實驗室</value>
+  </data>
+  <data name="Loading the example" xml:space="preserve">
+    <value>正在載入範例</value>
+  </data>
+  <data name="Loading the icon list…" xml:space="preserve">
+    <value>正在載入圖示清單…</value>
+  </data>
+  <data name="Local name" xml:space="preserve">
+    <value>本機名稱</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Lock" xml:space="preserve">
+    <value>鎖定</value>
+  </data>
+  <data name="Lock it in place on the canvas (Ctrl+Shift+L)" xml:space="preserve">
+    <value>將其鎖定在畫布上（Ctrl+Shift+L）</value>
+  </data>
+  <data name="Lock or unlock (a locked one stays in place; click its name to select it)" xml:space="preserve">
+    <value>鎖定或解鎖（鎖定後保持原位；點選其名稱以選取）</value>
+  </data>
+  <data name="Lock them all in place" xml:space="preserve">
+    <value>將它們全部鎖定</value>
+  </data>
+  <data name="Lock {0}" xml:space="preserve">
+    <value>鎖定 {0}</value>
+  </data>
+  <data name="Lock {0} items" xml:space="preserve">
+    <value>鎖定 {0} 個項目</value>
+  </data>
+  <data name="Locked" xml:space="preserve">
+    <value>已鎖定</value>
+  </data>
+  <data name="Locked ones stay where they are. For the {0} cards, areas, notes and panels among them." xml:space="preserve">
+    <value>鎖定的項目保持原位，其中包含 {0} 個卡片、區域、備註和面板。</value>
+  </data>
+  <data name="Locked ones stay where they are: they can't be dragged, resized or box-selected." xml:space="preserve">
+    <value>鎖定的項目保持原位：無法拖曳、調整大小或框選。</value>
+  </data>
+  <data name="Locked {0} items: they stay where they are." xml:space="preserve">
+    <value>已鎖定 {0} 個項目：它們保持原位。</value>
+  </data>
+  <data name="Locked “{0}”: it stays where it is. Click its name to select it." xml:space="preserve">
+    <value>已鎖定「{0}」：它保持原位。點選其名稱以選取它。</value>
+  </data>
+  <data name="Locked: click to unlock (Ctrl+Shift+L)" xml:space="preserve">
+    <value>已鎖定：點選解鎖（Ctrl+Shift+L）</value>
+  </data>
+  <data name="Long dashes" xml:space="preserve">
+    <value>長虛線</value>
+  </data>
+  <data name="MAC" xml:space="preserve">
+    <value>MAC</value>
+  </data>
+  <data name="MAC {0}" xml:space="preserve">
+    <value>MAC {0}</value>
+  </data>
+  <data name="MAC {0} added" xml:space="preserve">
+    <value>已新增 MAC {0}</value>
+  </data>
+  <data name="MAC {0} → {1}" xml:space="preserve">
+    <value>MAC {0} → {1}</value>
+  </data>
+  <data name="Made 1 host a member of the overlay network &quot;{0}&quot;: {1}." xml:space="preserve">
+    <value>已將 1 台主機設為疊加網路「{0}」的成員：{1}。</value>
+  </data>
+  <data name="Made 1 link besides the cables from what the old file describes:" xml:space="preserve">
+    <value>根據舊檔案的描述，除網路線外還建立了 1 條連結：</value>
+  </data>
+  <data name="Made them members of {0}." xml:space="preserve">
+    <value>已將它們設為 {0} 的成員。</value>
+  </data>
+  <data name="Made {0} hosts members of the overlay network &quot;{1}&quot;: {2}." xml:space="preserve">
+    <value>已將 {0} 台主機設為疊加網路「{1}」的成員：{2}。</value>
+  </data>
+  <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
+    <value>根據舊檔案的描述，除網路線外還建立了 {0} 條連結（拓撲圖擁擠時可用工具列中的圖層隱藏某類內容）：</value>
+  </data>
+  <data name="Make them all members of {0}" xml:space="preserve">
+    <value>將它們全部設為 {0} 的成員</value>
+  </data>
+  <data name="Matches" xml:space="preserve">
+    <value>符合項目</value>
+  </data>
+  <data name="Member of" xml:space="preserve">
+    <value>所屬網路</value>
+  </data>
+  <data name="Member of {0}" xml:space="preserve">
+    <value>{0} 的成員</value>
+  </data>
+  <data name="Members" xml:space="preserve">
+    <value>成員</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>記憶體</value>
+  </data>
+  <data name="Minimum width" xml:space="preserve">
+    <value>最小寬度</value>
+  </data>
+  <data name="Mixed" xml:space="preserve">
+    <value>混合</value>
+  </data>
+  <data name="Model" xml:space="preserve">
+    <value>型號</value>
+  </data>
+  <data name="Modem / ONT / ISP router with a port row" xml:space="preserve">
+    <value>帶連接埠列的數據機 / ONT / 電信業者路由器</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="More for the list" xml:space="preserve">
+    <value>清單的更多選項</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Move between cells; Tab after the last one goes to the add row" xml:space="preserve">
+    <value>在儲存格之間移動；在最後一個儲存格按 Tab 跳到新增列</value>
+  </data>
+  <data name="Move between rows; the details follow" xml:space="preserve">
+    <value>在列之間移動；詳細資訊隨之切換</value>
+  </data>
+  <data name="Move down" xml:space="preserve">
+    <value>下移</value>
+  </data>
+  <data name="Move hardware" xml:space="preserve">
+    <value>移動硬體</value>
+  </data>
+  <data name="Move into" xml:space="preserve">
+    <value>移入</value>
+  </data>
+  <data name="Move it into another container" xml:space="preserve">
+    <value>將其移入另一個容器</value>
+  </data>
+  <data name="Move label" xml:space="preserve">
+    <value>移動標籤</value>
+  </data>
+  <data name="Move service" xml:space="preserve">
+    <value>移動服務</value>
+  </data>
+  <data name="Move the choice; Enter takes it" xml:space="preserve">
+    <value>移動選擇項；Enter 確認</value>
+  </data>
+  <data name="Move through the tree, fold and unfold" xml:space="preserve">
+    <value>在樹中移動，摺疊和展開</value>
+  </data>
+  <data name="Move to…" xml:space="preserve">
+    <value>移動到…</value>
+  </data>
+  <data name="Move up" xml:space="preserve">
+    <value>上移</value>
+  </data>
+  <data name="Move without snapping" xml:space="preserve">
+    <value>移動時不貼齊</value>
+  </data>
+  <data name="Move “{0}” to…" xml:space="preserve">
+    <value>將「{0}」移動到…</value>
+  </data>
+  <data name="Moved {0} to {1}." xml:space="preserve">
+    <value>已將 {0} 移動到 {1}。</value>
+  </data>
+  <data name="Moved “{0}” to {1}." xml:space="preserve">
+    <value>已將「{0}」移動到 {1}。</value>
+  </data>
+  <data name="NAS" xml:space="preserve">
+    <value>NAS</value>
+  </data>
+  <data name="NAS, switch, single-board…" xml:space="preserve">
+    <value>NAS、交換器、單板機…</value>
+  </data>
+  <data name="NODES" xml:space="preserve">
+    <value>節點</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="Name of field {0}" xml:space="preserve">
+    <value>欄位 {0} 的名稱</value>
+  </data>
+  <data name="Name when redacted" xml:space="preserve">
+    <value>遮蔽時的名稱</value>
+  </data>
+  <data name="Name, IP, network, tag…" xml:space="preserve">
+    <value>名稱、IP、網路、標籤…</value>
+  </data>
+  <data name="Name, IP, tag…" xml:space="preserve">
+    <value>名稱、IP、標籤…</value>
+  </data>
+  <data name="Name, IP, type…" xml:space="preserve">
+    <value>名稱、IP、類型…</value>
+  </data>
+  <data name="Name, addresses, ports, links and what they hold stay." xml:space="preserve">
+    <value>名稱、位址、連接埠、連結及其容納的內容均保留。</value>
+  </data>
+  <data name="Narrow (44 px, like coax)" xml:space="preserve">
+    <value>窄（44 px，如同軸）</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>網路</value>
+  </data>
+  <data name="Network cable" xml:space="preserve">
+    <value>網路線</value>
+  </data>
+  <data name="Network of port {0}" xml:space="preserve">
+    <value>連接埠 {0} 的網路</value>
+  </data>
+  <data name="Network over the mains wiring, between two powerline (PLC) adapters or the devices behind them. Drag any stretch or corner of the link to route it by hand; right-click it to add a bend." xml:space="preserve">
+    <value>透過電線傳輸的網路，位於兩個電力線（PLC）轉接器或其背後的裝置之間。拖曳連結的任意一段或轉角可手動繞線；按右鍵可新增一個彎折。</value>
+  </data>
+  <data name="Network part" xml:space="preserve">
+    <value>網路部分</value>
+  </data>
+  <data name="Network table" xml:space="preserve">
+    <value>網路表</value>
+  </data>
+  <data name="Network {0}" xml:space="preserve">
+    <value>網路 {0}</value>
+  </data>
+  <data name="Network, overlay networks, tags, a field or the type, in the properties panel" xml:space="preserve">
+    <value>屬性面板中的網路、疊加網路、標籤、某個欄位或類型</value>
+  </data>
+  <data name="Networks" xml:space="preserve">
+    <value>網路</value>
+  </data>
+  <data name="Networks colour cables, ports and cards. Add your LAN, and any VLANs, guest or VPN networks." xml:space="preserve">
+    <value>網路為網路線、連接埠和卡片著色。新增你的 LAN，以及任何 VLAN、訪客或 VPN 網路。</value>
+  </data>
+  <data name="Networks on these ports" xml:space="preserve">
+    <value>這些連接埠上的網路</value>
+  </data>
+  <data name="Networks on this port" xml:space="preserve">
+    <value>此連接埠上的網路</value>
+  </data>
+  <data name="Neutral border: the device carries several networks (tagged VLANs)" xml:space="preserve">
+    <value>中性邊框：裝置承載多個網路（已標記 VLAN）</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="New diagram" xml:space="preserve">
+    <value>新拓撲圖</value>
+  </data>
+  <data name="New label" xml:space="preserve">
+    <value>新標籤</value>
+  </data>
+  <data name="New network “{0}”" xml:space="preserve">
+    <value>新網路「{0}」</value>
+  </data>
+  <data name="New port" xml:space="preserve">
+    <value>新連接埠</value>
+  </data>
+  <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
+    <value>未找到這些連接埠對應的裝置，已保留插孔下方的文字：{0}</value>
+  </data>
+  <data name="No devices to pick yet" xml:space="preserve">
+    <value>尚無可選裝置</value>
+  </data>
+  <data name="No devices yet" xml:space="preserve">
+    <value>尚無裝置</value>
+  </data>
+  <data name="No icon matches “{0}”." xml:space="preserve">
+    <value>沒有圖示與「{0}」符合。</value>
+  </data>
+  <data name="No link types yet" xml:space="preserve">
+    <value>尚無連結類型</value>
+  </data>
+  <data name="No links yet. Cables, power, Wi-Fi, tunnels and flows you add can be shown or hidden here." xml:space="preserve">
+    <value>尚無連結。你新增的纜線、電源、Wi-Fi、通道和流向可在此顯示或隱藏。</value>
+  </data>
+  <data name="No links yet. Use Connect to…, drag from a port to another device's port, or drag the dot on the selected card to another card or chip." xml:space="preserve">
+    <value>尚無連結。可使用「連線到…」，或從一個連接埠拖到另一裝置的連接埠，或把所選卡片上的圓點拖到另一張卡片或小卡上。</value>
+  </data>
+  <data name="No links yet. Use Connect to…, or drag the dot on the selected card or chip to another one." xml:space="preserve">
+    <value>尚無連結。可使用「連線到…」，或把所選卡片或小卡上的圓點拖到另一個上。</value>
+  </data>
+  <data name="No location" xml:space="preserve">
+    <value>無位置</value>
+  </data>
+  <data name="No network" xml:space="preserve">
+    <value>無網路</value>
+  </data>
+  <data name="No network yet: {0}." xml:space="preserve">
+    <value>尚無網路：{0}。</value>
+  </data>
+  <data name="No networks yet" xml:space="preserve">
+    <value>尚無網路</value>
+  </data>
+  <data name="No networks yet. Add your LAN to colour these ports and their cables; more networks go in the Networks tab." xml:space="preserve">
+    <value>尚無網路。新增你的 LAN 以為這些連接埠及其纜線著色；更多網路請在「網路」分頁中新增。</value>
+  </data>
+  <data name="No networks yet. Add your LAN to colour this port and its cable; more networks go in the Networks tab." xml:space="preserve">
+    <value>尚無網路。新增你的 LAN 以為該連接埠及其纜線著色；更多網路請在「網路」分頁中新增。</value>
+  </data>
+  <data name="No new types" xml:space="preserve">
+    <value>沒有新類型</value>
+  </data>
+  <data name="No port types yet" xml:space="preserve">
+    <value>尚無連接埠類型</value>
+  </data>
+  <data name="No port: the card" xml:space="preserve">
+    <value>無連接埠：卡片</value>
+  </data>
+  <data name="No ports yet. Add one to plug a cable in." xml:space="preserve">
+    <value>尚無連接埠。新增一個連接埠以插入纜線。</value>
+  </data>
+  <data name="Nodes" xml:space="preserve">
+    <value>節點</value>
+  </data>
+  <data name="Nodes of {0}" xml:space="preserve">
+    <value>{0} 的節點</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>無</value>
+  </data>
+  <data name="Normal (48 px, like RJ45)" xml:space="preserve">
+    <value>一般（48 px，如 RJ45）</value>
+  </data>
+  <data name="Not now" xml:space="preserve">
+    <value>稍後再說</value>
+  </data>
+  <data name="Not set" xml:space="preserve">
+    <value>未設定</value>
+  </data>
+  <data name="Not used yet" xml:space="preserve">
+    <value>尚未使用</value>
+  </data>
+  <data name="Note" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="Notes" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="Notes and details" xml:space="preserve">
+    <value>備註與詳細資訊</value>
+  </data>
+  <data name="Notes can have several lines: edit them in the panel." xml:space="preserve">
+    <value>備註可以有多行：請在面板中編輯。</value>
+  </data>
+  <data name="Nothing" xml:space="preserve">
+    <value>無</value>
+  </data>
+  <data name="Nothing in this diagram yet" xml:space="preserve">
+    <value>該拓撲圖中尚無內容</value>
+  </data>
+  <data name="Nothing inside yet. Drag cards onto the area, or make it bigger around them: a card is inside when its middle is." xml:space="preserve">
+    <value>內部尚無內容。將卡片拖到該區域上，或把區域擴大到卡片周圍：卡片中心位於其中即算在內部。</value>
+  </data>
+  <data name="Nothing matches “{0}”" xml:space="preserve">
+    <value>沒有內容與「{0}」符合</value>
+  </data>
+  <data name="Nothing selected" xml:space="preserve">
+    <value>未選取任何內容</value>
+  </data>
+  <data name="Nothing to change: every row matches a card that already has these details, or was skipped." xml:space="preserve">
+    <value>無需更改：每一列都對應到已有這些詳細資訊的卡片，或已被跳過。</value>
+  </data>
+  <data name="Nothing to paste here." xml:space="preserve">
+    <value>此處無可貼上內容。</value>
+  </data>
+  <data name="Now in {0}, outside {1} ({2})." xml:space="preserve">
+    <value>現位於 {0}，在 {1}（{2}）之外。</value>
+  </data>
+  <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
+    <value>微移（Shift：步幅更大）</value>
+  </data>
+  <data name="OS" xml:space="preserve">
+    <value>OS</value>
+  </data>
+  <data name="OS {0}" xml:space="preserve">
+    <value>OS {0}</value>
+  </data>
+  <data name="On a trunk" xml:space="preserve">
+    <value>在Trunk上</value>
+  </data>
+  <data name="On card" xml:space="preserve">
+    <value>在卡片上</value>
+  </data>
+  <data name="On the canvas" xml:space="preserve">
+    <value>在畫布上</value>
+  </data>
+  <data name="One adapter of a powerline (PLC) pair: cable it to a device and link it to its partner" xml:space="preserve">
+    <value>電力線（PLC）一對轉接器中的一個：用纜線將其連線到裝置，並與配對的另一個建立連結</value>
+  </data>
+  <data name="One container: a compact chip in a zone, a wide card directly in a device" xml:space="preserve">
+    <value>一個容器：在分區中是小卡，直接放在裝置中是寬卡片</value>
+  </data>
+  <data name="One end" xml:space="preserve">
+    <value>一端</value>
+  </data>
+  <data name="One entry per vdev or disk group (data, special, log, cache…): its layout, its disks and their model. Each disk is drawn on the pool." xml:space="preserve">
+    <value>每個 vdev 或磁碟組（data、special、log、cache…）一個項目：其版面配置、磁碟及其型號。每個磁碟都繪製在儲存池上。</value>
+  </data>
+  <data name="One line on what this network may reach, e.g. internet only" xml:space="preserve">
+    <value>用一行說明該網路可以存取什麼，例如僅網際網路</value>
+  </data>
+  <data name="One row per app in a container (e.g. Docker), or per dataset or share in a storage pool." xml:space="preserve">
+    <value>容器（如 Docker）中的每個應用程式一列，或儲存池中的每個資料集或共用一列。</value>
+  </data>
+  <data name="One row per dataset or share, with SMB, NFS or its size as the note." xml:space="preserve">
+    <value>每個資料集或共用一列，以 SMB、NFS 或其大小作為備註。</value>
+  </data>
+  <data name="Only networks with a VLAN ID can be tagged. Give one an ID in the Networks tab." xml:space="preserve">
+    <value>只有帶 VLAN ID 的網路才能加上標記。請在「網路」分頁中為其設定 ID。</value>
+  </data>
+  <data name="Only this device" xml:space="preserve">
+    <value>僅此裝置</value>
+  </data>
+  <data name="Only this item" xml:space="preserve">
+    <value>僅此項目</value>
+  </data>
+  <data name="Only when it differs from the network of the item it is in" xml:space="preserve">
+    <value>僅當與其所屬項目的網路不同時</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="Open a .homelab.json file (Ctrl+O)" xml:space="preserve">
+    <value>開啟 .homelab.json 檔案（Ctrl+O）</value>
+  </data>
+  <data name="Open a copy of your diagram from the release version" xml:space="preserve">
+    <value>從正式版開啟你的拓撲圖副本</value>
+  </data>
+  <data name="Open a project file" xml:space="preserve">
+    <value>開啟專案檔案</value>
+  </data>
+  <data name="Open file…" xml:space="preserve">
+    <value>開啟檔案…</value>
+  </data>
+  <data name="Open project from clipboard" xml:space="preserve">
+    <value>從剪貼簿開啟專案</value>
+  </data>
+  <data name="Open project…" xml:space="preserve">
+    <value>開啟專案…</value>
+  </data>
+  <data name="Open the link" xml:space="preserve">
+    <value>開啟連結</value>
+  </data>
+  <data name="Open the release version" xml:space="preserve">
+    <value>開啟正式版</value>
+  </data>
+  <data name="Open {0} in a new tab" xml:space="preserve">
+    <value>在新分頁中開啟 {0}</value>
+  </data>
+  <data name="Opened a copy of “{0}” from the release version. Changes here stay in the preview." xml:space="preserve">
+    <value>已從正式版開啟「{0}」的副本。此處的變更只保留在預覽版。</value>
+  </data>
+  <data name="Opening a project from the clipboard" xml:space="preserve">
+    <value>正在從剪貼簿開啟專案</value>
+  </data>
+  <data name="Opening another file" xml:space="preserve">
+    <value>正在開啟另一個檔案</value>
+  </data>
+  <data name="Opening the copy from the release version" xml:space="preserve">
+    <value>正在開啟來自正式版的副本</value>
+  </data>
+  <data name="Operating system" xml:space="preserve">
+    <value>作業系統</value>
+  </data>
+  <data name="Optional heading for chips inside a zone" xml:space="preserve">
+    <value>分區內小卡的可選標題</value>
+  </data>
+  <data name="Optional short texts under the title, e.g. a location or a version." xml:space="preserve">
+    <value>標題下方的可選簡短文字，例如位置或版本。</value>
+  </data>
+  <data name="Optional, shown before the name in the network table" xml:space="preserve">
+    <value>可選，在網路表格中顯示於名稱之前</value>
+  </data>
+  <data name="Options this type doesn't need are under Show all options, at the end." xml:space="preserve">
+    <value>此類型不需要的選項位於末尾的「顯示所有選項」下。</value>
+  </data>
+  <data name="Or drag an end of the selected link onto another port, card or chip." xml:space="preserve">
+    <value>或把所選連結的一端拖到另一個連接埠、卡片或小卡上。</value>
+  </data>
+  <data name="Or drag the chip to another column" xml:space="preserve">
+    <value>或把小卡拖到另一欄</value>
+  </data>
+  <data name="Or drag the group to another column" xml:space="preserve">
+    <value>或把群組拖到另一欄</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="Other (USB, serial, fiber…)" xml:space="preserve">
+    <value>其他（USB、串列連接埠、光纖…）</value>
+  </data>
+  <data name="Other assistants" xml:space="preserve">
+    <value>其他助理</value>
+  </data>
+  <data name="Other device" xml:space="preserve">
+    <value>其他裝置</value>
+  </data>
+  <data name="Other device ({0})" xml:space="preserve">
+    <value>其他裝置（{0}）</value>
+  </data>
+  <data name="Other end" xml:space="preserve">
+    <value>另一端</value>
+  </data>
+  <data name="Other links" xml:space="preserve">
+    <value>其他連結</value>
+  </data>
+  <data name="Outline" xml:space="preserve">
+    <value>大綱</value>
+  </data>
+  <data name="Outline and search (Ctrl+F)" xml:space="preserve">
+    <value>大綱與搜尋（Ctrl+F）</value>
+  </data>
+  <data name="Outside {0} ({1})." xml:space="preserve">
+    <value>在 {0}（{1}）之外。</value>
+  </data>
+  <data name="Over plain http the browser doesn't let the editor read the clipboard. Save the JSON as a file and open it." xml:space="preserve">
+    <value>透過一般 HTTP 連線時，瀏覽器不允許編輯器讀取剪貼簿。請將 JSON 另存為檔案再開啟。</value>
+  </data>
+  <data name="Overlay dots" xml:space="preserve">
+    <value>疊加網路圓點</value>
+  </data>
+  <data name="Overlay network" xml:space="preserve">
+    <value>疊加網路</value>
+  </data>
+  <data name="Overlay networks" xml:space="preserve">
+    <value>疊加網路</value>
+  </data>
+  <data name="Overlay networks such as Tailscale: a member shows a dot in the network's colour." xml:space="preserve">
+    <value>Tailscale 等疊加網路：成員會顯示該網路顏色的圓點。</value>
+  </data>
+  <data name="Own type ({0})" xml:space="preserve">
+    <value>自訂類型（{0}）</value>
+  </data>
+  <data name="PDU" xml:space="preserve">
+    <value>PDU</value>
+  </data>
+  <data name="Pan" xml:space="preserve">
+    <value>平移</value>
+  </data>
+  <data name="Panels" xml:space="preserve">
+    <value>面板</value>
+  </data>
+  <data name="Part" xml:space="preserve">
+    <value>元件</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>貼上</value>
+  </data>
+  <data name="Paste here" xml:space="preserve">
+    <value>貼上到此處</value>
+  </data>
+  <data name="Phone / client" xml:space="preserve">
+    <value>手機 / 用戶端</value>
+  </data>
+  <data name="Phone, tablet, TV or another end device" xml:space="preserve">
+    <value>手機、平板、電視或其他終端裝置</value>
+  </data>
+  <data name="PiKVM and the like: a server's screen and keyboard over the network" xml:space="preserve">
+    <value>PiKVM 之類：透過網路存取伺服器的螢幕和鍵盤</value>
+  </data>
+  <data name="Pick a cluster's nodes in the cluster's panel." xml:space="preserve">
+    <value>請在叢集的面板中選擇叢集的節點。</value>
+  </data>
+  <data name="Picture" xml:space="preserve">
+    <value>圖片</value>
+  </data>
+  <data name="Places" xml:space="preserve">
+    <value>場所</value>
+  </data>
+  <data name="Plug" xml:space="preserve">
+    <value>插頭</value>
+  </data>
+  <data name="Plug it into another port, card or chip" xml:space="preserve">
+    <value>把它插入另一個連接埠、卡片或小卡</value>
+  </data>
+  <data name="Plugged into another card: the cable left the bond." xml:space="preserve">
+    <value>已插入另一張卡片：纜線脫離了聚合。</value>
+  </data>
+  <data name="Plugged into {0} {1}." xml:space="preserve">
+    <value>已插入 {0} {1}。</value>
+  </data>
+  <data name="Plugged into {0}." xml:space="preserve">
+    <value>已插入 {0}。</value>
+  </data>
+  <data name="PoE+" xml:space="preserve">
+    <value>PoE+</value>
+  </data>
+  <data name="Pod" xml:space="preserve">
+    <value>Pod</value>
+  </data>
+  <data name="Policy" xml:space="preserve">
+    <value>政策</value>
+  </data>
+  <data name="Pool or volume: its disks, how full it is, its datasets and shares" xml:space="preserve">
+    <value>儲存池或磁碟區：磁碟、使用量、資料集和共用資料夾</value>
+  </data>
+  <data name="Pools, containers or apps with an address of their own that run in it, such as a TrueNAS VM's pools or a Docker VM's containers. They are drawn inside its card." xml:space="preserve">
+    <value>在其中執行且擁有獨立位址的儲存池、容器或應用程式，例如 TrueNAS 虛擬機器的儲存池或 Docker 虛擬機器的容器。它們繪製在其卡片內部。</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>連接埠</value>
+  </data>
+  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>連接埠轉送保留在備註「Open to the internet」中，因為檔案中沒有內容符合其指向的名稱：{0}。</value>
+  </data>
+  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>連接埠轉送保留在備註「Open to the internet」中，因為其指向的名稱符合多個項目：{0}。</value>
+  </data>
+  <data name="Port network ticks" xml:space="preserve">
+    <value>連接埠網路刻度</value>
+  </data>
+  <data name="Port opening" xml:space="preserve">
+    <value>連接埠開口</value>
+  </data>
+  <data name="Port order" xml:space="preserve">
+    <value>連接埠順序</value>
+  </data>
+  <data name="Port type {0}" xml:space="preserve">
+    <value>連接埠類型 {0}</value>
+  </data>
+  <data name="Port type “{0}” can't be read: {1}" xml:space="preserve">
+    <value>無法讀取連接埠類型「{0}」：{1}</value>
+  </data>
+  <data name="Port type “{0}” has the key “{1}” of a port type before it; kept the first." xml:space="preserve">
+    <value>連接埠類型「{0}」的鍵「{1}」與前面的連接埠類型相同；已保留第一個。</value>
+  </data>
+  <data name="Port type “{0}” is not valid: {1}" xml:space="preserve">
+    <value>連接埠類型「{0}」無效：{1}</value>
+  </data>
+  <data name="Port types" xml:space="preserve">
+    <value>連接埠類型</value>
+  </data>
+  <data name="Port {0} of {1}" xml:space="preserve">
+    <value>{1} 的連接埠 {0}</value>
+  </data>
+  <data name="Port {1} on {0} has more than one link" xml:space="preserve">
+    <value>{0} 的連接埠 {1} 有多條連結</value>
+  </data>
+  <data name="Port {1} on {0} is of the port type “{2}”, which the project doesn't define: it is drawn as a plain jack" xml:space="preserve">
+    <value>{0} 的連接埠 {1} 屬於專案未定義的連接埠類型「{2}」：以一般插孔繪製</value>
+  </data>
+  <data name="Port {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 的連接埠 {1} 使用了不存在的網路「{2}」</value>
+  </data>
+  <data name="Ports" xml:space="preserve">
+    <value>連接埠</value>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>電源</value>
+  </data>
+  <data name="Power from {0} goes to {1}; power runs between devices" xml:space="preserve">
+    <value>電源從 {0} 傳到 {1}；電源連結在裝置之間延伸</value>
+  </data>
+  <data name="Power link" xml:space="preserve">
+    <value>電源連結</value>
+  </data>
+  <data name="Power runs from the UPS or PDU to what it feeds; the plug marks the powered end." xml:space="preserve">
+    <value>電源從 UPS 或 PDU 傳到其供電物件；插頭標記受電端。</value>
+  </data>
+  <data name="Power strip with switched or metered outlets" xml:space="preserve">
+    <value>帶開關或計量插座的電源插排</value>
+  </data>
+  <data name="Powered by" xml:space="preserve">
+    <value>供電來源</value>
+  </data>
+  <data name="Powerline" xml:space="preserve">
+    <value>電力線</value>
+  </data>
+  <data name="Powerline adapter" xml:space="preserve">
+    <value>電力線轉接器</value>
+  </data>
+  <data name="Powerline from {0} goes to {1}; powerline runs between devices" xml:space="preserve">
+    <value>來自 {0} 的電力線連向 {1}；電力線在裝置之間傳輸</value>
+  </data>
+  <data name="Powerline link" xml:space="preserve">
+    <value>電力線連結</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>預覽</value>
+  </data>
+  <data name="Preview of the next version" xml:space="preserve">
+    <value>下一版的預覽版</value>
+  </data>
+  <data name="Printer, camera or any other box with a network port" xml:space="preserve">
+    <value>印表機、攝影機或任何帶網路連接埠的裝置</value>
+  </data>
+  <data name="Privacy" xml:space="preserve">
+    <value>隱私</value>
+  </data>
+  <data name="Problems" xml:space="preserve">
+    <value>問題</value>
+  </data>
+  <data name="Project" xml:space="preserve">
+    <value>專案</value>
+  </data>
+  <data name="Project copied. Paste it into your AI chat." xml:space="preserve">
+    <value>專案已複製。請將其貼上到你的 AI 聊天中。</value>
+  </data>
+  <data name="Project title, author and date" xml:space="preserve">
+    <value>專案標題、作者和日期</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>屬性</value>
+  </data>
+  <data name="Proxmox VMID, pod or container name; shown after the type" xml:space="preserve">
+    <value>Proxmox VMID、pod 或容器名稱；顯示在類型之後</value>
+  </data>
+  <data name="Proxmox, k3s or Swarm cluster: pick its nodes, put its workloads inside" xml:space="preserve">
+    <value>Proxmox、k3s 或 Swarm 叢集：選擇其節點，把工作負載放在內部</value>
+  </data>
+  <data name="Public" xml:space="preserve">
+    <value>公開</value>
+  </data>
+  <data name="Public host" xml:space="preserve">
+    <value>公開主機</value>
+  </data>
+  <data name="Public hostname" xml:space="preserve">
+    <value>公開主機名稱</value>
+  </data>
+  <data name="Public hosts are shown as host.domain. Hidden in redacted exports." xml:space="preserve">
+    <value>公開主機顯示為 host.domain。在遮蔽匯出中隱藏。</value>
+  </data>
+  <data name="Purchased" xml:space="preserve">
+    <value>購買日期</value>
+  </data>
+  <data name="Put in a zone" xml:space="preserve">
+    <value>放入分區</value>
+  </data>
+  <data name="Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor." xml:space="preserve">
+    <value>填入下載檔案中 HomelabDiagram.Server 的完整路徑（Windows 上為 HomelabDiagram.Server.exe）：Claude Desktop 會啟動它，並將 Claude 的呼叫轉發給本編輯器。</value>
+  </data>
+  <data name="Put in the token that is set as HOMELAB_MCP_TOKEN on the server." xml:space="preserve">
+    <value>填入伺服器上設定為 HOMELAB_MCP_TOKEN 的權杖。</value>
+  </data>
+  <data name="Put them on" xml:space="preserve">
+    <value>將其放到</value>
+  </data>
+  <data name="Put them on {0}." xml:space="preserve">
+    <value>將其放到 {0}。</value>
+  </data>
+  <data name="Put {0} on the new network {1}: set its subnet in the Networks tab." xml:space="preserve">
+    <value>把 {0} 放到新網路 {1}：請在「網路」分頁中設定其子網路。</value>
+  </data>
+  <data name="Put {0} rows on {1}." xml:space="preserve">
+    <value>把 {0} 列放到 {1}。</value>
+  </data>
+  <data name="Rack" xml:space="preserve">
+    <value>機櫃</value>
+  </data>
+  <data name="Rack 1" xml:space="preserve">
+    <value>機櫃 1</value>
+  </data>
+  <data name="Rack position" xml:space="preserve">
+    <value>機櫃位置</value>
+  </data>
+  <data name="Raspberry Pi and the like; holds apps and containers" xml:space="preserve">
+    <value>Raspberry Pi之類；執行應用程式和容器</value>
+  </data>
+  <data name="Re-plug" xml:space="preserve">
+    <value>改接</value>
+  </data>
+  <data name="Re-plug link" xml:space="preserve">
+    <value>改接連結</value>
+  </data>
+  <data name="Reachable from" xml:space="preserve">
+    <value>可從何處存取</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as devices; check their role and type: {1}." xml:space="preserve">
+    <value>將「{0}」讀取為裝置；檢查其角色和類型：{1}。</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as the cluster {1} with {2} nodes: {3}." xml:space="preserve">
+    <value>將「{0}」讀取為叢集 {1}，含 {2} 個節點：{3}。</value>
+  </data>
+  <data name="Read &quot;{0}&quot; as {1} items in {2}: check that they run there." xml:space="preserve">
+    <value>將「{0}」讀取為 {2} 中的 {1} 個項目：確認它們在那裡執行。</value>
+  </data>
+  <data name="Redact private details" xml:space="preserve">
+    <value>遮蔽隱私資訊</value>
+  </data>
+  <data name="Redacted preview" xml:space="preserve">
+    <value>遮蔽預覽</value>
+  </data>
+  <data name="Redacted preview: the diagram with your domain, SSID names and public IP addresses hidden" xml:space="preserve">
+    <value>遮蔽預覽：隱藏了你的網域、SSID 名稱和公用 IP 位址的拓撲圖</value>
+  </data>
+  <data name="Redo" xml:space="preserve">
+    <value>重做</value>
+  </data>
+  <data name="Redo (Ctrl+Shift+Z)" xml:space="preserve">
+    <value>重做 (Ctrl+Shift+Z)</value>
+  </data>
+  <data name="Redo {0} (Ctrl+Shift+Z)" xml:space="preserve">
+    <value>重做 {0} (Ctrl+Shift+Z)</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="Remove corner" xml:space="preserve">
+    <value>移除轉角</value>
+  </data>
+  <data name="Remove field {0}" xml:space="preserve">
+    <value>移除欄位 {0}</value>
+  </data>
+  <data name="Remove from all" xml:space="preserve">
+    <value>從全部移除</value>
+  </data>
+  <data name="Remove from bond" xml:space="preserve">
+    <value>從聚合中移除</value>
+  </data>
+  <data name="Remove from the diagram (no card uses it)" xml:space="preserve">
+    <value>從拓撲圖中移除（沒有卡片使用它）</value>
+  </data>
+  <data name="Remove from the diagram and from the cards that use it ({0})" xml:space="preserve">
+    <value>從拓撲圖及使用它的卡片中移除（{0}）</value>
+  </data>
+  <data name="Remove icon" xml:space="preserve">
+    <value>移除圖示</value>
+  </data>
+  <data name="Remove icon {0}" xml:space="preserve">
+    <value>移除圖示 {0}</value>
+  </data>
+  <data name="Remove label {0}" xml:space="preserve">
+    <value>移除標籤 {0}</value>
+  </data>
+  <data name="Remove tag {0}" xml:space="preserve">
+    <value>移除標籤 {0}</value>
+  </data>
+  <data name="Remove tag {0} from all" xml:space="preserve">
+    <value>從全部移除標籤 {0}</value>
+  </data>
+  <data name="Remove {0} unused" xml:space="preserve">
+    <value>移除 {0} 個未使用的</value>
+  </data>
+  <data name="Removed the field {0}." xml:space="preserve">
+    <value>已移除欄位 {0}。</value>
+  </data>
+  <data name="Removed the tag “{0}”." xml:space="preserve">
+    <value>已移除標籤「{0}」。</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from the card that used it." xml:space="preserve">
+    <value>已從拓撲圖及使用它的卡片中移除「{0}」。</value>
+  </data>
+  <data name="Removed “{0}” from the diagram and from {1} cards." xml:space="preserve">
+    <value>已從拓撲圖中移除「{0}」，並從使用它的 {1} 張卡片中移除。</value>
+  </data>
+  <data name="Removed “{0}” from the diagram." xml:space="preserve">
+    <value>已從拓撲圖中移除「{0}」。</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>重新命名</value>
+  </data>
+  <data name="Rename bond" xml:space="preserve">
+    <value>重新命名聚合</value>
+  </data>
+  <data name="Renamed “{0}” to “{1}”." xml:space="preserve">
+    <value>已將「{0}」重新命名為「{1}」。</value>
+  </data>
+  <data name="Renumber {0}" xml:space="preserve">
+    <value>重新編址 {0}</value>
+  </data>
+  <data name="Renumber {0} (1 address)" xml:space="preserve">
+    <value>重新編址 {0}（1 個位址）</value>
+  </data>
+  <data name="Renumber {0} ({1} addresses)" xml:space="preserve">
+    <value>重新編址 {0}（{1} 個位址）</value>
+  </data>
+  <data name="Renumbering sets the network's subnet and moves every address in it. One undo reverts it all." xml:space="preserve">
+    <value>重新編址會設定網路的子網路並移動其中的每個位址。一次復原即可全部還原。</value>
+  </data>
+  <data name="Reorder" xml:space="preserve">
+    <value>重新排序</value>
+  </data>
+  <data name="Replace picture…" xml:space="preserve">
+    <value>更換圖片…</value>
+  </data>
+  <data name="Replacement domain" xml:space="preserve">
+    <value>替換網域</value>
+  </data>
+  <data name="Replaces your domain and public IP addresses and leaves out notes, links and fields, as set in the Project tab. Keep this on for anything you share." xml:space="preserve">
+    <value>按照「專案」分頁中的設定，替換你的網域和公用 IP 位址，並省略備註、連結和欄位。分享任何內容時請保持開啟。</value>
+  </data>
+  <data name="Replaces your domain, SSID names and public IP addresses and leaves out the fields shown on cards, as set in the Project tab. Keep this on for public posts." xml:space="preserve">
+    <value>按照「專案」分頁中的設定，替換你的網域、SSID 名稱和公用 IP 位址，並省略卡片上顯示的欄位。公開發文時請保持開啟。</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>重設</value>
+  </data>
+  <data name="Reset all colours" xml:space="preserve">
+    <value>重設所有顏色</value>
+  </data>
+  <data name="Reset all link routes" xml:space="preserve">
+    <value>重設所有連結路徑</value>
+  </data>
+  <data name="Reset colours" xml:space="preserve">
+    <value>重設顏色</value>
+  </data>
+  <data name="Reset label position" xml:space="preserve">
+    <value>重設標籤位置</value>
+  </data>
+  <data name="Reset route" xml:space="preserve">
+    <value>重設路徑</value>
+  </data>
+  <data name="Reset {0} to the theme colour" xml:space="preserve">
+    <value>將 {0} 重設為主題顏色</value>
+  </data>
+  <data name="Resize" xml:space="preserve">
+    <value>調整大小</value>
+  </data>
+  <data name="Resize the properties panel" xml:space="preserve">
+    <value>調整屬性面板大小</value>
+  </data>
+  <data name="Resize the sidebar" xml:space="preserve">
+    <value>調整側邊欄大小</value>
+  </data>
+  <data name="Resolution" xml:space="preserve">
+    <value>解析度</value>
+  </data>
+  <data name="Restoring your last diagram…" xml:space="preserve">
+    <value>正在還原你上次的拓撲圖…</value>
+  </data>
+  <data name="Reverse direction" xml:space="preserve">
+    <value>反轉方向</value>
+  </data>
+  <data name="Reverse link" xml:space="preserve">
+    <value>反轉連結</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="Room" xml:space="preserve">
+    <value>房間</value>
+  </data>
+  <data name="Room, rack, site…" xml:space="preserve">
+    <value>房間、機櫃、據點…</value>
+  </data>
+  <data name="Route link" xml:space="preserve">
+    <value>規劃連結路徑</value>
+  </data>
+  <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
+    <value>帶 WAN 和 LAN 連接埠的路由器/防火牆</value>
+  </data>
+  <data name="Rows" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="Rows come from the Networks tab." xml:space="preserve">
+    <value>列來自「網路」分頁。</value>
+  </data>
+  <data name="Rows find their card by name, then IP, then MAC. Nothing changes until you import; one undo takes it all back." xml:space="preserve">
+    <value>列會先按名稱、再按 IP、最後按 MAC 尋找對應的卡片。在你匯入之前不會有任何變化；一次復原即可全部撤回。</value>
+  </data>
+  <data name="Runs Docker" xml:space="preserve">
+    <value>執行 Docker</value>
+  </data>
+  <data name="Runs here" xml:space="preserve">
+    <value>在此執行</value>
+  </data>
+  <data name="Runs on" xml:space="preserve">
+    <value>執行於</value>
+  </data>
+  <data name="SERVICES" xml:space="preserve">
+    <value>服務</value>
+  </data>
+  <data name="SSIDs" xml:space="preserve">
+    <value>SSIDs</value>
+  </data>
+  <data name="Save changes first?" xml:space="preserve">
+    <value>先儲存更改嗎？</value>
+  </data>
+  <data name="Save file" xml:space="preserve">
+    <value>儲存檔案</value>
+  </data>
+  <data name="Save project" xml:space="preserve">
+    <value>儲存專案</value>
+  </data>
+  <data name="Save the list as CSV or Markdown (Ctrl+E)" xml:space="preserve">
+    <value>將清單儲存為 CSV 或 Markdown (Ctrl+E)</value>
+  </data>
+  <data name="Save the project file" xml:space="preserve">
+    <value>儲存專案檔案</value>
+  </data>
+  <data name="Save the project file (Ctrl+S)" xml:space="preserve">
+    <value>儲存專案檔案 (Ctrl+S)</value>
+  </data>
+  <data name="Save {0}" xml:space="preserve">
+    <value>儲存 {0}</value>
+  </data>
+  <data name="Saved {0} ({1} px)." xml:space="preserve">
+    <value>已儲存 {0}（{1} px）。</value>
+  </data>
+  <data name="Saved {0}." xml:space="preserve">
+    <value>已儲存 {0}。</value>
+  </data>
+  <data name="Saved {0}. Share it, for example on GitHub, and others can import it." xml:space="preserve">
+    <value>已儲存 {0}。分享出去（例如放到 GitHub），其他人就能匯入。</value>
+  </data>
+  <data name="Search icons" xml:space="preserve">
+    <value>搜尋圖示</value>
+  </data>
+  <data name="Search looks at names, IP addresses and types." xml:space="preserve">
+    <value>搜尋會檢視名稱、IP 位址和類型。</value>
+  </data>
+  <data name="Search looks at names, IP addresses, hostnames, types, tags, field values and app names." xml:space="preserve">
+    <value>搜尋會檢視名稱、IP 位址、主機名稱、類型、標籤、欄位值和應用程式名稱。</value>
+  </data>
+  <data name="Search looks at names, IP addresses, types and the device a zone or group is in." xml:space="preserve">
+    <value>搜尋會檢視名稱、IP 位址、類型，以及分區或群組所在的裝置。</value>
+  </data>
+  <data name="Search looks at the names and descriptions of the types." xml:space="preserve">
+    <value>搜尋會檢視類型的名稱和描述。</value>
+  </data>
+  <data name="Search the outline" xml:space="preserve">
+    <value>搜尋大綱</value>
+  </data>
+  <data name="Secondary text" xml:space="preserve">
+    <value>次要文字</value>
+  </data>
+  <data name="Select a device first, or drag the zone onto one." xml:space="preserve">
+    <value>請先選擇一個裝置，或將分區拖到某個裝置上。</value>
+  </data>
+  <data name="Select a device, zone or group first, or drag it onto one." xml:space="preserve">
+    <value>請先選擇一個裝置、分區或群組，或將它拖到其中一個上。</value>
+  </data>
+  <data name="Select a port / add another port of the card" xml:space="preserve">
+    <value>選擇一個連接埠 / 為卡片新增另一個連接埠</value>
+  </data>
+  <data name="Select a zone first, or drag the group onto one." xml:space="preserve">
+    <value>請先選擇一個分區，或將群組拖到某個分區上。</value>
+  </data>
+  <data name="Select all" xml:space="preserve">
+    <value>全選</value>
+  </data>
+  <data name="Select all shown rows" xml:space="preserve">
+    <value>選擇所有顯示的列</value>
+  </data>
+  <data name="Select all shown rows (Ctrl+A)" xml:space="preserve">
+    <value>選擇所有顯示的列 (Ctrl+A)</value>
+  </data>
+  <data name="Select the first match and show it" xml:space="preserve">
+    <value>選擇第一個符合項目並顯示它</value>
+  </data>
+  <data name="Select with a box" xml:space="preserve">
+    <value>框選</value>
+  </data>
+  <data name="Select {0}" xml:space="preserve">
+    <value>選擇 {0}</value>
+  </data>
+  <data name="Selection" xml:space="preserve">
+    <value>選取項目</value>
+  </data>
+  <data name="Send to back" xml:space="preserve">
+    <value>置於底層</value>
+  </data>
+  <data name="Serial" xml:space="preserve">
+    <value>序號</value>
+  </data>
+  <data name="Server" xml:space="preserve">
+    <value>伺服器</value>
+  </data>
+  <data name="Server / hypervisor" xml:space="preserve">
+    <value>伺服器/虛擬化主機</value>
+  </data>
+  <data name="Server stopped" xml:space="preserve">
+    <value>伺服器已停止</value>
+  </data>
+  <data name="Servers and storage" xml:space="preserve">
+    <value>伺服器與儲存</value>
+  </data>
+  <data name="Service icons come from the dashboard-icons collection. Your own images work too (SVG, PNG, JPG, WebP, ICO). A chosen icon is saved in the project file." xml:space="preserve">
+    <value>服務圖示來自 dashboard-icons 圖示集合。你自己的圖片也可以使用（SVG、PNG、JPG、WebP、ICO）。所選圖示會儲存到專案檔案中。</value>
+  </data>
+  <data name="Services" xml:space="preserve">
+    <value>服務</value>
+  </data>
+  <data name="Set Reachable from to {0}." xml:space="preserve">
+    <value>已將「可從何處存取」設為 {0}。</value>
+  </data>
+  <data name="Set a field" xml:space="preserve">
+    <value>設定欄位</value>
+  </data>
+  <data name="Set bond speed" xml:space="preserve">
+    <value>設定聚合速度</value>
+  </data>
+  <data name="Set network…" xml:space="preserve">
+    <value>設定網路…</value>
+  </data>
+  <data name="Set on all {0}" xml:space="preserve">
+    <value>設定到所有 {0}</value>
+  </data>
+  <data name="Set {0} of {1} to {2}." xml:space="preserve">
+    <value>將 {1} 的 {0} 設為 {2}。</value>
+  </data>
+  <data name="Set {0} to {1}." xml:space="preserve">
+    <value>將 {0} 設為 {1}。</value>
+  </data>
+  <data name="Sets it for the {0} devices, items, zones and areas among them." xml:space="preserve">
+    <value>為其中的 {0} 個裝置、項目、分區和區域設定。</value>
+  </data>
+  <data name="Sets it for the {0} items among them." xml:space="preserve">
+    <value>為其中的 {0} 個項目設定該項。</value>
+  </data>
+  <data name="Sets the text in the tab, the port row, the icon (an icon you picked yourself stays) and the options the panel shows. Name, addresses, ports, cables and everything inside stay." xml:space="preserve">
+    <value>設定分頁中的文字、連接埠列、圖示（你自己選擇的圖示會保留）以及面板顯示的選項。名稱、位址、連接埠、纜線及其中的一切都保持不變。</value>
+  </data>
+  <data name="Sets the type and the icon (an icon you picked yourself stays). Name, addresses, rows and notes stay." xml:space="preserve">
+    <value>設定類型和圖示（你自己選擇的圖示會保留）。名稱、位址、列和備註保持不變。</value>
+  </data>
+  <data name="Sets what the place is called and its border (solid for a rack). Name, size and what is inside stay." xml:space="preserve">
+    <value>設定該場所的名稱和邊框（機櫃為實線）。名稱、大小及其中的內容保持不變。</value>
+  </data>
+  <data name="Several apps in one container or VM (e.g. Docker) get one row each." xml:space="preserve">
+    <value>一個容器或虛擬機器中的多個應用程式（如 Docker）各佔一列。</value>
+  </data>
+  <data name="Several at once with commas." xml:space="preserve">
+    <value>用逗號可一次輸入多個。</value>
+  </data>
+  <data name="Several changes" xml:space="preserve">
+    <value>多處更改</value>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>共用資料夾</value>
+  </data>
+  <data name="Share link and port types" xml:space="preserve">
+    <value>分享連結與連接埠類型</value>
+  </data>
+  <data name="Show a card behind the text" xml:space="preserve">
+    <value>在文字後面顯示卡片</value>
+  </data>
+  <data name="Show all options" xml:space="preserve">
+    <value>顯示所有選項</value>
+  </data>
+  <data name="Show columns" xml:space="preserve">
+    <value>顯示欄</value>
+  </data>
+  <data name="Show fewer options" xml:space="preserve">
+    <value>顯示較少選項</value>
+  </data>
+  <data name="Show in diagram" xml:space="preserve">
+    <value>在拓撲圖中顯示</value>
+  </data>
+  <data name="Show on the diagram" xml:space="preserve">
+    <value>在拓撲圖上顯示</value>
+  </data>
+  <data name="Show or hide kinds of links: cables, power, Wi-Fi, tunnels, flows" xml:space="preserve">
+    <value>顯示或隱藏各類連結：纜線、電源、Wi-Fi、通道、流向</value>
+  </data>
+  <data name="Show or hide layers" xml:space="preserve">
+    <value>顯示或隱藏圖層</value>
+  </data>
+  <data name="Show ports as a row" xml:space="preserve">
+    <value>將連接埠顯示為一列</value>
+  </data>
+  <data name="Show the diagram" xml:space="preserve">
+    <value>顯示拓撲圖</value>
+  </data>
+  <data name="Show the field on the card" xml:space="preserve">
+    <value>在卡片上顯示該欄位</value>
+  </data>
+  <data name="Show the properties panel" xml:space="preserve">
+    <value>顯示屬性面板</value>
+  </data>
+  <data name="Show the row's details" xml:space="preserve">
+    <value>顯示該列的詳細資訊</value>
+  </data>
+  <data name="Show {0} in the diagram" xml:space="preserve">
+    <value>在拓撲圖中顯示 {0}</value>
+  </data>
+  <data name="Show {0} on the card" xml:space="preserve">
+    <value>在卡片上顯示 {0}</value>
+  </data>
+  <data name="Shown after the name. Empty: the disks counted by kind." xml:space="preserve">
+    <value>顯示在名稱之後。留空：顯示按類型統計的磁碟。</value>
+  </data>
+  <data name="Shown as host.your-domain" xml:space="preserve">
+    <value>顯示為 host.your-domain</value>
+  </data>
+  <data name="Shown as host.your-domain in blue" xml:space="preserve">
+    <value>以藍色顯示為 host.your-domain</value>
+  </data>
+  <data name="Shown as name.internal" xml:space="preserve">
+    <value>顯示為 name.internal</value>
+  </data>
+  <data name="Shown as name.internal when there is no public host" xml:space="preserve">
+    <value>沒有公開主機時顯示為 name.internal</value>
+  </data>
+  <data name="Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one." xml:space="preserve">
+    <value>顯示在 ID 之前，例如 CT 149。從清單中選擇的類型還會帶上其圖示，除非你已自行選擇圖示。</value>
+  </data>
+  <data name="Shown in a port's Type list" xml:space="preserve">
+    <value>顯示在連接埠的「類型」清單中</value>
+  </data>
+  <data name="Shown in redacted exports instead of the real name" xml:space="preserve">
+    <value>在遮蔽匯出中代替真實名稱顯示</value>
+  </data>
+  <data name="Shown in the Kind menus, the legend and Layers" xml:space="preserve">
+    <value>顯示在「種類」選單、圖例和「圖層」中</value>
+  </data>
+  <data name="Shown in the tab, e.g. Proxmox cluster, k3s" xml:space="preserve">
+    <value>顯示在分頁中，例如 Proxmox cluster、k3s</value>
+  </data>
+  <data name="Shown in the tab, e.g. switch, server" xml:space="preserve">
+    <value>顯示在分頁中，例如 switch、server</value>
+  </data>
+  <data name="Shown when there is no public host" xml:space="preserve">
+    <value>沒有公開主機時顯示</value>
+  </data>
+  <data name="Shown with the count, e.g. 7× Seagate Exos 16 TB" xml:space="preserve">
+    <value>連同數量一起顯示，例如 7× Seagate Exos 16 TB</value>
+  </data>
+  <data name="Shown with the number of cables and their speed: {0}" xml:space="preserve">
+    <value>連同纜線數量及其速率顯示：{0}</value>
+  </data>
+  <data name="Shows a row for every line style, speed and label the diagram uses" xml:space="preserve">
+    <value>為拓撲圖使用的每種線條樣式、速率和標籤顯示一列</value>
+  </data>
+  <data name="Single-board PC" xml:space="preserve">
+    <value>單板電腦</value>
+  </data>
+  <data name="Site" xml:space="preserve">
+    <value>據點</value>
+  </data>
+  <data name="Skipped" xml:space="preserve">
+    <value>已略過</value>
+  </data>
+  <data name="Skipped &quot;{0}&quot;: groups of items, but no server to put them in." xml:space="preserve">
+    <value>已跳過「{0}」：這是項目群組，但沒有可放入的伺服器。</value>
+  </data>
+  <data name="Skipped the unknown section &quot;{0}&quot;." xml:space="preserve">
+    <value>已略過未知的區段「{0}」。</value>
+  </data>
+  <data name="Skipped {0} entries in &quot;{1}&quot; that are not devices (a device needs a name and an IP, model, OS or type)." xml:space="preserve">
+    <value>已跳過「{1}」中 {0} 個不是裝置的項目（裝置需要名稱以及 IP、型號、OS 或類型）。</value>
+  </data>
+  <data name="Skipped {0} entries under &quot;devices&quot; that are not devices (a device needs at least a name)." xml:space="preserve">
+    <value>已跳過「devices」下 {0} 個不是裝置的項目（裝置至少需要名稱）。</value>
+  </data>
+  <data name="Skipped {0} networks without a key, id or name." xml:space="preserve">
+    <value>已跳過 {0} 個缺少 key、id 或名稱的網路。</value>
+  </data>
+  <data name="Solid" xml:space="preserve">
+    <value>實線</value>
+  </data>
+  <data name="Sort by {0}" xml:space="preserve">
+    <value>按 {0} 排序</value>
+  </data>
+  <data name="Sort by {0}, descending" xml:space="preserve">
+    <value>按 {0} 降序排序</value>
+  </data>
+  <data name="Split bond" xml:space="preserve">
+    <value>拆分聚合</value>
+  </data>
+  <data name="Split into {0} cables." xml:space="preserve">
+    <value>已拆分為 {0} 條纜線。</value>
+  </data>
+  <data name="Start a new, empty diagram" xml:space="preserve">
+    <value>開始一個新的空拓撲圖</value>
+  </data>
+  <data name="Start the link with http:// or https://" xml:space="preserve">
+    <value>連結請以 http:// 或 https:// 開頭</value>
+  </data>
+  <data name="Start with a list of your devices" xml:space="preserve">
+    <value>從你的裝置清單開始</value>
+  </data>
+  <data name="Start your homelab diagram" xml:space="preserve">
+    <value>開始繪製你的家庭實驗室拓撲圖</value>
+  </data>
+  <data name="Starting a new diagram" xml:space="preserve">
+    <value>正在建立新拓撲圖</value>
+  </data>
+  <data name="Stop editing (Esc)" xml:space="preserve">
+    <value>停止編輯（Esc）</value>
+  </data>
+  <data name="Storage box; holds pools, shares and containers" xml:space="preserve">
+    <value>儲存設備；容納儲存池、共用資料夾和容器</value>
+  </data>
+  <data name="Storage pool" xml:space="preserve">
+    <value>儲存池</value>
+  </data>
+  <data name="Storage pools" xml:space="preserve">
+    <value>儲存池</value>
+  </data>
+  <data name="Subnet" xml:space="preserve">
+    <value>子網路</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>摘要</value>
+  </data>
+  <data name="Switch" xml:space="preserve">
+    <value>交換器</value>
+  </data>
+  <data name="Switch card" xml:space="preserve">
+    <value>交換器卡片</value>
+  </data>
+  <data name="Switch to the diagram with it selected and in view" xml:space="preserve">
+    <value>切換到該拓撲圖，並將其選取且置於視野內</value>
+  </data>
+  <data name="Tab text" xml:space="preserve">
+    <value>分頁文字</value>
+  </data>
+  <data name="Tag" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Tagged VLANs" xml:space="preserve">
+    <value>已標記 VLAN</value>
+  </data>
+  <data name="Tagged VLANs (trunk)" xml:space="preserve">
+    <value>已標記 VLAN（Trunk）</value>
+  </data>
+  <data name="Tagged VLANs: {0}" xml:space="preserve">
+    <value>已標記 VLAN：{0}</value>
+  </data>
+  <data name="Tagged {0} rows “{1}”." xml:space="preserve">
+    <value>已為 {0} 列新增標籤「{1}」。</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>標籤</value>
+  </data>
+  <data name="Tags on the selected" xml:space="preserve">
+    <value>所選項的標籤</value>
+  </data>
+  <data name="Take them out of {0}" xml:space="preserve">
+    <value>將它們移出 {0}</value>
+  </data>
+  <data name="Template “{0}” can't be read: {1}" xml:space="preserve">
+    <value>無法讀取範本「{0}」：{1}</value>
+  </data>
+  <data name="Template “{0}” has contents (children), which need a newer version of the editor." xml:space="preserve">
+    <value>範本「{0}」含有內容（子項），需要更新版本的編輯器。</value>
+  </data>
+  <data name="Template “{0}” has no name." xml:space="preserve">
+    <value>範本「{0}」沒有名稱。</value>
+  </data>
+  <data name="Template “{0}” has no node (the card it makes)." xml:space="preserve">
+    <value>範本「{0}」沒有節點（它產生的卡片）。</value>
+  </data>
+  <data name="Template “{0}” has the id “{1}” of a template before it; kept the first." xml:space="preserve">
+    <value>範本「{0}」的 id「{1}」與前面某個範本相同；已保留第一個。</value>
+  </data>
+  <data name="Template “{0}” is not valid: {1}" xml:space="preserve">
+    <value>範本「{0}」無效：{1}</value>
+  </data>
+  <data name="Template “{0}” makes a “{1}”; a template makes a device, an item or an area." xml:space="preserve">
+    <value>範本「{0}」產生的是「{1}」；範本應產生裝置、項目或區域。</value>
+  </data>
+  <data name="Template “{0}” needs an id of letters, digits, - _ and . (at most 64)." xml:space="preserve">
+    <value>範本「{0}」的 id 只能包含字母、數字、- _ 和 .（最多 64 個字元）。</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>文字</value>
+  </data>
+  <data name="Text size" xml:space="preserve">
+    <value>文字大小</value>
+  </data>
+  <data name="Text under the jack" xml:space="preserve">
+    <value>插孔下方的文字</value>
+  </data>
+  <data name="That file is larger than 5 MB. Use a smaller image." xml:space="preserve">
+    <value>該檔案大於 5 MB。請使用更小的圖片。</value>
+  </data>
+  <data name="That file is not an image the editor can read. Use an SVG, PNG, JPG, WebP or ICO file." xml:space="preserve">
+    <value>該檔案不是編輯器可讀取的圖片。請使用 SVG、PNG、JPG、WebP 或 ICO 檔案。</value>
+  </data>
+  <data name="The DMZ groups were spread over {0} columns; drag them where you had them." xml:space="preserve">
+    <value>DMZ 群組被分散到了 {0} 欄中；請把它們拖回原位。</value>
+  </data>
+  <data name="The SSID {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 上的 SSID {1} 使用網路「{2}」，但該網路不存在</value>
+  </data>
+  <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
+    <value>此裝置廣播的 Wi-Fi 名稱（SSID）及其各自對應的網路。顯示在卡片上；遮蔽匯出會隱藏這些名稱。</value>
+  </data>
+  <data name="The bar turns orange from 85 %" xml:space="preserve">
+    <value>使用量達 85 % 起，長條轉為橘色</value>
+  </data>
+  <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
+    <value>該聚合共用一條走線：拖曳其任一纜線的一段或轉角可同時移動全部纜線，按右鍵可新增彎折。拖曳圓環或其標籤可讓它們沿線束移動。在顯示連接埠列的卡片上，把纜線端點拖到另一個連接埠（拖到另一張卡片則脫離該聚合）；其他位置聚合與卡片相交於一點，可沿卡片拖曳該點。</value>
+  </data>
+  <data name="The browser blocked the clipboard." xml:space="preserve">
+    <value>瀏覽器阻止了剪貼簿存取。</value>
+  </data>
+  <data name="The cable between {0} and {1} is in the bond “{2}”, but no other cable between them is" xml:space="preserve">
+    <value>{0} 與 {1} 之間的纜線位於聚合「{2}」中，但它們之間的其他纜線都不在其中</value>
+  </data>
+  <data name="The cable from {0} has no port on {1}" xml:space="preserve">
+    <value>來自 {0} 的纜線在 {1} 上沒有對應連接埠</value>
+  </data>
+  <data name="The clipboard does not hold a project: {0}" xml:space="preserve">
+    <value>剪貼簿中不是專案內容：{0}</value>
+  </data>
+  <data name="The clipboard is empty, or the browser blocked it." xml:space="preserve">
+    <value>剪貼簿為空，或瀏覽器阻止了存取。</value>
+  </data>
+  <data name="The cloud your ISP connects you to" xml:space="preserve">
+    <value>你的 ISP 所連線的雲</value>
+  </data>
+  <data name="The diagram" xml:space="preserve">
+    <value>拓撲圖</value>
+  </data>
+  <data name="The editor reloads; your diagram is kept. Texts you typed are not translated." xml:space="preserve">
+    <value>編輯器將重新載入；你的拓撲圖會保留。你輸入的文字不會被翻譯。</value>
+  </data>
+  <data name="The end the link goes to" xml:space="preserve">
+    <value>連結指向的一端</value>
+  </data>
+  <data name="The end the link is drawn from" xml:space="preserve">
+    <value>連結起始的一端</value>
+  </data>
+  <data name="The file has no access point, so its SSIDs are on {0}: move them if another device sends them." xml:space="preserve">
+    <value>該檔案沒有存取點，因此其 SSID 位於 {0} 上：若由其他裝置傳送，請將它們移走。</value>
+  </data>
+  <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
+    <value>檔案中沒有名為 DMZ 的網路，因此 DMZ 分區也沒有網路：請在編輯器中選擇它的網路。</value>
+  </data>
+  <data name="The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it." xml:space="preserve">
+    <value>該檔案來自更新版本的編輯器（範本格式 {0}；本版本可讀取格式 {1}）。請更新編輯器後再使用。</value>
+  </data>
+  <data name="The file is in ~/Library/Application Support/Claude on macOS, %APPDATA%\Claude on Windows and ~/.config/Claude on Linux; Claude Desktop opens it under Settings → Developer → Edit Config. Keep the servers listed there already, then quit Claude Desktop completely and start it again." xml:space="preserve">
+    <value>該檔案位於 macOS 的 ~/Library/Application Support/Claude、Windows 的 %APPDATA%\Claude 和 Linux 的 ~/.config/Claude；Claude Desktop 可在 Settings → Developer → Edit Config 下開啟它。請保留其中已列出的伺服器，然後完全退出 Claude Desktop 並重新啟動。</value>
+  </data>
+  <data name="The file is not valid JSON (line {0})." xml:space="preserve">
+    <value>檔案不是有效的 JSON（第 {0} 行）。</value>
+  </data>
+  <data name="The file is too big for a template file (more than {0} MB)." xml:space="preserve">
+    <value>檔案過大，不能作為範本檔案（超過 {0} MB）。</value>
+  </data>
+  <data name="The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names." xml:space="preserve">
+    <value>篩選會比對名稱、IP 位址、主機名稱、網路、類型、對外公開（公開、LAN、VPN）、標籤、欄位值和應用程式名稱。</value>
+  </data>
+  <data name="The first time the assistant uses the diagram, this tab asks you to allow it. What it reads is sent to that assistant's provider." xml:space="preserve">
+    <value>助理首次使用拓撲圖時，此分頁會請求你的允許。它讀取的內容會傳送給該助理的服務供應商。</value>
+  </data>
+  <data name="The hostname comes from Public host and Local name: show those columns to change it." xml:space="preserve">
+    <value>主機名稱來自 Public host 和 Local name：顯示這些欄即可更改。</value>
+  </data>
+  <data name="The image is too big (at most 5 MB)." xml:space="preserve">
+    <value>圖片太大（最多 5 MB）。</value>
+  </data>
+  <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
+    <value>網際網路一側（ISP 裝置、WAN 連接埠）未包含在內。</value>
+  </data>
+  <data name="The inventory, ready to add devices by name, type, IP and what each one is connected to" xml:space="preserve">
+    <value>裝置清單，可按名稱、類型、IP 及各自的連線物件來新增裝置</value>
+  </data>
+  <data name="The items inside it side by side. In a zone they are one below the other." xml:space="preserve">
+    <value>其中的項目並排排列。在分區中則上下排列。</value>
+  </data>
+  <data name="The link between {0} and {1} has the link type “{2}”, but only console links take one" xml:space="preserve">
+    <value>{0} 與 {1} 之間的連結設有連結類型「{2}」，但只有主控台連結可以設定類型</value>
+  </data>
+  <data name="The link between {0} and {1} is of the link type “{2}”, which the project doesn't define: it is drawn as a console link" xml:space="preserve">
+    <value>{0} 與 {1} 之間的連結屬於專案未定義的連結類型「{2}」：以主控台連結繪製</value>
+  </data>
+  <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 與 {1} 之間的連結使用網路「{2}」，但該網路不存在</value>
+  </data>
+  <data name="The link from {0} goes to port “{2}” on {1}, which doesn't exist" xml:space="preserve">
+    <value>來自 {0} 的連結指向 {1} 上的連接埠「{2}」，但該連接埠不存在</value>
+  </data>
+  <data name="The list is for reading: click Edit to delete rows." xml:space="preserve">
+    <value>此清單僅供檢視：點一下「編輯」可刪除列。</value>
+  </data>
+  <data name="The local server stopped. The editor keeps working; saving and exporting still work." xml:space="preserve">
+    <value>本機伺服器已停止。編輯器仍可繼續工作；儲存和匯出也仍然可用。</value>
+  </data>
+  <data name="The location is the area the card is drawn in: drag the card into another area in the diagram." xml:space="preserve">
+    <value>位置是卡片所在的繪製區域：把卡片拖到拓撲圖中的另一個區域即可。</value>
+  </data>
+  <data name="The network devices on this port are in (untagged / access)." xml:space="preserve">
+    <value>此連接埠上的網路裝置所屬的網路（未標記 / 存取）。</value>
+  </data>
+  <data name="The old file was converted. Check these points, then save it as a project file:" xml:space="preserve">
+    <value>舊檔案已轉換。請檢查以下幾點，然後將其儲存為專案檔案：</value>
+  </data>
+  <data name="The opening, drawn inside the jack. Parts in currentColor take the theme's colour." xml:space="preserve">
+    <value>連接埠開口的圖樣，繪製在插孔內。使用 currentColor 的部分會套用主題顏色。</value>
+  </data>
+  <data name="The picture is larger than {0} KB: a port's opening needs only a few shapes." xml:space="preserve">
+    <value>圖片超過 {0} KB：連接埠開口只需要幾個簡單圖形。</value>
+  </data>
+  <data name="The same as Layers in the toolbar: a hidden kind is hidden on the canvas too." xml:space="preserve">
+    <value>與工具列中的「圖層」相同：被隱藏的類型在畫布上同樣隱藏。</value>
+  </data>
+  <data name="The same name and value on every selected one; an empty value removes the field." xml:space="preserve">
+    <value>所有選取項目使用相同的名稱和值；值留空會刪除該欄位。</value>
+  </data>
+  <data name="The server didn't accept the token. Enter the one set as HOMELAB_MCP_TOKEN on the server." xml:space="preserve">
+    <value>伺服器未接受該權杖。請輸入伺服器上設定為 HOMELAB_MCP_TOKEN 的值。</value>
+  </data>
+  <data name="The storage pools of {0} are items in a Storage zone on {1}: move them if you like." xml:space="preserve">
+    <value>{0} 的儲存池是 {1} 上「儲存」分區中的項目：你可以按需移動它們。</value>
+  </data>
+  <data name="The storage pools under &quot;{0}&quot; are items in a Storage zone on {1}: move them if they belong elsewhere." xml:space="preserve">
+    <value>「{0}」下的儲存池是 {1} 上「儲存」分區中的項目：若它們屬於別處，請移動它們。</value>
+  </data>
+  <data name="The token set as HOMELAB_MCP_TOKEN on the server. This browser keeps it, so you enter it once." xml:space="preserve">
+    <value>伺服器上設定為 HOMELAB_MCP_TOKEN 的權杖。此瀏覽器會儲存它，因此只需輸入一次。</value>
+  </data>
+  <data name="The {0} shown" xml:space="preserve">
+    <value>顯示的 {0}</value>
+  </data>
+  <data name="Theme colours" xml:space="preserve">
+    <value>主題顏色</value>
+  </data>
+  <data name="There is nowhere else to put it yet" xml:space="preserve">
+    <value>目前還沒有其他地方可以放置</value>
+  </data>
+  <data name="They all have that tag already." xml:space="preserve">
+    <value>它們都已有該標籤。</value>
+  </data>
+  <data name="They are all on that network already." xml:space="preserve">
+    <value>它們都已在該網路上。</value>
+  </data>
+  <data name="This corner has to stay: the cable needs it to get from one port to the other." xml:space="preserve">
+    <value>這個轉角必須保留：纜線需要它才能從一個連接埠走到另一個連接埠。</value>
+  </data>
+  <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
+    <value>此拓撲圖有未儲存到檔案的更改。{0} 會將其替換。你的瀏覽器只保留最新的拓撲圖。</value>
+  </data>
+  <data name="This file is not an image the editor can read." xml:space="preserve">
+    <value>此檔案不是編輯器可讀取的圖片。</value>
+  </data>
+  <data name="This is not a template file." xml:space="preserve">
+    <value>這不是範本檔案。</value>
+  </data>
+  <data name="This is not a template file: it needs a schemaVersion and a list of templates, link types or port types." xml:space="preserve">
+    <value>這不是範本檔案：需要 schemaVersion，以及範本、連結類型或連接埠類型的清單。</value>
+  </data>
+  <data name="This item needs a container." xml:space="preserve">
+    <value>此項目需要一個容器。</value>
+  </data>
+  <data name="This server needs its MCP token" xml:space="preserve">
+    <value>此伺服器需要它的 MCP 權杖</value>
+  </data>
+  <data name="This tab is connected with the server's token." xml:space="preserve">
+    <value>此分頁已使用伺服器的權杖連線。</value>
+  </data>
+  <data name="This tab lets the assistant in until you click Disconnect in the status bar or close the tab." xml:space="preserve">
+    <value>此分頁會一直允許助理存取，直到你在狀態列點一下「斷開連線」或關閉該分頁。</value>
+  </data>
+  <data name="Tick a range of rows" xml:space="preserve">
+    <value>勾選一段連續的列</value>
+  </data>
+  <data name="Tick every shown row" xml:space="preserve">
+    <value>勾選所有顯示的列</value>
+  </data>
+  <data name="Tick the hosts or VMs the cluster runs on: they show as its NODES line. Enter adds the first match." xml:space="preserve">
+    <value>勾選叢集執行所在的主機或 VM：它們會顯示為叢集的 NODES 行。按 Enter 新增第一個符合項目。</value>
+  </data>
+  <data name="Tick the row" xml:space="preserve">
+    <value>勾選該列</value>
+  </data>
+  <data name="Tick the rows to delete, or click one, then press Delete." xml:space="preserve">
+    <value>勾選要刪除的列，或點一下某一列後按 Delete。</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>標題</value>
+  </data>
+  <data name="Title, author and date are project settings. Edit them in the Project tab." xml:space="preserve">
+    <value>標題、作者和日期屬於專案設定。請在「專案」分頁中編輯。</value>
+  </data>
+  <data name="To" xml:space="preserve">
+    <value>到</value>
+  </data>
+  <data name="To change the type, select only devices, only items or only places." xml:space="preserve">
+    <value>要變更類型，請只選取裝置、只選取項目或只選取場所。</value>
+  </data>
+  <data name="To device" xml:space="preserve">
+    <value>到裝置</value>
+  </data>
+  <data name="To port" xml:space="preserve">
+    <value>到連接埠</value>
+  </data>
+  <data name="Took them off their network." xml:space="preserve">
+    <value>已將它們從其網路中移除。</value>
+  </data>
+  <data name="Took them out of {0}." xml:space="preserve">
+    <value>已將它們移出 {0}。</value>
+  </data>
+  <data name="Took {0} rows off their network." xml:space="preserve">
+    <value>已將 {0} 列從其網路中移除。</value>
+  </data>
+  <data name="Trunk cable" xml:space="preserve">
+    <value>Trunk纜線</value>
+  </data>
+  <data name="Trunk device border" xml:space="preserve">
+    <value>Trunk裝置邊框</value>
+  </data>
+  <data name="Trunk port" xml:space="preserve">
+    <value>Trunk連接埠</value>
+  </data>
+  <data name="Try the preview of the next version" xml:space="preserve">
+    <value>試用下一版的預覽版</value>
+  </data>
+  <data name="Tunnel" xml:space="preserve">
+    <value>通道</value>
+  </data>
+  <data name="Tunnel / VPN" xml:space="preserve">
+    <value>通道 / VPN</value>
+  </data>
+  <data name="Two cards share the key “{0}”" xml:space="preserve">
+    <value>兩張卡片共用鍵「{0}」</value>
+  </data>
+  <data name="Two or more cables between the same devices used as one link (LACP, a LAG): drawn side by side with a ring and one label." xml:space="preserve">
+    <value>兩根或更多纜線在相同裝置之間作為一條連結使用（LACP、LAG）：並排繪製，帶一個圓環和一個標籤。</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>類型</value>
+  </data>
+  <data name="UPS" xml:space="preserve">
+    <value>UPS</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>復原</value>
+  </data>
+  <data name="Undo (Ctrl+Z)" xml:space="preserve">
+    <value>復原（Ctrl+Z）</value>
+  </data>
+  <data name="Undo {0} (Ctrl+Z)" xml:space="preserve">
+    <value>復原 {0}（Ctrl+Z）</value>
+  </data>
+  <data name="Undone: {0}" xml:space="preserve">
+    <value>已復原：{0}</value>
+  </data>
+  <data name="Unknown network" xml:space="preserve">
+    <value>未知網路</value>
+  </data>
+  <data name="Unlock" xml:space="preserve">
+    <value>解鎖</value>
+  </data>
+  <data name="Unlock it, so it can be moved on the canvas again (Ctrl+Shift+L)" xml:space="preserve">
+    <value>解鎖後即可在畫布上再次移動它（Ctrl+Shift+L）</value>
+  </data>
+  <data name="Unlock them all" xml:space="preserve">
+    <value>全部解鎖</value>
+  </data>
+  <data name="Unlock {0}" xml:space="preserve">
+    <value>解鎖 {0}</value>
+  </data>
+  <data name="Unlock {0} items" xml:space="preserve">
+    <value>解鎖 {0} 個項目</value>
+  </data>
+  <data name="Unlock “{0}”" xml:space="preserve">
+    <value>解鎖「{0}」</value>
+  </data>
+  <data name="Unlocked {0} items." xml:space="preserve">
+    <value>已解鎖 {0} 個項目。</value>
+  </data>
+  <data name="Unlocked “{0}”." xml:space="preserve">
+    <value>已解鎖「{0}」。</value>
+  </data>
+  <data name="Update and add devices from a CSV or JSON list (name, ip, mac, parent, medium, network, kind)" xml:space="preserve">
+    <value>從 CSV 或 JSON 清單更新並新增裝置（name、ip、mac、parent、medium、network、kind）</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>已更新</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>上傳</value>
+  </data>
+  <data name="Upload an image…" xml:space="preserve">
+    <value>上傳圖片…</value>
+  </data>
+  <data name="Usable" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="Usage" xml:space="preserve">
+    <value>使用率</value>
+  </data>
+  <data name="Usage bar, empty part" xml:space="preserve">
+    <value>使用量條，空白部分</value>
+  </data>
+  <data name="Usage bar, nearly full" xml:space="preserve">
+    <value>使用量條，接近滿載</value>
+  </data>
+  <data name="Use CIDR notation, e.g. 192.168.1.0/24" xml:space="preserve">
+    <value>請使用 CIDR 表示法，例如 192.168.1.0/24</value>
+  </data>
+  <data name="Use network" xml:space="preserve">
+    <value>使用網路</value>
+  </data>
+  <data name="Use {0} for all of them" xml:space="preserve">
+    <value>對它們全部使用 {0}</value>
+  </data>
+  <data name="Used (%)" xml:space="preserve">
+    <value>已用 (%)</value>
+  </data>
+  <data name="Used by 1 port, card or link" xml:space="preserve">
+    <value>被 1 個連接埠、卡片或連結使用</value>
+  </data>
+  <data name="Used by {0} ports, cards and links" xml:space="preserve">
+    <value>被 {0} 個連接埠、卡片和連結使用</value>
+  </data>
+  <data name="Uses each SSID's redacted name" xml:space="preserve">
+    <value>使用每個 SSID 的遮蔽名稱</value>
+  </data>
+  <data name="VLAN ID" xml:space="preserve">
+    <value>VLAN ID</value>
+  </data>
+  <data name="VM" xml:space="preserve">
+    <value>VM</value>
+  </data>
+  <data name="VM, Docker, pool…" xml:space="preserve">
+    <value>VM、Docker、儲存池…</value>
+  </data>
+  <data name="VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side." xml:space="preserve">
+    <value>在其上執行的 VM、容器、應用程式和儲存池。在分區中（如 Docker 或 Storage）它們會以小卡並排顯示。</value>
+  </data>
+  <data name="Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="Value of {0}" xml:space="preserve">
+    <value>{0} 的值</value>
+  </data>
+  <data name="Version {0}" xml:space="preserve">
+    <value>版本 {0}</value>
+  </data>
+  <data name="Version {0} ({1})" xml:space="preserve">
+    <value>版本 {0}（{1}）</value>
+  </data>
+  <data name="View" xml:space="preserve">
+    <value>檢視</value>
+  </data>
+  <data name="Virtual machine (VM)" xml:space="preserve">
+    <value>虛擬機器（VM）</value>
+  </data>
+  <data name="Warranty until" xml:space="preserve">
+    <value>保固至</value>
+  </data>
+  <data name="Web interface or documentation. Not drawn." xml:space="preserve">
+    <value>網頁介面或說明文件。不會繪製。</value>
+  </data>
+  <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
+    <value>新檔案和「排列」會把它放入哪一列，以及會建議哪些連結：供電來自 UPS，Wi-Fi 來自存取點。由類型決定；你自己輸入的文字會被歸為「其他」。</value>
+  </data>
+  <data name="Wi-Fi" xml:space="preserve">
+    <value>Wi-Fi</value>
+  </data>
+  <data name="Wi-Fi access point with SSIDs" xml:space="preserve">
+    <value>帶 SSID 的 Wi-Fi 存取點</value>
+  </data>
+  <data name="Wi-Fi from {0}" xml:space="preserve">
+    <value>來自 {0} 的 Wi-Fi</value>
+  </data>
+  <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
+    <value>來自 {0} 的 Wi-Fi（{1}）</value>
+  </data>
+  <data name="Wide (60 px, like SFP)" xml:space="preserve">
+    <value>寬（60 px，如 SFP）</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>寬度</value>
+  </data>
+  <data name="WireGuard" xml:space="preserve">
+    <value>WireGuard</value>
+  </data>
+  <data name="With a parent: {0} linked from it (cable, Wi-Fi…) · {1} inside it (items)" xml:space="preserve">
+    <value>有上層：{0} 從它鏈出（網路線、Wi-Fi…）· {1} 在其內部（項目）</value>
+  </data>
+  <data name="Without a host" xml:space="preserve">
+    <value>無主機</value>
+  </data>
+  <data name="Words to find it by in the outline, e.g. backup, critical. Not drawn." xml:space="preserve">
+    <value>在大綱中用來找到它的關鍵字，例如 backup、critical。不會繪製。</value>
+  </data>
+  <data name="Workstation" xml:space="preserve">
+    <value>工作站</value>
+  </data>
+  <data name="Write the network part like {0}" xml:space="preserve">
+    <value>網路部分請按 {0} 的格式填寫</value>
+  </data>
+  <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
+    <value>你的拓撲圖「{0}」在正式版中。預覽版會另外儲存拓撲圖，因此原始版本保持不變。</value>
+  </data>
+  <data name="Your domain" xml:space="preserve">
+    <value>你的網域</value>
+  </data>
+  <data name="Your own kinds of link for what isn't a network cable: HDMI, USB, audio, a fieldbus. Each has its own look, a row in the legend and a switch in Layers." xml:space="preserve">
+    <value>自訂非網路線的連結種類：HDMI、USB、音訊、現場匯流排。每種都有自己的外觀、圖例中的一列，以及「圖層」中的開關。</value>
+  </data>
+  <data name="Your own kinds of port, such as HDMI, USB-C or an audio jack: upload a picture of the opening (an SVG or an image) and it is drawn inside the jack. A drag from such a port makes the link you choose." xml:space="preserve">
+    <value>自訂連接埠種類，例如 HDMI、USB-C 或音源插孔：上傳開口的圖片（SVG 或其他圖片），它會繪製在插孔內。從這類連接埠拖曳時，會建立你所選的連結。</value>
+  </data>
+  <data name="Zigbee device" xml:space="preserve">
+    <value>Zigbee 裝置</value>
+  </data>
+  <data name="Zigbee or Thread coordinator, hub or sensor with its own address" xml:space="preserve">
+    <value>具有獨立位址的 Zigbee 或 Thread 協調器、集線器或感測器</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>分區</value>
+  </data>
+  <data name="Zoom" xml:space="preserve">
+    <value>縮放</value>
+  </data>
+  <data name="Zoom in" xml:space="preserve">
+    <value>放大</value>
+  </data>
+  <data name="Zoom out" xml:space="preserve">
+    <value>縮小</value>
+  </data>
+  <data name="a cable needs a port at both ends, and {0} has none: draw the link in the diagram" xml:space="preserve">
+    <value>網路線兩端都需要連接埠，而 {0} 沒有連接埠：請在拓撲圖中繪製連結</value>
+  </data>
+  <data name="a device keeps its place: the parent “{0}” is left out" xml:space="preserve">
+    <value>裝置保持原位：上層「{0}」被省略</value>
+  </data>
+  <data name="access link, coloured by network" xml:space="preserve">
+    <value>存取連結，按網路著色</value>
+  </data>
+  <data name="all from the theme" xml:space="preserve">
+    <value>全部來自主題</value>
+  </data>
+  <data name="bridge mode" xml:space="preserve">
+    <value>橋接模式</value>
+  </data>
+  <data name="by IP {0}" xml:space="preserve">
+    <value>按 IP {0}</value>
+  </data>
+  <data name="by MAC {0}" xml:space="preserve">
+    <value>按 MAC {0}</value>
+  </data>
+  <data name="by name" xml:space="preserve">
+    <value>按名稱</value>
+  </data>
+  <data name="cable from {0}, port {1}" xml:space="preserve">
+    <value>網路線來自 {0}，連接埠 {1}</value>
+  </data>
+  <data name="configured as pure L2 switch" xml:space="preserve">
+    <value>配置為純 L2 交換器</value>
+  </data>
+  <data name="console (HDMI + USB)" xml:space="preserve">
+    <value>主控台（HDMI + USB）</value>
+  </data>
+  <data name="data flow or dependency" xml:space="preserve">
+    <value>資料流向或相依關係</value>
+  </data>
+  <data name="default" xml:space="preserve">
+    <value>預設</value>
+  </data>
+  <data name="drop VMs, containers or apps here" xml:space="preserve">
+    <value>將 VM、容器或應用程式拖放到此處</value>
+  </data>
+  <data name="drop VMs, containers, apps or groups here" xml:space="preserve">
+    <value>將 VM、容器、應用程式或群組拖放到此處</value>
+  </data>
+  <data name="drop workloads or zones here" xml:space="preserve">
+    <value>將工作負載或分區拖放到此處</value>
+  </data>
+  <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
+    <value>如 25G、40G、500M</value>
+  </data>
+  <data name="e.g. LXC, Jail, VOLUME" xml:space="preserve">
+    <value>如 LXC、Jail、VOLUME</value>
+  </data>
+  <data name="e.g. PSU, UPS, TPU" xml:space="preserve">
+    <value>如 PSU、UPS、TPU</value>
+  </data>
+  <data name="e.g. SFP+ gives SFP+1, SFP+2…" xml:space="preserve">
+    <value>如 SFP+ 會產生 SFP+1、SFP+2…</value>
+  </data>
+  <data name="e.g. printer, camera" xml:space="preserve">
+    <value>如印表機、攝影機</value>
+  </data>
+  <data name="e.g. {0}" xml:space="preserve">
+    <value>如 {0}</value>
+  </data>
+  <data name="free" xml:space="preserve">
+    <value>可用</value>
+  </data>
+  <data name="from the ID: {0}" xml:space="preserve">
+    <value>來自 ID：{0}</value>
+  </data>
+  <data name="here now" xml:space="preserve">
+    <value>當前在此</value>
+  </data>
+  <data name="hourly snapshots" xml:space="preserve">
+    <value>每小時快照</value>
+  </data>
+  <data name="in {0}" xml:space="preserve">
+    <value>位於 {0}</value>
+  </data>
+  <data name="its parent “{0}” is the row itself" xml:space="preserve">
+    <value>其上層「{0}」就是該列本身</value>
+  </data>
+  <data name="jellyfin, proxmox, unifi…" xml:space="preserve">
+    <value>jellyfin、proxmox、unifi…</value>
+  </data>
+  <data name="line width = speed" xml:space="preserve">
+    <value>線寬 = 速率</value>
+  </data>
+  <data name="link aggregation (LACP): cables bonded into one link" xml:space="preserve">
+    <value>連結聚合（LACP）：多條網路線聚合為一條連結</value>
+  </data>
+  <data name="link {0}" xml:space="preserve">
+    <value>連結 {0}</value>
+  </data>
+  <data name="local DNS only" xml:space="preserve">
+    <value>僅限內部 DNS</value>
+  </data>
+  <data name="member of an overlay network (Tailscale…)" xml:space="preserve">
+    <value>疊加網路（Tailscale…）的成員</value>
+  </data>
+  <data name="member of {0}" xml:space="preserve">
+    <value>{0} 的成員</value>
+  </data>
+  <data name="metadata · 22 / 118 GiB used" xml:space="preserve">
+    <value>中繼資料 · 已用 22 / 118 GiB</value>
+  </data>
+  <data name="model {0}" xml:space="preserve">
+    <value>型號 {0}</value>
+  </data>
+  <data name="moves to {0}" xml:space="preserve">
+    <value>移動到 {0}</value>
+  </data>
+  <data name="network {0}" xml:space="preserve">
+    <value>網路 {0}</value>
+  </data>
+  <data name="nightly backup" xml:space="preserve">
+    <value>每晚備份</value>
+  </data>
+  <data name="no name, IP or MAC" xml:space="preserve">
+    <value>無名稱、IP 或 MAC</value>
+  </data>
+  <data name="no nodes yet: pick them in the panel" xml:space="preserve">
+    <value>尚無節點：請在面板中選擇</value>
+  </data>
+  <data name="no redundancy" xml:space="preserve">
+    <value>無冗餘</value>
+  </data>
+  <data name="none (1, 2, 3…)" xml:space="preserve">
+    <value>無（1、2、3…）</value>
+  </data>
+  <data name="none yet" xml:space="preserve">
+    <value>尚無</value>
+  </data>
+  <data name="not used in this diagram" xml:space="preserve">
+    <value>未在此拓撲圖中使用</value>
+  </data>
+  <data name="not used yet" xml:space="preserve">
+    <value>尚未使用</value>
+  </data>
+  <data name="notes" xml:space="preserve">
+    <value>備註</value>
+  </data>
+  <data name="nothing new" xml:space="preserve">
+    <value>無新增</value>
+  </data>
+  <data name="now" xml:space="preserve">
+    <value>現在</value>
+  </data>
+  <data name="on Wi-Fi, but there is no single access point to link it to: draw the Wi-Fi link in the diagram" xml:space="preserve">
+    <value>使用 Wi-Fi，但沒有單一存取點可與之連線：請在拓撲圖中繪製 Wi-Fi 連結</value>
+  </data>
+  <data name="on {0}" xml:space="preserve">
+    <value>在 {0} 上</value>
+  </data>
+  <data name="only from LAN / VPN" xml:space="preserve">
+    <value>僅限 LAN / VPN</value>
+  </data>
+  <data name="optional" xml:space="preserve">
+    <value>可選</value>
+  </data>
+  <data name="outlet 2" xml:space="preserve">
+    <value>插座 2</value>
+  </data>
+  <data name="over the internet (not a cable)" xml:space="preserve">
+    <value>透過網際網路（非網路線）</value>
+  </data>
+  <data name="overlay · {0} member" xml:space="preserve">
+    <value>疊加網路 · {0} 個成員</value>
+  </data>
+  <data name="overlay · {0} members" xml:space="preserve">
+    <value>疊加網路 · {0} 個成員</value>
+  </data>
+  <data name="passthrough → TrueNAS" xml:space="preserve">
+    <value>直通 → TrueNAS</value>
+  </data>
+  <data name="port networks (tall = untagged)" xml:space="preserve">
+    <value>連接埠網路（較高 = 未標記）</value>
+  </data>
+  <data name="power (plug at the powered device)" xml:space="preserve">
+    <value>供電（插在受電裝置端）</value>
+  </data>
+  <data name="powerline (network over the mains wiring)" xml:space="preserve">
+    <value>電力線（透過電線傳輸的網路）</value>
+  </data>
+  <data name="powerline from {0}" xml:space="preserve">
+    <value>來自 {0} 的電力線</value>
+  </data>
+  <data name="powerline runs between devices, and {0} isn't one: draw the link in the diagram" xml:space="preserve">
+    <value>電力線在裝置之間傳輸，而 {0} 不是裝置：請在拓撲圖中繪製該連結</value>
+  </data>
+  <data name="public via reverse proxy" xml:space="preserve">
+    <value>透過反向代理公開</value>
+  </data>
+  <data name="refused: {0}" xml:space="preserve">
+    <value>已拒絕：{0}</value>
+  </data>
+  <data name="reverse proxy · SSO" xml:space="preserve">
+    <value>反向代理 · SSO</value>
+  </data>
+  <data name="semi-static public IPv4" xml:space="preserve">
+    <value>半靜態公用 IPv4</value>
+  </data>
+  <data name="tags {0}" xml:space="preserve">
+    <value>標籤 {0}</value>
+  </data>
+  <data name="the file's {0} device templates can't be imported yet" xml:space="preserve">
+    <value>檔案中的 {0} 個裝置範本暫時無法匯入</value>
+  </data>
+  <data name="the internet" xml:space="preserve">
+    <value>網際網路</value>
+  </data>
+  <data name="the same card as row {0} ({1})" xml:space="preserve">
+    <value>與第 {0} 列（{1}）使用同一張卡片</value>
+  </data>
+  <data name="there is no device called “{0}” to link it to" xml:space="preserve">
+    <value>沒有名為「{0}」的裝置可與之連線</value>
+  </data>
+  <data name="there is no device called “{0}”, so it is added as a device" xml:space="preserve">
+    <value>沒有名為「{0}」的裝置，因此將其新增為裝置</value>
+  </data>
+  <data name="there is no device called “{0}”, so it stays where it is" xml:space="preserve">
+    <value>沒有名為「{0}」的裝置，因此保持原位</value>
+  </data>
+  <data name="trusted, full access" xml:space="preserve">
+    <value>受信任，完全存取</value>
+  </data>
+  <data name="tunnel from {0}" xml:space="preserve">
+    <value>來自 {0} 的通道</value>
+  </data>
+  <data name="used in this diagram" xml:space="preserve">
+    <value>已在此拓撲圖中使用</value>
+  </data>
+  <data name="used: {0}" xml:space="preserve">
+    <value>已用：{0}</value>
+  </data>
+  <data name="{0} % used" xml:space="preserve">
+    <value>已用 {0} %</value>
+  </data>
+  <data name="{0} (from the name)" xml:space="preserve">
+    <value>{0}（來自名稱）</value>
+  </data>
+  <data name="{0} SSIDs" xml:space="preserve">
+    <value>{0} 個 SSID</value>
+  </data>
+  <data name="{0} and {1} both use {2}" xml:space="preserve">
+    <value>{0} 和 {1} 都使用 {2}</value>
+  </data>
+  <data name="{0} and {1} more use {2}" xml:space="preserve">
+    <value>{0} 和另外 {1} 個也使用 {2}</value>
+  </data>
+  <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
+    <value>{0} 條網路線沒有連結速率，因為舊檔案未提供：請在編輯器中為每條網路線設定。</value>
+  </data>
+  <data name="{0} can't hold items, so it is added as a device" xml:space="preserve">
+    <value>{0} 無法容納項目，因此將其新增為裝置</value>
+  </data>
+  <data name="{0} can't hold items, so it stays where it is" xml:space="preserve">
+    <value>{0} 無法容納項目，因此保持原位</value>
+  </data>
+  <data name="{0} cards" xml:space="preserve">
+    <value>{0} 張卡片</value>
+  </data>
+  <data name="{0} cards are called “{1}”: give the row a parent, an IP or a MAC that tells them apart" xml:space="preserve">
+    <value>{0} 張卡片都叫「{1}」：請為該列設定一個上層、IP 或 MAC 以作區分</value>
+  </data>
+  <data name="{0} cards have the IP {1}" xml:space="preserve">
+    <value>{0} 張卡片的 IP 為 {1}</value>
+  </data>
+  <data name="{0} cards have the MAC {1}" xml:space="preserve">
+    <value>{0} 張卡片的 MAC 為 {1}</value>
+  </data>
+  <data name="{0} changed" xml:space="preserve">
+    <value>{0} 已更改</value>
+  </data>
+  <data name="{0} couldn't be added." xml:space="preserve">
+    <value>{0} 無法新增。</value>
+  </data>
+  <data name="{0} devices" xml:space="preserve">
+    <value>{0} 台裝置</value>
+  </data>
+  <data name="{0} devices · {1} items · {2} links · {3} networks" xml:space="preserve">
+    <value>{0} 台裝置 · {1} 個項目 · {2} 條連結 · {3} 個網路</value>
+  </data>
+  <data name="{0} disks may fail" xml:space="preserve">
+    <value>{0} 顆磁碟可能故障</value>
+  </data>
+  <data name="{0} doesn't apply to {1}." xml:space="preserve">
+    <value>{0} 不適用於 {1}。</value>
+  </data>
+  <data name="{0} fields" xml:space="preserve">
+    <value>{0} 個欄位</value>
+  </data>
+  <data name="{0} free" xml:space="preserve">
+    <value>可用 {0}</value>
+  </data>
+  <data name="{0} from {1}" xml:space="preserve">
+    <value>{0} 來自 {1}</value>
+  </data>
+  <data name="{0} got a new key, as the project uses theirs" xml:space="preserve">
+    <value>{0} 已改用新的鍵，因為專案已使用原本的鍵</value>
+  </data>
+  <data name="{0} groups" xml:space="preserve">
+    <value>{0} 個群組</value>
+  </data>
+  <data name="{0} has {1}, outside {2} ({3})" xml:space="preserve">
+    <value>{0} 有 {1}，位於 {2} 之外（{3}）</value>
+  </data>
+  <data name="{0} is a member of the overlay network “{1}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 是疊加網路「{1}」的成員，但該網路不存在</value>
+  </data>
+  <data name="{0} is a member of {1}, which is not an overlay network" xml:space="preserve">
+    <value>{0} 是 {1} 的成員，但它不是疊加網路</value>
+  </data>
+  <data name="{0} is a {1} now." xml:space="preserve">
+    <value>{0} 現在是{1}。</value>
+  </data>
+  <data name="{0} is inside {1}, which can't hold it, so it isn't drawn" xml:space="preserve">
+    <value>{0} 位於 {1} 內部，而後者無法容納它，因此不繪製</value>
+  </data>
+  <data name="{0} is inside {1}, which is inside {2}: items hold items one level deep, so it isn't drawn" xml:space="preserve">
+    <value>{0} 位於 {1} 內部，後者位於 {2} 內部：項目只能巢狀一層，因此不繪製</value>
+  </data>
+  <data name="{0} is inside “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>{0} 位於「{1}」內部，而它不在拓撲圖中</value>
+  </data>
+  <data name="{0} is linked to {1} already." xml:space="preserve">
+    <value>{0} 已與 {1} 連結。</value>
+  </data>
+  <data name="{0} is not a device list ({1}), so nothing was imported." xml:space="preserve">
+    <value>{0} 不是裝置清單（{1}），因此未匯入任何內容。</value>
+  </data>
+  <data name="{0} is not a homelab-diagram project file, so nothing was opened." xml:space="preserve">
+    <value>{0} 不是 homelab-diagram 專案檔案，因此未開啟任何內容。</value>
+  </data>
+  <data name="{0} is not an IP address" xml:space="preserve">
+    <value>{0} 不是 IP 位址</value>
+  </data>
+  <data name="{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml." xml:space="preserve">
+    <value>{0} 不是舊工具的 inventory.yaml，因此未開啟任何內容。請開啟 .homelab.json 專案或舊版 inventory.yaml。</value>
+  </data>
+  <data name="{0} is on the network “{1}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 位於網路「{1}」上，但該網路不存在</value>
+  </data>
+  <data name="{0} items" xml:space="preserve">
+    <value>{0} 個項目</value>
+  </data>
+  <data name="{0} kept as in this diagram, where it looks different" xml:space="preserve">
+    <value>{0} 保留此拓撲圖中的版本（外觀不同）</value>
+  </data>
+  <data name="{0} link" xml:space="preserve">
+    <value>{0} 連結</value>
+  </data>
+  <data name="{0} link types" xml:space="preserve">
+    <value>{0} 種連結類型</value>
+  </data>
+  <data name="{0} links" xml:space="preserve">
+    <value>{0} 條連結</value>
+  </data>
+  <data name="{0} lists {1} as a node; a cluster's nodes are devices or items" xml:space="preserve">
+    <value>{0} 將 {1} 列為節點；叢集的節點應為裝置或項目</value>
+  </data>
+  <data name="{0} lists “{1}” as a node, which isn't in the diagram" xml:space="preserve">
+    <value>{0} 將「{1}」列為節點，但它不在拓撲圖中</value>
+  </data>
+  <data name="{0} matches" xml:space="preserve">
+    <value>符合 {0} 項</value>
+  </data>
+  <data name="{0} members" xml:space="preserve">
+    <value>{0} 個成員</value>
+  </data>
+  <data name="{0} of {1}" xml:space="preserve">
+    <value>{1} 中的 {0}</value>
+  </data>
+  <data name="{0} of {1} rows" xml:space="preserve">
+    <value>{1} 列中的 {0} 列</value>
+  </data>
+  <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
+    <value>{1} 列中的 {0} 列 · 編輯期間保留 {2} 列</value>
+  </data>
+  <data name="{0} others" xml:space="preserve">
+    <value>其他 {0} 個</value>
+  </data>
+  <data name="{0} port types" xml:space="preserve">
+    <value>{0} 種連接埠類型</value>
+  </data>
+  <data name="{0} ports" xml:space="preserve">
+    <value>{0} 個連接埠</value>
+  </data>
+  <data name="{0} ports of {1}" xml:space="preserve">
+    <value>{1} 的 {0} 個連接埠</value>
+  </data>
+  <data name="{0} problems" xml:space="preserve">
+    <value>{0} 個問題</value>
+  </data>
+  <data name="{0} rows" xml:space="preserve">
+    <value>{0} 列</value>
+  </data>
+  <data name="{0} runs on {1} already." xml:space="preserve">
+    <value>{0} 已在 {1} 上執行。</value>
+  </data>
+  <data name="{0} selected" xml:space="preserve">
+    <value>已選擇 {0} 個</value>
+  </data>
+  <data name="{0} skipped: {1}" xml:space="preserve">
+    <value>已略過 {0}：{1}</value>
+  </data>
+  <data name="{0} tags" xml:space="preserve">
+    <value>{0} 個標籤</value>
+  </data>
+  <data name="{0} to {1} px: only network cables are drawn thicker." xml:space="preserve">
+    <value>{0} 到 {1} px：只有網路線會畫得更粗。</value>
+  </data>
+  <data name="{0} usable" xml:space="preserve">
+    <value>可用 {0}</value>
+  </data>
+  <data name="{0} were here already" xml:space="preserve">
+    <value>{0} 個已存在</value>
+  </data>
+  <data name="{0} zones" xml:space="preserve">
+    <value>{0} 個分區</value>
+  </data>
+  <data name="{0} · not saved to a file yet" xml:space="preserve">
+    <value>{0} · 尚未儲存到檔案</value>
+  </data>
+  <data name="{0} · port {1}" xml:space="preserve">
+    <value>{0} · 連接埠 {1}</value>
+  </data>
+  <data name="{0} · ports {1}" xml:space="preserve">
+    <value>{0} · 連接埠 {1}</value>
+  </data>
+  <data name="{0}: unknown exposure &quot;{1}&quot;, left out." xml:space="preserve">
+    <value>{0}：未知的公開方式「{1}」，已省略。</value>
+  </data>
+  <data name="{0}: {1}" xml:space="preserve">
+    <value>{0}：{1}</value>
+  </data>
+  <data name="“{0}” has changes that are not saved to a file. {1} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
+    <value>「{0}」有尚未儲存到檔案的更改，{1} 會將其替換。瀏覽器只保留最新的拓撲圖。</value>
+  </data>
+  <data name="“{0}” is locked. Unlock it to move it (Ctrl+Shift+L)." xml:space="preserve">
+    <value>「{0}」已鎖定。解鎖後才能移動（Ctrl+Shift+L）。</value>
+  </data>
+  <data name="“{0}” isn't an IP address." xml:space="preserve">
+    <value>「{0}」不是 IP 位址。</value>
+  </data>
+  <data name="…" xml:space="preserve">
+    <value>…</value>
+  </data>
+</root>
