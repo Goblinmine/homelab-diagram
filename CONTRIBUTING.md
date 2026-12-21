@@ -24,6 +24,8 @@ flowchart LR
     UI["Editor UI<br/>(Blazor WebAssembly)"] -->|commands| CORE["Core<br/>model · commands · undo"]
     FILE[".homelab.json"] -->|commands| CORE
     AI["AI assistant<br/>(MCP tools)"] -->|commands| CORE
+    UI <-->|optional shared project API<br/>ETag + If-Match| SERVER["Server"]
+    SERVER <-->|one configured project| SHARED["shared .homelab.json"]
     CORE --> LAYOUT["layout + routing"] --> RENDER["SVG renderer"]
     RENDER --> CANVAS["canvas"]
     RENDER --> EXPORT["SVG / PNG export"]
@@ -32,9 +34,9 @@ flowchart LR
 | Folder | What's in it |
 |---|---|
 | `src/HomelabDiagram.Core` | The model, the commands (every change is a command, which gives undo/redo), the built-in templates (`Templates/builtin.templates.json`), layout, cable routing, the SVG renderer, the export and the MCP tools (`Mcp/`). No UI dependency. |
-| `src/HomelabDiagram.App` | The Blazor WebAssembly editor: canvas, panels, dialogs. The only JavaScript is `wwwroot/js/editor.js` (pan/zoom, pointer input, files, clipboard), and a line in `index.html` that lets the runtime start over plain http on a LAN address. |
-| `src/HomelabDiagram.Server` | A small ASP.NET Core host. It serves the app and MCP (`/mcp`, `Mcp/`) and, in local mode, stops when the last tab closes. |
-| `tests/` | xUnit tests for Core and the server. |
+| `src/HomelabDiagram.App` | The Blazor WebAssembly editor: canvas, panels, dialogs and `Services/ProjectFiles.cs`. ProjectFiles uses browser IndexedDB by default; when the server advertises a shared project, it loads/saves `/api/project`, polls for revisions and keeps a separate browser recovery copy. The only JavaScript is `wwwroot/js/editor.js` (pan/zoom, pointer input, files, clipboard), and a line in `index.html` that lets the runtime start over plain http on a LAN address. |
+| `src/HomelabDiagram.Server` | A small ASP.NET Core host. It serves the app and MCP (`/mcp`, `Mcp/`) and, in local mode, stops when the last tab closes. `HOMELAB_SHARED_PROJECT` optionally enables one file-backed project through `/api/project`; `SharedProjectStore.cs` serializes writes and uses strong ETags/`If-Match` to reject stale saves. |
+| `tests/` | xUnit tests for Core, the app's project-file/sync service and the server, including shared-store persistence, API preconditions, offline recovery and browser conflict handling. |
 | `schema/` | The JSON Schemas of the project file (`homelab-diagram.schema.json`) and of template files (`homelab-templates.schema.json`), both generated. |
 | `examples/` | The example lab. |
 | `tools/`, `scripts/` | Font subsetting and metrics (`tools/make-fonts.sh`), the static site (`scripts/build-pages.sh`, `scripts/web-zip.sh`), the server zips (`scripts/publish.sh`). |
@@ -53,7 +55,7 @@ flowchart LR
 
 ## MCP: the assistant's tools
 
-An AI assistant connects to the server at `/mcp` (Streamable HTTP, stateless) and changes the diagram in the open editor tab. The server keeps no diagram: it lists the tools and relays each call over a WebSocket (`/ws/mcp`) to a tab, which runs it on its project.
+An AI assistant connects to the server at `/mcp` (Streamable HTTP, stateless) and changes the diagram in an open, approved editor tab. MCP lists the tools and relays each call over a WebSocket (`/ws/mcp`) to that tab, which runs it on its project. The resulting command uses the same ProjectFiles autosave path as a manual edit: browser IndexedDB by default, or the optional shared project.
 
 | Where | What |
 |---|---|
@@ -64,7 +66,7 @@ An AI assistant connects to the server at `/mcp` (Streamable HTTP, stateless) an
 - **Tools build commands.** A changing tool never touches the project: it returns one `Batch` of the editor's commands, which the tab dispatches. So each call is one undo step, all or nothing, and the canvas, autosave and Undo work as for an edit by hand.
 - **Undo labels** are `N("Assistant: …")` texts in `ChangeTools.cs`. Like every UI text they are keys in `Strings.resx`, so regenerate it after adding one (`UPDATE_STRINGS=1 dotnet test`).
 - **Names are the contract.** Tool names, argument names and their words follow the project file and `CLAUDE.md`, which tells an assistant how to use them. Rename them only together with the docs. Descriptions are English, for the model, and short (a test checks their length).
-- **Tests:** `tests/HomelabDiagram.Core.Tests/Mcp*Tests.cs` for the tools; `McpServerTests.cs` and `McpBridgeTests.cs` in `tests/HomelabDiagram.Server.Tests/` for the server and the tab's end.
+- **Tests:** `tests/HomelabDiagram.Core.Tests/Mcp*Tests.cs` for the tools; `McpServerTests.cs` and `McpBridgeTests.cs` in `tests/HomelabDiagram.Server.Tests/` for the server and the tab's end. Shared storage is covered by `SharedProjectStoreTests.cs` and the `/api/project` cases in `ServerTests.cs`; browser sync, recovery and conflicts are in `ProjectFilesTests.cs`.
 - **Try it by hand:** start the server (`dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser`), open `http://127.0.0.1:4799` and connect any MCP client to `http://127.0.0.1:4799/mcp`: Claude Code (`claude mcp add --transport http homelab-diagram-dev http://127.0.0.1:4799/mcp`), the MCP Inspector (`npx @modelcontextprotocol/inspector`, transport Streamable HTTP, through its proxy: the server refuses requests that carry another site's Origin), or a few lines with the official Python `mcp` package. Click **Allow** in the tab on the first call. With `--hosted` and `HOMELAB_MCP_TOKEN` set, send the token as `Authorization: Bearer <token>`.
 
 ## Translations

@@ -144,9 +144,40 @@ services:
 
 **Update:** `docker compose pull && docker compose up -d`, or `docker pull ghcr.io/goblinmine/homelab-diagram:latest` and create the container again. Instead of `latest` you can pin a version (`X.Y.Z`) or follow a minor version's fixes (`X.Y`).
 
-**Your diagrams stay in each browser.** The server only hands out the editor: it stores nothing, has no accounts and needs no volume. Every visitor's diagrams are autosaved in their own browser and in the `.homelab.json` files they save, so back up those files, not the container. Each address has its own autosave: before you switch from `http://nas:8080` to `https://diagram.example.com`, save your diagram as a file and open it there. The container runs as a non-root user and also with `--read-only`.
+**By default, diagrams stay in each browser.** The server is stateless and needs no volume. Every visitor gets their own IndexedDB autosave and can use **Save file** to export a `.homelab.json`. Each address has a separate autosave: before switching from `http://nas:8080` to `https://diagram.example.com`, save a file and open it at the new address. The static `-web.zip` always works this way and cannot use server storage.
 
-**HTTPS and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager like any web app, pointed at port 8080; nothing to configure in the container. Serve it at the root of a (sub)domain (`https://diagram.example.com/`); a sub-path (`https://example.com/diagram/`) doesn't work with the image yet, the static `-web.zip` above can do that. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
+**Optional shared project:** set `HOMELAB_SHARED_PROJECT` to one `.homelab.json` path. This first version serves exactly one project: browsers load it, save edits to it and poll for changes from other devices. The parent directory must already exist and be writable; when the file is missing, the server creates a normal starter project.
+
+```bash
+mkdir -p data
+sudo chown 1654:1654 data
+docker run -d --name homelab-diagram -p 8080:8080 \
+  -e HOMELAB_SHARED_PROJECT=/data/shared.homelab.json \
+  -v "$PWD/data:/data" --read-only --restart unless-stopped \
+  ghcr.io/goblinmine/homelab-diagram:latest
+```
+
+The image runs as UID 1654, so a bind-mounted directory must be writable by UID 1654. A read-only root filesystem is still supported when the data mount is writable. With Compose:
+
+```yaml
+services:
+  homelab-diagram:
+    image: ghcr.io/goblinmine/homelab-diagram:latest
+    ports:
+      - "8080:8080"
+    environment:
+      HOMELAB_SHARED_PROJECT: /data/shared.homelab.json
+    volumes:
+      - ./data:/data
+    read_only: true
+    restart: unless-stopped
+```
+
+Strong ETags prevent a stale browser from silently overwriting newer work. A clean browser loads remote changes automatically; if both sides changed, the editor keeps the local work, reports a conflict and offers **Reload server version**. Use **Save file** first if you want a backup. There is no automatic merge or CRDT. A separate recovery copy in that browser protects offline edits, but it does not replace backups: back up the shared `.homelab.json` file and run one server/container replica for this version.
+
+**HTTPS, security and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager, pointed at port 8080. The editor and project API have no application accounts or authorization. Deploy them only on a trusted LAN/Tailscale network or behind an authenticating HTTPS reverse proxy. `HOMELAB_MCP_TOKEN` protects MCP only; it does **not** protect the editor or shared-project API. The APIs are same-origin only and do not enable CORS.
+
+Serve the image at the root of a (sub)domain (`https://diagram.example.com/`); a sub-path (`https://example.com/diagram/`) doesn't work with the image yet, while the static `-web.zip` can do that. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
 
 ### Connect an AI assistant (MCP)
 
@@ -189,11 +220,12 @@ With Compose, put `HOMELAB_MCP_TOKEN: "<your token>"` under `environment:`. The 
 
 ## Your data stays with you
 
-- The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
-- The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab. The Docker image serves it to your network and keeps running; it stores nothing either, and diagrams stay in each visitor's browser.
+- The editor runs in your browser, including the online and static versions. By default, its IndexedDB autosave stays in that browser; **Save file** is a manual backup/export to `.homelab.json`, and no project is uploaded to a server.
+- The local server listens only on `127.0.0.1` unless started with `--hosted`, and stops when its last tab closes. Docker keeps running for your network. Both remain stateless unless you opt in with `HOMELAB_SHARED_PROJECT`.
+- With shared storage enabled, the server reads and writes the one configured `.homelab.json`; connected browsers sync through it and keep a separate browser recovery copy for offline edits. Back up the shared file. The editor/project API has no login or authorization, and `HOMELAB_MCP_TOKEN` does not protect it.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
-- An AI assistant connected over MCP sees nothing until you click **Allow** in the editor tab. After that, what it reads (the diagram as it is, with real names and addresses) goes to that assistant's provider, as anything you type into its chat does. The editor itself sends it nowhere: the assistant's program talks to your server, which passes each call to your tab. The diagram stays in your browser and your files as before.
+- An AI assistant connected over MCP sees nothing until you click **Allow** in the editor tab. After that, what it reads (the diagram as it is, with real names and addresses) goes to that assistant's provider, as anything you type into its chat does. The assistant's program talks to your server, which passes each call to the approved tab; its commands follow the same browser autosave or shared-project save path as your own edits.
 
 ## Roadmap
 

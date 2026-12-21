@@ -103,7 +103,7 @@ public static class McpEndpoint
     }
 
     /// <summary>
-    /// In front of <see cref="Wire.McpPath"/>, <see cref="Wire.SocketPath"/> and <c>/ws/lifetime</c>:
+    /// In front of <see cref="Wire.McpPath"/>, <see cref="Wire.SocketPath"/>, <c>/ws/lifetime</c> and <c>/api/project</c>:
     /// <list type="bullet">
     /// <item>Local mode: the Host must be 127.0.0.1, localhost or [::1] with our port, so a page on another name that resolves to
     /// 127.0.0.1 (DNS rebinding) gets 403.</item>
@@ -121,7 +121,8 @@ public static class McpEndpoint
         var path = ctx.Request.Path;
         var mcp = path.StartsWithSegments(Wire.McpPath);
         var socket = path.StartsWithSegments(Wire.SocketPath);
-        if (!mcp && !socket && !path.StartsWithSegments("/ws/lifetime"))
+        var localOnly = mcp || socket || path.StartsWithSegments("/ws/lifetime") || path.StartsWithSegments("/api/project");
+        if (!localOnly)
         {
             await next();
             return;

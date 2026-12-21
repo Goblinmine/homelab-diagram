@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Text;
 using HomelabDiagram.Server;
 using HomelabDiagram.Server.Mcp;
 
@@ -16,6 +17,7 @@ using HomelabDiagram.Server.Mcp;
 //                                   (default http://127.0.0.1:4780/mcp; the token from HOMELAB_MCP_TOKEN)
 
 const int DefaultPort = 4780;
+const int MaxSharedProjectBytes = 32 * 1024 * 1024;
 var version = typeof(TabTracker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "dev";
 if (args.Contains("--mcp-stdio"))
 {
@@ -69,6 +71,10 @@ else if (fixedPort is not null)
     builder.WebHost.UseUrls($"http://0.0.0.0:{fixedPort}");
 }
 
+var sharedProjectPath = builder.Configuration["HOMELAB_SHARED_PROJECT"];
+var sharedProject = string.IsNullOrWhiteSpace(sharedProjectPath) ? null : new SharedProjectStore(sharedProjectPath);
+var sharedProjectEnabled = sharedProject is not null;
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new TabTracker(sp.GetRequiredService<TimeProvider>(),
     () => sp.GetRequiredService<IHostApplicationLifetime>().StopApplication()));
@@ -80,7 +86,63 @@ var app = builder.Build();
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 app.MapStaticAssets();
 app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version }));
-app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled }));
+app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled, sharedProject = sharedProjectEnabled }));
+if (sharedProject is null)
+{
+    app.MapMethods("/api/project", ["GET", "HEAD", "PUT"], () => Results.NotFound());
+}
+else
+{
+    app.MapMethods("/api/project", ["GET", "HEAD"], async (HttpContext context) =>
+    {
+        try
+        {
+            var snapshot = await sharedProject.ReadAsync(context.RequestAborted);
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.ContentLength = System.Text.Encoding.UTF8.GetByteCount(snapshot.Json);
+            context.Response.Headers.ETag = snapshot.ETag;
+            context.Response.Headers.CacheControl = "no-store";
+            if (!HttpMethods.IsHead(context.Request.Method))
+                await context.Response.WriteAsync(snapshot.Json, context.RequestAborted);
+        }
+        catch (SharedProjectStorageException)
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        }
+    });
+    app.MapPut("/api/project", async (HttpContext context) =>
+    {
+        if (!context.Request.Headers.TryGetValue("If-Match", out var ifMatch))
+            return Results.StatusCode(StatusCodes.Status428PreconditionRequired);
+        if (context.Request.ContentLength > MaxSharedProjectBytes)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        string? submitted;
+        try
+        {
+            submitted = await ReadBoundedUtf8Async(context.Request.Body, MaxSharedProjectBytes, context.RequestAborted);
+        }
+        catch (DecoderFallbackException)
+        {
+            return Results.BadRequest();
+        }
+        if (submitted is null)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        try
+        {
+            var saved = await sharedProject.SaveAsync(submitted, ifMatch.ToString(), context.RequestAborted);
+            context.Response.Headers.ETag = saved.Snapshot.ETag;
+            return saved.Saved ? Results.NoContent() : Results.StatusCode(StatusCodes.Status412PreconditionFailed);
+        }
+        catch (SharedProjectStorageException)
+        {
+            return Results.StatusCode(StatusCodes.Status500InternalServerError);
+        }
+        catch (Exception exception) when (exception is System.Text.Json.JsonException or NotSupportedException or FormatException)
+        {
+            return Results.BadRequest();
+        }
+    }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxSharedProjectBytes));
+}
 app.MapHomelabMcp(mcp);
 
 app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
@@ -172,6 +234,20 @@ static async Task<bool> IsOurs(int port)
     {
         return false;
     }
+}
+
+static async Task<string?> ReadBoundedUtf8Async(Stream input, int maxBytes, CancellationToken cancellationToken)
+{
+    await using var buffer = new MemoryStream();
+    var chunk = new byte[81920];
+    while (true)
+    {
+        var read = await input.ReadAsync(chunk, cancellationToken);
+        if (read == 0) break;
+        if (buffer.Length + read > maxBytes) return null;
+        await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+    }
+    return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(buffer.GetBuffer(), 0, checked((int)buffer.Length));
 }
 
 static void OpenBrowser(string url)

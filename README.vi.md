@@ -144,9 +144,40 @@ services:
 
 **Cập nhật:** `docker compose pull && docker compose up -d`, hoặc `docker pull ghcr.io/goblinmine/homelab-diagram:latest` và tạo lại container. Thay vì `latest` bạn có thể ghim một phiên bản (`X.Y.Z`) hoặc theo các bản sửa của một phiên bản minor (`X.Y`).
 
-**Sơ đồ của bạn ở lại trong từng trình duyệt.** Server chỉ phát trình soạn thảo: nó không lưu trữ gì, không có tài khoản và không cần volume. Sơ đồ của mỗi người truy cập được tự động lưu trong trình duyệt của chính họ và trong các file `.homelab.json` họ lưu, vì vậy hãy sao lưu các file đó, không phải container. Mỗi địa chỉ có bản tự lưu riêng: trước khi bạn chuyển từ `http://nas:8080` sang `https://diagram.example.com`, hãy lưu sơ đồ của bạn thành file và mở nó ở đó. Container chạy với người dùng không phải root và cũng chạy được với `--read-only`.
+**Theo mặc định, sơ đồ ở lại trong từng trình duyệt.** Server không giữ trạng thái và không cần volume. Mỗi người truy cập có bản tự lưu IndexedDB riêng và có thể dùng **Save file** để xuất file `.homelab.json`. Mỗi địa chỉ có bản tự lưu riêng: trước khi chuyển từ `http://nas:8080` sang `https://diagram.example.com`, hãy lưu thành file rồi mở file đó ở địa chỉ mới. Bản `-web.zip` tĩnh luôn hoạt động theo cách này và không thể dùng lưu trữ trên server.
 
-**HTTPS và reverse proxy:** đặt nó sau Caddy, Traefik, nginx hoặc Nginx Proxy Manager như mọi web app khác, trỏ vào cổng 8080; không cần cấu hình gì trong container. Phục vụ nó ở gốc của một (sub)domain (`https://diagram.example.com/`); một đường dẫn con (`https://example.com/diagram/`) chưa dùng được với image, còn bản `-web.zip` tĩnh ở trên thì làm được. `http://` thuần từ các thiết bị khác cũng chạy, với hai thứ trình duyệt chỉ cho phép qua HTTPS (hoặc trên chính server dưới dạng `localhost`): **Open project from clipboard** không đọc được clipboard (hãy lưu JSON thành file và mở nó), và Chrome cùng Edge tải các file đã lưu xuống thay vì hỏi nơi lưu chúng.
+**Dự án dùng chung tuỳ chọn:** đặt `HOMELAB_SHARED_PROJECT` thành đường dẫn đến một file `.homelab.json`. Phiên bản đầu tiên này chỉ phục vụ đúng một dự án: các trình duyệt tải dự án đó, lưu thay đổi vào đó và thăm dò thay đổi từ thiết bị khác. Thư mục cha phải tồn tại sẵn và cho phép ghi; nếu file chưa có, server tạo một dự án khởi đầu `.homelab.json` bình thường.
+
+```bash
+mkdir -p data
+sudo chown 1654:1654 data
+docker run -d --name homelab-diagram -p 8080:8080 \
+  -e HOMELAB_SHARED_PROJECT=/data/shared.homelab.json \
+  -v "$PWD/data:/data" --read-only --restart unless-stopped \
+  ghcr.io/goblinmine/homelab-diagram:latest
+```
+
+Image chạy với UID 1654, vì vậy thư mục bind mount phải cho UID 1654 quyền ghi. Vẫn có thể dùng hệ thống file gốc chỉ đọc nếu data mount cho phép ghi. Với Compose:
+
+```yaml
+services:
+  homelab-diagram:
+    image: ghcr.io/goblinmine/homelab-diagram:latest
+    ports:
+      - "8080:8080"
+    environment:
+      HOMELAB_SHARED_PROJECT: /data/shared.homelab.json
+    volumes:
+      - ./data:/data
+    read_only: true
+    restart: unless-stopped
+```
+
+ETag mạnh ngăn một trình duyệt cũ âm thầm ghi đè công việc mới hơn. Trình duyệt không có thay đổi cục bộ sẽ tự tải thay đổi từ xa; nếu cả hai phía đều đã thay đổi, trình soạn thảo giữ công việc cục bộ, báo xung đột và đưa ra **Reload server version**. Hãy dùng **Save file** trước nếu bạn muốn có bản sao lưu. Không có tự động hợp nhất hay CRDT. Một bản khôi phục riêng trong trình duyệt bảo vệ các chỉnh sửa khi mất kết nối, nhưng không thay thế backup: hãy sao lưu file `.homelab.json` dùng chung và chỉ chạy một replica server/container cho phiên bản này.
+
+**HTTPS, bảo mật và reverse proxy:** đặt nó sau Caddy, Traefik, nginx hoặc Nginx Proxy Manager, trỏ vào cổng 8080. Trình soạn thảo và project API không có tài khoản ứng dụng hay cơ chế phân quyền. Chỉ triển khai trên LAN/mạng Tailscale đáng tin cậy hoặc sau một reverse proxy HTTPS có xác thực. `HOMELAB_MCP_TOKEN` chỉ bảo vệ MCP; nó **không** bảo vệ trình soạn thảo hay shared-project API. Các API chỉ dùng cùng origin và không bật CORS.
+
+Phục vụ image ở gốc của một (sub)domain (`https://diagram.example.com/`); một đường dẫn con (`https://example.com/diagram/`) chưa dùng được với image, còn bản `-web.zip` tĩnh thì làm được. `http://` thuần từ các thiết bị khác cũng chạy, với hai thứ trình duyệt chỉ cho phép qua HTTPS (hoặc trên chính server dưới dạng `localhost`): **Open project from clipboard** không đọc được clipboard (hãy lưu JSON thành file và mở nó), và Chrome cùng Edge tải các file đã lưu xuống thay vì hỏi nơi lưu chúng.
 
 ### Kết nối trợ lý AI (MCP)
 
@@ -189,11 +220,12 @@ Với Compose, đặt `HOMELAB_MCP_TOKEN: "<your token>"` dưới `environment:`
 
 ## Dữ liệu của bạn ở lại với bạn
 
-- Trình soạn thảo chạy trong trình duyệt của bạn, kể cả ở bản trực tuyến. Sơ đồ của bạn được tự động lưu trong trình duyệt và trong các file `.homelab.json` bạn lưu; nó không được tải lên bất cứ đâu.
-- Server của bản cục bộ chỉ phục vụ ứng dụng trên `127.0.0.1` (trừ khi bạn khởi động với `--hosted`) và dừng khi bạn đóng tab. Docker image phục vụ nó cho mạng của bạn và tiếp tục chạy; nó cũng không lưu trữ gì, và các sơ đồ ở lại trong trình duyệt của từng người truy cập.
+- Trình soạn thảo chạy trong trình duyệt của bạn, kể cả bản trực tuyến và bản tĩnh. Theo mặc định, bản tự lưu IndexedDB ở lại trong trình duyệt đó; **Save file** là thao tác sao lưu/xuất thủ công ra `.homelab.json`, và dự án không được tải lên server.
+- Server cục bộ chỉ lắng nghe trên `127.0.0.1` trừ khi được khởi động với `--hosted`, và dừng khi tab cuối cùng đóng. Docker tiếp tục chạy cho mạng của bạn. Cả hai không giữ trạng thái trừ khi bạn chủ động đặt `HOMELAB_SHARED_PROJECT`.
+- Khi bật lưu trữ dùng chung, server đọc và ghi đúng một file `.homelab.json` đã cấu hình; các trình duyệt kết nối đồng bộ qua file đó và giữ một bản khôi phục riêng trong trình duyệt cho chỉnh sửa ngoại tuyến. Hãy sao lưu file dùng chung. Trình soạn thảo/project API không có đăng nhập hay phân quyền, và `HOMELAB_MCP_TOKEN` không bảo vệ API đó.
 - Các yêu cầu ra bên ngoài duy nhất là các icon dịch vụ, được lấy từ CDN [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) khi bạn chọn chúng. Sau đó chúng được lưu trong file dự án của bạn.
 - Các bản xuất có thể ẩn domain và tên Wi-Fi của bạn (bật theo mặc định).
-- Một trợ lý AI kết nối qua MCP không thấy gì cho đến khi bạn bấm **Allow** trong tab trình soạn thảo. Sau đó, những gì nó đọc (sơ đồ nguyên trạng, với tên và địa chỉ thật) đi đến nhà cung cấp của trợ lý đó, như mọi thứ bạn gõ vào khung chat của nó. Bản thân trình soạn thảo không gửi nó đi đâu cả: chương trình của trợ lý nói chuyện với server của bạn, server chuyển mỗi lời gọi đến tab của bạn. Sơ đồ ở lại trong trình duyệt và các file của bạn như trước.
+- Một trợ lý AI kết nối qua MCP không thấy gì cho đến khi bạn bấm **Allow** trong tab trình soạn thảo. Sau đó, những gì nó đọc (sơ đồ nguyên trạng, với tên và địa chỉ thật) đi đến nhà cung cấp của trợ lý đó, như mọi thứ bạn gõ vào khung chat của nó. Chương trình của trợ lý nói chuyện với server của bạn, server chuyển mỗi lời gọi đến tab đã được cho phép; các lệnh của trợ lý đi qua cùng đường tự lưu trong trình duyệt hoặc lưu dự án dùng chung như các chỉnh sửa của bạn.
 
 ## Lộ trình
 

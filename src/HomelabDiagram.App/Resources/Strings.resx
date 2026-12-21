@@ -609,6 +609,9 @@
   <data name="Change type…" xml:space="preserve">
     <value>Change type…</value>
   </data>
+  <data name="Changed on another device — local changes kept" xml:space="preserve">
+    <value>Changed on another device — local changes kept</value>
+  </data>
   <data name="Changed them to {0}." xml:space="preserve">
     <value>Changed them to {0}.</value>
   </data>
@@ -620,6 +623,12 @@
   </data>
   <data name="Changes not saved to a file" xml:space="preserve">
     <value>Changes not saved to a file</value>
+  </data>
+  <data name="Changes not synced" xml:space="preserve">
+    <value>Changes not synced</value>
+  </data>
+  <data name="Changes not synced to the server" xml:space="preserve">
+    <value>Changes not synced to the server</value>
   </data>
   <data name="Change…" xml:space="preserve">
     <value>Change…</value>
@@ -1007,6 +1016,9 @@
   </data>
   <data name="Discard changes" xml:space="preserve">
     <value>Discard changes</value>
+  </data>
+  <data name="Discard local changes" xml:space="preserve">
+    <value>Discard local changes</value>
   </data>
   <data name="Disconnect" xml:space="preserve">
     <value>Disconnect</value>
@@ -1598,6 +1610,9 @@
   </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
+  </data>
+  <data name="Keep local changes" xml:space="preserve">
+    <value>Keep local changes</value>
   </data>
   <data name="Kept details the card has no place for as fields (Notes and details): {0}." xml:space="preserve">
     <value>Kept details the card has no place for as fields (Notes and details): {0}.</value>
@@ -2568,6 +2583,12 @@
   <data name="Redo {0} (Ctrl+Shift+Z)" xml:space="preserve">
     <value>Redo {0} (Ctrl+Shift+Z)</value>
   </data>
+  <data name="Reload server version" xml:space="preserve">
+    <value>Reload server version</value>
+  </data>
+  <data name="Reload server version?" xml:space="preserve">
+    <value>Reload server version?</value>
+  </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
@@ -2648,6 +2669,9 @@
   </data>
   <data name="Replace picture…" xml:space="preserve">
     <value>Replace picture…</value>
+  </data>
+  <data name="Replace unsynced changes?" xml:space="preserve">
+    <value>Replace unsynced changes?</value>
   </data>
   <data name="Replacement domain" xml:space="preserve">
     <value>Replacement domain</value>
@@ -2739,6 +2763,9 @@
   <data name="SSIDs" xml:space="preserve">
     <value>SSIDs</value>
   </data>
+  <data name="Save backup file" xml:space="preserve">
+    <value>Save backup file</value>
+  </data>
   <data name="Save changes first?" xml:space="preserve">
     <value>Save changes first?</value>
   </data>
@@ -2760,6 +2787,9 @@
   <data name="Save {0}" xml:space="preserve">
     <value>Save {0}</value>
   </data>
+  <data name="Saved to server {0}" xml:space="preserve">
+    <value>Saved to server {0}</value>
+  </data>
   <data name="Saved {0} ({1} px)." xml:space="preserve">
     <value>Saved {0} ({1} px).</value>
   </data>
@@ -2768,6 +2798,9 @@
   </data>
   <data name="Saved {0}. Share it, for example on GitHub, and others can import it." xml:space="preserve">
     <value>Saved {0}. Share it, for example on GitHub, and others can import it.</value>
+  </data>
+  <data name="Saving…" xml:space="preserve">
+    <value>Saving…</value>
   </data>
   <data name="Search icons" xml:space="preserve">
     <value>Search icons</value>
@@ -2838,6 +2871,9 @@
   <data name="Server stopped" xml:space="preserve">
     <value>Server stopped</value>
   </data>
+  <data name="Server unavailable — changes kept in this browser" xml:space="preserve">
+    <value>Server unavailable — changes kept in this browser</value>
+  </data>
   <data name="Servers and storage" xml:space="preserve">
     <value>Servers and storage</value>
   </data>
@@ -2897,6 +2933,9 @@
   </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>Share link and port types</value>
+  </data>
+  <data name="Shared project" xml:space="preserve">
+    <value>Shared project</value>
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
@@ -3290,6 +3329,9 @@
   </data>
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.</value>
+  </data>
+  <data name="This discards the changes kept in this browser and replaces them with the current shared project." xml:space="preserve">
+    <value>This discards the changes kept in this browser and replaces them with the current shared project.</value>
   </data>
   <data name="This file is not an image the editor can read." xml:space="preserve">
     <value>This file is not an image the editor can read.</value>
@@ -3968,6 +4010,9 @@
   </data>
   <data name="{0} problems" xml:space="preserve">
     <value>{0} problems</value>
+  </data>
+  <data name="{0} replaces the shared project changes kept in this browser. You can save a backup file first." xml:space="preserve">
+    <value>{0} replaces the shared project changes kept in this browser. You can save a backup file first.</value>
   </data>
   <data name="{0} rows" xml:space="preserve">
     <value>{0} rows</value>

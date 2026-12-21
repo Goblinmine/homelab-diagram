@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Homelab Diagram for self-hosting: the editor (Blazor WebAssembly) and its small server in hosted mode, on port 8080.
-# The editor runs in each visitor's browser and keeps the diagrams there; the server only serves the files.
+# Diagrams stay in each visitor's browser by default. HOMELAB_SHARED_PROJECT optionally enables one file-backed shared project.
 #
 #   docker buildx build -t homelab-diagram .                                    (BuildKit, as docker buildx has it)
 #   docker buildx build --platform linux/amd64,linux/arm64 --build-arg VERSION=0.3.0 -t homelab-diagram .
@@ -41,7 +41,7 @@ RUN NUMERIC="${VERSION%%[-+]*}" \
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled
 ARG VERSION=0.0.0-dev
 LABEL org.opencontainers.image.title="Homelab Diagram" \
-      org.opencontainers.image.description="Network diagrams for your homelab: a browser editor that knows switch ports, VLANs and containers. Diagrams stay in each visitor's browser." \
+      org.opencontainers.image.description="Network diagrams for your homelab: a browser editor with optional file-backed shared project storage." \
       org.opencontainers.image.source="https://github.com/Goblinmine/homelab-diagram" \
       org.opencontainers.image.url="https://github.com/Goblinmine/homelab-diagram" \
       org.opencontainers.image.version="$VERSION" \
@@ -49,7 +49,7 @@ LABEL org.opencontainers.image.title="Homelab Diagram" \
 WORKDIR /app
 COPY --from=build /app ./
 COPY LICENSE ./
-# the image's non-root user "app" (uid 1654); the files stay root's, so the server can't change them
+# the image's non-root user "app" (uid 1654); a shared-project bind mount must be writable by uid 1654
 USER $APP_UID
 # ASPNETCORE_HTTP_PORTS=8080 comes from the base image; --hosted: no browser, no shutdown after the last tab
 EXPOSE 8080

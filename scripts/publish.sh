@@ -86,9 +86,9 @@ $start
   after you close the last editor tab.
 
 Your diagrams
-  They are autosaved in the browser, not in this folder. The browser keeps them per
-  address: start it on the same port again (also a newer version) and they are there.
-  Save your diagram as a .homelab.json file to keep a copy of your own.
+  By default they are autosaved in the browser, not in this folder. The browser keeps
+  them per address: start it on the same port again (also a newer version) and they
+  are there. Save a .homelab.json file for a manual backup or export.
 
 Options, after the start script
   --port 5000      use this port
@@ -102,9 +102,22 @@ On a home server, for every device in your LAN
   show a save dialog (Chrome and Edge download the file instead); behind your reverse
   proxy with a certificate (Caddy, Traefik, nginx ...) both work. Each address has
   its own autosave: save your diagram as a file before you switch addresses.
-  Each browser keeps its own diagrams; the server stores nothing. There is no login:
-  run it only in a network you trust. To keep it running, start it as a service
-  with the same options.
+  By default each browser keeps its own diagrams and the server is stateless.
+
+Optional shared project
+  Set HOMELAB_SHARED_PROJECT=/path/to/project.homelab.json to load and save exactly
+  one project for every browser. The parent directory must already exist and be
+  writable; the server creates a missing project file. Browsers save edits, poll for
+  changes from other devices and keep a separate recovery copy for offline edits.
+  Concurrent local and remote edits show a conflict; there is no automatic merge.
+  Back up the shared .homelab.json and run one server instance for this version.
+
+Hosted security
+  There are no application accounts or authorization for the editor or project API.
+  Run it only on a trusted LAN or Tailscale network, or behind an authenticating HTTPS
+  reverse proxy. HOMELAB_MCP_TOKEN protects MCP only, not the editor or project API.
+  The APIs are same-origin only; CORS is not enabled. To keep the server running,
+  start it as a service with the same options.
 
 Connect an AI assistant (MCP)
   While the editor runs, an assistant such as Claude Code can read and change the
