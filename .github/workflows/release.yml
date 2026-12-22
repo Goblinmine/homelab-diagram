@@ -1,4 +1,5 @@
-# Makes a release: Actions → Release → Run workflow (on main), enter the version.
+# Makes a release: Actions → Release → Run workflow (on main, or on a release/X.Y branch for a patch
+# of the latest release without main's new features), enter the version.
 # Checks the version, runs the format check and the tests, builds the editor as a static site with the version baked
 # in (homelab-diagram-vX.Y.Z-web.zip) and the downloads with a server of their own, no .NET needed (scripts/publish.sh:
 # homelab-diagram-vX.Y.Z-<rid>.zip for linux-x64, linux-arm64, win-x64, osx-arm64, osx-x64), creates the GitHub release
@@ -38,9 +39,9 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - name: Check the branch
-        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') }}
         run: |
-          echo "::error::A release is made from main only, and this run is on ${GITHUB_REF_NAME}. Run it on main, or tick dry run."
+          echo "::error::A release is made from main or a release/ branch, and this run is on ${GITHUB_REF_NAME}. Run it there, or tick dry run."
           exit 1
       - uses: actions/checkout@v4
         with:
