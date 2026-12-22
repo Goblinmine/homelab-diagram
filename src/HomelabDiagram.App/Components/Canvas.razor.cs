@@ -1137,8 +1137,9 @@ public partial class Canvas
                 }
             }
             else ends.AddRange([(rc.A.Point, "end:a"), (rc.B.Point, "end:b")]);
+            // a bond's handles carry link ids, which come from the project file as they are: escape them
             foreach (var (pt, name) in ends)
-                sb.Append($"<g class=\"handle\" data-handle=\"{name}\" style=\"cursor:grab\">")
+                sb.Append($"<g class=\"handle\" data-handle=\"{SvgEl.EscapeAttr(name)}\" style=\"cursor:grab\">")
                   .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"11\" fill=\"transparent\"/>")
                   .Append($"<circle cx=\"{F(pt.X)}\" cy=\"{F(pt.Y)}\" r=\"6\" fill=\"{sel}\" stroke=\"#0b0f15\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>")
                   .Append("</g>");

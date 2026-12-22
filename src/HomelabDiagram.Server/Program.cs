@@ -83,30 +83,34 @@ app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version 
 app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled }));
 app.MapHomelabMcp(mcp);
 
-app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
+// Local mode only: closing the last of these sockets stops the server, which nobody on the network may do to a hosted one.
+if (!hosted)
 {
-    if (!ctx.WebSockets.IsWebSocketRequest)
+    app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
     {
-        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
-        return;
-    }
-    using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
-    tabs.Connected();
-    try
-    {
-        var buf = new byte[256];
-        while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+        if (!ctx.WebSockets.IsWebSocketRequest)
         {
-            var r = await ws.ReceiveAsync(buf, ctx.RequestAborted);
-            if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+            ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
         }
-    }
-    catch (Exception) { /* tab closed or network dropped */ }
-    finally
-    {
-        tabs.Disconnected();
-    }
-});
+        using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+        tabs.Connected();
+        try
+        {
+            var buf = new byte[256];
+            while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+            {
+                var r = await ws.ReceiveAsync(buf, ctx.RequestAborted);
+                if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+            }
+        }
+        catch (Exception) { /* tab closed or network dropped */ }
+        finally
+        {
+            tabs.Disconnected();
+        }
+    });
+}
 
 // The SPA fallback to index.html comes from MapStaticAssets (StaticWebAssetSpaFallbackEnabled in the App project);
 // a second MapFallbackToFile would make "/" ambiguous.
