@@ -204,6 +204,19 @@ public class LegacyImportTests
         Assert.Contains("YAML", e.Message);
     }
 
+    /// <summary>CVE-2026-142212: before YamlDotNet 18.1.2 this killed the process (the export API reads such files).</summary>
+    [Fact]
+    public void A_sequence_that_contains_itself_as_a_key_does_not_crash()
+    {
+        const string yaml = "? &a [*a]\n: x\n";
+        try
+        {
+            LegacyInventory.Looks(yaml);
+            LegacyInventory.Import(yaml);
+        }
+        catch (FormatException) { }
+    }
+
     [Fact]
     public void Example_project_has_no_broken_references() =>
         Assert.Empty(ProjectValidator.Check(ProjectJson.Deserialize(File.ReadAllText(Repo.Path_("examples", "example.homelab.json")))));
