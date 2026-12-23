@@ -3663,6 +3663,9 @@
   <data name="can't move a node into itself" xml:space="preserve">
     <value>không thể di chuyển một thẻ vào chính nó</value>
   </data>
+  <data name="cards can't be inside each other: {0}" xml:space="preserve">
+    <value>các thẻ không thể nằm trong nhau: {0}</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>được cấu hình làm switch L2 thuần</value>
   </data>
@@ -4001,6 +4004,12 @@
   </data>
   <data name="tunnel from {0}" xml:space="preserve">
     <value>tunnel từ {0}</value>
+  </data>
+  <data name="two links share the key “{0}”" xml:space="preserve">
+    <value>hai liên kết dùng chung key “{0}”</value>
+  </data>
+  <data name="two networks share the key “{0}”" xml:space="preserve">
+    <value>hai mạng dùng chung key “{0}”</value>
   </data>
   <data name="type must be at most {0} characters (CT, VM, DOCKER, POOL…)" xml:space="preserve">
     <value>loại tối đa {0} ký tự (CT, VM, DOCKER, POOL…)</value>

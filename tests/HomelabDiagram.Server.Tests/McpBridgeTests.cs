@@ -29,7 +29,7 @@ public class McpBridgeTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class Echo : IStringLocalizer<Strings>
+    internal sealed class Echo : IStringLocalizer<Strings>
     {
         public LocalizedString this[string name] => new(name, name);
         public LocalizedString this[string name, params object[] arguments] => new(name, string.Format(CultureInfo.InvariantCulture, name, arguments));

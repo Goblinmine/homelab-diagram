@@ -3696,6 +3696,9 @@
   <data name="can't move a node into itself" xml:space="preserve">
     <value>can't move a node into itself</value>
   </data>
+  <data name="cards can't be inside each other: {0}" xml:space="preserve">
+    <value>cards can't be inside each other: {0}</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>configured as pure L2 switch</value>
   </data>
@@ -4034,6 +4037,12 @@
   </data>
   <data name="tunnel from {0}" xml:space="preserve">
     <value>tunnel from {0}</value>
+  </data>
+  <data name="two links share the key “{0}”" xml:space="preserve">
+    <value>two links share the key “{0}”</value>
+  </data>
+  <data name="two networks share the key “{0}”" xml:space="preserve">
+    <value>two networks share the key “{0}”</value>
   </data>
   <data name="type must be at most {0} characters (CT, VM, DOCKER, POOL…)" xml:space="preserve">
     <value>type must be at most {0} characters (CT, VM, DOCKER, POOL…)</value>

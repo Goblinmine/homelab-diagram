@@ -127,6 +127,25 @@ public class JsonTests
         var ex = Assert.ThrowsAny<Exception>(() => ProjectJson.Deserialize("{\"schemaVersion\": 99}"));
         Assert.Contains("newer version", ex.Message);
     }
+
+    [Theory]
+    [InlineData("""{"vlans":[{"id":"lan","name":"LAN"},{"id":"lan","name":"LAN2"}]}""", "two networks share the key “lan”")]
+    [InlineData("""{"schemaVersion":3,"links":[{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"y"}},{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"z"}}]}""", "two links share the key “l”")]
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"a","name":"A","type":"VM","parent":"a"}]}""", "cards can't be inside each other: a → a")]
+    // c is only on the way into the circle, so it isn't named
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"c","name":"C","type":"VM","parent":"a"},{"kind":"item","id":"a","name":"A","type":"VM","ip":".5","parent":"b"},{"kind":"item","id":"b","name":"B","type":"APP","parent":"a"}]}""", "cards can't be inside each other: a → b → a")]
+    public void A_file_the_editor_cannot_draw_is_refused_and_says_why(string json, string why) =>
+        Assert.Equal(why, Assert.Throws<ProjectFileException>(() => ProjectJson.Deserialize(json)).Message);
+
+    [Fact]
+    public void Nested_cards_and_a_parent_that_is_missing_still_open()
+    {
+        var p = ProjectJson.Deserialize("""
+            {"schemaVersion":3,"nodes":[{"kind":"item","id":"app","name":"App","type":"APP","parent":"vm"},{"kind":"item","id":"vm","name":"VM","type":"VM","parent":"d"},
+              {"kind":"device","id":"d","name":"host"},{"kind":"item","id":"lost","name":"Lost","type":"VM","parent":"gone"}]}
+            """);
+        Assert.Equal(4, p.Nodes.Count);
+    }
 }
 
 public class MetaTests

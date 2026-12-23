@@ -72,7 +72,39 @@ public static class ProjectJson
             throw new ProjectFileException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
         var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
+        RefuseBroken(p);
         return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
+    }
+
+    /// <summary>
+    /// Refuses what the editor can't draw, which only a file written by hand or by a script has: two networks or two links with
+    /// one key, and cards inside each other in a circle (what walks up the parents would never end). Other broken references
+    /// open, and <see cref="ProjectValidator"/> lists them.
+    /// </summary>
+    private static void RefuseBroken(Project p)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var v in p.Vlans)
+            if (!keys.Add(v.Id)) throw new ProjectFileException("two networks share the key “{0}”", v.Id);
+        keys.Clear();
+        foreach (var l in p.Links)
+            if (!keys.Add(l.Id)) throw new ProjectFileException("two links share the key “{0}”", l.Id);
+
+        var byId = new Dictionary<string, Node>(StringComparer.Ordinal);
+        foreach (var n in p.Nodes) byId.TryAdd(n.Id, n);   // the first one counts, as in Project.Find
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var n in byId.Values)
+        {
+            var path = new List<string>();
+            var onPath = new HashSet<string>(StringComparer.Ordinal);
+            for (var cur = n; cur is not null && !done.Contains(cur.Id); cur = cur.Parent is { } up ? byId.GetValueOrDefault(up) : null)
+            {
+                if (!onPath.Add(cur.Id))
+                    throw new ProjectFileException("cards can't be inside each other: {0}", string.Join(" → ", path.Skip(path.IndexOf(cur.Id)).Append(cur.Id)));
+                path.Add(cur.Id);
+            }
+            done.UnionWith(path);
+        }
     }
 
     public static string Serialize(Command c) => JsonSerializer.Serialize(c, ProjectJsonContext.Default.Command);
