@@ -525,6 +525,9 @@
   <data name="Autosave on" xml:space="preserve">
     <value>自動儲存已開啟</value>
   </data>
+  <data name="Autosave paused" xml:space="preserve">
+    <value>自動儲存已暫停</value>
+  </data>
   <data name="Autosaved {0}" xml:space="preserve">
     <value>已於 {0} 自動儲存</value>
   </data>
@@ -1020,6 +1023,9 @@
   <data name="Discard changes" xml:space="preserve">
     <value>放棄更改</value>
   </data>
+  <data name="Discard it" xml:space="preserve">
+    <value>放棄</value>
+  </data>
   <data name="Disconnect" xml:space="preserve">
     <value>斷開連線</value>
   </data>
@@ -1072,6 +1078,9 @@
     <value>按兩下或按 Enter 修改儲存格，Tab 移到下一個。勾選列可一起刪除或修改。Esc 結束編輯。</value>
   </data>
   <data name="Download" xml:space="preserve">
+    <value>下載</value>
+  </data>
+  <data name="Download it" xml:space="preserve">
     <value>下載</value>
   </data>
   <data name="Download the file format (JSON Schema)" xml:space="preserve">
@@ -3174,6 +3183,9 @@
   <data name="The diagram" xml:space="preserve">
     <value>拓撲圖</value>
   </data>
+  <data name="The diagram autosaved in this browser can't be opened: {0}. It is still stored, and autosave is paused so that nothing overwrites it. Autosave starts again once you download or discard it." xml:space="preserve">
+    <value>無法開啟此瀏覽器中自動儲存的拓撲圖：{0}。它仍然保留著，自動儲存已暫停，以免被覆寫。下載或放棄它之後，自動儲存會重新開始。</value>
+  </data>
   <data name="The editor reloads; your diagram is kept. Texts you typed are not translated." xml:space="preserve">
     <value>編輯器將重新載入；你的拓撲圖會保留。你輸入的文字不會被翻譯。</value>
   </data>
@@ -3516,6 +3528,9 @@
   <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
     <value>新檔案和「排列」會把它放入哪一列，以及會建議哪些連結：供電來自 UPS，Wi-Fi 來自存取點。由類型決定；你自己輸入的文字會被歸為「其他」。</value>
   </data>
+  <data name="Why?" xml:space="preserve">
+    <value>為什麼？</value>
+  </data>
   <data name="Wi-Fi" xml:space="preserve">
     <value>Wi-Fi</value>
   </data>
@@ -3557,6 +3572,9 @@
   </data>
   <data name="Your domain" xml:space="preserve">
     <value>你的網域</value>
+  </data>
+  <data name="Your last diagram can't be opened" xml:space="preserve">
+    <value>無法開啟你上次的拓撲圖</value>
   </data>
   <data name="Your own kinds of link for what isn't a network cable: HDMI, USB, audio, a fieldbus. Each has its own look, a row in the legend and a switch in Layers." xml:space="preserve">
     <value>自訂非網路線的連結種類：HDMI、USB、音訊、現場匯流排。每種都有自己的外觀、圖例中的一列，以及「圖層」中的開關。</value>

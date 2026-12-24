@@ -1,0 +1,116 @@
+using System.Text.Json;
+using HomelabDiagram.App.Services;
+using HomelabDiagram.Core.Commands;
+using HomelabDiagram.Core.Model;
+using Microsoft.JSInterop;
+
+namespace HomelabDiagram.Server.Tests;
+
+/// <summary>The autosave (App/Services/ProjectFiles), with the browser's storage faked: here because this project references the
+/// editor.</summary>
+public class ProjectFilesTests
+{
+    private const string Broken = """{"schemaVersion":3,"nodes":[{"kind":"item","id":"a","name":"A","type":"VM","parent":"a"}]}""";
+
+    private sealed class Browser : IJSRuntime, IJSObjectReference
+    {
+        public string? Stored { get; set; }
+        public int Writes { get; private set; }
+        public bool CancelSave { get; set; }
+        public (string Name, string Text)? Saved { get; private set; }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            object? result = null;
+            switch (identifier)
+            {
+                case "import": result = this; break;
+                case "idbGet": result = Stored; break;
+                case "idbSet": (Stored, Writes) = ((string)args![1]!, Writes + 1); break;
+                case "saveText" when !CancelSave:
+                    Saved = ((string)args![0]!, (string)args[1]!);
+                    result = args[0];
+                    break;
+            }
+            return ValueTask.FromResult((TValue)result!);
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private static (ProjectFiles Files, EditorState State) Editor(Browser browser)
+    {
+        var l = new McpBridgeTests.Echo();
+        var state = new EditorState(l);
+        var js = new JsBridge(browser);
+        var files = new ProjectFiles(state, js, new IconService(new HttpClient { BaseAddress = new Uri("http://localhost/") }, state, js), l);
+        files.Start();
+        return (files, state);
+    }
+
+    private static string Autosaved(string project) => JsonSerializer.Serialize(new { Project = project, FileName = "lab.homelab.json", Dirty = true });
+
+    private static async Task<(ProjectFiles, EditorState)> StartRefusedAsync(Browser browser)
+    {
+        var (files, state) = Editor(browser);
+        Assert.False(await files.RestoreAsync());
+        files.New();   // what the editor does when nothing was restored
+        return (files, state);
+    }
+
+    [Fact]
+    public async Task A_refused_autosave_is_not_overwritten_until_it_is_downloaded()
+    {
+        var browser = new Browser { Stored = Autosaved(Broken) };
+        var before = browser.Stored;
+        var (files, state) = await StartRefusedAsync(browser);
+        Assert.Equal("cards can't be inside each other: a → a", files.Refused?.Why);
+
+        Assert.True(state.Dispatch(new AddNode { Node = new DeviceNode { Id = "new", Name = "new" } }).Ok);
+        await Task.Delay(1500);   // longer than the autosave waits after a change
+        Assert.Equal((before, 0), (browser.Stored, browser.Writes));
+
+        browser.CancelSave = true;
+        Assert.False(await files.DownloadRefusedAsync());
+        Assert.NotNull(files.Refused);
+        Assert.Equal(before, browser.Stored);
+
+        browser.CancelSave = false;
+        Assert.True(await files.DownloadRefusedAsync());
+        Assert.Equal(("lab.homelab.json", Broken), browser.Saved);   // as it was stored
+        Assert.Null(files.Refused);
+
+        // what was drawn meanwhile is autosaved now, and the next start restores it
+        var (again, next) = Editor(browser);
+        Assert.True(await again.RestoreAsync());
+        Assert.NotNull(next.Project.Find("new"));
+    }
+
+    [Fact]
+    public async Task Discarding_a_refused_autosave_replaces_it()
+    {
+        var browser = new Browser { Stored = Autosaved(Broken) };
+        var (files, _) = await StartRefusedAsync(browser);
+        await files.DiscardRefusedAsync();
+        Assert.Null(files.Refused);
+        Assert.Null(browser.Saved);
+        Assert.True(await Editor(browser).Files.RestoreAsync());
+    }
+
+    [Fact]
+    public async Task An_autosave_that_is_not_readable_at_all_is_kept_as_it_is()
+    {
+        var browser = new Browser { Stored = "{\"Project\": \"{" };
+        var (files, _) = await StartRefusedAsync(browser);
+        Assert.Equal("{\"Project\": \"{", files.Refused?.Json);
+    }
+
+    [Fact]
+    public async Task Without_an_autosave_nothing_is_refused()
+    {
+        var (files, _) = await StartRefusedAsync(new Browser());
+        Assert.Null(files.Refused);
+    }
+}

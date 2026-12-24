@@ -77,8 +77,8 @@ public static class ProjectJson
     }
 
     /// <summary>
-    /// Refuses what the editor can't draw, which only a file written by hand or by a script has: two networks or two links with
-    /// one key, and cards inside each other in a circle (what walks up the parents would never end). Other broken references
+    /// Refuses what the editor can't draw, which only a file written by hand or by a script has: two networks, links or cards
+    /// with one key, and cards inside each other in a circle (what walks up the parents would never end). Other broken references
     /// open, and <see cref="ProjectValidator"/> lists them.
     /// </summary>
     private static void RefuseBroken(Project p)
@@ -91,7 +91,8 @@ public static class ProjectJson
             if (!keys.Add(l.Id)) throw new ProjectFileException("two links share the key “{0}”", l.Id);
 
         var byId = new Dictionary<string, Node>(StringComparer.Ordinal);
-        foreach (var n in p.Nodes) byId.TryAdd(n.Id, n);   // the first one counts, as in Project.Find
+        foreach (var n in p.Nodes)
+            if (!byId.TryAdd(n.Id, n)) throw new ProjectFileException("Two cards share the key “{0}”", n.Id);   // worded as in Problems
         var done = new HashSet<string>(StringComparer.Ordinal);
         foreach (var n in byId.Values)
         {

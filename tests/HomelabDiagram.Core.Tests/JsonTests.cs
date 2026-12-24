@@ -132,6 +132,9 @@ public class JsonTests
     [InlineData("""{"vlans":[{"id":"lan","name":"LAN"},{"id":"lan","name":"LAN2"}]}""", "two networks share the key “lan”")]
     [InlineData("""{"schemaVersion":3,"links":[{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"y"}},{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"z"}}]}""", "two links share the key “l”")]
     [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"a","name":"A","type":"VM","parent":"a"}]}""", "cards can't be inside each other: a → a")]
+    // the second card is inside the first, or itself
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"device","id":"nas","name":"NAS"},{"kind":"item","id":"nas","name":"nas","type":"VM","parent":"nas"}]}""", "Two cards share the key “nas”")]
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"device","id":"a","name":"A","x":40,"y":40},{"kind":"device","id":"a","name":"B","x":600,"y":40}]}""", "Two cards share the key “a”")]
     // c is only on the way into the circle, so it isn't named
     [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"c","name":"C","type":"VM","parent":"a"},{"kind":"item","id":"a","name":"A","type":"VM","ip":".5","parent":"b"},{"kind":"item","id":"b","name":"B","type":"APP","parent":"a"}]}""", "cards can't be inside each other: a → b → a")]
     public void A_file_the_editor_cannot_draw_is_refused_and_says_why(string json, string why) =>
