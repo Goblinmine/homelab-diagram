@@ -116,7 +116,7 @@ Connect an AI assistant (MCP)
 First start
 $first
 
-Using the editor: https://github.com/Goblinmine/homelab-diagram/blob/main/docs/usage.md
+Using the editor: https://github.com/Goblinmine/homelab-diagram/wiki
 Source, issues and the license: https://github.com/Goblinmine/homelab-diagram
 TXT
   [[ $rid == win-* ]] && sed -i 's/$/\r/' "$out/README.txt"   # Notepad

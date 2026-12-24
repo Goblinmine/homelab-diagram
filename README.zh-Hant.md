@@ -17,7 +17,7 @@
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[線上試用](https://goblinmine.github.io/homelab-diagram/)** · [下一版預覽](https://goblinmine.github.io/homelab-diagram/next/) · [快速開始](#快速開始) · [三種繪圖方式](#三種繪圖方式) · [你的資料](#資料留在你手中) · [發展藍圖](#發展藍圖) · [使用編輯器](docs/usage.md)（英文） · [參與貢獻](CONTRIBUTING.md)（英文）
+**[線上試用](https://goblinmine.github.io/homelab-diagram/)** · [下一版預覽](https://goblinmine.github.io/homelab-diagram/next/) · [快速開始](#快速開始) · [三種繪圖方式](#三種繪圖方式) · [你的資料](#資料留在你手中) · [發展藍圖](#發展藍圖) · [使用編輯器](https://github.com/Goblinmine/homelab-diagram/wiki)（英文） · [參與貢獻](CONTRIBUTING.md)（英文）
 
 <br>
 
@@ -128,7 +128,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 **選項**（寫在啟動指令碼之後，使用 `dotnet run` 時寫在 `--` 之後）：`--port 5000` 使用固定連接埠，`--no-browser` 不開啟瀏覽器。`--hosted --port 8080` 將其作為區域網路伺服器執行：它會監聽所有位址，分頁關閉後仍繼續執行，其他裝置透過 `http://<server>:8080` 開啟。透過一般 `http://` 存取時，瀏覽器不允許編輯器讀取剪貼簿或顯示儲存對話方塊；放在具備 HTTPS 的反向代理之後則可以（請見[使用 Docker 自行託管](#使用-docker-自行託管)）。
 
-編輯器的操作方法（新增裝置、連接連接埠、鍵盤快速鍵）請見 **[使用編輯器](docs/usage.md)** （英文）。在應用程式中按 <kbd>?</kbd> 可查看快速鍵一覽。
+編輯器的操作方法（新增裝置、連接連接埠、鍵盤快速鍵）請見 **[使用編輯器](https://github.com/Goblinmine/homelab-diagram/wiki)** （英文）。在應用程式中按 <kbd>?</kbd> 可查看快速鍵一覽。
 
 ### 使用 Docker 自行託管
 
@@ -184,7 +184,7 @@ claude mcp add --transport http homelab-diagram http://127.0.0.1:4780/mcp
 
 其中的指令是你解壓縮的資料夾中的伺服器程式（在 Windows 上是 `HomelabDiagram.Server.exe`，資料夾之間以 `\\` 分隔）；**連線助理**會顯示帶有實際路徑的設定供你複製。在 Claude Desktop 中，透過 **Settings → Developer → Edit Config** 開啟該檔案（macOS `~/Library/Application Support/Claude/`，Windows `%APPDATA%\Claude\`，Linux `~/.config/Claude/`）；保留其中已有的伺服器，然後完全結束 Claude Desktop 並重新啟動。橋接只負責轉送呼叫：請照常啟動編輯器，並保持其分頁開啟。
 
-**一切由你掌控。** 助理首次使用拓撲圖時，分頁會詢問**允許 AI 助理嗎？** 點選**允許**後，狀態列會顯示**助理已連線**和**斷開連線**；重新載入或關閉分頁也會結束連線。助理的每次變更都是一個復原步驟（「助理：新增裝置 nas」），可以用狀態列中的**復原**或 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原。如果沒有開啟編輯器分頁，助理會收到提示，請你開啟編輯器；MCP 不會讓本機伺服器保持執行，關閉分頁後它仍會停止。更多內容請見[使用編輯器](docs/usage.md#let-an-ai-assistant-edit-the-diagram)（英文）。
+**一切由你掌控。** 助理首次使用拓撲圖時，分頁會詢問**允許 AI 助理嗎？** 點選**允許**後，狀態列會顯示**助理已連線**和**斷開連線**；重新載入或關閉分頁也會結束連線。助理的每次變更都是一個復原步驟（「助理：新增裝置 nas」），可以用狀態列中的**復原**或 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原。如果沒有開啟編輯器分頁，助理會收到提示，請你開啟編輯器；MCP 不會讓本機伺服器保持執行，關閉分頁後它仍會停止。更多內容請見[使用編輯器](https://github.com/Goblinmine/homelab-diagram/wiki/AI-assistant)（英文）。
 
 **在託管伺服器或 Docker 上，** MCP 預設關閉，除非你在 `HOMELAB_MCP_TOKEN` 中設定至少 16 個字元的權杖（可用 `openssl rand -hex 24` 產生）：
 

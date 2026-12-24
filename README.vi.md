@@ -17,7 +17,7 @@ Mô tả lab của bạn (hoặc để AI làm thay), rồi tinh chỉnh sơ đ�
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[Dùng thử trực tuyến](https://goblinmine.github.io/homelab-diagram/)** · [Bản xem trước của phiên bản tiếp theo](https://goblinmine.github.io/homelab-diagram/next/) · [Bắt đầu](#bắt-đầu) · [Ba cách để có sơ đồ của bạn](#ba-cách-để-có-sơ-đồ-của-bạn) · [Dữ liệu của bạn](#dữ-liệu-của-bạn-ở-lại-với-bạn) · [Lộ trình](#lộ-trình) · [Dùng trình soạn thảo](docs/usage.md) · [Đóng góp](CONTRIBUTING.md)
+**[Dùng thử trực tuyến](https://goblinmine.github.io/homelab-diagram/)** · [Bản xem trước của phiên bản tiếp theo](https://goblinmine.github.io/homelab-diagram/next/) · [Bắt đầu](#bắt-đầu) · [Ba cách để có sơ đồ của bạn](#ba-cách-để-có-sơ-đồ-của-bạn) · [Dữ liệu của bạn](#dữ-liệu-của-bạn-ở-lại-với-bạn) · [Lộ trình](#lộ-trình) · [Dùng trình soạn thảo](https://github.com/Goblinmine/homelab-diagram/wiki) · [Đóng góp](CONTRIBUTING.md)
 
 <br>
 
@@ -128,7 +128,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 **Tuỳ chọn** (sau script khởi động, hoặc sau `--` với `dotnet run`): `--port 5000` dùng một cổng cố định, `--no-browser` không mở trình duyệt. `--hosted --port 8080` chạy nó như một server cho LAN của bạn: nó lắng nghe trên mọi địa chỉ và tiếp tục chạy khi các tab đóng, và các thiết bị khác mở nó tại `http://<server>:8080`. Qua `http://` thuần, trình duyệt không cho trình soạn thảo đọc clipboard hay hiện hộp thoại lưu file; sau một reverse proxy có HTTPS thì được (xem [Tự host bằng Docker](#tự-host-bằng-docker)).
 
-Cách làm việc trong trình soạn thảo (thêm thiết bị, nối cổng, phím tắt) nằm trong **[Dùng trình soạn thảo](docs/usage.md)**. Trong ứng dụng, nhấn <kbd>?</kbd> để xem tổng quan bàn phím.
+Cách làm việc trong trình soạn thảo (thêm thiết bị, nối cổng, phím tắt) nằm trong **[Dùng trình soạn thảo](https://github.com/Goblinmine/homelab-diagram/wiki)**. Trong ứng dụng, nhấn <kbd>?</kbd> để xem tổng quan bàn phím.
 
 ### Tự host bằng Docker
 
@@ -184,7 +184,7 @@ Thêm `--scope user` để có nó trong mọi thư mục, không chỉ thư m�
 
 Lệnh đó là server trong thư mục bạn đã giải nén (trên Windows là `HomelabDiagram.Server.exe`, với `\\` giữa các thư mục); **Connect an assistant** hiển thị mục này với đường dẫn thật để sao chép. Claude Desktop mở file tại **Settings → Developer → Edit Config** (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`); giữ nguyên các server đã liệt kê ở đó, rồi thoát hẳn Claude Desktop và khởi động lại. Cầu nối chỉ chuyển tiếp các lời gọi: khởi động trình soạn thảo như thường lệ và giữ tab của nó mở.
 
-**Bạn vẫn nắm quyền kiểm soát.** Lần đầu trợ lý dùng sơ đồ, tab sẽ hỏi **Allow an AI assistant?** Sau khi **Allow**, thanh trạng thái hiện **Assistant connected** cùng **Disconnect**; tải lại hoặc đóng tab cũng kết thúc phiên. Mỗi thay đổi trợ lý thực hiện là một bước hoàn tác ("Assistant: add device nas"), với **Undo** trong thanh trạng thái và <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Khi không có tab trình soạn thảo nào mở, trợ lý được báo hãy yêu cầu bạn mở trình soạn thảo; MCP không giữ server cục bộ chạy, nó vẫn dừng khi bạn đóng tab. Xem thêm trong [Dùng trình soạn thảo](docs/usage.md#let-an-ai-assistant-edit-the-diagram).
+**Bạn vẫn nắm quyền kiểm soát.** Lần đầu trợ lý dùng sơ đồ, tab sẽ hỏi **Allow an AI assistant?** Sau khi **Allow**, thanh trạng thái hiện **Assistant connected** cùng **Disconnect**; tải lại hoặc đóng tab cũng kết thúc phiên. Mỗi thay đổi trợ lý thực hiện là một bước hoàn tác ("Assistant: add device nas"), với **Undo** trong thanh trạng thái và <kbd>Ctrl</kbd>+<kbd>Z</kbd>. Khi không có tab trình soạn thảo nào mở, trợ lý được báo hãy yêu cầu bạn mở trình soạn thảo; MCP không giữ server cục bộ chạy, nó vẫn dừng khi bạn đóng tab. Xem thêm trong [Dùng trình soạn thảo](https://github.com/Goblinmine/homelab-diagram/wiki/AI-assistant).
 
 **Trên một server được host hoặc Docker,** MCP tắt trừ khi bạn đặt một token ít nhất 16 ký tự (`openssl rand -hex 24` tạo một cái) trong `HOMELAB_MCP_TOKEN`:
 

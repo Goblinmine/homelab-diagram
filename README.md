@@ -17,7 +17,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Preview of the next version](https://goblinmine.github.io/homelab-diagram/next/) · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
+**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Preview of the next version](https://goblinmine.github.io/homelab-diagram/next/) · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki) · [Contributing](CONTRIBUTING.md)
 
 <br>
 
@@ -128,7 +128,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 **Options** (after the start script, or after `--` with `dotnet run`): `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser. `--hosted --port 8080` runs it as a server for your LAN: it listens on all addresses and keeps running when tabs close, and other devices open it as `http://<server>:8080`. Over plain `http://` the browser doesn't let the editor read the clipboard or show a save dialog; behind a reverse proxy with HTTPS it can (see [Self-host with Docker](#self-host-with-docker)).
 
-How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](docs/usage.md)**. In the app, press <kbd>?</kbd> for the keyboard overview.
+How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki)**. In the app, press <kbd>?</kbd> for the keyboard overview.
 
 ### Self-host with Docker
 
@@ -184,7 +184,7 @@ Add `--scope user` to have it in every folder, not only the one you run it in. T
 
 The command is the server in the folder you extracted (on Windows `HomelabDiagram.Server.exe`, with `\\` between folders); **Connect an assistant** shows this entry with the real path to copy. Claude Desktop opens the file under **Settings → Developer → Edit Config** (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`); keep the servers already listed there, then quit Claude Desktop completely and start it again. The bridge only passes the calls on: start the editor as usual and keep its tab open.
 
-**You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](docs/usage.md#let-an-ai-assistant-edit-the-diagram).
+**You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki/AI-assistant).
 
 **On a hosted server or Docker,** MCP is off unless you set a token of at least 16 characters (`openssl rand -hex 24` makes one) in `HOMELAB_MCP_TOKEN`:
 

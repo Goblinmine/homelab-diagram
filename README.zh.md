@@ -17,7 +17,7 @@
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[在线试用](https://goblinmine.github.io/homelab-diagram/)** · [下一版本预览](https://goblinmine.github.io/homelab-diagram/next/) · [快速开始](#快速开始) · [三种绘图方式](#三种绘图方式) · [你的数据](#数据留在你手中) · [路线图](#路线图) · [使用编辑器](docs/usage.md)（英文） · [参与贡献](CONTRIBUTING.md)（英文）
+**[在线试用](https://goblinmine.github.io/homelab-diagram/)** · [下一版本预览](https://goblinmine.github.io/homelab-diagram/next/) · [快速开始](#快速开始) · [三种绘图方式](#三种绘图方式) · [你的数据](#数据留在你手中) · [路线图](#路线图) · [使用编辑器](https://github.com/Goblinmine/homelab-diagram/wiki)（英文） · [参与贡献](CONTRIBUTING.md)（英文）
 
 <br>
 
@@ -128,7 +128,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 **选项**（写在启动脚本之后，使用 `dotnet run` 时写在 `--` 之后）：`--port 5000` 使用固定端口，`--no-browser` 不打开浏览器。`--hosted --port 8080` 将其作为局域网服务器运行：它监听所有地址，标签页关闭后仍继续运行，其他设备通过 `http://<server>:8080` 打开。通过普通 `http://` 访问时，浏览器不允许编辑器读取剪贴板或显示保存对话框；放在带 HTTPS 的反向代理之后则可以（参见[使用 Docker 自托管](#使用-docker-自托管)）。
 
-编辑器的操作方法（添加设备、连接端口、键盘快捷键）见 **[使用编辑器](docs/usage.md)** （英文）。在应用中按 <kbd>?</kbd> 可查看快捷键一览。
+编辑器的操作方法（添加设备、连接端口、键盘快捷键）见 **[使用编辑器](https://github.com/Goblinmine/homelab-diagram/wiki)** （英文）。在应用中按 <kbd>?</kbd> 可查看快捷键一览。
 
 ### 使用 Docker 自托管
 
@@ -184,7 +184,7 @@ claude mcp add --transport http homelab-diagram http://127.0.0.1:4780/mcp
 
 其中的命令是你解压的文件夹中的服务器程序（在 Windows 上是 `HomelabDiagram.Server.exe`，文件夹之间用 `\\` 分隔）；**连接助手**会显示带有实际路径的配置供你复制。在 Claude Desktop 中，通过 **Settings → Developer → Edit Config** 打开该文件（macOS `~/Library/Application Support/Claude/`，Windows `%APPDATA%\Claude\`，Linux `~/.config/Claude/`）；保留其中已有的服务器，然后完全退出 Claude Desktop 并重新启动。桥接只负责转发调用：请照常启动编辑器，并保持其标签页打开。
 
-**一切由你掌控。** 助手首次使用拓扑图时，标签页会询问**允许 AI 助手吗？** 点击**允许**后，状态栏会显示**助手已连接**和**断开连接**；重新加载或关闭标签页也会结束连接。助手的每次更改都是一个撤销步骤（“助手：添加设备 nas”），可以用状态栏中的**撤销**或 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销。如果没有打开编辑器标签页，助手会收到提示，请你打开编辑器；MCP 不会让本地服务器保持运行，关闭标签页后它仍会停止。更多内容见[使用编辑器](docs/usage.md#let-an-ai-assistant-edit-the-diagram)（英文）。
+**一切由你掌控。** 助手首次使用拓扑图时，标签页会询问**允许 AI 助手吗？** 点击**允许**后，状态栏会显示**助手已连接**和**断开连接**；重新加载或关闭标签页也会结束连接。助手的每次更改都是一个撤销步骤（“助手：添加设备 nas”），可以用状态栏中的**撤销**或 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销。如果没有打开编辑器标签页，助手会收到提示，请你打开编辑器；MCP 不会让本地服务器保持运行，关闭标签页后它仍会停止。更多内容见[使用编辑器](https://github.com/Goblinmine/homelab-diagram/wiki/AI-assistant)（英文）。
 
 **在托管服务器或 Docker 上，** MCP 默认关闭，除非你在 `HOMELAB_MCP_TOKEN` 中设置至少 16 个字符的令牌（可用 `openssl rand -hex 24` 生成）：
 
