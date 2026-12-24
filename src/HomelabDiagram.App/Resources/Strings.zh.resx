@@ -93,6 +93,9 @@
   <data name="1.6× is sharp on most screens." xml:space="preserve">
     <value>1.6× 在大多数屏幕上都很清晰。</value>
   </data>
+  <data name="12 passive jacks. Each column pairs the switch side (S) above the device side (D)." xml:space="preserve">
+    <value>12 个无源插孔。每列上方为交换机侧（S），下方为对应的设备侧（D）。</value>
+  </data>
   <data name="50 Mbit/s" xml:space="preserve">
     <value>50 Mbit/s</value>
   </data>
@@ -843,8 +846,14 @@
   <data name="Credentials in" xml:space="preserve">
     <value>凭据位置</value>
   </data>
+  <data name="Custom jack colour" xml:space="preserve">
+    <value>自定义插孔颜色</value>
+  </data>
   <data name="Custom value for {0}" xml:space="preserve">
     <value>自定义 {0} 的值</value>
+  </data>
+  <data name="Custom · whole jack" xml:space="preserve">
+    <value>自定义 · 整个插孔</value>
   </data>
   <data name="Custom…" xml:space="preserve">
     <value>自定义…</value>
@@ -994,10 +1003,10 @@
     <value>设备</value>
   </data>
   <data name="Device, zone or group name, IP…" xml:space="preserve">
-    <value>设备、区域或分组名称、IP…</value>
+    <value>设备、分区或分组名称、IP…</value>
   </data>
   <data name="Device, zone, group or item name, IP…" xml:space="preserve">
-    <value>设备、区域、分组或条目名称、IP…</value>
+    <value>设备、分区、分组或条目名称、IP…</value>
   </data>
   <data name="Devices" xml:space="preserve">
     <value>设备</value>
@@ -1015,7 +1024,7 @@
     <value>拓扑图画布</value>
   </data>
   <data name="Directly in a device it is a wide card. In a zone it is a compact chip, side by side with others." xml:space="preserve">
-    <value>直接放在设备中时是宽卡片；放在区域中时是紧凑小芯片，与其他小芯片并排。</value>
+    <value>直接放在设备中时是宽卡片；放在分区中时是紧凑小芯片，与其他小芯片并排。</value>
   </data>
   <data name="Discard changes" xml:space="preserve">
     <value>放弃更改</value>
@@ -1105,16 +1114,16 @@
     <value>拖动区域会移动其中的卡片。按住 Alt 只移动边框。</value>
   </data>
   <data name="Drop a group onto a zone." xml:space="preserve">
-    <value>将分组拖放到区域上。</value>
+    <value>将分组拖放到分区上。</value>
   </data>
   <data name="Drop a zone onto a device." xml:space="preserve">
-    <value>将区域拖放到设备上。</value>
+    <value>将分区拖放到设备上。</value>
   </data>
   <data name="Drop it on a device, a zone or a group" xml:space="preserve">
-    <value>将其放到设备、区域或分组上</value>
+    <value>将其放到设备、分区或分组上</value>
   </data>
   <data name="Drop it onto a device, a zone or a group." xml:space="preserve">
-    <value>将其拖放到设备、区域或分组上。</value>
+    <value>将其拖放到设备、分区或分组上。</value>
   </data>
   <data name="Duplicate" xml:space="preserve">
     <value>复制</value>
@@ -1369,13 +1378,13 @@
     <value>来自</value>
   </data>
   <data name="From its zone or device ({0})" xml:space="preserve">
-    <value>来自其区域或设备（{0}）</value>
+    <value>来自其分区或设备（{0}）</value>
   </data>
   <data name="From port" xml:space="preserve">
     <value>源端口</value>
   </data>
   <data name="From the zone or device it is in" xml:space="preserve">
-    <value>来自它所在的区域或设备</value>
+    <value>来自它所在的分区或设备</value>
   </data>
   <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
     <value>来自 {0}（{1}）。输入其余部分，或粘贴完整地址。</value>
@@ -1399,7 +1408,7 @@
     <value>按网络、位置、主机或类型对行分组</value>
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
-    <value>分组是可选的标题。虚拟机、容器、应用和存储池可直接放在区域中。</value>
+    <value>分组是可选的标题。虚拟机、容器、应用和存储池可直接放在分区中。</value>
   </data>
   <data name="HDMI + USB console" xml:space="preserve">
     <value>HDMI + USB 控制台</value>
@@ -1459,7 +1468,7 @@
     <value>数量</value>
   </data>
   <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
-    <value>虚拟化主机；承载虚拟机、容器和区域</value>
+    <value>虚拟化主机；承载虚拟机、容器和分区</value>
   </data>
   <data name="ID" xml:space="preserve">
     <value>ID</value>
@@ -1524,6 +1533,9 @@
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>已导入 {0}：更新 {1} 项，新增 {2} 项。</value>
   </data>
+  <data name="In one jack, drag the upper half for the front and the lower half for the rear." xml:space="preserve">
+    <value>在同一插孔中，从上半部分拖动可连接正面，从下半部分拖动可连接背面。</value>
+  </data>
   <data name="In this diagram" xml:space="preserve">
     <value>在本拓扑图中</value>
   </data>
@@ -1537,10 +1549,10 @@
     <value>设备内部</value>
   </data>
   <data name="Inside a zone, the last part is enough: .49" xml:space="preserve">
-    <value>在区域内部，只需最后一段即可：.49</value>
+    <value>在分区内部，只需最后一段即可：.49</value>
   </data>
   <data name="Inside a zone: only when it differs from the zone's network" xml:space="preserve">
-    <value>在区域内部：仅当与区域网络不同时才填写</value>
+    <value>在分区内部：仅当与分区网络不同时才填写</value>
   </data>
   <data name="Internet" xml:space="preserve">
     <value>互联网</value>
@@ -1588,13 +1600,13 @@
     <value>它会接到同类型的空闲端口，没有则接到卡片上。网线不使用这些端口。</value>
   </data>
   <data name="It goes last into the device, zone or group you pick, or into an item such as a VM." xml:space="preserve">
-    <value>它最后放入你选择的设备、区域或分组，或放入 VM 等条目中。</value>
+    <value>它最后放入你选择的设备、分区或分组，或放入 VM 等条目中。</value>
   </data>
   <data name="It goes last into the device, zone or group you pick, with what is inside it." xml:space="preserve">
-    <value>它最后放入你选择的设备、区域或分组，并包含其内部内容。</value>
+    <value>它最后放入你选择的设备、分区或分组，并包含其内部内容。</value>
   </data>
   <data name="It goes last into the device, zone or group you pick." xml:space="preserve">
-    <value>它最后放入你选择的设备、区域或分组。</value>
+    <value>它最后放入你选择的设备、分区或分组。</value>
   </data>
   <data name="It has no IP address" xml:space="preserve">
     <value>它没有 IP 地址</value>
@@ -1607,6 +1619,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>它的外观来自其链路类型：请在“项目”选项卡的“链路类型”中修改。</value>
+  </data>
+  <data name="Jack colours" xml:space="preserve">
+    <value>插孔颜色</value>
   </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
@@ -1657,7 +1672,7 @@
     <value>仅 LAN 徽章</value>
   </data>
   <data name="LXC container; drop it on a device, a zone or a group" xml:space="preserve">
-    <value>LXC 容器；将其拖放到设备、区域或分组上</value>
+    <value>LXC 容器；将其拖放到设备、分区或分组上</value>
   </data>
   <data name="Label" xml:space="preserve">
     <value>标签</value>
@@ -1735,7 +1750,7 @@
     <value>线条</value>
   </data>
   <data name="Line at the top of the zone" xml:space="preserve">
-    <value>区域顶部的线条</value>
+    <value>分区顶部的线条</value>
   </data>
   <data name="Line width follows the speed" xml:space="preserve">
     <value>线宽随速度变化</value>
@@ -2173,7 +2188,7 @@
     <value>电力线（PLC）一对适配器中的一个：用线缆将其连接到设备，并与配对的另一个建立链路</value>
   </data>
   <data name="One container: a compact chip in a zone, a wide card directly in a device" xml:space="preserve">
-    <value>一个容器：在区域中是紧凑小芯片，在设备中直接是宽卡片</value>
+    <value>一个容器：在分区中是紧凑小芯片，在设备中直接是宽卡片</value>
   </data>
   <data name="One end" xml:space="preserve">
     <value>一端</value>
@@ -2248,7 +2263,7 @@
     <value>操作系统</value>
   </data>
   <data name="Optional heading for chips inside a zone" xml:space="preserve">
-    <value>区域内芯片的可选标题</value>
+    <value>分区内芯片的可选标题</value>
   </data>
   <data name="Optional short texts under the title, e.g. a location or a version." xml:space="preserve">
     <value>标题下方的可选简短文字，例如位置或版本。</value>
@@ -2333,6 +2348,9 @@
   </data>
   <data name="Paste here" xml:space="preserve">
     <value>粘贴到此处</value>
+  </data>
+  <data name="Patch panel" xml:space="preserve">
+    <value>配线架</value>
   </data>
   <data name="Phone / client" xml:space="preserve">
     <value>手机 / 客户端</value>
@@ -2509,7 +2527,7 @@
     <value>已购买</value>
   </data>
   <data name="Put in a zone" xml:space="preserve">
-    <value>放入区域</value>
+    <value>放入分区</value>
   </data>
   <data name="Put in the full path to HomelabDiagram.Server in your download (HomelabDiagram.Server.exe on Windows): Claude Desktop starts it, and it passes Claude's calls on to this editor." xml:space="preserve">
     <value>填入下载文件中 HomelabDiagram.Server 的完整路径（Windows 上为 HomelabDiagram.Server.exe）：Claude Desktop 会启动它，并将 Claude 的调用转发给本编辑器。</value>
@@ -2785,7 +2803,7 @@
     <value>搜索会查看名称、IP 地址、主机名、类型、标签、字段值和应用名称。</value>
   </data>
   <data name="Search looks at names, IP addresses, types and the device a zone or group is in." xml:space="preserve">
-    <value>搜索会查看名称、IP 地址、类型，以及区域或分组所在的设备。</value>
+    <value>搜索会查看名称、IP 地址、类型，以及分区或分组所在的设备。</value>
   </data>
   <data name="Search looks at the names and descriptions of the types." xml:space="preserve">
     <value>搜索会查看类型的名称和描述。</value>
@@ -2797,16 +2815,16 @@
     <value>次要文本</value>
   </data>
   <data name="Select a device first, or drag the zone onto one." xml:space="preserve">
-    <value>请先选择一个设备，或将区域拖到某个设备上。</value>
+    <value>请先选择一个设备，或将分区拖到某个设备上。</value>
   </data>
   <data name="Select a device, zone or group first, or drag it onto one." xml:space="preserve">
-    <value>请先选择一个设备、区域或分组，或将它拖到其中一个上。</value>
+    <value>请先选择一个设备、分区或分组，或将它拖到其中一个上。</value>
   </data>
   <data name="Select a port / add another port of the card" xml:space="preserve">
     <value>选择一个端口 / 为卡片添加另一个端口</value>
   </data>
   <data name="Select a zone first, or drag the group onto one." xml:space="preserve">
-    <value>请先选择一个区域，或将分组拖到某个区域上。</value>
+    <value>请先选择一个分区，或将分组拖到某个分区上。</value>
   </data>
   <data name="Select all" xml:space="preserve">
     <value>全选</value>
@@ -2862,6 +2880,9 @@
   <data name="Set bond speed" xml:space="preserve">
     <value>设置绑定速度</value>
   </data>
+  <data name="Set custom colours on the S ports. Cable colours always follow the network." xml:space="preserve">
+    <value>在 S 端口上设置自定义颜色。线缆颜色始终与网络一致。</value>
+  </data>
   <data name="Set network…" xml:space="preserve">
     <value>设置网络…</value>
   </data>
@@ -2875,7 +2896,7 @@
     <value>将 {0} 设为 {1}。</value>
   </data>
   <data name="Sets it for the {0} devices, items, zones and areas among them." xml:space="preserve">
-    <value>为其中的 {0} 个设备、条目、区域和场所设置该项。</value>
+    <value>为其中的 {0} 个设备、条目、分区和区域设置该项。</value>
   </data>
   <data name="Sets it for the {0} items among them." xml:space="preserve">
     <value>为其中的 {0} 个条目设置该项。</value>
@@ -2899,7 +2920,7 @@
     <value>多处更改</value>
   </data>
   <data name="Share" xml:space="preserve">
-    <value>分享</value>
+    <value>共享</value>
   </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>分享链路类型和端口类型</value>
@@ -3030,8 +3051,14 @@
   <data name="Split bond" xml:space="preserve">
     <value>拆分绑定</value>
   </data>
+  <data name="Split front and rear into two rows" xml:space="preserve">
+    <value>将正面和背面分成两行</value>
+  </data>
   <data name="Split into {0} cables." xml:space="preserve">
     <value>已拆分为 {0} 条线缆。</value>
+  </data>
+  <data name="Split · custom front, VLAN rear" xml:space="preserve">
+    <value>拆分 · 正面自定义，背面按 VLAN</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>开始一个新的空拓扑图</value>
@@ -3187,7 +3214,7 @@
     <value>该文件没有接入点，因此其 SSID 位于 {0} 上：若由其他设备发送，请将它们移走。</value>
   </data>
   <data name="The file has no network called DMZ, so the DMZ zone has none: pick its network in the editor." xml:space="preserve">
-    <value>文件中没有名为 DMZ 的网络，因此 DMZ 区域也没有网络：请在编辑器中选择它的网络。</value>
+    <value>文件中没有名为 DMZ 的网络，因此 DMZ 分区也没有网络：请在编辑器中选择它的网络。</value>
   </data>
   <data name="The file is from a newer version of the editor (template format {0}; this version reads format {1}). Update the editor to use it." xml:space="preserve">
     <value>该文件来自更新版本的编辑器（模板格式 {0}；本版本可读取格式 {1}）。请更新编辑器后再使用。</value>
@@ -3220,7 +3247,7 @@
     <value>设备清单，可按名称、类型、IP 及各自的连接对象来添加设备</value>
   </data>
   <data name="The items inside it side by side. In a zone they are one below the other." xml:space="preserve">
-    <value>其中的条目并排排列。在区域中则上下排列。</value>
+    <value>其中的条目并排排列。在分区中则上下排列。</value>
   </data>
   <data name="The link between {0} and {1} has the link type “{2}”, but only console links take one" xml:space="preserve">
     <value>{0} 与 {1} 之间的链路设有链路类型“{2}”，但只有控制台链路可以设置类型</value>
@@ -3265,10 +3292,10 @@
     <value>服务器未接受该令牌。请输入服务器上设置为 HOMELAB_MCP_TOKEN 的值。</value>
   </data>
   <data name="The storage pools of {0} are items in a Storage zone on {1}: move them if you like." xml:space="preserve">
-    <value>{0} 的存储池是 {1} 上“存储”区域中的条目：你可以按需移动它们。</value>
+    <value>{0} 的存储池是 {1} 上“存储”分区中的条目：你可以按需移动它们。</value>
   </data>
   <data name="The storage pools under &quot;{0}&quot; are items in a Storage zone on {1}: move them if they belong elsewhere." xml:space="preserve">
-    <value>“{0}” 下的存储池是 {1} 上“存储”区域中的条目：若它们属于别处，请移动它们。</value>
+    <value>“{0}” 下的存储池是 {1} 上“存储”分区中的条目：若它们属于别处，请移动它们。</value>
   </data>
   <data name="The token set as HOMELAB_MCP_TOKEN on the server. This browser keeps it, so you enter it once." xml:space="preserve">
     <value>服务器上设置为 HOMELAB_MCP_TOKEN 的令牌。此浏览器会保存它，因此只需输入一次。</value>
@@ -3459,6 +3486,9 @@
   <data name="Use network" xml:space="preserve">
     <value>使用网络</value>
   </data>
+  <data name="Use network colour" xml:space="preserve">
+    <value>使用网络颜色</value>
+  </data>
   <data name="Use {0} for all of them" xml:space="preserve">
     <value>对它们全部使用 {0}</value>
   </data>
@@ -3474,6 +3504,9 @@
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>使用每个 SSID 的脱敏名称</value>
   </data>
+  <data name="VLAN" xml:space="preserve">
+    <value>VLAN</value>
+  </data>
   <data name="VLAN '{0}' exists" xml:space="preserve">
     <value>VLAN“{0}”已存在</value>
   </data>
@@ -3487,7 +3520,7 @@
     <value>VM、Docker、池…</value>
   </data>
   <data name="VMs, containers, apps and storage pools that run on it. In a zone (e.g. Docker or Storage) they are compact chips side by side." xml:space="preserve">
-    <value>在其上运行的 VM、容器、应用和存储池。在区域中（如 Docker 或 Storage）它们是并排的紧凑小芯片。</value>
+    <value>在其上运行的 VM、容器、应用和存储池。在分区中（如 Docker 或 Storage）它们是并排的紧凑小芯片。</value>
   </data>
   <data name="Value" xml:space="preserve">
     <value>值</value>
@@ -3571,7 +3604,7 @@
     <value>具有独立地址的 Zigbee 或 Thread 协调器、集线器或传感器</value>
   </data>
   <data name="Zone" xml:space="preserve">
-    <value>区域</value>
+    <value>分区</value>
   </data>
   <data name="Zoom" xml:space="preserve">
     <value>缩放</value>
@@ -3682,7 +3715,7 @@
     <value>将 VM、容器、应用或分组拖放到此处</value>
   </data>
   <data name="drop workloads or zones here" xml:space="preserve">
-    <value>将工作负载或区域拖放到此处</value>
+    <value>将工作负载或分区拖放到此处</value>
   </data>
   <data name="duplicate port id '{0}'" xml:space="preserve">
     <value>端口 id“{0}”重复</value>
@@ -4228,7 +4261,7 @@
     <value>{0} 个已存在</value>
   </data>
   <data name="{0} zones" xml:space="preserve">
-    <value>{0} 个区域</value>
+    <value>{0} 个分区</value>
   </data>
   <data name="{0} · not saved to a file yet" xml:space="preserve">
     <value>{0} · 尚未保存到文件</value>

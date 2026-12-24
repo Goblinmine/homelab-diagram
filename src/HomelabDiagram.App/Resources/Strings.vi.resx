@@ -93,6 +93,9 @@
   <data name="1.6× is sharp on most screens." xml:space="preserve">
     <value>1.6× hiển thị sắc nét trên hầu hết các màn hình.</value>
   </data>
+  <data name="12 passive jacks. Each column pairs the switch side (S) above the device side (D)." xml:space="preserve">
+    <value>12 giắc cắm thụ động. Mỗi cột ghép phía switch (S) ở trên với phía thiết bị (D) ở dưới.</value>
+  </data>
   <data name="50 Mbit/s" xml:space="preserve">
     <value>50 Mbit/s</value>
   </data>
@@ -843,8 +846,14 @@
   <data name="Credentials in" xml:space="preserve">
     <value>Thông tin đăng nhập ở</value>
   </data>
+  <data name="Custom jack colour" xml:space="preserve">
+    <value>Màu giắc cắm tùy chỉnh</value>
+  </data>
   <data name="Custom value for {0}" xml:space="preserve">
     <value>Giá trị tùy chỉnh cho {0}</value>
+  </data>
+  <data name="Custom · whole jack" xml:space="preserve">
+    <value>Tùy chỉnh · toàn bộ giắc cắm</value>
   </data>
   <data name="Custom…" xml:space="preserve">
     <value>Tùy chỉnh…</value>
@@ -1524,6 +1533,9 @@
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>Đã nhập {0}: {1} đã cập nhật, {2} đã thêm.</value>
   </data>
+  <data name="In one jack, drag the upper half for the front and the lower half for the rear." xml:space="preserve">
+    <value>Trong cùng một giắc cắm, kéo nửa trên để nối mặt trước và nửa dưới để nối mặt sau.</value>
+  </data>
   <data name="In this diagram" xml:space="preserve">
     <value>Trong sơ đồ này</value>
   </data>
@@ -1607,6 +1619,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>Kiểu dáng của nó lấy từ loại liên kết: hãy thay đổi trong tab Dự án, mục Loại liên kết.</value>
+  </data>
+  <data name="Jack colours" xml:space="preserve">
+    <value>Màu giắc cắm</value>
   </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
@@ -1726,7 +1741,7 @@
     <value>Giống như switch 24 hoặc 48 cổng</value>
   </data>
   <data name="Like a switch: jacks with network ticks" xml:space="preserve">
-    <value>Giống một switch: các giắc cắm với dấu chọn mạng</value>
+    <value>Giống một switch: các giắc cắm có vạch màu mạng</value>
   </data>
   <data name="Like an RJ45 port." xml:space="preserve">
     <value>Giống như cổng RJ45.</value>
@@ -2334,6 +2349,9 @@
   <data name="Paste here" xml:space="preserve">
     <value>Dán ở đây</value>
   </data>
+  <data name="Patch panel" xml:space="preserve">
+    <value>Patch panel</value>
+  </data>
   <data name="Phone / client" xml:space="preserve">
     <value>Điện thoại / máy khách</value>
   </data>
@@ -2392,7 +2410,7 @@
     <value>Các chuyển tiếp cổng được giữ trong ghi chú "Open to the internet", vì tên mà chúng trỏ tới khớp với nhiều mục: {0}.</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
-    <value>Dấu chọn mạng của cổng</value>
+    <value>Vạch màu mạng của cổng</value>
   </data>
   <data name="Port opening" xml:space="preserve">
     <value>Lỗ mở cổng</value>
@@ -2862,6 +2880,9 @@
   <data name="Set bond speed" xml:space="preserve">
     <value>Đặt tốc độ bond</value>
   </data>
+  <data name="Set custom colours on the S ports. Cable colours always follow the network." xml:space="preserve">
+    <value>Đặt màu tùy chỉnh trên các cổng S. Màu cáp luôn theo mạng.</value>
+  </data>
   <data name="Set network…" xml:space="preserve">
     <value>Đặt mạng…</value>
   </data>
@@ -3030,8 +3051,14 @@
   <data name="Split bond" xml:space="preserve">
     <value>Tách bond</value>
   </data>
+  <data name="Split front and rear into two rows" xml:space="preserve">
+    <value>Tách mặt trước và mặt sau thành hai hàng</value>
+  </data>
   <data name="Split into {0} cables." xml:space="preserve">
     <value>Đã tách thành {0} cáp.</value>
+  </data>
+  <data name="Split · custom front, VLAN rear" xml:space="preserve">
+    <value>Tách đôi · mặt trước tùy chỉnh, mặt sau theo VLAN</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Bắt đầu một sơ đồ mới, trống</value>
@@ -3459,6 +3486,9 @@
   <data name="Use network" xml:space="preserve">
     <value>Dùng mạng</value>
   </data>
+  <data name="Use network colour" xml:space="preserve">
+    <value>Dùng màu của mạng</value>
+  </data>
   <data name="Use {0} for all of them" xml:space="preserve">
     <value>Dùng {0} cho tất cả chúng</value>
   </data>
@@ -3473,6 +3503,9 @@
   </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>Dùng tên đã che của từng SSID</value>
+  </data>
+  <data name="VLAN" xml:space="preserve">
+    <value>VLAN</value>
   </data>
   <data name="VLAN '{0}' exists" xml:space="preserve">
     <value>VLAN '{0}' đã tồn tại</value>

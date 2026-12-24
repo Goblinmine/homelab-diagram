@@ -93,6 +93,9 @@
   <data name="1.6× is sharp on most screens." xml:space="preserve">
     <value>1.6× 在大多數螢幕上都很清晰。</value>
   </data>
+  <data name="12 passive jacks. Each column pairs the switch side (S) above the device side (D)." xml:space="preserve">
+    <value>12 個被動式插孔。每欄上方為交換器側（S），下方為對應的裝置側（D）。</value>
+  </data>
   <data name="50 Mbit/s" xml:space="preserve">
     <value>50 Mbit/s</value>
   </data>
@@ -843,8 +846,14 @@
   <data name="Credentials in" xml:space="preserve">
     <value>憑證位置</value>
   </data>
+  <data name="Custom jack colour" xml:space="preserve">
+    <value>自訂插孔顏色</value>
+  </data>
   <data name="Custom value for {0}" xml:space="preserve">
     <value>自訂 {0} 的值</value>
+  </data>
+  <data name="Custom · whole jack" xml:space="preserve">
+    <value>自訂 · 整個插孔</value>
   </data>
   <data name="Custom…" xml:space="preserve">
     <value>自訂…</value>
@@ -1524,6 +1533,9 @@
   <data name="Imported {0}: {1} updated, {2} added." xml:space="preserve">
     <value>已匯入 {0}：更新 {1} 項，新增 {2} 項。</value>
   </data>
+  <data name="In one jack, drag the upper half for the front and the lower half for the rear." xml:space="preserve">
+    <value>在同一插孔中，從上半部拖曳可連接正面，從下半部拖曳可連接背面。</value>
+  </data>
   <data name="In this diagram" xml:space="preserve">
     <value>在本拓撲圖中</value>
   </data>
@@ -1607,6 +1619,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>它的外觀來自其連結類型：請在「專案」分頁的「連結類型」中修改。</value>
+  </data>
+  <data name="Jack colours" xml:space="preserve">
+    <value>插孔顏色</value>
   </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
@@ -2334,6 +2349,9 @@
   <data name="Paste here" xml:space="preserve">
     <value>貼上到此處</value>
   </data>
+  <data name="Patch panel" xml:space="preserve">
+    <value>配線架</value>
+  </data>
   <data name="Phone / client" xml:space="preserve">
     <value>手機 / 用戶端</value>
   </data>
@@ -2862,6 +2880,9 @@
   <data name="Set bond speed" xml:space="preserve">
     <value>設定聚合速度</value>
   </data>
+  <data name="Set custom colours on the S ports. Cable colours always follow the network." xml:space="preserve">
+    <value>在 S 連接埠上設定自訂顏色。纜線顏色一律與網路一致。</value>
+  </data>
   <data name="Set network…" xml:space="preserve">
     <value>設定網路…</value>
   </data>
@@ -3030,8 +3051,14 @@
   <data name="Split bond" xml:space="preserve">
     <value>拆分聚合</value>
   </data>
+  <data name="Split front and rear into two rows" xml:space="preserve">
+    <value>將正面和背面分成兩列</value>
+  </data>
   <data name="Split into {0} cables." xml:space="preserve">
     <value>已拆分為 {0} 條纜線。</value>
+  </data>
+  <data name="Split · custom front, VLAN rear" xml:space="preserve">
+    <value>分開 · 正面自訂，背面依 VLAN</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>開始一個新的空拓撲圖</value>
@@ -3459,6 +3486,9 @@
   <data name="Use network" xml:space="preserve">
     <value>使用網路</value>
   </data>
+  <data name="Use network colour" xml:space="preserve">
+    <value>使用網路顏色</value>
+  </data>
   <data name="Use {0} for all of them" xml:space="preserve">
     <value>對它們全部使用 {0}</value>
   </data>
@@ -3473,6 +3503,9 @@
   </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>使用每個 SSID 的遮蔽名稱</value>
+  </data>
+  <data name="VLAN" xml:space="preserve">
+    <value>VLAN</value>
   </data>
   <data name="VLAN '{0}' exists" xml:space="preserve">
     <value>VLAN「{0}」已存在</value>

@@ -244,6 +244,8 @@ How the code is organised, the rules for changes, and how to add a translation: 
 
 </details>
 
+The translations are partly AI-generated; [corrections are welcome](CONTRIBUTING.md#translations).
+
 ## Background
 
 This started as the script behind the network diagram of my own homelab, which I posted on r/homelab. It was built together with Claude in Claude Code. After the post got a lot of interest, the script became this editor, so that other labs work without editing code.

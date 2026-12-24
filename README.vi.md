@@ -218,6 +218,8 @@ Cách code được tổ chức, các quy tắc cho thay đổi, và cách thêm
 
 </details>
 
+Các bản dịch được tạo một phần bằng AI; [rất hoan nghênh các chỉnh sửa](CONTRIBUTING.md#translations).
+
 ## Bối cảnh
 
 Dự án này khởi đầu là script đứng sau sơ đồ mạng homelab của chính tôi, mà tôi đã đăng trên r/homelab. Nó được xây dựng cùng Claude trong Claude Code. Sau khi bài đăng nhận được nhiều sự quan tâm, script trở thành trình soạn thảo này, để các lab khác dùng được mà không cần sửa code.

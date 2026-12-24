@@ -83,6 +83,11 @@ To add a language:
 
 Untranslated entries fall back to English, so a partial translation works too. Texts users type into their diagram are not translated.
 
+The translations are partly AI-generated, and corrections are welcome. Filling gaps with AI is fine, with two rules:
+
+- **Look at the context.** Check where the text is used in the code before translating it ("Share" is a storage share, not the verb), and use the terms the file already has for the same thing.
+- **Keep existing wording.** Change a translation only when its English text changed or it is clearly wrong.
+
 In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, refuse a change in a command with `Err("{0} has no port {1}", name, port)`, and use `Ctx.L("…")` for built-in texts in the diagram. The names, groups and descriptions of the built-in templates are keys too: the strings test reads them from `builtin.templates.json`.
 
 ## Releases and the preview
