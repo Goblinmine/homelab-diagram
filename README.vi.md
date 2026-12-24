@@ -1,4 +1,4 @@
-[English](README.md) | **Tiếng Việt**
+[English](README.md) | **Tiếng Việt** | [简体中文](README.zh.md) | [繁體中文](README.zh-Hant.md)
 
 <div align="center">
 
@@ -54,13 +54,20 @@ Mô tả lab của bạn (hoặc để AI làm thay), rồi tinh chỉnh sơ đ�
 </p>
 
 <p align="center">
+  Thêm một <b>Patch panel</b> từ nhóm Mạng để nối hai cáp cho mỗi giắc cắm. Kéo từ nửa trên cho phía switch (S)
+  và nửa dưới cho phía thiết bị (D), hoặc hiển thị hai phía thành hai hàng riêng.<br>
+  Trong <b>Màu giắc cắm</b>, chọn VLAN, một màu tùy chỉnh cho toàn bộ giắc cắm, hoặc mặt trước tùy chỉnh và mặt sau theo VLAN.
+  Đặt màu tùy chỉnh trên các cổng S. Màu cáp giữ nguyên.
+</p>
+
+<p align="center">
   <img src="docs/editor.png" alt="Trình soạn thảo: bảng mẫu ở bên trái, sơ đồ ở giữa, bảng cổng của một switch ở bên phải" width="100%">
 </p>
 
 <h3 align="center">Ghi chép toàn bộ lab, không chỉ tủ rack</h3>
 
 <p align="center">
-  Các máy khách Wi-Fi, tunnel WireGuard, mạng Tailscale, nguồn UPS, bond LACP, port forward và các job backup đều có kiểu đường riêng của chúng.<br>
+  Các máy khách Wi-Fi, tunnel WireGuard, mạng Tailscale, nguồn UPS, bộ chuyển đổi powerline, bond LACP, port forward và các job backup đều có kiểu đường riêng của chúng.<br>
   Cluster liệt kê các node của chúng; phòng, tủ rack và site chứa những gì được vẽ bên trong chúng. Mọi thẻ đều giữ ghi chú, liên kết, tag, số serial và ngày hết bảo hành.<br>
   Chế độ xem <b>Inventory</b> liệt kê mọi thiết bị và app kèm IP, mạng và vị trí của chúng, nhóm theo cách bạn muốn, với một khung chi tiết cho từng mục; nhập thiết bị của bạn ở đó và sơ đồ sẽ tự sắp xếp và nối cáp cho chúng. Nó sửa nhiều mục cùng lúc, xuất CSV hoặc Markdown, và chỉ ra các IP trùng lặp cùng các liên kết hỏng.
 </p>
@@ -90,7 +97,7 @@ Mô tả lab của bạn (hoặc để AI làm thay), rồi tinh chỉnh sơ đ�
 
 ## Bắt đầu
 
-**Trong trình duyệt:** mở **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, bản phát hành mới nhất. Không cần cài đặt; mọi thứ chạy trong trình duyệt của bạn và sơ đồ của bạn được lưu ở đó.
+**Trong trình duyệt:** mở **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, bản phát hành mới nhất. Không cần cài đặt; mọi thứ chạy trong trình duyệt của bạn và sơ đồ của bạn chỉ được lưu ở đó, không bao giờ lưu trên server. Cần Chrome hoặc Edge 137, Firefox 131 hoặc Safari 18.4 (iOS và iPadOS 18.4) trở lên; trình duyệt cũ hơn sẽ hiển thị những gì còn thiếu thay vì mở trình soạn thảo.
 
 **Bản xem trước của phiên bản tiếp theo:** [goblinmine.github.io/homelab-diagram/next](https://goblinmine.github.io/homelab-diagram/next/) được build từ `main` sau mỗi thay đổi, để bạn dùng thử những gì sắp ra. Ở đó có thể có lỗi. Nó giữ các sơ đồ tách biệt với bản phát hành và có thể mở một bản sao sơ đồ của bạn trong lần chạy đầu tiên.
 
@@ -187,10 +194,29 @@ docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=paste-you
 
 Với Compose, đặt `HOMELAB_MCP_TOKEN: "<your token>"` dưới `environment:`. Log sau đó ghi `MCP at /mcp with the token`. Các client gửi token dưới dạng một header: `claude mcp add --transport http homelab-diagram https://diagram.example.com/mcp --header "Authorization: Bearer <your token>"`; với Claude Desktop, `--url` là địa chỉ của server và `"env": { "HOMELAB_MCP_TOKEN": "<your token>" }` đi cạnh `args`. Mỗi trình duyệt nhập token một lần trong **Connect an assistant** trước khi tab của nó nhận các lời gọi. Token là như nhau cho mọi người có nó, nên việc này dành cho một server bạn dùng một mình hoặc chia sẻ với những người bạn tin cậy. Sau một reverse proxy, tab nói chuyện với server qua một WebSocket: Caddy và Traefik chuyển tiếp nó, trong Nginx Proxy Manager bật **Websockets Support**.
 
+### Xuất từ một script
+
+Server có thể chuyển một file dự án thành hình ảnh mà không cần trình duyệt. **Tính năng này tắt theo mặc định,** vì khi dùng, sơ đồ được gửi đến server. Để bật, hãy khởi động server với `HOMELAB_EXPORT_API=true` (Docker: `-e HOMELAB_EXPORT_API=true`, hoặc dưới `environment:` trong Compose). Sau đó:
+
+```bash
+curl --fail-with-body --data-binary @lab.homelab.json "http://nas:8080/api/export" -o lab.png
+```
+
+| Tùy chọn | |
+|---|---|
+| `format` | `png` (mặc định) hoặc `svg` |
+| `scale` | chỉ cho PNG: `0.1` đến `8`, mặc định `1.6` |
+| `redacted` | `true` (mặc định) ẩn thông tin riêng tư như khi xuất từ trình soạn thảo; `false` hiển thị chúng |
+
+Ví dụ `/api/export?format=svg&redacted=false`. Server vẽ hình ảnh trong bộ nhớ, không lưu trữ gì, và tải về các icon mà file nhắc đến nhưng không chứa. Những gì phải bỏ qua được ghi trong header `X-Export-Warning` của phản hồi. Một file `inventory.yaml` cũ cũng dùng được.
+
+Không có đăng nhập: bất kỳ ai truy cập được server đều dùng được tính năng này, nên chỉ bật nó trong mạng của riêng bạn. Qua `http://` thuần, file được truyền đi không mã hóa.
+
 ## Dữ liệu của bạn ở lại với bạn
 
 - Trình soạn thảo chạy trong trình duyệt của bạn, kể cả ở bản trực tuyến. Sơ đồ của bạn được tự động lưu trong trình duyệt và trong các file `.homelab.json` bạn lưu; nó không được tải lên bất cứ đâu.
 - Server của bản cục bộ chỉ phục vụ ứng dụng trên `127.0.0.1` (trừ khi bạn khởi động với `--hosted`) và dừng khi bạn đóng tab. Docker image phục vụ nó cho mạng của bạn và tiếp tục chạy; nó cũng không lưu trữ gì, và các sơ đồ ở lại trong trình duyệt của từng người truy cập.
+- Không có gì gửi sơ đồ đến server trừ khi bạn bật [API xuất](#xuất-từ-một-script), vốn tắt theo mặc định. Khi đó server nhận các file mà script của bạn gửi đến và không lưu file nào.
 - Các yêu cầu ra bên ngoài duy nhất là các icon dịch vụ, được lấy từ CDN [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) khi bạn chọn chúng. Sau đó chúng được lưu trong file dự án của bạn.
 - Các bản xuất có thể ẩn domain và tên Wi-Fi của bạn (bật theo mặc định).
 - Một trợ lý AI kết nối qua MCP không thấy gì cho đến khi bạn bấm **Allow** trong tab trình soạn thảo. Sau đó, những gì nó đọc (sơ đồ nguyên trạng, với tên và địa chỉ thật) đi đến nhà cung cấp của trợ lý đó, như mọi thứ bạn gõ vào khung chat của nó. Bản thân trình soạn thảo không gửi nó đi đâu cả: chương trình của trợ lý nói chuyện với server của bạn, server chuyển mỗi lời gọi đến tab của bạn. Sơ đồ ở lại trong trình duyệt và các file của bạn như trước.
@@ -230,3 +256,4 @@ Code và các icon tích hợp được cấp phép MIT, xem [LICENSE](LICENSE).
 
 - Các icon dịch vụ đến từ [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) và được tải khi cần. Các logo thuộc về các dự án của chúng.
 - Các font [Fira Sans và Fira Code](https://github.com/mozilla/Fira) được đóng gói theo SIL Open Font License (giấy phép nằm trong `src/HomelabDiagram.App/wwwroot/fonts/`).
+- API xuất vẽ PNG bằng [SkiaSharp và HarfBuzzSharp](https://github.com/mono/SkiaSharp) và [Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia) (MIT).
