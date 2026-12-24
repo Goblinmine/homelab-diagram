@@ -225,7 +225,7 @@ curl --fail-with-body --data-binary @lab.homelab.json "http://nas:8080/api/expor
 
 计划中的功能和已知问题见 [issues](https://github.com/Goblinmine/homelab-diagram/issues)。
 
-欢迎在 [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions) 中提出想法和反馈。项目的徽标和名称在 [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10) 中讨论。请仅为 bug 创建 issue，并附上重现步骤。
+想法和反馈请先在 [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions) 中提出；达成共识后，想法会成为 issue。项目的徽标和名称在 [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10) 中讨论。发现 bug？请创建 issue，并附上重现步骤。
 
 最初的 Python 脚本（`build.py` + `inventory.yaml`）仍保留在 [`legacy`](https://github.com/Goblinmine/homelab-diagram/tree/legacy) 分支上。
 

@@ -225,7 +225,7 @@ There is no login: anyone who can reach the server can use it, so turn it on onl
 
 Planned features and known problems are in the [issues](https://github.com/Goblinmine/homelab-diagram/issues).
 
-Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The project's logo and name are discussed in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Please open an issue only for bugs, with steps to reproduce.
+Ideas and feedback start in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions); once agreed, ideas become issues. The project's logo and name are discussed in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Found a bug? Open an issue with steps to reproduce.
 
 The original Python script (`build.py` + `inventory.yaml`) is still available on the [`legacy`](https://github.com/Goblinmine/homelab-diagram/tree/legacy) branch.
 
