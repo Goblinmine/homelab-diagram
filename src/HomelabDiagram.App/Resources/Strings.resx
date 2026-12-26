@@ -846,6 +846,9 @@
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Could not download “{0}”. Check your connection and try again.</value>
   </data>
+  <data name="Could not draw the project from the clipboard: {0}" xml:space="preserve">
+    <value>Could not draw the project from the clipboard: {0}</value>
+  </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>Could not load the example: {0}</value>
   </data>
@@ -3668,6 +3671,9 @@
   </data>
   <data name="Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them." xml:space="preserve">
     <value>Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them.</value>
+  </data>
+  <data name="Your diagram is unchanged" xml:space="preserve">
+    <value>Your diagram is unchanged</value>
   </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is.</value>

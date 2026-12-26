@@ -846,6 +846,9 @@
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Không tải xuống được “{0}”. Hãy kiểm tra kết nối và thử lại.</value>
   </data>
+  <data name="Could not draw the project from the clipboard: {0}" xml:space="preserve">
+    <value>Không thể vẽ dự án từ clipboard: {0}</value>
+  </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>Không tải được ví dụ: {0}</value>
   </data>
@@ -3668,6 +3671,9 @@
   </data>
   <data name="Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them." xml:space="preserve">
     <value>Các tên Wi-Fi của bạn, mỗi tên kèm mạng của nó. Đánh dấu chúng trong mục Wi-Fi của các điểm truy cập và router phát chúng.</value>
+  </data>
+  <data name="Your diagram is unchanged" xml:space="preserve">
+    <value>Sơ đồ của bạn không thay đổi</value>
   </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>Sơ đồ “{0}” của bạn nằm trong phiên bản phát hành. Bản xem trước giữ các sơ đồ của nó riêng, nên bản gốc giữ nguyên như vậy.</value>
