@@ -271,7 +271,7 @@ public static class Inventory
     }
 
     private static string? Hostname(string? host, string? @internal, string domain, Meta meta) =>
-        !string.IsNullOrWhiteSpace(host) ? $"{host.Trim()}.{domain}"
+        !string.IsNullOrWhiteSpace(host) ? PublicHost.FullName(meta, host) ?? $"{host.Trim()}.{domain}"
         : !string.IsNullOrWhiteSpace(@internal) ? meta.LocalName(@internal)
         : null;
 
@@ -323,7 +323,7 @@ public static class Inventory
             "tags" => string.Join(", ", n.Tags ?? []),
             "model" => n switch { DeviceNode d => d.Model, ItemNode { HasPool: true } i => PoolText(i.Pool!, localize), _ => null } ?? "",
             "os" => (n as DeviceNode)?.Os ?? "",
-            "host" => n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null } ?? "",
+            "host" => PublicHost.Text(n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null }) ?? "",
             "exposure" => ExposureText(n) is { } e ? localize?.Invoke(e) ?? e : "",
             "internal" => n switch { DeviceNode d => d.Internal, ItemNode i => i.Internal, _ => null } ?? "",
             "url" => n.Url ?? "",

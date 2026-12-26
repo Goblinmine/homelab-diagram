@@ -144,6 +144,8 @@ public sealed class LayoutCache
     {
         var key = new List<object?> { Drawn(n, o), p.Vlans, p.Icons, p.Meta, p.Redaction, p.Theme, p.ThemeColors, o };
         key.AddRange(p.Descendants(n.Id).Select(d => Drawn(d, o)));
+        // a full public name on one card is hidden in the texts of every card
+        if (o.Redacted) key.Add(string.Join(' ', Redactor.HiddenNames(p)));
         if (n is LegendNode)
         {
             // the automatic legend depends on every link and node, and on what is hidden

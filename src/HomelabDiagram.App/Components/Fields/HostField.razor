@@ -1,0 +1,79 @@
+@* A public host: a name under the project's domain, under one of its other domains, or a full name of its own (PublicHost).
+   The domain list shows when there is something to choose: other domains, or a name with a dot in it. *@
+@using HomelabDiagram.Core.Model
+@inject EditorState State
+
+@{
+    var (pick, text) = Parts;
+    var full = PublicHost.FullName(M, Value);
+    var domain = Clean(M.Domain);
+    var hint = full is not null ? L["Shown as {0}", full]
+        : domain is null ? L["Shown as host.your-domain"]
+        : L["Shown as {0}", $"{(text.Length > 0 ? text : "host")}.{(pick is Main or Full ? domain : pick)}"];
+}
+<TextField Label="@Label" Mono Value="@text" Hint="@hint.Value" ValueChanged="Typed" />
+@if (Others.Any() || text.Contains('.'))
+{
+    <SelectField Label="@L["Domain of the public host"]" Value="@pick" Options="Options(text, domain)" ValueChanged="Picked" />
+}
+
+@code {
+    private const string Main = "\u0001main", Full = "\u0001full";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>As stored: a full name has a dot at its end.</summary>
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The domain picked before a name is typed.</summary>
+    private string? _pick;
+
+    private Meta M => State.Project.Meta;
+    private static string? Clean(string? domain) => domain?.Trim().Trim('.') is { Length: > 0 } d ? d : null;
+    private IEnumerable<string> Others => M.AllDomains.Where(d => d != Clean(M.Domain));
+
+    protected override void OnParametersSet()
+    {
+        if (Value is not null) _pick = null;
+    }
+
+    /// <summary>What the list and the text field show for the stored name.</summary>
+    private (string Pick, string Text) Parts
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Value)) return (_pick is { } p && Others.Contains(p) ? p : Main, "");
+            if (PublicHost.FullName(M, Value) is not { } name) return (Main, Value.Trim());
+            return PublicHost.DomainOf(M, name) is { } d && name.Length > d.Length
+                ? (d == Clean(M.Domain) ? Main : d, name[..^(d.Length + 1)])
+                : (Full, name);
+        }
+    }
+
+    private IEnumerable<(string, string)> Options(string text, string? domain)
+    {
+        yield return (Main, domain ?? L["Your domain"].Value);
+        foreach (var d in Others) yield return (d, d);
+        if (text.Contains('.')) yield return (Full, L["None: the name is complete"]);
+    }
+
+    private Task Typed(string? typed)
+    {
+        var (pick, text) = Parts;
+        // under the picked domain; a name with a dot is a complete one, unless the name there had a dot already
+        var under = typed is not null && pick is not (Main or Full) && PublicHost.FullName(M, typed) is null
+            && (!typed.Contains('.') || text.Contains('.'));
+        return ValueChanged.InvokeAsync(under ? $"{typed}.{pick}." : PublicHost.Store(M, typed, Value));
+    }
+
+    private Task Picked(string? pick)
+    {
+        var text = Parts.Text;
+        if (text.Length == 0)
+        {
+            _pick = pick;
+            return Task.CompletedTask;
+        }
+        return ValueChanged.InvokeAsync(pick switch { Main => text, Full => text + ".", _ => $"{text}.{pick}." });
+    }
+}

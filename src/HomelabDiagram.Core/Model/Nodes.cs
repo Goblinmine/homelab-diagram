@@ -123,7 +123,7 @@ public sealed record DeviceNode : Node
     /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Dhcp { get; init; }
-    /// <summary>Public hostname part, shown as host.domain in blue.</summary>
+    /// <summary>Public hostname part, shown as host.domain in blue. With a dot at the end it is a full name, shown as it is ("router.dyndns.org.").</summary>
     public string? Host { get; init; }
     /// <summary>Local DNS name, shown as name.internal, or the project's meta.localDomain instead of internal.</summary>
     public string? Internal { get; init; }
