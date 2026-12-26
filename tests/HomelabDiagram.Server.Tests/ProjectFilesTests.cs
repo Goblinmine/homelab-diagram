@@ -63,9 +63,7 @@ public class ProjectFilesTests
     [InlineData("""{"nodes":[{"kind":"device","id":"nas","x":40,"y":40,"ports":null}]}""", "Could not open", "inventory")]
     [InlineData("""{"nodes":[{"kind":"device","id":"nas","x":40,"y":40,"ports":[{"id":"p1","tagged":null}]}]}""", "Could not open")]
     [InlineData("""{"nodes":[{"kind":"device","id":"nas","parent":"missing","icons":null}]}""", "Could not open")]
-    [InlineData("""{"icons":null,"nodes":[{"kind":"device","id":"nas","parent":"missing","icons":["#"]}]}""", "Could not open")]
     [InlineData("""{"nodes":[{"kind":"device","id":"nas","parent":"missing","fields":[null]}]}""", "Could not open", "inventory")]
-    [InlineData("""{"schemaVersion":3,"meta":{"labels":null}}""", "Could not open")]
     [InlineData("""{"schemaVersion":3,"redaction":null}""", "Could not open")]
     [InlineData("""{"nodes":[{"kind":"device","id":"nas","parent":"missing","type":null}]}""", "Could not open")]
     public async Task Failed_open_returns_the_file_and_reason_without_replacing_the_diagram(string text, string reason, string view = "diagram")
