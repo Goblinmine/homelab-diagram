@@ -1,3 +1,4 @@
+using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 
@@ -115,7 +116,8 @@ internal sealed class DeviceRenderer(Draw d)
             ix += 58;
         }
         var tx = ix + 8;
-        var hasAddr = n.Ip is not null || n.Host is not null || n.Internal is not null;
+        var ip = Dhcp.Shown(n.Ip, n.Dhcp);
+        var hasAddr = ip is not null || n.Host is not null || n.Internal is not null;
         // fields marked "show": one muted line each, under the OS / extra line
         var fieldLines = Ctx.ShownFields(n).Select(f => $"{f.Name}: {f.Value}").ToList();
         var lastLine = 0.0;   // baseline of the last header line (body coordinates), when fields add lines
@@ -123,7 +125,7 @@ internal sealed class DeviceRenderer(Draw d)
         {
             var dy = n.Os is null && n.Config is null && fieldLines.Count == 0 ? 8 : 0;
             body.Add(d.Text(tx, B + 28 + dy, n.Model, 14, T.Text, 500));
-            if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
+            if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, ip, n.Host, n.Internal, addrColor));
             body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
             body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
             if (fieldLines.Count > 0)
@@ -141,7 +143,7 @@ internal sealed class DeviceRenderer(Draw d)
         {
             // no model (self-built, or not filled in yet): no model line; the other lines sit centred next to the icon
             var rows = new List<Func<double, SvgEl?>>();
-            if (hasAddr) rows.Add(y => d.Addr(tx, y, n.Ip, n.Host, n.Internal, addrColor));
+            if (hasAddr) rows.Add(y => d.Addr(tx, y, ip, n.Host, n.Internal, addrColor));
             if (n.Os is not null) rows.Add(y => d.Text(tx, y, n.Os, 12, T.Muted));
             if (n.Config is not null) rows.Add(y => d.Text(tx, y, n.Config, 12, T.Faint));
             foreach (var line in fieldLines) rows.Add(y => d.Text(tx, y, line, 12, T.Muted, maxWidth: FieldLineMax));
@@ -152,7 +154,7 @@ internal sealed class DeviceRenderer(Draw d)
         }
         var headerTextW = new[]
         {
-            d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
+            d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, ip, n.Host, n.Internal),
             d.Width(n.Os, 12), d.Width(n.Config, 12),
             fieldLines.Count == 0 ? 0 : fieldLines.Max(l => Math.Min(FieldLineMax, d.Width(l, 12))),
         }.Max();
@@ -685,7 +687,7 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW - Draw.DotsWidth(Ctx.OverlaysOf(gst).Count)));
         if (Ctx.OverlaysOf(gst) is { Count: > 0 } ov)
             g.Add(d.OverlayDots(x + 60 + Math.Min(d.Width(gst.Name, 17, 600), w - 74 - pillW - Draw.DotsWidth(ov.Count)) + 8, y + 26, ov));
-        g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
+        g.Add(d.Addr(x + 60, y + 51, Dhcp.Shown(gst.Ip, gst.Dhcp), gst.Host, gst.Internal, col, maxWidth: w - 74));
         // the note, else the type ("CT 101", "DOCKER"); with a note, the type goes to the right unless the note starts with it
         var note = noteBelow ? gst.TypeLabel : gst.Note ?? gst.TypeLabel;
         var typeW = 0.0;

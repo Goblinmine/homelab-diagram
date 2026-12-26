@@ -105,11 +105,15 @@
     <h3>@L["Address"]</h3>
     @if (InZone(g))
     {
-        <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+        <TextField @key="@($"{g.Id} {g.Dhcp}")" Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
     }
     else
     {
-        <IpField Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+        <IpField @key="@($"{g.Id} {g.Dhcp}")" Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    }
+    @if (!plain || g.Dhcp)
+    {
+        <CheckField Label="@L["Gets its address by DHCP"]" Value="g.Dhcp" Hint="@L["Fill in the IP address too if it is reserved or known."]" ValueChanged="v => Set(g, g with { Dhcp = v })" />
     }
     <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@(State.Project.Find(g.Parent ?? "") is ItemNode ? L["Only when it differs from the network of the item it is in"] : L["Inside a zone: only when it differs from the zone's network"])" ValueChanged="v => Set(g, g with { Vlan = v })" />
     @if (!plain || g.Host is not null)
@@ -226,6 +230,7 @@
             return Search.FullIp(State.Project, g) is { } full
                 ? L["Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.", ip, full]
                 : L["Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.", ip];
+        if (InZone(g) && !HomelabDiagram.Core.Commands.Networks.LooksLikeAddress(g.Ip)) return L["This doesn't look like an IP address."];
         return InZone(g) ? L["Inside a zone, the last part is enough: .49"] : null;
     }
 

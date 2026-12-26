@@ -62,8 +62,9 @@ public abstract record Command
         try
         {
             var r = Run(p);
-            // the project's SSIDs and those on the devices stay the same, whatever changed (one place, so no command can leave them apart)
-            return r.Project is { } after && ProjectSsids.Sync(after) is var synced && !ReferenceEquals(synced, after) ? r with { Project = synced } : r;
+            // the project's SSIDs and those on the devices stay the same, and "DHCP" as an IP becomes the switch, whatever changed
+            // (one place, so no command can leave them apart)
+            return r.Project is { } after && Dhcp.Sync(ProjectSsids.Sync(after)) is var synced && !ReferenceEquals(synced, after) ? r with { Project = synced } : r;
         }
         catch (CommandException e) { return CommandResult.Fail(e.Reason); }
         catch (JsonException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }

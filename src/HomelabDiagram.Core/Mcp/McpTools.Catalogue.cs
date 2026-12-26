@@ -83,11 +83,11 @@ public static partial class McpTools
             {"type":"object","properties":{
               "name":{"type":"string","minLength":1,"description":"Its name, usually the hostname (shown in the card's tab)."},
               "template":{"type":"string","description":"A device template id: isp, firewall, cloud, switch, ap, server, nas, sbc, cluster, workstation, client, kvm, iot, device, ups, pdu; or internet for the internet cloud."},
-              "ip":{"type":"string","description":"Its address (192.168.1.10)."},
+              "ip":{"type":"string","description":"Its address (192.168.1.10). DHCP: it gets one by DHCP (the property dhcp)."},
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
               "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
               "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), powerline, bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
-              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, portRows (2 = the port row in two rows, as on a 24- or 48-port switch), portOrder (with two rows: columns = 1 above 2, the default; rows = the first half on top), hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
+              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, portRows (2 = the port row in two rows, as on a 24- or 48-port switch), portOrder (with two rows: columns = 1 above 2, the default; rows = the first half on top), hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, dhcp, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),
 
@@ -101,6 +101,7 @@ public static partial class McpTools
                 "id":{"type":"string","description":"The row's key, for other rows' parent."},
                 "name":{"type":"string"},
                 "ip":{"type":"string"},
+                "dhcp":{"type":"boolean","description":"Gets its address by DHCP; with an ip: a reserved one."},
                 "mac":{"type":"string"},
                 "parent":{"type":"string","description":"Upstream device, or the host it runs on: another row's id or name, or a card's id or name."},
                 "medium":{"type":"string","description":"ethernet, wifi, vpn, powerline, bluetooth, zigbee or another radio; virtual or none = runs inside parent."},
@@ -177,7 +178,8 @@ public static partial class McpTools
               "tag":{"type":"string","description":"Text before the name for a network that isn't a VLAN (WireGuard, tailnet)."},
               "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
               "note":{"type":"string","description":"One-line policy for the network table (trusted; no internet; guests only)."},
-              "overlay":{"type":"boolean"}
+              "overlay":{"type":"boolean"},
+              "dhcp":{"type":"boolean","description":"A DHCP server hands out addresses in it."}
             },"additionalProperties":false}
             """),
 

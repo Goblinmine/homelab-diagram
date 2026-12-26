@@ -229,10 +229,15 @@
                     ]
                   },
                   "ip": {
+                    "description": "The address alone (\"192.168.1.10\"); with dhcp a reserved or known one, or missing.",
                     "type": [
                       "string",
                       "null"
                     ]
+                  },
+                  "dhcp": {
+                    "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                    "type": "boolean"
                   },
                   "host": {
                     "description": "Public hostname part, shown as host.domain in blue.",
@@ -643,6 +648,10 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "dhcp": {
+                    "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                    "type": "boolean"
                   },
                   "vlan": {
                     "type": [

@@ -176,7 +176,7 @@ public static partial class LegacyInventory
                 Nodes = [.. _nodes.Select(WithTemplate)],
                 Links = [.. _cables],
             };
-            return new ImportResult(Commands.ProjectSsids.Sync(p), [.. _warn]);
+            return new ImportResult(Commands.Dhcp.Sync(Commands.ProjectSsids.Sync(p)), [.. _warn]);
         }
 
         /// <summary>A device with the built-in template of its role and tab text (the role's when the text is its own), as if

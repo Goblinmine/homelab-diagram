@@ -335,8 +335,8 @@
         var p = State.Project;
         return row.Node switch
         {
-            DeviceNode d => d.Ip,
-            ItemNode i => Search.ShownIp(p, i) ?? i.TypeAndRef,
+            DeviceNode d => HomelabDiagram.Core.Commands.Dhcp.Shown(d.Ip, d.Dhcp),
+            ItemNode i => HomelabDiagram.Core.Commands.Dhcp.Shown(Search.ShownIp(p, i), i.Dhcp) ?? i.TypeAndRef,
             ZoneNode z when p.FindVlan(z.Vlan ?? "") is { } v && !v.Name.Equals(z.Name, StringComparison.OrdinalIgnoreCase) => v.Name,
             TitleNode => L["Title"],
             _ => null,

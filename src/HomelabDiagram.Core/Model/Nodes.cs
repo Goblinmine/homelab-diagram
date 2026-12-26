@@ -118,7 +118,11 @@ public sealed record DeviceNode : Node
     public string Type { get; init; } = "device";
     /// <summary>Full model name; null = custom build.</summary>
     public string? Model { get; init; }
+    /// <summary>The address alone ("192.168.1.10"); with dhcp a reserved or known one, or missing.</summary>
     public string? Ip { get; init; }
+    /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
     /// <summary>Public hostname part, shown as host.domain in blue.</summary>
     public string? Host { get; init; }
     /// <summary>Local DNS name, shown as name.internal.</summary>
@@ -199,6 +203,9 @@ public sealed record ItemNode : Node
     public string? Ref { get; init; }
     /// <summary>Full IP, or ".49" style host part inside a zone.</summary>
     public string? Ip { get; init; }
+    /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
     public string? Vlan { get; init; }
     public ImmutableList<string> Icons { get; init; } = [];
     public string? Note { get; init; }

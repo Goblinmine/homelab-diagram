@@ -51,7 +51,7 @@ public class RenumberTests
         Assert.Equal("10.0.1.49", Search.FullIp(p, (ItemNode)p.Find("ct-short")!));
         // outside the subnet, not an address, or on another network with the same subnet: left alone
         Assert.Equal("203.0.113.7", Ip(p, "vps"));
-        Assert.Equal("DHCP", Ip(p, "printer"));
+        Assert.True(p.Find("printer") is DeviceNode { Ip: null, Dhcp: true });
         Assert.Equal("172.17.0.2", Ip(p, "app"));
         Assert.Equal("192.168.1.1", Ip(p, "other-fw"));
         Assert.Equal("192.168.1.0/24", p.FindVlan("site2")!.Subnet);
