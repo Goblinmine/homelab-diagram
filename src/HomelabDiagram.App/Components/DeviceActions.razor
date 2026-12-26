@@ -1,0 +1,58 @@
+@using HomelabDiagram.Core.Model
+
+@if (Links.Web is { } web)
+{
+    <a class="@ActionClass" role="@Role" href="@web" title="@web" target="_blank" rel="noopener noreferrer" @onclick="OnLaunch">
+        <span>@L["Open saved link"]</span>
+        <span class="@DetailClass">@web</span>
+    </a>
+}
+@for (var i = 0; i < Links.Entries.Count; i++)
+{
+    var index = i;
+    var entry = Links.Entries[i];
+    var address = entry.Destination(Links.Address);
+    var label = entry.Name ?? (entry.Protocol == AccessProtocol.RDP ? L["RDP file"].Value : entry.Protocol.ToString());
+    var download = entry.Protocol == AccessProtocol.RDP ? DeviceLinks.RdpFile(address) : null;
+    if (entry.Protocol == AccessProtocol.RDP && download == null) address = null;
+    if (Menu && address == null) continue;
+    var href = download == null ? address : "data:application/rdp;base64," +
+        Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes("\uFEFF" + download));
+    var filename = download == null ? null : "desktop-" + address!.Replace(':', '-') + ".rdp";
+    var hint = entry.Protocol switch
+    {
+        AccessProtocol.Telnet => L["Telnet is unencrypted. Use SSH when possible. {0}", address ?? ""].Value,
+        AccessProtocol.RDP => L["Download RDP file for {0}", address ?? ""].Value,
+        _ => address
+    };
+    if (Menu)
+    {
+        <a class="@ActionClass" role="menuitem" href="@href" download="@filename" title="@hint"
+           target="@(entry.IsWeb ? "_blank" : null)" rel="noopener noreferrer" @onclick="OnLaunch">
+            <span class="access-label">@label</span>
+            <span class="@DetailClass">@address</span>
+        </a>
+    }
+    else
+    {
+        <div class="access-entry">
+            <a class="@ActionClass" href="@href" download="@filename" title="@hint" aria-disabled="@(address == null ? "true" : null)"
+               target="@(entry.IsWeb ? "_blank" : null)" rel="noopener noreferrer">
+                <span>@label</span>
+                <span class="@DetailClass">@(address ?? L["Set a device address or host"].Value)</span>
+            </a>
+            <button type="button" class="btn ghost small" aria-label="@L["Edit connection {0}", label]"
+                    @onclick="() => OnEdit.InvokeAsync(index)">@L["Edit"]</button>
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public DeviceLinks Links { get; set; } = null!;
+    [Parameter] public bool Menu { get; set; }
+    [Parameter] public EventCallback OnLaunch { get; set; }
+    [Parameter] public EventCallback<int> OnEdit { get; set; }
+    private string ActionClass => Menu ? "menu-item" : "access-link";
+    private string DetailClass => Menu ? "menu-note access-host" : "access-address";
+    private string? Role => Menu ? "menuitem" : null;
+}

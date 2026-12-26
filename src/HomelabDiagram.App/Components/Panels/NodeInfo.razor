@@ -6,6 +6,11 @@
 @inject EditorState State
 @inject JsBridge Js
 
+@if (Node is DeviceNode device)
+{
+    <DeviceConnections Device="device" @key="device.Id" />
+}
+
 @* Notes, link, tags and fields: on every kind of node, closed until asked for. *@
 <section class="panel-section info-section">
     <Disclosure Title="@L["Notes and details"]" Summary="@Summary" Open="_open" OpenChanged="v => _open = v">

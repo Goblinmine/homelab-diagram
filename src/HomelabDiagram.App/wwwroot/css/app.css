@@ -719,6 +719,19 @@ textarea.rename-input { height: auto; padding: var(--s2) var(--s3); resize: both
 .menu-empty { margin: 0; padding: var(--s1) var(--s3) var(--s2); max-width: 300px; color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.5; }
 .menu-item.default span:first-child { font-weight: 600; }
 a.menu-item { text-decoration: none; }
+.device-connections { gap: var(--s2); grid-template-columns: minmax(0,1fr); }
+.access-entry { display: flex; align-items: center; gap: var(--s1); }
+.access-link { flex: 1; display: grid; min-width: 0; padding: var(--s2); text-decoration: none; border-radius: var(--r-sm); font-size: var(--fs-small); font-weight: 600; color: var(--text); background: var(--surface-2); }
+.access-link[href]:hover, .access-link[href]:focus-visible { background: var(--surface-3); color: var(--accent); }
+.access-link[href]:active { background: var(--border); }
+.access-link[aria-disabled] { color: var(--text-muted); }
+.access-link span, .menu-item .access-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.access-address { font: 400 var(--fs-caption) var(--mono); color: var(--text-muted); margin-top: var(--s1); }
+.access-form { display: grid; gap: var(--s3); }
+.access-pair { display: grid; grid-template-columns: minmax(0,1fr) 96px; gap: var(--s2); }
+.access-pair input { width: 100%; min-width: 0; }
+.menu-item .access-host { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.context-menu.canvas-menu { overflow: auto; max-width: 100%; max-height: 100%; }
 .menu-icon { width: 16px; height: 16px; flex: none; color: var(--text-muted); }
 /* the build's version, at the foot of the More menu */
 .menu-version { margin: 0; padding: var(--s1) var(--s3) var(--s2); color: var(--text-muted); font-size: var(--fs-caption); }

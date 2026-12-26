@@ -118,6 +118,8 @@ public sealed record DeviceNode : Node
     public string Type { get; init; } = "device";
     /// <summary>Full model name; null = custom build.</summary>
     public string? Model { get; init; }
+    /// <summary>Ordered device access actions. Omitting the list enables SSH and HTTPS on addressed devices. An empty list disables the defaults.</summary>
+    public ImmutableList<DeviceConnection>? Connections { get; init; }
     public string? Ip { get; init; }
     /// <summary>Public hostname part, shown as host.domain in blue.</summary>
     public string? Host { get; init; }

@@ -141,7 +141,7 @@ public partial class Canvas
 
     private sealed record MenuItem(string Label, string? Shortcut, Func<Task> Run, bool Danger = false, bool Disabled = false, bool Default = false);
     /// <summary>An open menu: items (null = separator) and an optional heading. The default item takes the focus.</summary>
-    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items, string? Head = null);
+    private sealed record MenuState(double X, double Y, IReadOnlyList<MenuItem?> Items, string? Head = null, DeviceLinks? Links = null);
     private MenuState? _menu;
     private ElementReference _menuEl;
     private bool _focusMenu;
@@ -152,6 +152,7 @@ public partial class Canvas
         var p = new Pt(x, y);
         var items = new List<MenuItem?>();
         string? head = null;
+        DeviceLinks? links = null;
         if (CornerHandle(handle) is { } k && State.Selection.Cable is { } sel && State.Project.FindLink(sel) is { } routed)
         {
             // a corner of the selected cable: it gets selected, and the menu is about it
@@ -179,6 +180,8 @@ public partial class Canvas
             if (!State.Selection.Nodes.Contains(id)) State.SelectNode(id);
             var n = State.Project.Find(id)!;
             var many = State.Selection.Nodes.Count > 1;
+            if (!many && n is DeviceNode device)
+                links = DeviceLinks.For(device, State.Project.Meta.Domain);
             if (!many && NameOf(n) is not null) items.Add(new(L["Rename"], "F2", () => StartRename(id)));
             items.Add(new(L["Duplicate"], "Ctrl+D", () => { Duplicate(); return Task.CompletedTask; }));
             items.Add(new(L["Copy"], "Ctrl+C", CopyAsync));
@@ -223,7 +226,7 @@ public partial class Canvas
             items.Add(null);
             items.Add(new(L["Unlock “{0}”", Locks.NameOf(State.Project, locked.Node)], null, () => { State.SetLocked([lockedId], false); return Task.CompletedTask; }));
         }
-        _menu = new MenuState(lx, ly, items, head);
+        _menu = new MenuState(lx, ly, items, head, links);
         _focusMenu = true;
         Rerender();
     }

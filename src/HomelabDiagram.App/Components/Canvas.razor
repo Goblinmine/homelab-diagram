@@ -54,11 +54,16 @@
 @if (_menu is { } menu)
 {
     <div class="menu-backdrop" @onclick="CloseMenu" @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault="true"></div>
-    <div class="context-menu" role="menu" tabindex="-1" @ref="_menuEl" style="left:@F(menu.X)px;top:@F(menu.Y)px"
+    <div class="context-menu canvas-menu" role="menu" tabindex="-1" @ref="_menuEl" style="left:@F(menu.X)px;top:@F(menu.Y)px"
          aria-label="@menu.Head" @onkeydown="MenuKey">
         @if (menu.Head is not null)
         {
             <div class="menu-head plain" role="presentation">@menu.Head</div>
+        }
+        @if (menu.Links is { Any: true } links)
+        {
+            <DeviceActions Links="links" Menu OnLaunch="CloseMenu" />
+            <div class="menu-sep" role="separator"></div>
         }
         @foreach (var item in menu.Items)
         {

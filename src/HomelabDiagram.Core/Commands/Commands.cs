@@ -168,6 +168,8 @@ public abstract record Command
     private static void CheckInfo(Node n)
     {
         if (n.Url is not null && !IsWebUrl(n.Url)) throw Err("url must start with http:// or https://");
+        if (n is DeviceNode { Connections: { } entries } && entries.Any(c => c == null || !c.Valid()))
+            throw Err("Check the connection host, port, username and path.");
         if (n.Tags?.Any(string.IsNullOrWhiteSpace) == true) throw Err("a tag can't be empty");
         if (n.Fields is { } fields)
         {

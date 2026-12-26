@@ -338,6 +338,61 @@
                   "null"
                 ]
               },
+              "connections": {
+                "description": "Ordered device access actions. Omitting the list enables SSH and HTTPS on addressed devices. An empty list disables the defaults.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "protocol": {
+                      "enum": [
+                        "SSH",
+                        "HTTPS",
+                        "HTTP",
+                        "RDP",
+                        "VNC",
+                        "Telnet"
+                      ]
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "host": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "port": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "username": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "path": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "protocol"
+                  ]
+                }
+              },
               "ip": {
                 "type": [
                   "string",

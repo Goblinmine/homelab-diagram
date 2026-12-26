@@ -1,0 +1,138 @@
+@using System.Collections.Immutable
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+@{
+    var links = DeviceLinks.For(Device, State.Project.Meta.Domain);
+}
+<section class="panel-section device-connections">
+    <h3>@L["Connections"]</h3>
+    @if (_draft is { } draft)
+    {
+        <div class="access-form" @onkeydown="Key">
+            <div class="access-pair">
+                <SelectField Label="@L["Type"]" Value="@draft.Protocol.ToString()" Options="Protocols" ValueChanged="ChangeType" />
+                <div class="field">
+                    <label for="@_portId">@L["Port"]</label>
+                    <input type="number" id="@_portId" min="1" max="65535" value="@_port" @oninput="e => _port = e.Value?.ToString()" />
+                </div>
+            </div>
+            <TextField Label="@L["Display name"]" Value="@draft.Name" Placeholder="@draft.Protocol.ToString()"
+                       ValueChanged="v => _draft = draft with { Name = v }" />
+            <TextField Label="@L["Host override"]" Mono Value="@draft.Host" Placeholder="@(links.Address ?? L["Device address"].Value)"
+                       Hint="@L["Leave blank to follow the device address."]" ValueChanged="v => _draft = draft with { Host = v }" />
+            @if (draft.Protocol == AccessProtocol.SSH)
+            {
+                <TextField Label="@L["Username"]" Mono Value="@draft.Username" ValueChanged="v => _draft = draft with { Username = v }" />
+            }
+            @if (draft.IsWeb)
+            {
+                <TextField Label="@L["URL path"]" Mono Value="@draft.Path" Placeholder="/" ValueChanged="v => _draft = draft with { Path = v }" />
+            }
+            @if (draft.Protocol == AccessProtocol.Telnet)
+            {
+                <p class="field-hint">@L["Telnet sends data in plain text. Prefer SSH."]</p>
+            }
+            @if (draft.Protocol == AccessProtocol.RDP)
+            {
+                <p class="field-hint">@L["Save the connection, then click its name to download an .rdp file. Open it in a Remote Desktop client and sign in there."]</p>
+            }
+            @if (_error != null)
+            {
+                <p class="field-error" role="alert">@_error</p>
+            }
+            <div class="button-row">
+                <button type="button" class="btn primary small" @onclick="Save">@L["Save connection"]</button>
+                <button type="button" class="btn ghost small" @onclick="Cancel">@L["Cancel"]</button>
+            </div>
+            @if (_index >= 0)
+            {
+                <div class="button-row">
+                    <button type="button" class="btn ghost small" disabled="@(_index == 0)" @onclick="() => Move(-1)">@L["Move up"]</button>
+                    <button type="button" class="btn ghost small" disabled="@(_index == _entries.Count - 1)" @onclick="() => Move(1)">@L["Move down"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="Remove">@L["Delete"]</button>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (links.Entries.Count == 0 && links.Web == null)
+        {
+            <p class="field-hint">@L["Add a shortcut to a service on this device."]</p>
+        }
+        <DeviceActions Links="links" OnEdit="Edit" />
+        <button type="button" class="btn small" @onclick="() => Edit(-1)">@L["Add connection"]</button>
+    }
+    <Disclosure Title="@L["How to set up connections"]" @bind-Open="_helpOpen">
+        <p class="field-hint">@L["Choose Add connection, select a type and check the suggested port. Use the device address or enter a hostname or IP address under Host override."]</p>
+        <p class="field-hint">@L["Give the shortcut a name and choose Save connection. Repeat for each service, even if several use the same type. For example, add HTTP twice for Grafana on port 3000 and Prometheus on port 9090."]</p>
+        <p class="field-hint">@L["Click a shortcut here or right-click the device to open it. HTTP and HTTPS open in a new tab. SSH, VNC and Telnet need an app registered for that link type on your computer."]</p>
+        <p class="field-hint">@L["RDP uses port 3389 by default. Each click downloads an .rdp file. Open it with Remote Desktop Connection on Windows or a compatible client on your computer. Check the destination before signing in."]</p>
+        <p class="field-hint">@L["Connection settings are saved in the project. Keep passwords and tokens out of URLs."]</p>
+    </Disclosure>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DeviceNode Device { get; set; } = null!;
+    private static readonly (string, string)[] Protocols = Enum.GetNames<AccessProtocol>().Select(p => (p, p)).ToArray();
+    private readonly string _portId = "port-" + Guid.NewGuid().ToString("N");
+    private DeviceConnection? _draft;
+    private ImmutableList<DeviceConnection> _entries = [];
+    private bool _helpOpen;
+    private int _index;
+    private string? _port, _error;
+
+    private void Edit(int index)
+    {
+        _entries = DeviceLinks.For(Device, State.Project.Meta.Domain).Entries;
+        _index = index;
+        _draft = index < 0 ? new() { Protocol = AccessProtocol.HTTPS } : _entries[index];
+        _port = _draft.EffectivePort.ToString();
+        _error = null;
+    }
+
+    private void ChangeType(string? value)
+    {
+        _draft = _draft!.ChangeType(Enum.Parse<AccessProtocol>(value!));
+        _port = _draft.DefaultPort.ToString();
+        _error = null;
+    }
+
+    private void Cancel() => _draft = null;
+    private void Key(KeyboardEventArgs e) { if (e.Key == "Escape") Cancel(); }
+    private void Remove() => Commit(_entries.RemoveAt(_index));
+
+    private void Save() => SaveAt(_index);
+
+    private void Move(int delta) => SaveAt(_index + delta);
+
+    private void SaveAt(int destination)
+    {
+        if (!int.TryParse(_port, out var port) || !DeviceLinks.ValidPort(port))
+        {
+            _error = L["Enter a port from 1 to 65535."];
+            return;
+        }
+        var entry = _draft! with { Port = port == _draft!.DefaultPort ? null : port };
+        if (!entry.Valid())
+        {
+            _error = L["Check the connection host, port, username and path."];
+            return;
+        }
+        Commit(_index < 0 ? _entries.Add(entry) : _entries.RemoveAt(_index).Insert(destination, entry));
+    }
+
+    private void Commit(ImmutableList<DeviceConnection> entries)
+    {
+        if (!_entries.SequenceEqual(DeviceLinks.For(Device, State.Project.Meta.Domain).Entries))
+        {
+            Cancel();
+            State.Fail(L["Connections changed. Open the entry again."]);
+            return;
+        }
+        var after = Device with { Connections = entries };
+        if (Patch.Node(Device, after) is not { } cmd || State.Dispatch(cmd).Ok) Cancel();
+    }
+}

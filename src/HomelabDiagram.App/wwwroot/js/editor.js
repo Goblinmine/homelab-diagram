@@ -415,11 +415,18 @@ function menuKey(menu, e) {
   }
   e.preventDefault();
   next.focus({ preventScroll: true });
+  if (menu.classList.contains('canvas-menu')) next.scrollIntoView({ block: 'nearest' });
   return true;
 }
 
 /** A menu that just opened takes the keyboard: its default item (the link kind the template suggests), else the menu itself. */
 export function focusMenu(menu) {
+  // A device menu can be taller than the remaining space below the pointer.
+  if (menu?.classList.contains('canvas-menu') && menu.offsetParent) {
+    const parent = menu.offsetParent;
+    menu.style.left = Math.max(0, Math.min(menu.offsetLeft, parent.clientWidth - menu.offsetWidth)) + 'px';
+    menu.style.top = Math.max(0, Math.min(menu.offsetTop, parent.clientHeight - menu.offsetHeight)) + 'px';
+  }
   (menu?.querySelector('.menu-item.default:not([disabled])') ?? menu)?.focus({ preventScroll: true });
 }
 
