@@ -37,6 +37,7 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
 
     private async Task AutosaveAsync()
     {
+        if (Refused is not null) return;   // it would overwrite the only copy
         try
         {
             await js.InvokeVoid("idbSet", AutosaveKey, JsonSerializer.Serialize(new Autosave(ProjectJson.Serialize(state.Project), state.FileName, Dirty)));
@@ -49,14 +50,41 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
     /// <summary>Dirty = changes not saved to a file yet (kept across reloads, so New/Open still warn).</summary>
     private sealed record Autosave(string Project, string? FileName, bool Dirty = false);
 
-    /// <summary>Restore the last session. Returns false when there is nothing to restore.</summary>
+    /// <summary>An autosave that could not be opened: its project as JSON, a name for the file, and why.</summary>
+    public sealed record RefusedAutosave(string Json, string FileName, string Why);
+
+    /// <summary>The last session's diagram when it could not be opened. While it is here nothing is autosaved, because that
+    /// would overwrite it: the user downloads it (<see cref="DownloadRefusedAsync"/>) or discards it first.</summary>
+    public RefusedAutosave? Refused { get; private set; }
+
+    /// <summary>Save the refused autosave to a file, then autosave again. False when the user cancelled: it is still kept.</summary>
+    public async Task<bool> DownloadRefusedAsync()
+    {
+        if (Refused is not { } r) return true;
+        if (await js.Invoke<string?>("saveText", r.FileName, r.Json, "application/json") is null) return false;
+        await DiscardRefusedAsync();
+        return true;
+    }
+
+    /// <summary>Give the refused autosave up: the open diagram takes its place.</summary>
+    public async Task DiscardRefusedAsync()
+    {
+        Refused = null;
+        await AutosaveAsync();
+        StatusChanged?.Invoke();
+    }
+
+    /// <summary>Restore the last session. Returns false when there is nothing to restore, or when it can't be opened
+    /// (then it is in <see cref="Refused"/>).</summary>
     public async Task<bool> RestoreAsync()
     {
+        string? raw = null;
+        Autosave? a = null;
         try
         {
-            var raw = await js.Invoke<string?>("idbGet", AutosaveKey);
+            raw = await js.Invoke<string?>("idbGet", AutosaveKey);
             if (raw is null) return false;
-            var a = JsonSerializer.Deserialize<Autosave>(raw);
+            a = JsonSerializer.Deserialize<Autosave>(raw);
             if (a is null) return false;
             state.Load(ProjectJson.Deserialize(a.Project), a.FileName);
             Dirty = a.Dirty;
@@ -64,8 +92,10 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
             _ = icons.FetchMissingAsync().ContinueWith(_ => { Dirty = wasDirty; StatusChanged?.Invoke(); }, TaskScheduler.Default);
             return true;
         }
-        catch (Exception)
+        catch (Exception e)
         {
+            // no raw text: the storage itself can't be read, so there is nothing to keep
+            if (raw is not null) Refused = new RefusedAutosave(a?.Project ?? raw, a?.FileName ?? "homelab.homelab.json", state.Describe(e));
             return false;
         }
     }

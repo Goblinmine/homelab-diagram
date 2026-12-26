@@ -528,6 +528,9 @@
   <data name="Autosave on" xml:space="preserve">
     <value>Tự động lưu đang bật</value>
   </data>
+  <data name="Autosave paused" xml:space="preserve">
+    <value>Tự động lưu đang tạm dừng</value>
+  </data>
   <data name="Autosaved {0}" xml:space="preserve">
     <value>Đã tự động lưu {0}</value>
   </data>
@@ -1029,6 +1032,9 @@
   <data name="Discard changes" xml:space="preserve">
     <value>Hủy các thay đổi</value>
   </data>
+  <data name="Discard it" xml:space="preserve">
+    <value>Hủy bỏ</value>
+  </data>
   <data name="Disconnect" xml:space="preserve">
     <value>Ngắt kết nối</value>
   </data>
@@ -1081,6 +1087,9 @@
     <value>Nhấp đúp hoặc nhấn Enter để thay đổi một ô, Tab để chuyển tiếp. Đánh dấu các hàng để xóa hoặc thay đổi chúng cùng lúc. Esc để ngừng chỉnh sửa.</value>
   </data>
   <data name="Download" xml:space="preserve">
+    <value>Tải xuống</value>
+  </data>
+  <data name="Download it" xml:space="preserve">
     <value>Tải xuống</value>
   </data>
   <data name="Download the file format (JSON Schema)" xml:space="preserve">
@@ -3201,6 +3210,9 @@
   <data name="The diagram" xml:space="preserve">
     <value>Sơ đồ</value>
   </data>
+  <data name="The diagram autosaved in this browser can't be opened: {0}. It is still stored, and autosave is paused so that nothing overwrites it. Autosave starts again once you download or discard it." xml:space="preserve">
+    <value>Không mở được sơ đồ đã tự động lưu trong trình duyệt này: {0}. Sơ đồ vẫn còn được lưu, và tự động lưu đang tạm dừng để không có gì ghi đè lên nó. Tự động lưu sẽ hoạt động lại sau khi bạn tải xuống hoặc hủy bỏ nó.</value>
+  </data>
   <data name="The editor reloads; your diagram is kept. Texts you typed are not translated." xml:space="preserve">
     <value>Trình soạn thảo tải lại; sơ đồ của bạn được giữ nguyên. Các chữ bạn đã nhập không được dịch.</value>
   </data>
@@ -3549,6 +3561,9 @@
   <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
     <value>Hàng nào mà các file mới và Arrange đặt nó vào, và các liên kết nó gợi ý: điện từ một UPS, Wi-Fi từ một điểm truy cập. Loại quyết định điều này; một chữ tùy ý của bạn được sắp xếp dưới dạng Khác.</value>
   </data>
+  <data name="Why?" xml:space="preserve">
+    <value>Tại sao?</value>
+  </data>
   <data name="Wi-Fi" xml:space="preserve">
     <value>Wi-Fi</value>
   </data>
@@ -3590,6 +3605,9 @@
   </data>
   <data name="Your domain" xml:space="preserve">
     <value>Tên miền của bạn</value>
+  </data>
+  <data name="Your last diagram can't be opened" xml:space="preserve">
+    <value>Không mở được sơ đồ gần nhất của bạn</value>
   </data>
   <data name="Your own kinds of link for what isn't a network cable: HDMI, USB, audio, a fieldbus. Each has its own look, a row in the legend and a switch in Layers." xml:space="preserve">
     <value>Các loại liên kết của riêng bạn cho những gì không phải là cáp mạng: HDMI, USB, âm thanh, fieldbus. Mỗi loại có kiểu dáng riêng, một hàng trong chú thích và một công tắc trong Các lớp.</value>
@@ -3695,6 +3713,9 @@
   </data>
   <data name="can't move a node into itself" xml:space="preserve">
     <value>không thể di chuyển một thẻ vào chính nó</value>
+  </data>
+  <data name="cards can't be inside each other: {0}" xml:space="preserve">
+    <value>các thẻ không thể nằm trong nhau: {0}</value>
   </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>được cấu hình làm switch L2 thuần</value>
@@ -4034,6 +4055,12 @@
   </data>
   <data name="tunnel from {0}" xml:space="preserve">
     <value>tunnel từ {0}</value>
+  </data>
+  <data name="two links share the key “{0}”" xml:space="preserve">
+    <value>hai liên kết dùng chung key “{0}”</value>
+  </data>
+  <data name="two networks share the key “{0}”" xml:space="preserve">
+    <value>hai mạng dùng chung key “{0}”</value>
   </data>
   <data name="type must be at most {0} characters (CT, VM, DOCKER, POOL…)" xml:space="preserve">
     <value>loại tối đa {0} ký tự (CT, VM, DOCKER, POOL…)</value>

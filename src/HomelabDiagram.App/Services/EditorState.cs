@@ -149,6 +149,11 @@ public sealed class EditorState
         LastInfo = null;
         InfoUndoable = false;
         Relayout();
+        AfterLayout();
+    }
+
+    private void AfterLayout()
+    {
         PruneSelection();
         Version++;
         ProjectChanged?.Invoke();
@@ -193,16 +198,29 @@ public sealed class EditorState
     public void Undo() => History.Undo();
     public void Redo() => History.Redo();
 
-    /// <summary>Open a project (file, autosave, example): places unplaced nodes, clears history.</summary>
+    /// <summary>Open a project (file, autosave, example): places unplaced nodes, clears history. When it can't be placed or
+    /// drawn this throws, and the project that was open stays as it was, with its undo steps.</summary>
     public void Load(Project p, string? fileName = null)
     {
-        History.Changed -= OnHistoryChanged;
-        History = new History(AutoPlace.Apply(p));
-        History.Changed += OnHistoryChanged;
+        var next = new History(AutoPlace.Apply(p));
+        var before = History;
+        History = next;
+        _cache.Clear();
+        try { Relayout(); }
+        catch
+        {
+            History = before;
+            _cache.Clear();
+            throw;
+        }
+        // only now: the project before keeps its handler until the new one is drawn
+        before.Changed -= OnHistoryChanged;
+        next.Changed += OnHistoryChanged;
         FileName = fileName;
         Selection = Selection.Empty;
-        _cache.Clear();
-        OnHistoryChanged();
+        LastInfo = null;
+        InfoUndoable = false;
+        AfterLayout();
     }
 
     /// <summary>Replace the project without an undo step and clear the history (used right after opening a file, e.g. to add downloaded icons).</summary>
