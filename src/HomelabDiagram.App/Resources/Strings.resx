@@ -210,6 +210,9 @@
   <data name="Add a device first: a zone goes inside a device." xml:space="preserve">
     <value>Add a device first: a zone goes inside a device.</value>
   </data>
+  <data name="Add a domain, then Enter" xml:space="preserve">
+    <value>Add a domain, then Enter</value>
+  </data>
   <data name="Add a link first" xml:space="preserve">
     <value>Add a link first</value>
   </data>
@@ -1085,6 +1088,9 @@
   </data>
   <data name="Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory." xml:space="preserve">
     <value>Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory.</value>
+  </data>
+  <data name="Domain of the public host" xml:space="preserve">
+    <value>Domain of the public host</value>
   </data>
   <data name="Done" xml:space="preserve">
     <value>Done</value>
@@ -2166,6 +2172,9 @@
   <data name="None" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="None: the name is complete" xml:space="preserve">
+    <value>None: the name is complete</value>
+  </data>
   <data name="Normal (48 px, like RJ45)" xml:space="preserve">
     <value>Normal (48 px, like RJ45)</value>
   </data>
@@ -2354,6 +2363,9 @@
   </data>
   <data name="Other links" xml:space="preserve">
     <value>Other links</value>
+  </data>
+  <data name="Other public domains" xml:space="preserve">
+    <value>Other public domains</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>Outline</value>
@@ -2651,6 +2663,9 @@
   </data>
   <data name="Remove corner" xml:space="preserve">
     <value>Remove corner</value>
+  </data>
+  <data name="Remove domain {0}" xml:space="preserve">
+    <value>Remove domain {0}</value>
   </data>
   <data name="Remove field {0}" xml:space="preserve">
     <value>Remove field {0}</value>
@@ -3026,9 +3041,6 @@
   </data>
   <data name="Shown as host.your-domain" xml:space="preserve">
     <value>Shown as host.your-domain</value>
-  </data>
-  <data name="Shown as host.your-domain in blue" xml:space="preserve">
-    <value>Shown as host.your-domain in blue</value>
   </data>
   <data name="Shown as {0}" xml:space="preserve">
     <value>Shown as {0}</value>
@@ -3434,6 +3446,9 @@
   </data>
   <data name="To device" xml:space="preserve">
     <value>To device</value>
+  </data>
+  <data name="To pick for a public host. Hidden in redacted exports like your domain." xml:space="preserve">
+    <value>To pick for a public host. Hidden in redacted exports like your domain.</value>
   </data>
   <data name="To port" xml:space="preserve">
     <value>To port</value>

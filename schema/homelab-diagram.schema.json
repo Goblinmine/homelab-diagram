@@ -46,6 +46,16 @@
             "null"
           ]
         },
+        "otherDomains": {
+          "description": "More public domains, for hosts that aren't under Domain, e.g. a DynDNS name. Hidden in redacted output too.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "localDomain": {
           "description": "What local names end with, e.g. \"lan\" or \"home.example.com\"; null = \"internal\".",
           "type": [
@@ -361,7 +371,7 @@
                 "type": "boolean"
               },
               "host": {
-                "description": "Public hostname part, shown as host.domain in blue.",
+                "description": "Public hostname part, shown as host.domain in blue. With a dot at the end it is a full name, shown as it is (\"router.dyndns.org.\").",
                 "type": [
                   "string",
                   "null"

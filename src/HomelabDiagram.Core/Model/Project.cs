@@ -136,6 +136,14 @@ public sealed record Meta
     /// <summary>The real domain. Replaced by <see cref="Redaction.DomainPlaceholder"/> in redacted output.</summary>
     public string? Domain { get; init; }
 
+    /// <summary>More public domains, for hosts that aren't under <see cref="Domain"/>, e.g. a DynDNS name. Hidden in redacted output too.</summary>
+    public ImmutableList<string>? OtherDomains { get; init; }
+
+    /// <summary>The main domain (when there is one), then the others.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> AllDomains =>
+        (OtherDomains ?? []).Prepend(Domain).Select(d => d?.Trim().Trim('.')).Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase)!;
+
     public const string DefaultLocalDomain = "internal";
     /// <summary>What local names end with, e.g. "lan" or "home.example.com"; null = "internal".</summary>
     public string? LocalDomain { get; init; }

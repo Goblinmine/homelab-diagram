@@ -210,6 +210,9 @@
   <data name="Add a device first: a zone goes inside a device." xml:space="preserve">
     <value>Hãy thêm thiết bị trước: vùng nằm bên trong một thiết bị.</value>
   </data>
+  <data name="Add a domain, then Enter" xml:space="preserve">
+    <value>Thêm tên miền, rồi nhấn Enter</value>
+  </data>
   <data name="Add a link first" xml:space="preserve">
     <value>Hãy thêm liên kết trước</value>
   </data>
@@ -1085,6 +1088,9 @@
   </data>
   <data name="Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory." xml:space="preserve">
     <value>Không còn khớp với bộ lọc nữa. Nó vẫn ở đây cho đến khi bạn thay đổi bộ lọc, sắp xếp bảng hoặc rời khỏi Inventory.</value>
+  </data>
+  <data name="Domain of the public host" xml:space="preserve">
+    <value>Tên miền của máy chủ công khai</value>
   </data>
   <data name="Done" xml:space="preserve">
     <value>Xong</value>
@@ -2166,6 +2172,9 @@
   <data name="None" xml:space="preserve">
     <value>Không có</value>
   </data>
+  <data name="None: the name is complete" xml:space="preserve">
+    <value>Không có: tên đã đầy đủ</value>
+  </data>
   <data name="Normal (48 px, like RJ45)" xml:space="preserve">
     <value>Bình thường (48 px, giống RJ45)</value>
   </data>
@@ -2354,6 +2363,9 @@
   </data>
   <data name="Other links" xml:space="preserve">
     <value>Các liên kết khác</value>
+  </data>
+  <data name="Other public domains" xml:space="preserve">
+    <value>Tên miền công khai khác</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>Viền</value>
@@ -2651,6 +2663,9 @@
   </data>
   <data name="Remove corner" xml:space="preserve">
     <value>Loại bỏ góc</value>
+  </data>
+  <data name="Remove domain {0}" xml:space="preserve">
+    <value>Xóa tên miền {0}</value>
   </data>
   <data name="Remove field {0}" xml:space="preserve">
     <value>Loại bỏ trường {0}</value>
@@ -3026,9 +3041,6 @@
   </data>
   <data name="Shown as host.your-domain" xml:space="preserve">
     <value>Hiển thị dưới dạng host.your-domain</value>
-  </data>
-  <data name="Shown as host.your-domain in blue" xml:space="preserve">
-    <value>Hiển thị dưới dạng host.your-domain màu xanh dương</value>
   </data>
   <data name="Shown as {0}" xml:space="preserve">
     <value>Hiển thị dưới dạng {0}</value>
@@ -3434,6 +3446,9 @@
   </data>
   <data name="To device" xml:space="preserve">
     <value>Tới thiết bị</value>
+  </data>
+  <data name="To pick for a public host. Hidden in redacted exports like your domain." xml:space="preserve">
+    <value>Để chọn cho máy chủ công khai. Bị ẩn trong các bản xuất đã che thông tin như tên miền của bạn.</value>
   </data>
   <data name="To port" xml:space="preserve">
     <value>Tới cổng</value>

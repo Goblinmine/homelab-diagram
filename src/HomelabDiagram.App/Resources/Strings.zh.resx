@@ -210,6 +210,9 @@
   <data name="Add a device first: a zone goes inside a device." xml:space="preserve">
     <value>请先添加设备：分区放在设备内。</value>
   </data>
+  <data name="Add a domain, then Enter" xml:space="preserve">
+    <value>添加域名，然后按 Enter</value>
+  </data>
   <data name="Add a link first" xml:space="preserve">
     <value>请先添加链路</value>
   </data>
@@ -1085,6 +1088,9 @@
   </data>
   <data name="Doesn't match the filter any more. It stays here until you change the filter, sort the table or leave the inventory." xml:space="preserve">
     <value>不再匹配筛选条件。它会留在这里，直到你更改筛选、排序表格或离开清单。</value>
+  </data>
+  <data name="Domain of the public host" xml:space="preserve">
+    <value>公网主机的域名</value>
   </data>
   <data name="Done" xml:space="preserve">
     <value>完成</value>
@@ -2166,6 +2172,9 @@
   <data name="None" xml:space="preserve">
     <value>无</value>
   </data>
+  <data name="None: the name is complete" xml:space="preserve">
+    <value>无：名称已完整</value>
+  </data>
   <data name="Normal (48 px, like RJ45)" xml:space="preserve">
     <value>标准（48 px，类似 RJ45）</value>
   </data>
@@ -2354,6 +2363,9 @@
   </data>
   <data name="Other links" xml:space="preserve">
     <value>其他链路</value>
+  </data>
+  <data name="Other public domains" xml:space="preserve">
+    <value>其他公网域名</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>大纲</value>
@@ -2651,6 +2663,9 @@
   </data>
   <data name="Remove corner" xml:space="preserve">
     <value>移除拐角</value>
+  </data>
+  <data name="Remove domain {0}" xml:space="preserve">
+    <value>移除域名 {0}</value>
   </data>
   <data name="Remove field {0}" xml:space="preserve">
     <value>移除字段 {0}</value>
@@ -3026,9 +3041,6 @@
   </data>
   <data name="Shown as host.your-domain" xml:space="preserve">
     <value>显示为 host.your-domain</value>
-  </data>
-  <data name="Shown as host.your-domain in blue" xml:space="preserve">
-    <value>以蓝色显示为 host.your-domain</value>
   </data>
   <data name="Shown as {0}" xml:space="preserve">
     <value>显示为 {0}</value>
@@ -3434,6 +3446,9 @@
   </data>
   <data name="To device" xml:space="preserve">
     <value>到设备</value>
+  </data>
+  <data name="To pick for a public host. Hidden in redacted exports like your domain." xml:space="preserve">
+    <value>可为公网主机选择。与你的域名一样，在脱敏导出中隐藏。</value>
   </data>
   <data name="To port" xml:space="preserve">
     <value>到端口</value>
