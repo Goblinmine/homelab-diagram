@@ -34,10 +34,10 @@
 
 <section class="panel-section" aria-label="@L["Facts"]">
     <dl class="facts">
-        @if (r.Ip is not null)
+        @if (r.Ip is not null || r.Dhcp)
         {
             <dt>@L["IP"]</dt>
-            <dd class="mono">@r.Ip</dd>
+            <dd class="mono">@HomelabDiagram.Core.Commands.Dhcp.Shown(r.Ip, r.Dhcp)</dd>
         }
         @if (r.Hostname is not null)
         {

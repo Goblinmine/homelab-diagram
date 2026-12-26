@@ -167,6 +167,9 @@ public sealed record Vlan
     /// <c>overlays</c>) instead of reaching it by cable, and show a dot in its colour.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Overlay { get; init; }
+    /// <summary>A DHCP server hands out addresses in this network; the network table says so. Missing: not stated.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
 
     /// <summary>The 802.1Q VLAN ID when <see cref="Tag"/> is "VLAN n"; null for a plain network.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

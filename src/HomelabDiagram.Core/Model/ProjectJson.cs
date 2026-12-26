@@ -74,7 +74,7 @@ public static class ProjectJson
         node = ProjectMigrations.Upgrade(node);
         var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
         RefuseBroken(p);
-        return ProjectSsids.Sync(p) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
+        return Dhcp.Sync(ProjectSsids.Sync(p)) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
     }
 
     /// <summary>

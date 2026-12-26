@@ -42,7 +42,8 @@
 }
 else
 {
-    var hint = net is not null && net.Outside(Value) ? L["Outside {0} ({1}).", Vlan!.Name, net.Subnet].Value : Hint;
+    var hint = net is not null && net.Outside(Value) ? L["Outside {0} ({1}).", Vlan!.Name, net.Subnet].Value
+        : !Networks.LooksLikeAddress(Value) ? L["This doesn't look like an IP address."].Value : Hint;
     <div class="field">
         <label for="@(_id)-host">@Label</label>
         <input id="@(_id)-host" type="text" class="mono" value="@Value" placeholder="@Placeholder" spellcheck="false"

@@ -1106,7 +1106,7 @@
                 @TypeText(r)
                 break;
             case "ip":
-                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@r.Ip</span>
+                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@Dhcp.Shown(r.Ip, r.Dhcp)</span>
                 break;
             case "network":
                 @if (r.Network is not null)
@@ -1237,6 +1237,7 @@
                 "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
                 "connected" or "power" => L["Links are drawn in the diagram: change them there."],
                 "notes" => L["Notes can have several lines: edit them in the panel."],
+                "dhcp" when row.Node is not InternetNode => L["Type DHCP as the IP to switch it on, or use the switch in the panel."],
                 "exposure" => L["Exposure is set on items (apps, containers, VMs), not on devices."],
                 _ => L["{0} doesn't apply to {1}.", header, row.Name],
             };
@@ -1340,6 +1341,9 @@
             (InternetNode i, "name") => i with { Name = text! },
             (DeviceNode d, "name") => d with { Name = text! },
             (ItemNode i, "name") => i with { Name = text! },
+            // clearing a cell that only says DHCP switches it off; one with an address loses the address first
+            (DeviceNode { Ip: null } d, "ip") when text is null => d with { Dhcp = false },
+            (ItemNode { Ip: null } i, "ip") when text is null => i with { Dhcp = false },
             (DeviceNode d, "ip") => d with { Ip = text },
             (ItemNode i, "ip") => i with { Ip = Inventory.IpToStore(p, i, text) },
             (ItemNode i, "ref") => i with { Ref = text },

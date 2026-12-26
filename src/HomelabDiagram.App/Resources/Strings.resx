@@ -870,6 +870,9 @@
   <data name="Custom…" xml:space="preserve">
     <value>Custom…</value>
   </data>
+  <data name="DHCP" xml:space="preserve">
+    <value>DHCP</value>
+  </data>
   <data name="DNS ad blocker" xml:space="preserve">
     <value>DNS ad blocker</value>
   </data>
@@ -1326,6 +1329,9 @@
   <data name="File" xml:space="preserve">
     <value>File</value>
   </data>
+  <data name="Fill in the IP address too if it is reserved or known." xml:space="preserve">
+    <value>Fill in the IP address too if it is reserved or known.</value>
+  </data>
   <data name="Filter" xml:space="preserve">
     <value>Filter</value>
   </data>
@@ -1422,6 +1428,9 @@
   <data name="Generic" xml:space="preserve">
     <value>Generic</value>
   </data>
+  <data name="Gets its address by DHCP" xml:space="preserve">
+    <value>Gets its address by DHCP</value>
+  </data>
   <data name="Give it a name first." xml:space="preserve">
     <value>Give it a name first.</value>
   </data>
@@ -1454,6 +1463,9 @@
   </data>
   <data name="Hardware tile border" xml:space="preserve">
     <value>Hardware tile border</value>
+  </data>
+  <data name="Has a DHCP server" xml:space="preserve">
+    <value>Has a DHCP server</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>Height</value>
@@ -3030,6 +3042,9 @@
   <data name="Shown in the Kind menus, the legend and Layers" xml:space="preserve">
     <value>Shown in the Kind menus, the legend and Layers</value>
   </data>
+  <data name="Shown in the network table. Devices say in their own panel whether they use it." xml:space="preserve">
+    <value>Shown in the network table. Devices say in their own panel whether they use it.</value>
+  </data>
   <data name="Shown in the tab, e.g. Proxmox cluster, k3s" xml:space="preserve">
     <value>Shown in the tab, e.g. Proxmox cluster, k3s</value>
   </data>
@@ -3357,6 +3372,9 @@
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram.</value>
   </data>
+  <data name="This doesn't look like an IP address." xml:space="preserve">
+    <value>This doesn't look like an IP address.</value>
+  </data>
   <data name="This file is not an image the editor can read." xml:space="preserve">
     <value>This file is not an image the editor can read.</value>
   </data>
@@ -3449,6 +3467,9 @@
   </data>
   <data name="Type" xml:space="preserve">
     <value>Type</value>
+  </data>
+  <data name="Type DHCP as the IP to switch it on, or use the switch in the panel." xml:space="preserve">
+    <value>Type DHCP as the IP to switch it on, or use the switch in the panel.</value>
   </data>
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
@@ -3702,6 +3723,9 @@
   <data name="access link, coloured by network" xml:space="preserve">
     <value>access link, coloured by network</value>
   </data>
+  <data name="address by DHCP" xml:space="preserve">
+    <value>address by DHCP</value>
+  </data>
   <data name="all from the theme" xml:space="preserve">
     <value>all from the theme</value>
   </data>
@@ -3884,6 +3908,9 @@
   </data>
   <data name="no link type '{0}'" xml:space="preserve">
     <value>no link type '{0}'</value>
+  </data>
+  <data name="no longer by DHCP" xml:space="preserve">
+    <value>no longer by DHCP</value>
   </data>
   <data name="no name, IP or MAC" xml:space="preserve">
     <value>no name, IP or MAC</value>

@@ -20,7 +20,8 @@
       "name": "MGMT",
       "subnet": "10.20.10.0/24",
       "color": "#e3b341",
-      "note": "switch, AP, hypervisor · only from HOME and VPN"
+      "note": "switch, AP, hypervisor · only from HOME and VPN",
+      "dhcp": true
     },
     {
       "id": "20",
@@ -28,7 +29,8 @@
       "name": "HOME",
       "subnet": "10.20.20.0/24",
       "color": "#58a6ff",
-      "note": "trusted clients · may reach SERVERS"
+      "note": "trusted clients · may reach SERVERS",
+      "dhcp": true
     },
     {
       "id": "30",
@@ -36,7 +38,8 @@
       "name": "SERVERS",
       "subnet": "10.20.30.0/24",
       "color": "#f0883e",
-      "note": "self-hosted apps · no access to HOME or MGMT"
+      "note": "self-hosted apps · no access to HOME or MGMT",
+      "dhcp": true
     },
     {
       "id": "40",
@@ -44,7 +47,8 @@
       "name": "IoT",
       "subnet": "10.20.40.0/24",
       "color": "#3fb950",
-      "note": "no internet · Home Assistant may reach in"
+      "note": "no internet · Home Assistant may reach in",
+      "dhcp": true
     },
     {
       "id": "50",
@@ -52,7 +56,8 @@
       "name": "GUEST",
       "subnet": "10.20.50.0/24",
       "color": "#bc8cff",
-      "note": "internet only · client isolation"
+      "note": "internet only · client isolation",
+      "dhcp": true
     },
     {
       "id": "vpn",
@@ -438,7 +443,7 @@
       "role": "workstation",
       "name": "work dock",
       "type": "dock",
-      "ip": "DHCP",
+      "dhcp": true,
       "os": "Windows 11",
       "model": "ThinkPad USB-C dock",
       "icons": [

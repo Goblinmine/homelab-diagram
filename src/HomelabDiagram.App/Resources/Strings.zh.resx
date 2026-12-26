@@ -870,6 +870,9 @@
   <data name="Custom…" xml:space="preserve">
     <value>自定义…</value>
   </data>
+  <data name="DHCP" xml:space="preserve">
+    <value>DHCP</value>
+  </data>
   <data name="DNS ad blocker" xml:space="preserve">
     <value>DNS 广告拦截器</value>
   </data>
@@ -1326,6 +1329,9 @@
   <data name="File" xml:space="preserve">
     <value>文件</value>
   </data>
+  <data name="Fill in the IP address too if it is reserved or known." xml:space="preserve">
+    <value>如果 IP 地址是保留的或已知的，也请填写。</value>
+  </data>
   <data name="Filter" xml:space="preserve">
     <value>筛选</value>
   </data>
@@ -1422,6 +1428,9 @@
   <data name="Generic" xml:space="preserve">
     <value>通用</value>
   </data>
+  <data name="Gets its address by DHCP" xml:space="preserve">
+    <value>通过 DHCP 获取地址</value>
+  </data>
   <data name="Give it a name first." xml:space="preserve">
     <value>请先为其命名。</value>
   </data>
@@ -1454,6 +1463,9 @@
   </data>
   <data name="Hardware tile border" xml:space="preserve">
     <value>硬件图块边框</value>
+  </data>
+  <data name="Has a DHCP server" xml:space="preserve">
+    <value>有 DHCP 服务器</value>
   </data>
   <data name="Height" xml:space="preserve">
     <value>高度</value>
@@ -3030,6 +3042,9 @@
   <data name="Shown in the Kind menus, the legend and Layers" xml:space="preserve">
     <value>显示在“种类”菜单、图例和“图层”中</value>
   </data>
+  <data name="Shown in the network table. Devices say in their own panel whether they use it." xml:space="preserve">
+    <value>显示在网络表格中。设备是否使用 DHCP 在各自的面板中设置。</value>
+  </data>
   <data name="Shown in the tab, e.g. Proxmox cluster, k3s" xml:space="preserve">
     <value>显示在选项卡中，例如 Proxmox cluster、k3s</value>
   </data>
@@ -3357,6 +3372,9 @@
   <data name="This diagram has changes that are not saved to a file. {0} replaces it. Your browser keeps only the latest diagram." xml:space="preserve">
     <value>此拓扑图有未保存到文件的更改。{0} 会将其替换。你的浏览器只保留最新的拓扑图。</value>
   </data>
+  <data name="This doesn't look like an IP address." xml:space="preserve">
+    <value>这看起来不像 IP 地址。</value>
+  </data>
   <data name="This file is not an image the editor can read." xml:space="preserve">
     <value>此文件不是编辑器可读取的图片。</value>
   </data>
@@ -3449,6 +3467,9 @@
   </data>
   <data name="Type" xml:space="preserve">
     <value>类型</value>
+  </data>
+  <data name="Type DHCP as the IP to switch it on, or use the switch in the panel." xml:space="preserve">
+    <value>在 IP 中输入 DHCP 即可开启，或使用面板中的开关。</value>
   </data>
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
@@ -3702,6 +3723,9 @@
   <data name="access link, coloured by network" xml:space="preserve">
     <value>接入链路，按网络着色</value>
   </data>
+  <data name="address by DHCP" xml:space="preserve">
+    <value>通过 DHCP 获取地址</value>
+  </data>
   <data name="all from the theme" xml:space="preserve">
     <value>全部来自主题</value>
   </data>
@@ -3884,6 +3908,9 @@
   </data>
   <data name="no link type '{0}'" xml:space="preserve">
     <value>没有链路类型“{0}”</value>
+  </data>
+  <data name="no longer by DHCP" xml:space="preserve">
+    <value>不再通过 DHCP</value>
   </data>
   <data name="no name, IP or MAC" xml:space="preserve">
     <value>无名称、IP 或 MAC</value>

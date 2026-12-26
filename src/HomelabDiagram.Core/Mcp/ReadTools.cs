@@ -127,6 +127,7 @@ internal static class ReadTools
             else if (!string.IsNullOrWhiteSpace(v.Tag)) sb.Append(" · tag ").Append(v.Tag.Trim());
             else sb.Append(" · no VLAN");
             if (v.Overlay) sb.Append(" · overlay");
+            if (v.Dhcp) sb.Append(" · DHCP");
             if (!string.IsNullOrWhiteSpace(v.Subnet)) sb.Append(" · ").Append(v.Subnet.Trim());
             if (!string.IsNullOrWhiteSpace(v.Note)) sb.Append(" · \"").Append(v.Note.Trim()).Append('"');
             var on = v.Overlay
@@ -271,7 +272,7 @@ internal static class ReadTools
             var sb = new StringBuilder(Ref(n)).Append(" · ").Append(TypeOf(n));
             Rows.TryGetValue(n.Id, out var row);
             if (n is DeviceNode { Members.Count: > 0 } cluster) sb.Append(" · nodes ").AppendJoin(", ", cluster.Members);
-            if (row?.Ip is { } ip) sb.Append(" · ").Append(ip);
+            if (row is not null && Commands.Dhcp.Shown(row.Ip, row.Dhcp) is { } ip) sb.Append(" · ").Append(ip);
             var (own, trunk) = n switch
             {
                 DeviceNode d => (d.Vlan, d.Trunk),
@@ -323,7 +324,7 @@ internal static class ReadTools
         // a network by the start of a word in its key, name, tag, subnet or policy ("lan" isn't "VLAN 10")
         var networks = p.Vlans.Where(v =>
         {
-            var terms = new[] { v.Id, v.Name, v.Tag, v.Subnet, v.Note, v.Overlay ? "overlay" : null }.OfType<string>()
+            var terms = new[] { v.Id, v.Name, v.Tag, v.Subnet, v.Note, v.Overlay ? "overlay" : null, v.Dhcp ? Commands.Dhcp.Text : null }.OfType<string>()
                 .SelectMany(t => t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToList();
             return words.All(w => terms.Any(t => t.StartsWith(w, StringComparison.OrdinalIgnoreCase)));
         }).ToList();
@@ -344,7 +345,7 @@ internal static class ReadTools
                 AreaNode a => $"area ({TemplateSet.BuiltIn.KindName(a)})",
                 _ => n.Kind,
             });
-            if (o.Rows.TryGetValue(n.Id, out var row) && row.Ip is { } ip) sb.Append(" · ").Append(ip);
+            if (o.Rows.TryGetValue(n.Id, out var row) && Commands.Dhcp.Shown(row.Ip, row.Dhcp) is { } ip) sb.Append(" · ").Append(ip);
             if (n.Parent is not null) sb.Append(" · in ").Append(Path(p, n));
             if (h.Matched is { } m) sb.Append(" · matched \"").Append(m).Append('"');
             sb.Append('\n');

@@ -98,9 +98,9 @@ public class InventoryTests
         var ips = rows.Select(r => r.Ip).Where(ip => ip is not null).ToList();
         Assert.Equal("10.20.10.1", ips[0]);
         Assert.True(ips.IndexOf("10.20.10.5") < ips.IndexOf("10.20.10.20"), "10.20.10.5 sorts before 10.20.10.20");
-        // rows without an address go last, after text that isn't one ("DHCP")
+        // rows without an address go last, after those that only say DHCP
         Assert.Null(rows[^1].Ip);
-        Assert.Equal("DHCP", rows.Last(r => r.Ip is not null).Ip);
+        Assert.True(rows.Last(r => Inventory.Text(r, "ip").Length > 0) is { Ip: null, Dhcp: true });
         Assert.True(Inventory.Natural("ct-2", "ct-10") < 0);
         Assert.True(Inventory.Natural("Plex", "audiobookshelf") > 0);
     }

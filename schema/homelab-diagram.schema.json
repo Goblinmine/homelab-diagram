@@ -118,6 +118,10 @@
           "overlay": {
             "description": "An overlay network (Tailscale, ZeroTier, another mesh VPN): devices and items are its members (their overlays) instead of reaching it by cable, and show a dot in its colour.",
             "type": "boolean"
+          },
+          "dhcp": {
+            "description": "A DHCP server hands out addresses in this network; the network table says so. Missing: not stated.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -339,10 +343,15 @@
                 ]
               },
               "ip": {
+                "description": "The address alone (\"192.168.1.10\"); with dhcp a reserved or known one, or missing.",
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "dhcp": {
+                "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                "type": "boolean"
               },
               "host": {
                 "description": "Public hostname part, shown as host.domain in blue.",
@@ -828,6 +837,10 @@
                   "string",
                   "null"
                 ]
+              },
+              "dhcp": {
+                "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                "type": "boolean"
               },
               "vlan": {
                 "type": [

@@ -114,7 +114,7 @@ internal static partial class ChangeTools
         // what the device list noted beyond the summary's IP and network: Wi-Fi it found the access point for (a medium
         // without connected_to), or why it linked nothing
         var unlinked = false;
-        foreach (var d in line.Details.Where(d => d.Text is not ("IP {0}" or "in the network {0}" or "member of {0}" or "MAC {0}")))
+        foreach (var d in line.Details.Where(d => d.Text is not ("IP {0}" or "address by DHCP" or "in the network {0}" or "member of {0}" or "MAC {0}")))
             if (d.Text.StartsWith("Wi-Fi from", StringComparison.Ordinal)) via ??= d.ToString();
             else
             {
@@ -164,6 +164,7 @@ internal static partial class ChangeTools
         var sb = new StringBuilder($"Added {Named(added)}: {KindName(added)}");
         if (guessed) sb.Append(" (guessed from the name; update_node with template changes it)");
         if (added.Ip is { } addedIp) sb.Append(", IP ").Append(addedIp);
+        if (added.Dhcp) sb.Append(", address by DHCP");
         if (added.Vlan is { } net) sb.Append(", network ").Append(NetworkName(w.P, net));
         foreach (var o in added.Overlays ?? []) sb.Append(", member of ").Append(NetworkName(w.P, o));
         if (via is not null) sb.Append(", ").Append(via);
@@ -551,6 +552,7 @@ internal static partial class ChangeTools
         var color = Text(a, "color");
         var note = Text(a, "note");
         var overlay = Bool(a, "overlay");
+        var dhcp = Bool(a, "dhcp");
         var vlanGiven = a.ContainsKey("vlan");
         var number = a["vlan"] switch
         {
@@ -583,6 +585,7 @@ internal static partial class ChangeTools
                 Color = color?.ToLowerInvariant() ?? Template.NewNetwork(p, i => $"Network {i}").Color,
                 Note = note,
                 Overlay = overlay ?? false,
+                Dhcp = dhcp ?? false,
             };
             w.Do(new AddVlan { Vlan = v });
             var how = v.Overlay ? $"devices and items join it with overlays: [\"{key}\"]" : $"ports, devices, zones and items name it as {key}";
@@ -597,10 +600,11 @@ internal static partial class ChangeTools
         if (a.ContainsKey("note")) props["note"] = note;
         if (color is not null) props["color"] = color.ToLowerInvariant();
         if (overlay is { } o) props["overlay"] = o;
+        if (dhcp is { } byDhcp) props["dhcp"] = byDhcp;
         if (number is { } nr) props["tag"] = $"VLAN {nr.ToString(CultureInfo.InvariantCulture)}";
         else if (a.ContainsKey("tag")) props["tag"] = tag;
         else if (vlanGiven && old.VlanId is not null) props["tag"] = null;   // vlan: null makes it a plain network
-        if (props.Count == 0) throw new ArgumentException("nothing to change: give name, subnet, vlan, tag, color, note or overlay");
+        if (props.Count == 0) throw new ArgumentException("nothing to change: give name, subnet, vlan, tag, color, note, overlay or dhcp");
         if (old.Overlay && overlay == false)
         {
             var members = p.Nodes.Count(x => x.OverlayIds.Contains(id));
@@ -897,7 +901,9 @@ internal static partial class ChangeTools
     private static void CheckKnown(JsonObject props, Node n)
     {
         var json = ProjectJson.ToJsonObject(n);
-        var unknown = props.Where(kv => kv.Value is not null && !json.ContainsKey(kv.Key)).Select(kv => kv.Key).ToList();
+        // left out of the JSON when off, and "DHCP" as the ip became dhcp
+        bool Known(string key) => json.ContainsKey(key) || (key is "ip" or "dhcp" && n is DeviceNode or ItemNode);
+        var unknown = props.Where(kv => kv.Value is not null && !Known(kv.Key)).Select(kv => kv.Key).ToList();
         if (unknown.Count == 0) return;
         var hints = unknown.Select(k => k.ToLowerInvariant() switch
         {

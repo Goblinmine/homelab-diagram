@@ -29,11 +29,12 @@
 {
     <MemberPicker Cluster="d" />
 }
-@if (Shown("address", d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
+@if (Shown("address", d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
 {
 <section class="panel-section">
     <h3>@L["Address"]</h3>
-    <IpField Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
+    <IpField @key="@($"{d.Id} {d.Dhcp}")" Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
+    <CheckField Label="@L["Gets its address by DHCP"]" Value="d.Dhcp" Hint="@L["Fill in the IP address too if it is reserved or known."]" ValueChanged="v => Set(d, d with { Dhcp = v })" />
     <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
     <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
@@ -282,7 +283,7 @@
         {
             "model" => d.Model is not null,
             "members" => d.Members is { Count: > 0 } || !d.IsCluster,   // only a cluster has nodes to pick
-            "address" => d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
+            "address" => d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
             "ports" => d.Ports.Count > 0 || d.ShowPortRow,
             "wifi" => d.Ssids.Count > 0,
             "hardware" => d.Hardware.Count > 0,
