@@ -184,7 +184,7 @@ public static class Inventory
                 case DeviceNode d:
                     network = d.Vlan;
                     ip = d.Ip;
-                    hostname = Hostname(d.Host, d.Internal, domain);
+                    hostname = Hostname(d.Host, d.Internal, domain, p.Meta);
                     break;
                 case ItemNode i:
                     network = i.Vlan ?? holder?.Vlan ?? zone?.Vlan ?? (host is { Trunk: false } ? host.Vlan : null);
@@ -193,7 +193,7 @@ public static class Inventory
                     var full = Search.FullIp(p, i);
                     ip = full ?? shown;
                     fromSubnet = full is not null && shown?.StartsWith('.') == true;
-                    hostname = Hostname(i.Host, i.Internal, domain);
+                    hostname = Hostname(i.Host, i.Internal, domain, p.Meta);
                     break;
             }
             var ownType = OwnType(n);
@@ -270,9 +270,9 @@ public static class Inventory
             : char.ToUpperInvariant(type[0]) + type[1..];
     }
 
-    private static string? Hostname(string? host, string? @internal, string domain) =>
+    private static string? Hostname(string? host, string? @internal, string domain, Meta meta) =>
         !string.IsNullOrWhiteSpace(host) ? $"{host.Trim()}.{domain}"
-        : !string.IsNullOrWhiteSpace(@internal) ? $"{@internal.Trim()}.internal"
+        : !string.IsNullOrWhiteSpace(@internal) ? meta.LocalName(@internal)
         : null;
 
     /// <summary>The Exposure column of an item: "Public" (reachable from the internet), "LAN / VPN" (local only), else null.

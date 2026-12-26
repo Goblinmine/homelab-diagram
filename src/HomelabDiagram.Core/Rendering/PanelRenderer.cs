@@ -152,7 +152,7 @@ internal sealed class PanelRenderer(Draw d)
             "overlay" => (d.OverlayDots(22, y, OverlaySample()), Text(key)),
             "speed" => (Speeds(y), null),
             "public" => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), Text(key)),
-            "internal" => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), Text(key)),
+            "internal" => (d.Text(22, y + 4.5, Ctx.Sub(Ctx.Project.Meta.LocalName("name")), 12, Vc(0), 400, mono: true, op: 0.78, maxWidth: 136), Text(key)),
             "lan" => (d.Pill(22, y - 9, "LAN", T.Muted, 10, mono: true, pad: 5).El, Text(key)),
             "ticks" => (Ticks(y), Text(key)),
             _ when Ctx.Project.FindLinkType(LegendInfo.TypeOfKey(key)) is { } type =>

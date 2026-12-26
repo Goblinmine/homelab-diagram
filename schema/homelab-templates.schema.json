@@ -247,7 +247,7 @@
                     ]
                   },
                   "internal": {
-                    "description": "Local DNS name, shown as name.internal.",
+                    "description": "Local DNS name, shown as name.internal, or the project's meta.localDomain instead of internal.",
                     "type": [
                       "string",
                       "null"

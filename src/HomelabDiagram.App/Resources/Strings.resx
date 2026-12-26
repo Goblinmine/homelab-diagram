@@ -1851,8 +1851,14 @@
   <data name="Loading the icon list…" xml:space="preserve">
     <value>Loading the icon list…</value>
   </data>
+  <data name="Local domain" xml:space="preserve">
+    <value>Local domain</value>
+  </data>
   <data name="Local name" xml:space="preserve">
     <value>Local name</value>
+  </data>
+  <data name="Local names are shown as {0}." xml:space="preserve">
+    <value>Local names are shown as {0}.</value>
   </data>
   <data name="Location" xml:space="preserve">
     <value>Location</value>
@@ -3024,11 +3030,11 @@
   <data name="Shown as host.your-domain in blue" xml:space="preserve">
     <value>Shown as host.your-domain in blue</value>
   </data>
-  <data name="Shown as name.internal" xml:space="preserve">
-    <value>Shown as name.internal</value>
+  <data name="Shown as {0}" xml:space="preserve">
+    <value>Shown as {0}</value>
   </data>
-  <data name="Shown as name.internal when there is no public host" xml:space="preserve">
-    <value>Shown as name.internal when there is no public host</value>
+  <data name="Shown as {0} when there is no public host" xml:space="preserve">
+    <value>Shown as {0} when there is no public host</value>
   </data>
   <data name="Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one." xml:space="preserve">
     <value>Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one.</value>

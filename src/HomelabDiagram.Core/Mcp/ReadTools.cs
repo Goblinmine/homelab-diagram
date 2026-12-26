@@ -70,6 +70,7 @@ internal static class ReadTools
         sb.Append('"').Append(p.Meta.Title).Append("\" · file ").Append(ctx.FileName ?? "not saved yet");
         if (p.Meta.Labels.Count > 0) sb.Append(" · labels: ").AppendJoin(", ", p.Meta.Labels);
         if (!string.IsNullOrWhiteSpace(p.Meta.Domain)) sb.Append(" · domain ").Append(p.Meta.Domain.Trim());
+        if (!string.IsNullOrWhiteSpace(p.Meta.LocalDomain)) sb.Append(" · local domain ").Append(p.Meta.LocalDomain.Trim());
         if (p.HiddenLayers is { Count: > 0 } hidden) sb.Append(" · hidden layers: ").AppendJoin(", ", hidden.Select(KindName));
         if (p.HiddenLinkTypes is { Count: > 0 } types) sb.Append(" · hidden link types: ").AppendJoin(", ", types);
         return sb.Append('\n').ToString();

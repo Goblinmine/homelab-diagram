@@ -125,7 +125,7 @@ public sealed record DeviceNode : Node
     public bool Dhcp { get; init; }
     /// <summary>Public hostname part, shown as host.domain in blue.</summary>
     public string? Host { get; init; }
-    /// <summary>Local DNS name, shown as name.internal.</summary>
+    /// <summary>Local DNS name, shown as name.internal, or the project's meta.localDomain instead of internal.</summary>
     public string? Internal { get; init; }
     public string? Os { get; init; }
     /// <summary>Optional fourth line, e.g. "configured as pure L2 switch".</summary>
