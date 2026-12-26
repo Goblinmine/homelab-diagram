@@ -300,6 +300,9 @@
   <data name="Add icon…" xml:space="preserve">
     <value>添加图标…</value>
   </data>
+  <data name="Add interface" xml:space="preserve">
+    <value>添加网络接口</value>
+  </data>
   <data name="Add it (Enter in any field)" xml:space="preserve">
     <value>添加（在任一字段中按 Enter）</value>
   </data>
@@ -978,6 +981,9 @@
   <data name="Delete cable" xml:space="preserve">
     <value>删除线缆</value>
   </data>
+  <data name="Delete interface" xml:space="preserve">
+    <value>删除网络接口</value>
+  </data>
   <data name="Delete link" xml:space="preserve">
     <value>删除链路</value>
   </data>
@@ -1509,6 +1515,9 @@
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>来自它所在的分区或设备</value>
   </data>
+  <data name="From {0} ({1}). The last part is enough." xml:space="preserve">
+    <value>来自 {0}（{1}）。只需输入最后一部分。</value>
+  </data>
   <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
     <value>来自 {0}（{1}）。输入其余部分，或粘贴完整地址。</value>
   </data>
@@ -1686,6 +1695,12 @@
   <data name="Inside a zone: only when it differs from the zone's network" xml:space="preserve">
     <value>在分区内部：仅当与分区网络不同时才填写</value>
   </data>
+  <data name="Interfaces" xml:space="preserve">
+    <value>网络接口</value>
+  </data>
+  <data name="Interfaces have several values: edit them in the panel." xml:space="preserve">
+    <value>网络接口包含多个值：请在面板中编辑。</value>
+  </data>
   <data name="Internet" xml:space="preserve">
     <value>互联网</value>
   </data>
@@ -1751,6 +1766,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>它的外观来自其链路类型：请在“项目”选项卡的“链路类型”中修改。</value>
+  </data>
+  <data name="Its other addresses, one per interface: a second network card, a VLAN interface, a management port." xml:space="preserve">
+    <value>其他地址，每个网络接口一个：第二块网卡、VLAN 接口、管理端口。</value>
   </data>
   <data name="Jack colours" xml:space="preserve">
     <value>插孔颜色</value>
@@ -3443,6 +3461,9 @@
   </data>
   <data name="The image is too big (at most 5 MB)." xml:space="preserve">
     <value>图片太大（最多 5 MB）。</value>
+  </data>
+  <data name="The interface {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>{0} 上的网络接口 {1} 使用网络 “{2}”，但该网络不存在</value>
   </data>
   <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
     <value>互联网一侧（ISP 设备、WAN 端口）未包含在内。</value>

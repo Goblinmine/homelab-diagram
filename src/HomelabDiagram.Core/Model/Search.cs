@@ -124,6 +124,11 @@ public static class Search
         // a cluster's nodes are found by the cluster's name
         if (n is DeviceNode or ItemNode)
             foreach (var c in ClustersOf(p, n.Id)) yield return c.Name;
+        foreach (var i in n.Nics)
+        {
+            yield return string.Join(" · ", new[] { i.Name, Commands.Dhcp.Shown(i.Ip, i.Dhcp), i.Internal }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (p.FindVlan(i.Vlan ?? "") is { } own) yield return own.Name;
+        }
         // members of an overlay network are found by its name and label ("Tailscale", "tailnet")
         foreach (var o in n.OverlayIds)
             if (p.FindVlan(o) is { } v)

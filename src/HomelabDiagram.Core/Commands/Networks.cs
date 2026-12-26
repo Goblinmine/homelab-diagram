@@ -142,13 +142,20 @@ public static partial class Networks
             var (address, after) = Leading(IpOf(n))!.Value;
             cmds.Add(new SetNodeProps { Id = n.Id, Props = new JsonObject { ["ip"] = Text(to | (address & ~mask)) + after } });
         }
+        foreach (var n in p.Nodes.Where(n => n.Nics.Any(i => NicIn(p, i, vlanId, old))))
+        {
+            var moved = n.WithNics(i => NicIn(p, i, vlanId, old) && Leading(i.Ip) is { } a ? i with { Ip = Text(to | (a.Address & ~mask)) + a.After } : i);
+            cmds.Add(new SetNodeProps { Id = n.Id, Props = new JsonObject { ["interfaces"] = ProjectJson.ToJsonObject(moved)["interfaces"]!.DeepClone() } });
+        }
         return new Batch { Commands = cmds.ToImmutable(), Name = N("Renumber {0}"), NameArgs = [v.Name] };
     }
 
     /// <summary>How many addresses renumbering the network changes: its members' and the short ones (<c>.49</c>, or the ID
     /// as the last part) completed from its subnet.</summary>
     public static int AddressCount(Project p, string vlanId) =>
-        Members(p, vlanId).Count + p.Nodes.OfType<ItemNode>().Count(i =>
+        Members(p, vlanId).Count
+        + (V4Subnet(p.FindVlan(vlanId)?.Subnet) is { } net ? p.Nodes.Sum(n => n.Nics.Count(i => NicIn(p, i, vlanId, net))) : 0)
+        + p.Nodes.OfType<ItemNode>().Count(i =>
             Search.ShownIp(p, i) is ['.', ..] && Search.FullIp(p, i) is not null && ShortIpNetwork(p, i) == vlanId);
 
     /// <summary>The network whose subnet completes an item's short address, as <see cref="Search.FullIp"/> finds it.</summary>
@@ -159,6 +166,16 @@ public static partial class Networks
             vlan = cur switch { ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
         return vlan;
     }
+
+    /// <summary>Is an interface's address in the network, as <see cref="Members"/> decides it for a card's main address?</summary>
+    private static bool NicIn(Project p, NetInterface i, string vlanId, IpSplit net) =>
+        Leading(i.Ip) is { } a && net.Contains(a.Address)
+        && !(i.Vlan is { } other && other != vlanId && V4Subnet(p.FindVlan(other)?.Subnet) is { } s && s.Contains(a.Address));
+
+    /// <summary>A typed address completed from the network's subnet ("5" in 10.0.20.0/24 → 10.0.20.5); anything that isn't the
+    /// last part of one stays as typed.</summary>
+    public static string? Complete(string? subnet, string? typed) =>
+        SplitFor(subnet) is { } s && s.ParsePart(s.Part) is { } part ? s.Address(part, typed) ?? typed : typed;
 
     private static string? IpOf(Node n) => n switch { DeviceNode d => d.Ip, ItemNode i => i.Ip, _ => null };
 

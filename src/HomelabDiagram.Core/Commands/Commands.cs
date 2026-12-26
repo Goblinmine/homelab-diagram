@@ -191,6 +191,7 @@ public abstract record Command
     protected static void CheckNode(Project p, Node n)
     {
         CheckInfo(n);
+        CheckVlanRefs(p, n.Nics.Select(i => i.Vlan));
         switch (n)
         {
             case DeviceNode d:
@@ -970,7 +971,7 @@ public sealed record RemoveVlan : Command
         {
             Vlans = p.Vlans.Remove(v),
             Ssids = [.. p.Ssids.Select(s => s with { Vlan = Drop(s.Vlan), Vlans = s.Vlans.Remove(Id) })],
-            Nodes = [.. p.Nodes.Select(Strip)],
+            Nodes = [.. p.Nodes.Select(n => Strip(n).WithNics(i => i with { Vlan = Drop(i.Vlan) }))],
             Links = [.. p.Links.Select(l => l.Vlan == Id ? l with { Vlan = null } : l)],
         });
     }

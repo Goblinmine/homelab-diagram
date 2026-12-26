@@ -554,6 +554,7 @@ internal static class ReadTools
             (untagged, "untagged ports"),
             (tagged, "tagged ports"),
             (p.Nodes.OfType<DeviceNode>().SelectMany(d => d.Ssids).Count(s => s.Vlan == v.Id || s.Vlans.Contains(v.Id)), "SSIDs"),
+            (p.Nodes.Sum(n => n.Nics.Count(i => i.Vlan == v.Id)), "interfaces"),
             (p.Links.Count(l => l.Vlan == v.Id), "links"),
             (p.Nodes.Count(n => n is AreaNode a && a.Vlan == v.Id), "areas"),
         }.Where(u => u.N > 0).Select(u => $"{u.One}: {u.N.ToString(CultureInfo.InvariantCulture)}").ToList();

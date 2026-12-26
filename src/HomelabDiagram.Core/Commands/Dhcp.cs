@@ -35,13 +35,13 @@ public static partial class Dhcp
     /// <summary>Every "DHCP" in an IP turned into the switch, on open and after every command; the same project when there is none.</summary>
     public static Project Sync(Project p)
     {
-        static bool Typed(Node n) => n switch { DeviceNode d => Says(d.Ip, out _), ItemNode i => Says(i.Ip, out _), _ => false };
+        static bool Typed(Node n) => n switch { DeviceNode d => Says(d.Ip, out _), ItemNode i => Says(i.Ip, out _), _ => false } || n.Nics.Any(i => Says(i.Ip, out _));
         static Node Switched(Node n) => n switch
         {
             DeviceNode d when Says(d.Ip, out var ip) => d with { Ip = ip, Dhcp = true },
             ItemNode i when Says(i.Ip, out var ip) => i with { Ip = ip, Dhcp = true },
             _ => n,
         };
-        return p.Nodes.Any(Typed) ? p with { Nodes = [.. p.Nodes.Select(Switched)] } : p;
+        return p.Nodes.Any(Typed) ? p with { Nodes = [.. p.Nodes.Select(n => Switched(n).WithNics(i => Says(i.Ip, out var ip) ? i with { Ip = ip, Dhcp = true } : i))] } : p;
     }
 }

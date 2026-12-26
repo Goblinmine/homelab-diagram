@@ -374,6 +374,48 @@
                   "null"
                 ]
               },
+              "interfaces": {
+                "description": "More network interfaces than the main address (ip), each with its own address: one line each on the card.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A network interface of a device or item with an address of its own: a second network card, a VLAN interface on a firewall's trunk, a management port. The card's main address (ip) is where the device is reached; these are the others.",
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "description": "Its name on the host: \"eth1\", \"igc1.20\", \"vmbr1\".",
+                      "type": "string"
+                    },
+                    "ip": {
+                      "description": "The address alone (\"10.0.20.5\"); with dhcp a reserved or known one, or missing.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "dhcp": {
+                      "description": "Gets its address by DHCP.",
+                      "type": "boolean"
+                    },
+                    "internal": {
+                      "description": "Local name on this interface, shown as name.internal like a card's.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "vlan": {
+                      "description": "The network it is in: its key.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
               "dhcp": {
                 "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
                 "type": "boolean"
@@ -1083,6 +1125,17 @@
                   "row": {
                     "type": "integer"
                   }
+                }
+              },
+              "interfaces": {
+                "description": "More network interfaces than the main address (ip), each with its own address: one line each on the card.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "description": "A network interface of a device or item with an address of its own: a second network card, a VLAN interface on a firewall's trunk, a management port. The card's main address (ip) is where the device is reached; these are the others.",
+                  "$ref": "#/properties/nodes/items/anyOf/1/properties/interfaces/items"
                 }
               },
               "border": {

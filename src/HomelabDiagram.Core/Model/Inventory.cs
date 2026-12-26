@@ -32,6 +32,8 @@ public sealed record InventoryRow
     public bool IpFromSubnet { get; init; }
     /// <summary>"photos.example.com" for a public host, "nas.internal" for a local name.</summary>
     public string? Hostname { get; init; }
+    /// <summary>The interfaces besides the main address, in one line; empty without any.</summary>
+    public string Interfaces { get; init; } = "";
     /// <summary>Network id: the node's own, else (items) that of the item it is inside, else its zone's, else the device's when
     /// that isn't on a trunk.</summary>
     public string? Network { get; init; }
@@ -91,6 +93,7 @@ public static class Inventory
         new("ref", N("ID")),
         new("ip", N("IP"), true),
         new("dhcp", N("DHCP")),
+        new("interfaces", N("Interfaces")),
         new("hostname", N("Hostname"), true),
         new("network", N("Network"), true),
         new("runsOn", N("Runs on"), true),
@@ -209,6 +212,7 @@ public static class Inventory
                 Dhcp = Commands.Dhcp.On(n),
                 IpFromSubnet = fromSubnet,
                 Hostname = hostname,
+                Interfaces = string.Join(", ", n.Nics.Select(i => NicText(i, p.Meta, vlans.GetValueOrDefault(i.Vlan ?? "")))),
                 Network = network,
                 NetworkName = network is null ? null : vlans.TryGetValue(network, out var v) ? v.Name : network,
                 NetworkInherited = inherited,
@@ -271,6 +275,14 @@ public static class Inventory
             : char.ToUpperInvariant(type[0]) + type[1..];
     }
 
+    /// <summary>An interface in one line: "eth1 10.0.20.5 nas-dmz.internal (DMZ)".</summary>
+    public static string NicText(NetInterface i, Meta meta, Vlan? network) =>
+        string.Join(" ", new[]
+        {
+            i.Name, Commands.Dhcp.Shown(i.Ip, i.Dhcp), string.IsNullOrWhiteSpace(i.Internal) ? null : meta.LocalName(i.Internal),
+            network is null ? null : $"({network.Name})",
+        }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
     private static string? Hostname(string? host, string? @internal, string domain, Meta meta) =>
         !string.IsNullOrWhiteSpace(host) ? PublicHost.FullName(meta, host) ?? $"{host.Trim()}.{domain}"
         : !string.IsNullOrWhiteSpace(@internal) ? meta.LocalName(@internal)
@@ -314,6 +326,7 @@ public static class Inventory
             "ref" => r.Ref ?? "",
             "ip" => r.Ip ?? (r.Dhcp ? Commands.Dhcp.Text : ""),
             "dhcp" => r.Dhcp ? Commands.Dhcp.Text : "",
+            "interfaces" => r.Interfaces,
             "hostname" => r.Hostname ?? "",
             "network" => string.Join(" + ", new[] { r.NetworkName }.Concat(r.Overlays.Select(o => o.Name)).Where(s => !string.IsNullOrEmpty(s))),
             "runsOn" => r.RunsOnName ?? "",

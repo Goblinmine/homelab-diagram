@@ -29,7 +29,7 @@
 {
     <MemberPicker Cluster="d" />
 }
-@if (Shown("address", d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
+@if (Shown("address", d.Ip is not null || d.Dhcp || !d.Nics.IsEmpty || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
 {
 <section class="panel-section">
     <h3>@L["Address"]</h3>
@@ -40,6 +40,7 @@
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
     <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
 </section>
+<InterfaceList Node="d" Changed="v => Set(d, d with { Interfaces = v.IsEmpty ? null : v })" />
 }
 <section class="panel-section">
     <h3>@L["Network"]</h3>
@@ -329,7 +330,7 @@
         {
             "model" => d.Model is not null,
             "members" => d.Members is { Count: > 0 } || !d.IsCluster,   // only a cluster has nodes to pick
-            "address" => d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
+            "address" => d.Ip is not null || d.Dhcp || !d.Nics.IsEmpty || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
             "ports" => d.Ports.Count > 0 || d.ShowPortRow,
             "wifi" => d.Ssids.Count > 0,
             "hardware" => d.Hardware.Count > 0,

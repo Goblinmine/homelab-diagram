@@ -54,6 +54,8 @@ public static class ProjectValidator
             var own = n switch { DeviceNode d => d.Vlan, ZoneNode z => z.Vlan, ItemNode i => i.Vlan, AreaNode a => a.Vlan, _ => null };
             if (own is not null && !vlans.ContainsKey(own))
                 yield return new Problem(N("{0} is on the network “{1}”, which doesn't exist"), [Name(n), own], n.Id);
+            foreach (var i in n.Nics.Where(i => i.Vlan is not null && !vlans.ContainsKey(i.Vlan)))
+                yield return new Problem(N("The interface {1} on {0} uses the network “{2}”, which doesn't exist"), [Name(n), i.Name, i.Vlan!], n.Id);
             // a box in a card that stands for a card or item that was deleted (it shows its own fields only)
             if (n is ItemNode { Of: { } of } box && !byId.ContainsKey(of))
                 yield return new Problem(N("The box {0} stands for “{1}”, which isn't in the diagram"), [Name(box), of], n.Id);
@@ -166,13 +168,14 @@ public static class Problems
             // a box in a card is a picture of something, not a second user of its address
             if (Layout.CardGrid.IsBox(p, n)) continue;
             var text = n switch { DeviceNode d => d.Ip, ItemNode i => Search.FullIp(p, i) ?? i.Ip, _ => null };
-            if (Redactor.ParseIp(text) is not { } ip) continue;
-            var key = ip.ToString();
-            // on the host's address: the host owns it (an app in a VM on the VM's address: the VM does)
-            if (n is ItemNode && hostOf.TryGetValue(n.Id, out var host) && host.Ip == key) continue;
-            if (n is ItemNode { Parent: { } up } && p.Find(up) is ItemNode holder && Redactor.ParseIp(Search.FullIp(p, holder) ?? holder.Ip)?.ToString() == key) continue;
-            if (!byAddress.TryGetValue(key, out var list)) byAddress[key] = list = [];
-            list.Add(n);
+            foreach (var key in Addresses(text, n))
+            {
+                // on one of the host's addresses: the host owns it (an app in a VM on the VM's address: the VM does)
+                if (n is ItemNode && hostOf.TryGetValue(n.Id, out var host) && host.Ips.Contains(key)) continue;
+                if (n is ItemNode { Parent: { } up } && p.Find(up) is ItemNode holder && Addresses(Search.FullIp(p, holder) ?? holder.Ip, holder).Contains(key)) continue;
+                if (!byAddress.TryGetValue(key, out var list)) byAddress[key] = list = [];
+                list.Add(n);
+            }
         }
         foreach (var (ip, nodes) in byAddress.Where(kv => kv.Value.Count > 1))
         {
@@ -183,18 +186,22 @@ public static class Problems
         }
     }
 
-    /// <summary>Every item's device and that device's parsed address, for the "on the host's address" rule.</summary>
-    private static Dictionary<string, (string Id, string? Ip)> HostIps(Project p)
+    /// <summary>A card's main address and its interfaces', parsed, each once.</summary>
+    private static List<string> Addresses(string? main, Node n) =>
+        [.. n.Nics.Select(i => i.Ip).Prepend(main).Select(Redactor.ParseIp).OfType<System.Net.IPAddress>().Select(a => a.ToString()).Distinct()];
+
+    /// <summary>Every item's device and that device's parsed addresses, for the "on the host's address" rule.</summary>
+    private static Dictionary<string, (string Id, List<string> Ips)> HostIps(Project p)
     {
         var byId = new Dictionary<string, Node>();
         foreach (var n in p.Nodes) byId.TryAdd(n.Id, n);
-        var map = new Dictionary<string, (string, string?)>();
+        var map = new Dictionary<string, (string, List<string>)>();
         foreach (var n in p.Nodes.OfType<ItemNode>())
         {
             var cur = n.Parent is { } up ? byId.GetValueOrDefault(up) : null;
             for (var guard = 0; cur is not null and not DeviceNode && guard < 8; guard++)
                 cur = cur.Parent is { } next ? byId.GetValueOrDefault(next) : null;
-            if (cur is DeviceNode d) map[n.Id] = (d.Id, Redactor.ParseIp(d.Ip)?.ToString());
+            if (cur is DeviceNode d) map[n.Id] = (d.Id, Addresses(d.Ip, d));
         }
         return map;
     }
@@ -208,6 +215,10 @@ public static class Problems
     {
         foreach (var n in p.Nodes)
         {
+            foreach (var i in n.Nics)
+                if (i.Vlan is not null && p.FindVlan(i.Vlan) is { Overlay: false } on && Redactor.ParseIp(i.Ip) is { } own
+                    && Redactor.ParseSubnet(on.Subnet) is { } range && !Redactor.InSubnet(own, range))
+                    yield return new Problem(N("{0} has {1}, outside {2} ({3})"), [$"{Named(n)} ({i.Name})", own.ToString(), on.Name, on.Subnet!.Trim()], n.Id);
             string? text, network;
             switch (n)
             {

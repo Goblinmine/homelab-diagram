@@ -28,7 +28,9 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         dev.Guests.Holds(g) ? dev.Guests.Chip(g, 0, 0, w, null, null).H : FaceHeight(g, w);
 
     /// <summary>The height of a chip's frame and header (without the items inside it).</summary>
-    private double FaceHeight(ItemNode g, double w) => g.HasPool ? _pool.Height(g, w, card: false) : g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH;
+    private double FaceHeight(ItemNode g, double w) => g.HasPool ? _pool.Height(g, w, card: false) : (g.Rows.Count > 0 ? 46 + g.Rows.Count * 21 + 8 : ChipH) + NicsH(g);
+
+    private static double NicsH(ItemNode g) => g.Interfaces is { Count: > 0 } nics ? nics.Count * DeviceRenderer.NicH + 6 : 0;
 
     public ZoneLayout Layout(ZoneNode z)
     {
@@ -220,12 +222,13 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             el.Add(Name(g, tx, y + 22, x + w - tx - 6 - idsW));
             el.Add(d.Text(tx, y + 38, note, 11.5, T.Muted, maxWidth: x + w - tx - 6 - idsW));
             ChipIds(el, g, x, y, w, h + extra, zoneVlan);
+            if (NicsH(g) > 0) el.Add(dev.InterfaceRows(g.Interfaces!, x + 14, y + 48, w - 26));
             for (var k = 0; k < g.Rows.Count; k++)
-                el.Add(dev.Row(g.Rows[k], x + 14, y + 50 + k * 21, 126, w - 26));
+                el.Add(dev.Row(g.Rows[k], x + 14, y + 50 + NicsH(g) + k * 21, 126, w - 26));
             if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
             return (el, h);
         }
-        el.Add(d.Rect(x, y, w, ChipH + extra, rx: 9, fill: fill, stroke: stroke, sw: sw, dash: dash));
+        el.Add(d.Rect(x, y, w, ChipH + NicsH(g) + extra, rx: 9, fill: fill, stroke: stroke, sw: sw, dash: dash));
         var nx = NameX(g, x);
         var icons = g.Icons.Count > 0 ? g.Icons.Take(4).ToList() : [IconOf(g)];
         if (icons.Count == 4)
@@ -255,9 +258,11 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
                 el.Add(d.Pill(nx + hw + 8, y + 44, "LAN", T.Muted, 9.5, mono: true, pad: 4, h: 14).El);
             }
         }
-        ChipIds(el, g, x, y, w, ChipH + extra, zoneVlan);
+        var faceH = ChipH + NicsH(g);
+        ChipIds(el, g, x, y, w, faceH + extra, zoneVlan);
+        if (NicsH(g) > 0) el.Add(dev.InterfaceRows(g.Interfaces!, x + 14, y + 62, w - 26));
         if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
-        return (el, ChipH);
+        return (el, faceH);
     }
 
     /// <summary>

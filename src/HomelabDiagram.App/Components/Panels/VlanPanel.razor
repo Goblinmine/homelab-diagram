@@ -124,7 +124,7 @@
         if (Patch.Vlan(before, after) is { } cmd) State.Dispatch(cmd);
     }
 
-    private int Uses(string id) => State.Project.Nodes.Sum(n => (n.OverlayIds.Contains(id) ? 1 : 0) + n switch
+    private int Uses(string id) => State.Project.Nodes.Sum(n => (n.OverlayIds.Contains(id) ? 1 : 0) + n.Nics.Count(i => i.Vlan == id) + n switch
     {
         DeviceNode d => (d.Vlan == id ? 1 : 0) + d.Ports.Count(p => p.Untagged == id || p.Tagged.Contains(id)),
         ItemNode i => i.Vlan == id ? 1 : 0,

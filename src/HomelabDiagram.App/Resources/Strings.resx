@@ -300,6 +300,9 @@
   <data name="Add icon…" xml:space="preserve">
     <value>Add icon…</value>
   </data>
+  <data name="Add interface" xml:space="preserve">
+    <value>Add interface</value>
+  </data>
   <data name="Add it (Enter in any field)" xml:space="preserve">
     <value>Add it (Enter in any field)</value>
   </data>
@@ -978,6 +981,9 @@
   <data name="Delete cable" xml:space="preserve">
     <value>Delete cable</value>
   </data>
+  <data name="Delete interface" xml:space="preserve">
+    <value>Delete interface</value>
+  </data>
   <data name="Delete link" xml:space="preserve">
     <value>Delete link</value>
   </data>
@@ -1509,6 +1515,9 @@
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>From the zone or device it is in</value>
   </data>
+  <data name="From {0} ({1}). The last part is enough." xml:space="preserve">
+    <value>From {0} ({1}). The last part is enough.</value>
+  </data>
   <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
     <value>From {0} ({1}). Type the rest, or paste a whole address.</value>
   </data>
@@ -1686,6 +1695,12 @@
   <data name="Inside a zone: only when it differs from the zone's network" xml:space="preserve">
     <value>Inside a zone: only when it differs from the zone's network</value>
   </data>
+  <data name="Interfaces" xml:space="preserve">
+    <value>Interfaces</value>
+  </data>
+  <data name="Interfaces have several values: edit them in the panel." xml:space="preserve">
+    <value>Interfaces have several values: edit them in the panel.</value>
+  </data>
   <data name="Internet" xml:space="preserve">
     <value>Internet</value>
   </data>
@@ -1751,6 +1766,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>Its look comes from its link type: change it in the Project tab under Link types.</value>
+  </data>
+  <data name="Its other addresses, one per interface: a second network card, a VLAN interface, a management port." xml:space="preserve">
+    <value>Its other addresses, one per interface: a second network card, a VLAN interface, a management port.</value>
   </data>
   <data name="Jack colours" xml:space="preserve">
     <value>Jack colours</value>
@@ -3443,6 +3461,9 @@
   </data>
   <data name="The image is too big (at most 5 MB)." xml:space="preserve">
     <value>The image is too big (at most 5 MB).</value>
+  </data>
+  <data name="The interface {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>The interface {1} on {0} uses the network “{2}”, which doesn't exist</value>
   </data>
   <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
     <value>The internet side (ISP box, WAN ports) is left out.</value>

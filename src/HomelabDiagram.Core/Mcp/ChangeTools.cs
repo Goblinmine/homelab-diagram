@@ -714,7 +714,7 @@ internal static partial class ChangeTools
 
     /// <summary>How many places name the network: cards, ports, SSIDs, overlay memberships and links.</summary>
     private static int Uses(Project p, string vlan) =>
-        p.Nodes.Sum(n => n switch
+        p.Nodes.Sum(n => n.Nics.Count(i => i.Vlan == vlan) + n switch
         {
             DeviceNode d => (d.Vlan == vlan ? 1 : 0) + d.Ports.Count(x => x.Untagged == vlan || x.Tagged.Contains(vlan))
                             + d.Ssids.Count(s => s.Vlan == vlan || s.Vlans.Contains(vlan)) + (d.Overlays?.Contains(vlan) == true ? 1 : 0),

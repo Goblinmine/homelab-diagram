@@ -39,6 +39,14 @@
             <dt>@L["IP"]</dt>
             <dd class="mono">@HomelabDiagram.Core.Commands.Dhcp.Shown(r.Ip, r.Dhcp)</dd>
         }
+        @if (r.Interfaces.Length > 0)
+        {
+            <dt>@L["Interfaces"]</dt>
+            @foreach (var nic in r.Node.Nics)
+            {
+                <dd class="mono">@Inventory.NicText(nic, State.Project.Meta, State.Project.FindVlan(nic.Vlan ?? ""))</dd>
+            }
+        }
         @if (r.Hostname is not null)
         {
             <dt>@L["Hostname"]</dt>

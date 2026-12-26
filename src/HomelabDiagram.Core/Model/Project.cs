@@ -148,6 +148,10 @@ public sealed record Meta
     /// <summary>What local names end with, e.g. "lan" or "home.example.com"; null = "internal".</summary>
     public string? LocalDomain { get; init; }
 
+    /// <summary>What local names end with, without dots around it.</summary>
+    [JsonIgnore]
+    public string ShownLocalDomain => LocalDomain?.Trim().Trim('.') is { Length: > 0 } own ? own : DefaultLocalDomain;
+
     /// <summary>
     /// A local name with the local domain: "nas" → "nas.internal". A name that already ends with it stays as it is.
     /// The real text: redacted output still has to pass it through <see cref="Redactor.Sub"/>.
@@ -155,7 +159,7 @@ public sealed record Meta
     public string LocalName(string name)
     {
         name = name.Trim();
-        var domain = LocalDomain?.Trim().Trim('.') is { Length: > 0 } own ? own : DefaultLocalDomain;
+        var domain = ShownLocalDomain;
         return name.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase) ? name : $"{name}.{domain}";
     }
 }

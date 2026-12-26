@@ -135,6 +135,10 @@
     }
     <OverlayPicker Overlays="OverlayNetworks" Selected="g.Overlays" Changed="v => Set(g, g with { Overlays = v })" />
 </section>
+@if (!plain || !g.Nics.IsEmpty)
+{
+    <InterfaceList Node="g" Changed="v => Set(g, g with { Interfaces = v.IsEmpty ? null : v })" />
+}
 <ConnectForm NodeId="@g.Id" />
 <section class="panel-section">
     <div class="section-head">

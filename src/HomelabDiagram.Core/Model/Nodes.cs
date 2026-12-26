@@ -66,6 +66,23 @@ public abstract record Node
         _ => "unknown",
     };
 
+    /// <summary>The interfaces of a device or an item besides its main address (empty for other nodes).</summary>
+    [JsonIgnore]
+    public ImmutableList<NetInterface> Nics => this switch
+    {
+        DeviceNode { Interfaces: { } i } => i,
+        ItemNode { Interfaces: { } i } => i,
+        _ => [],
+    };
+
+    /// <summary>The device or item with each interface changed; other nodes as they are.</summary>
+    public Node WithNics(Func<NetInterface, NetInterface> change) => Nics.IsEmpty ? this : this switch
+    {
+        DeviceNode d => d with { Interfaces = [.. Nics.Select(change)] },
+        ItemNode i => i with { Interfaces = [.. Nics.Select(change)] },
+        _ => this,
+    };
+
     /// <summary>The overlay networks a device or an item is a member of (ids; empty for other nodes).</summary>
     [JsonIgnore]
     public IReadOnlyList<string> OverlayIds => this switch
@@ -123,6 +140,8 @@ public sealed record DeviceNode : Node
     public string? Model { get; init; }
     /// <summary>The address alone ("192.168.1.10"); with dhcp a reserved or known one, or missing.</summary>
     public string? Ip { get; init; }
+    /// <summary>More network interfaces than the main address (ip), each with its own address: one line each on the card.</summary>
+    public ImmutableList<NetInterface>? Interfaces { get; init; }
     /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Dhcp { get; init; }
@@ -240,6 +259,8 @@ public sealed record ItemNode : Node
     /// <summary>In a card: the box's cell in the card's grid (0-based column and row). Missing: the editor places it, along the
     /// arrows between the boxes.</summary>
     public GridCell? Cell { get; init; }
+    /// <summary>More network interfaces than the main address (ip), each with its own address: one line each on the card.</summary>
+    public ImmutableList<NetInterface>? Interfaces { get; init; }
     /// <summary>In a card: the box's border, dashed or dotted (something outside the lab: users, the indexer sites). Missing: solid.</summary>
     public BoxBorder? Border { get; init; }
     /// <summary>
@@ -444,6 +465,25 @@ public sealed record Port
     [JsonIgnore] public bool IsTrunk => Tagged.Count > 0;
     /// <summary>The jack sits in the port row at the bottom of its card.</summary>
     [JsonIgnore] public bool AtBottom => Side == JackSide.Bottom;
+}
+
+/// <summary>
+/// A network interface of a device or item with an address of its own: a second network card, a VLAN interface on a firewall's
+/// trunk, a management port. The card's main address (ip) is where the device is reached; these are the others.
+/// </summary>
+public sealed record NetInterface
+{
+    /// <summary>Its name on the host: "eth1", "igc1.20", "vmbr1".</summary>
+    public string Name { get; init; } = "";
+    /// <summary>The address alone ("10.0.20.5"); with dhcp a reserved or known one, or missing.</summary>
+    public string? Ip { get; init; }
+    /// <summary>Gets its address by DHCP.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
+    /// <summary>Local name on this interface, shown as name.internal like a card's.</summary>
+    public string? Internal { get; init; }
+    /// <summary>The network it is in: its key.</summary>
+    public string? Vlan { get; init; }
 }
 
 public sealed record HardwareItem

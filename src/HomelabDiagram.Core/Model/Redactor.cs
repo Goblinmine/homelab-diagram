@@ -42,7 +42,7 @@ public sealed partial class Redactor
         if (string.IsNullOrEmpty(s)) return "";
         s = s.Replace("{domain}", ShownDomain);
         if (_hideDomain)
-            foreach (var name in _namePatterns ??= [.. HiddenNames(_p).Select(DomainPattern)])
+            foreach (var name in _namePatterns ??= [.. HiddenNames(_p).Select(n => DomainPattern(n, _p.Meta.ShownLocalDomain))])
                 s = name.Replace(s, _p.Redaction.DomainPlaceholder.Replace("$", "$$"));
         if (_hideIps) s = HidePublicIps(s);
         return s;
@@ -57,10 +57,11 @@ public sealed partial class Redactor
 
     /// <summary>
     /// The domain as whole host-name labels only, so a short domain such as "lan" leaves "VLAN" and "Planet" alone:
-    /// not inside a longer label ("example.com.au"), and a one-label domain only after a dot ("nas.lan", "*.lan").
+    /// not inside a longer label ("example.com.au"), and a one-label domain only after a dot ("nas.lan", "*.lan"). With the
+    /// local domain after it ("nas.example.com.internal": a full name typed as a local one) it is found as well.
     /// </summary>
-    public static Regex DomainPattern(string domain) => new(
-        (domain.Contains('.') ? @"(?<![\p{L}\p{N}-])" : @"(?<=\.)") + Regex.Escape(domain) + @"(?![\p{L}\p{N}-]|\.[\p{L}\p{N}])",
+    public static Regex DomainPattern(string domain, string localDomain = Meta.DefaultLocalDomain) => new(
+        (domain.Contains('.') ? @"(?<![\p{L}\p{N}-])" : @"(?<=\.)") + Regex.Escape(domain) + @"(?![\p{L}\p{N}-]|\.(?!" + Regex.Escape(localDomain) + @"(?![\p{L}\p{N}-]|\.[\p{L}\p{N}]))[\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Replaces every public IPv4 and IPv6 address in a text ("WAN 85.12.33.4/29" → "WAN x.x.x.x/29"). Private,

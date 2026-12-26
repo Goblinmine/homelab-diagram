@@ -1,0 +1,83 @@
+@* A card's network interfaces besides its main address: a second network card, a firewall's VLAN interfaces, a management port. *@
+@using System.Collections.Immutable
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Interfaces"] <span class="count">@Node.Nics.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick="Add">@L["Add interface"]</button>
+    </div>
+    @if (Node.Nics.Count == 0)
+    {
+        <p class="empty-inline">@L["Its other addresses, one per interface: a second network card, a VLAN interface, a management port."]</p>
+    }
+    @for (var i = 0; i < Node.Nics.Count; i++)
+    {
+        var idx = i;
+        var nic = Node.Nics[i];
+        var net = State.Project.FindVlan(nic.Vlan ?? "");
+        <details class="item" @key="@($"{Node.Id} {idx}")" open="@(_added == idx)">
+            <summary><span class="item-title">@nic.Name</span><span class="item-sub">@string.Join(" · ", new[] { Dhcp.Shown(nic.Ip, nic.Dhcp), net?.Name }.Where(s => !string.IsNullOrEmpty(s)))</span></summary>
+            <div class="item-body">
+                <TextField Label="@L["Name"]" Mono Value="@nic.Name" Placeholder="@L["e.g. {0}", "eth1"]" ValueChanged='v => Put(idx, nic with { Name = v ?? "" })' />
+                <SelectField Label="@L["Network"]" Value="@nic.Vlan" Options="State.Project.Vlans.Where(v => !v.Overlay || v.Id == nic.Vlan).Select(v => (v.Id, v.Name))" AllowEmpty ValueChanged="v => Put(idx, nic with { Vlan = v })" />
+                <TextField Label="@L["IP address"]" Mono Value="@nic.Ip" Placeholder="@L["e.g. {0}", Example(net)]" Hint="@Hint(nic, net)" ValueChanged="v => Put(idx, nic with { Ip = Networks.Complete(net?.Subnet, v) })" />
+                <CheckField Label="@L["Gets its address by DHCP"]" Value="nic.Dhcp" ValueChanged="v => Put(idx, nic with { Dhcp = v })" />
+                <TextField Label="@L["Local name"]" Mono Value="@nic.Internal" Hint="@L["Shown as {0}", State.Project.Meta.LocalName(nic.Internal ?? "name")]" ValueChanged="v => Put(idx, nic with { Internal = v })" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => MoveUp(idx)">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Delete(idx)">@L["Delete interface"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    /// <summary>The device or item.</summary>
+    [Parameter, EditorRequired] public Node Node { get; set; } = null!;
+    [Parameter] public EventCallback<ImmutableList<NetInterface>> Changed { get; set; }
+
+    /// <summary>The interface just added: its details are open.</summary>
+    private int? _added;
+    private string? _node;
+
+    protected override void OnParametersSet()
+    {
+        if (_node != Node.Id) _added = null;
+        _node = Node.Id;
+    }
+
+    private Task Put(int idx, NetInterface nic) => Changed.InvokeAsync(Node.Nics.SetItem(idx, nic));
+
+    private Task Add()
+    {
+        _added = Node.Nics.Count;
+        var n = 1;
+        while (Node.Nics.Any(x => x.Name == $"eth{n}")) n++;
+        return Changed.InvokeAsync(Node.Nics.Add(new NetInterface { Name = $"eth{n}" }));
+    }
+
+    private Task Delete(int idx)
+    {
+        _added = null;
+        return Changed.InvokeAsync(Node.Nics.RemoveAt(idx));
+    }
+
+    private Task MoveUp(int idx)
+    {
+        _added = null;
+        return Changed.InvokeAsync(Node.Nics.RemoveAt(idx).Insert(idx - 1, Node.Nics[idx]));
+    }
+
+    private static string Example(Vlan? net) =>
+        Networks.SplitFor(net?.Subnet) is { } s ? s.Part + s.HostExample : "10.0.20.5";
+
+    private string? Hint(NetInterface nic, Vlan? net) =>
+        !Networks.LooksLikeAddress(nic.Ip) ? L["This doesn't look like an IP address."]
+        : Networks.SplitFor(net?.Subnet) is { } s ? s.Outside(nic.Ip) ? L["Outside {0} ({1}).", net!.Name, s.Subnet] : L["From {0} ({1}). The last part is enough.", net!.Name, s.Subnet]
+        : null;
+}

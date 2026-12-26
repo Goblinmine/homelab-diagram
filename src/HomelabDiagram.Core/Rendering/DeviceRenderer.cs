@@ -266,6 +266,17 @@ internal sealed class DeviceRenderer(Draw d)
             }
         }
 
+        // ---- interfaces: the addresses besides the main one
+        if (n.Interfaces is { Count: > 0 } nics)
+        {
+            body.Add(d.Text(18, y + 10, Ctx.L("Interfaces").ToUpperInvariant(), 11, T.Faint, 600, ls: 1.2));
+            var nicW = InterfacesWidth(nics);
+            body.Add(InterfaceRows(nics, 20, y + 20, nicW));
+            minW = Math.Max(minW, nicW + 40);
+            regions.Add(Block(14, y, nicW + 12, 20 + nics.Count * NicH));
+            y += 20 + nics.Count * NicH + 8;
+        }
+
         // ---- SSIDs
         if (n.Ssids.Count > 0)
         {
@@ -428,7 +439,7 @@ internal sealed class DeviceRenderer(Draw d)
 
         var width = Math.Max(n.W ?? 0, Math.Ceiling(minW));
         var bodyH = (hasContent ? contentBottom + 20 : y) - B;
-        if (n.Ssids.Count == 0 && !hasContent) bodyH = Math.Max(bodyH, band);
+        if (n.Ssids.Count == 0 && n.Interfaces is not { Count: > 0 } && !hasContent) bodyH = Math.Max(bodyH, band);
         var height = B + bodyH;
 
         foreach (var key in ports.Keys.ToList())
@@ -728,7 +739,8 @@ internal sealed class DeviceRenderer(Draw d)
         if (gst.HasPool) return (_pool ??= new PoolRenderer(d, this)).Box(gst, x, y, w, card: true, null, extra);
         var g = d.Group("item-card");
         var col = Ctx.VlanColor(gst.Vlan, T.TrunkBorder);
-        var h = 84 + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
+        var nicsH = gst.Interfaces is { Count: > 0 } nics ? nics.Count * NicH + 6 : 0;
+        var h = 84 + nicsH + (gst.Rows.Count > 0 ? 8 + gst.Rows.Count * 21 : 0);
         g.Add(d.Rect(x, y, w, h + extra, rx: 12, fill: T.Panel, stroke: col + "99", sw: 1.5));
         g.Add(d.Icon(ZoneRenderer.IconOf(gst), x + 16, y + 14, 34));
         if (gst.Docker) g.Add(DockerBadge(x + 2, y + 2));
@@ -752,8 +764,9 @@ internal sealed class DeviceRenderer(Draw d)
             typeW = d.Width(type, 12, 500, true) + 12;
         }
         g.Add(d.Text(x + 60, y + 69, note, 12.5, T.Muted, maxWidth: w - 74 - typeW));
+        if (nicsH > 0) g.Add(InterfaceRows(gst.Interfaces!, x + 60, y + 81, w - 74));
         for (var k = 0; k < gst.Rows.Count; k++)
-            g.Add(Row(gst.Rows[k], x + 18, y + 84 + k * 21, 160, w - 36));
+            g.Add(Row(gst.Rows[k], x + 18, y + 84 + nicsH + k * 21, 160, w - 36));
         return (g, h);
     }
 
@@ -764,6 +777,47 @@ internal sealed class DeviceRenderer(Draw d)
         var typeW = gst.Note is not null && gst.TypeLabel is { } type && !gst.Note.StartsWith(type, StringComparison.OrdinalIgnoreCase)
             ? d.Width(type, 12, 500, true) + 12 : 0;
         return w - 74 - typeW;
+    }
+
+    /// <summary>Height of an interface's line.</summary>
+    public const double NicH = 18;
+    private const double NicGap = 16;
+
+    private double NicNameW(IReadOnlyList<NetInterface> nics) => nics.Max(i => d.Width(i.Name, 12.5, 500));
+    private double NicIpW(IReadOnlyList<NetInterface> nics) => nics.Max(i => Draw.AddrWidth(Ctx, Dhcp.Shown(i.Ip, i.Dhcp), null, null));
+    private double NicTagW(IReadOnlyList<NetInterface> nics) => nics.Max(i => i.Vlan is null ? 0 : d.Width(Ctx.VlanTag(i.Vlan), 11.5, 500, true));
+
+    /// <summary>How wide the interfaces' lines are with every column in full.</summary>
+    public double InterfacesWidth(IReadOnlyList<NetInterface> nics)
+    {
+        var host = nics.Max(i => Draw.AddrWidth(Ctx, null, null, i.Internal));
+        var tag = NicTagW(nics);
+        return 14 + NicNameW(nics) + NicGap + NicIpW(nics) + (host > 0 ? NicGap + host : 0) + (tag > 0 ? NicGap + tag : 0);
+    }
+
+    /// <summary>
+    /// A line per interface in columns: a dot in its network's colour, name, address, local name, network. Where
+    /// <paramref name="w"/> is too narrow (a chip) the local names are left out, and long names end in "…".
+    /// </summary>
+    public SvgEl InterfaceRows(IReadOnlyList<NetInterface> nics, double x, double y, double w)
+    {
+        var g = d.Group("interfaces");
+        var (ipW, tagW) = (NicIpW(nics), NicTagW(nics));
+        var nameMax = Math.Max(30, w - 14 - NicGap - ipW - (tagW > 0 ? NicGap + tagW : 0));
+        var ipX = x + 14 + Math.Min(NicNameW(nics), nameMax) + NicGap;
+        var hosts = InterfacesWidth(nics) <= w + 0.5;
+        for (var k = 0; k < nics.Count; k++)
+        {
+            var i = nics[k];
+            var by = y + k * NicH + 11;
+            var col = Ctx.VlanColor(i.Vlan, T.Trunk);
+            g.Add(new SvgEl("circle").A("cx", x + 4).A("cy", by - 4).A("r", 3.5).A("fill", col));
+            g.Add(d.Text(x + 14, by, i.Name, 12.5, T.Text, 500, maxWidth: nameMax));
+            g.Add(d.Addr(ipX, by, Dhcp.Shown(i.Ip, i.Dhcp), null, null, col));
+            if (hosts && i.Internal is not null) g.Add(d.Addr(ipX + ipW + NicGap, by, null, null, i.Internal, col));
+            if (i.Vlan is not null) g.Add(d.Text(x + w, by, Ctx.VlanTag(i.Vlan), 11.5, col, 500, "end", mono: true));
+        }
+        return g;
     }
 
     /// <summary>One row of an item: an app, a dataset or a share (icon, name, then its public host or a note).</summary>

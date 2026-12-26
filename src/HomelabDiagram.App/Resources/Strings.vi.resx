@@ -300,6 +300,9 @@
   <data name="Add icon…" xml:space="preserve">
     <value>Thêm biểu tượng…</value>
   </data>
+  <data name="Add interface" xml:space="preserve">
+    <value>Thêm giao diện mạng</value>
+  </data>
   <data name="Add it (Enter in any field)" xml:space="preserve">
     <value>Thêm nó (nhấn Enter trong bất kỳ trường nào)</value>
   </data>
@@ -978,6 +981,9 @@
   <data name="Delete cable" xml:space="preserve">
     <value>Xóa cáp</value>
   </data>
+  <data name="Delete interface" xml:space="preserve">
+    <value>Xóa giao diện mạng</value>
+  </data>
   <data name="Delete link" xml:space="preserve">
     <value>Xóa liên kết</value>
   </data>
@@ -1509,6 +1515,9 @@
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>Từ vùng hoặc thiết bị chứa nó</value>
   </data>
+  <data name="From {0} ({1}). The last part is enough." xml:space="preserve">
+    <value>Từ {0} ({1}). Chỉ cần nhập phần cuối.</value>
+  </data>
   <data name="From {0} ({1}). Type the rest, or paste a whole address." xml:space="preserve">
     <value>Từ {0} ({1}). Nhập phần còn lại, hoặc dán cả địa chỉ.</value>
   </data>
@@ -1686,6 +1695,12 @@
   <data name="Inside a zone: only when it differs from the zone's network" xml:space="preserve">
     <value>Bên trong một vùng: chỉ khi nó khác với mạng của vùng</value>
   </data>
+  <data name="Interfaces" xml:space="preserve">
+    <value>Giao diện mạng</value>
+  </data>
+  <data name="Interfaces have several values: edit them in the panel." xml:space="preserve">
+    <value>Giao diện mạng có nhiều giá trị: hãy sửa chúng trong bảng điều khiển.</value>
+  </data>
   <data name="Internet" xml:space="preserve">
     <value>Internet</value>
   </data>
@@ -1751,6 +1766,9 @@
   </data>
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>Kiểu dáng của nó lấy từ loại liên kết: hãy thay đổi trong tab Dự án, mục Loại liên kết.</value>
+  </data>
+  <data name="Its other addresses, one per interface: a second network card, a VLAN interface, a management port." xml:space="preserve">
+    <value>Các địa chỉ khác của nó, mỗi giao diện mạng một địa chỉ: card mạng thứ hai, giao diện VLAN, cổng quản lý.</value>
   </data>
   <data name="Jack colours" xml:space="preserve">
     <value>Màu giắc cắm</value>
@@ -3443,6 +3461,9 @@
   </data>
   <data name="The image is too big (at most 5 MB)." xml:space="preserve">
     <value>Hình ảnh quá lớn (tối đa 5 MB).</value>
+  </data>
+  <data name="The interface {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
+    <value>Giao diện mạng {1} trên {0} dùng mạng “{2}”, mạng này không tồn tại</value>
   </data>
   <data name="The internet side (ISP box, WAN ports) is left out." xml:space="preserve">
     <value>Phía internet (hộp của nhà mạng, các cổng WAN) bị bỏ qua.</value>
