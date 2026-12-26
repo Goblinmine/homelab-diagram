@@ -353,6 +353,11 @@ public sealed record Service
 
 public sealed record Ssid
 {
+    /// <summary>
+    /// Key of one of the project's SSIDs (<see cref="Project.Ssids"/>) this device broadcasts: name, redacted name and networks
+    /// are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.
+    /// </summary>
+    public string? Shared { get; init; }
     public string Name { get; init; } = "";
     /// <summary>Shown instead of <see cref="Name"/> in redacted output.</summary>
     public string? RedactedName { get; init; }

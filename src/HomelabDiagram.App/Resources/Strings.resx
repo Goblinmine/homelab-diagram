@@ -66,6 +66,9 @@
   <data name="1 other" xml:space="preserve">
     <value>1 other</value>
   </data>
+  <data name="1 other device with the same SSID uses it now." xml:space="preserve">
+    <value>1 other device with the same SSID uses it now.</value>
+  </data>
   <data name="1 port" xml:space="preserve">
     <value>1 port</value>
   </data>
@@ -570,6 +573,9 @@
   <data name="Bring to front" xml:space="preserve">
     <value>Bring to front</value>
   </data>
+  <data name="Broadcast by {0}" xml:space="preserve">
+    <value>Broadcast by {0}</value>
+  </data>
   <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
     <value>Broken references, duplicate IPs and IPs outside their subnet</value>
   </data>
@@ -879,6 +885,9 @@
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
   </data>
+  <data name="Defines it once in the Networks tab, so other access points can broadcast it too" xml:space="preserve">
+    <value>Defines it once in the Networks tab, so other access points can broadcast it too</value>
+  </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -974,6 +983,12 @@
   </data>
   <data name="Deleted {0} ports." xml:space="preserve">
     <value>Deleted {0} ports.</value>
+  </data>
+  <data name="Deleted {0}, also from 1 device." xml:space="preserve">
+    <value>Deleted {0}, also from 1 device.</value>
+  </data>
+  <data name="Deleted {0}, also from {1} devices." xml:space="preserve">
+    <value>Deleted {0}, also from {1} devices.</value>
   </data>
   <data name="Deleted {0}." xml:space="preserve">
     <value>Deleted {0}.</value>
@@ -1142,6 +1157,9 @@
   </data>
   <data name="Edit" xml:space="preserve">
     <value>Edit</value>
+  </data>
+  <data name="Edit SSID" xml:space="preserve">
+    <value>Edit SSID</value>
   </data>
   <data name="Edit label" xml:space="preserve">
     <value>Edit label</value>
@@ -1889,6 +1907,9 @@
   </data>
   <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
     <value>Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):</value>
+  </data>
+  <data name="Make shared" xml:space="preserve">
+    <value>Make shared</value>
   </data>
   <data name="Make them all members of {0}" xml:space="preserve">
     <value>Make them all members of {0}</value>
@@ -2931,8 +2952,14 @@
   <data name="Share" xml:space="preserve">
     <value>Share</value>
   </data>
+  <data name="Share SSID" xml:space="preserve">
+    <value>Share SSID</value>
+  </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>Share link and port types</value>
+  </data>
+  <data name="Shared SSIDs" xml:space="preserve">
+    <value>Shared SSIDs</value>
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
@@ -3372,6 +3399,9 @@
   <data name="Tick the rows to delete, or click one, then press Delete." xml:space="preserve">
     <value>Tick the rows to delete, or click one, then press Delete.</value>
   </data>
+  <data name="Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
+    <value>Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once.</value>
+  </data>
   <data name="Title" xml:space="preserve">
     <value>Title</value>
   </data>
@@ -3576,6 +3606,9 @@
   <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
     <value>Wi-Fi from {0} ({1})</value>
   </data>
+  <data name="Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points." xml:space="preserve">
+    <value>Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points.</value>
+  </data>
   <data name="Wide (60 px, like SFP)" xml:space="preserve">
     <value>Wide (60 px, like SFP)</value>
   </data>
@@ -3677,6 +3710,9 @@
   </data>
   <data name="all from the theme" xml:space="preserve">
     <value>all from the theme</value>
+  </data>
+  <data name="an SSID needs a name" xml:space="preserve">
+    <value>an SSID needs a name</value>
   </data>
   <data name="an item's columns must be 1–{0}" xml:space="preserve">
     <value>an item's columns must be 1–{0}</value>
@@ -3869,6 +3905,9 @@
   </data>
   <data name="no redundancy" xml:space="preserve">
     <value>no redundancy</value>
+  </data>
+  <data name="no shared SSID '{0}'" xml:space="preserve">
+    <value>no shared SSID '{0}'</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
@@ -4092,6 +4131,9 @@
   <data name="{0} and {1} more use {2}" xml:space="preserve">
     <value>{0} and {1} more use {2}</value>
   </data>
+  <data name="{0} broadcasts the shared SSID “{1}”, which the project doesn't define" xml:space="preserve">
+    <value>{0} broadcasts the shared SSID “{1}”, which the project doesn't define</value>
+  </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} cables have no link speed because the old file gives none: set it on each cable in the editor.</value>
   </data>
@@ -4247,6 +4289,9 @@
   </data>
   <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
     <value>{0} of {1} rows · {2} kept while you edit</value>
+  </data>
+  <data name="{0} other devices with the same SSID use it now." xml:space="preserve">
+    <value>{0} other devices with the same SSID use it now.</value>
   </data>
   <data name="{0} others" xml:space="preserve">
     <value>{0} others</value>

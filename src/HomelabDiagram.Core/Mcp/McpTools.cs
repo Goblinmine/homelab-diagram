@@ -53,6 +53,7 @@ public static partial class McpTools
         "addVlan", "setVlan", "removeVlan",
         "addLinkType", "setLinkType", "removeLinkType",
         "addPortType", "setPortType", "removePortType",
+        "addSsid", "setSsid", "removeSsid",
         "setMeta", "setRedaction", "setLayers", "setThemeColors",
     ];
 
@@ -68,6 +69,7 @@ public static partial class McpTools
         """{"op":"setRedaction","props":{"domainPlaceholder":"redacted.com","ssidNames":true}}""",
         """{"op":"setLayers","hidden":["flow"]}""",
         """{"op":"addLinkType","linkType":{"id":"hdmi","name":"HDMI","color":"#c678dd","pattern":"solid","width":2,"end":"arrow"}}""",
+        """{"op":"addSsid","ssid":{"id":"home","name":"Home","vlan":"lan"}}""",
         """{"op":"addPortType","portType":{"id":"hdmi","name":"HDMI","link":"hdmi","svg":"<svg viewBox='0 0 28 12'><path d='M1 1h26v6l-4 4H5L1 7z' fill='currentColor'/></svg>"}}""",
         """{"op":"reorderNode","id":"ct-200","index":0}""",
     ];

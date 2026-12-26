@@ -44,6 +44,17 @@ public sealed record Project
         get => PortTypesSet ?? [];
         init => PortTypesSet = value.IsEmpty ? null : value;
     }
+    /// <summary>The project's SSIDs as written in the file (null when there are none). Read <see cref="Ssids"/> instead.</summary>
+    [JsonPropertyName("ssids")]
+    public ImmutableList<SharedSsid>? SsidsSet { get; init; }
+    /// <summary>Wi-Fi names several devices broadcast (access points on one controller), defined once: a device's SSID with one
+    /// of their keys in its <c>shared</c> takes everything from here.</summary>
+    [JsonIgnore]
+    public ImmutableList<SharedSsid> Ssids
+    {
+        get => SsidsSet ?? [];
+        init => SsidsSet = value.IsEmpty ? null : value;
+    }
     /// <summary>Keys of link types that are not drawn, like <see cref="HiddenLayers"/> for kinds. Null = all are drawn.</summary>
     public ImmutableList<string>? HiddenLinkTypes { get; init; }
     /// <summary>Embedded icon SVGs by name: downloaded icons and the user's own images (custom-…), so a project file is self-contained.</summary>
@@ -58,6 +69,8 @@ public sealed record Project
 
     /// <summary>The link type a link is drawn as: a console link's <see cref="Link.Type"/> when the project defines it, else null.</summary>
     public LinkType? TypeOf(Link l) => l.Kind == LinkKind.Console ? FindLinkType(l.Type) : null;
+
+    public SharedSsid? FindSsid(string? id) => id is null ? null : Ssids.Find(s => s.Id == id);
 
     public CustomPortType? FindPortType(string? id) => id is null ? null : PortTypes.Find(t => t.Id == id);
 

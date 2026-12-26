@@ -50,6 +50,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
   "links": [ /* cables, power, Wi-Fi, tunnels, flows, see below */ ],
   "linkTypes": [ /* optional: the user's own kinds of link, see Links */ ],
   "portTypes": [ /* optional: the user's own kinds of port with a picture, see Ports */ ],
+  "ssids": [ { "id": "home", "name": "Smith Family", "redactedName": "Home", "vlan": "lan" } ], /* optional: SSIDs several access points broadcast, see below */
   "hiddenLayers": ["flow"],   /* optional: kinds of links not drawn */
   "hiddenLinkTypes": ["audio"] /* optional: link types not drawn */
 }
@@ -81,7 +82,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
   "services": [ { "icon": "pi-hole", "name": "Pi-hole", "note": "DNS for the LAN" }, { "icon": "wireguard", "name": "WireGuard", "note": "to the VPS · 10.8.0.2" } ] }
 ```
 
-An SSID has `name` (the real one), `redactedName` (shown in redacted exports) and `vlan`, or `vlans` when one SSID carries several networks. A hardware tile and a service each have `icon`, a short `label` or `name`, and `value`/`sub` or `note`; they are drawn in the order of their list (the user can drag them into another order). A card shows one address: a second one (the WireGuard address, a management IP) goes into the service's `note` or a field.
+An SSID has `name` (the real one), `redactedName` (shown in redacted exports) and `vlan`, or `vlans` when one SSID carries several networks. When several access points broadcast the same SSIDs (one controller, a mesh), define them once in the project's `ssids`, each with an `id` as well, and give each access point `"ssids": [ { "shared": "<id>" } ]`: name and network come from the definition, and the editor writes them into the device's entry too. A device can have shared and own SSIDs. A hardware tile and a service each have `icon`, a short `label` or `name`, and `value`/`sub` or `note`; they are drawn in the order of their list (the user can drag them into another order). A card shows one address: a second one (the WireGuard address, a management IP) goes into the service's `note` or a field.
 
 **Clusters** (Proxmox, k3s, Docker Swarm, Ceph): a `device` with `role: "cluster"` and `members`, the ids of its nodes (devices, or VM items for a k3s cluster on VMs). Its card is dashed, lists the nodes in a NODES line and has no ports or hardware; put what runs on the cluster inside it, a zone per namespace or stack and an item per workload (`type: "POD"`, `"CT"`, `"DOCKER"`). The nodes keep their own cards and items.
 

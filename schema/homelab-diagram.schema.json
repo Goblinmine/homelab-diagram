@@ -483,6 +483,13 @@
                 "items": {
                   "type": "object",
                   "properties": {
+                    "shared": {
+                      "description": "Key of one of the project's SSIDs (Ssids) this device broadcasts: name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -1822,6 +1829,49 @@
           "id",
           "name",
           "svg"
+        ]
+      }
+    },
+    "ssids": {
+      "description": "Wi-Fi names several devices broadcast (access points on one controller), defined once: a device's SSID with one of their keys in its shared takes everything from here.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "description": "An SSID defined once for the project (Ssids), broadcast by any number of devices.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Key, named by a device's SSID in Shared.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "redactedName": {
+            "description": "Shown instead of Name in redacted output.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vlan": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vlans": {
+            "description": "PPSK: one SSID, the password picks the VLAN.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id"
         ]
       }
     },

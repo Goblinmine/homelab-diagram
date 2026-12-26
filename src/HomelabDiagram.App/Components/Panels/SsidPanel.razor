@@ -1,0 +1,65 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@using HomelabDiagram.App.Components.Fields
+@inject EditorState State
+
+@* SSIDs defined once for the project and ticked on each access point (DeviceProps, Wi-Fi) *@
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Shared SSIDs"] <span class="count">@State.Project.Ssids.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick="Add">@L["Add SSID"]</button>
+    </div>
+    <p class="field-hint">@L["Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points."]</p>
+    @foreach (var s in State.Project.Ssids)
+    {
+        var senders = SharedSsids.Senders(State.Project, s.Id).ToList();
+        <details class="item" @key="s.Id" open="@(s.Id == _justAdded)">
+            <summary>
+                <span class="swatch dot" style="background:@(State.Project.FindVlan(s.Vlan ?? "")?.Color ?? "transparent")"></span>
+                <span class="item-title">@s.Name</span>
+                <span class="item-sub">@(senders.Count switch { 0 => L["Not used yet"], 1 => L["1 device"], var n => L["{0} devices", n] })</span>
+            </summary>
+            <div class="item-body">
+                <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged="v => { if (!string.IsNullOrWhiteSpace(v)) Set(s, s with { Name = v }); }" />
+                <TextField Label="@L["Name when redacted"]" Value="@s.RedactedName" Hint="@L["Shown in redacted exports instead of the real name"]"
+                           ValueChanged="v => Set(s, s with { RedactedName = v })" />
+                <SelectField Label="@L["Network"]" Value="@s.Vlan" Options="VlanOptions" AllowEmpty ValueChanged="v => Set(s, s with { Vlan = v })" />
+                @if (senders.Count > 0)
+                {
+                    <p class="field-hint">@L["Broadcast by {0}", string.Join(", ", senders.Select(d => d.DisplayName))]</p>
+                }
+                <div class="item-actions">
+                    <span class="muted" title="@L["Key in the project file: {0}", s.Id]">@L["Key: {0}", s.Id]</span>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Remove(s, senders.Count)">@L["Delete SSID"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    private string? _justAdded;
+
+    private IEnumerable<(string, string)> VlanOptions =>
+        State.Project.Vlans.Select(v => (v.Id, v.VlanId is { } n ? $"{v.Name} · VLAN {n}" : v.Name));
+
+    private void Add()
+    {
+        var name = Enumerable.Range(1, 999).Select(i => $"Wi-Fi {i}").First(n => State.Project.Ssids.All(s => s.Name != n));
+        var ssid = new SharedSsid { Id = SharedSsids.NewId(State.Project, name), Name = name };
+        if (State.Dispatch(new AddSsid { Ssid = ssid }).Ok) _justAdded = ssid.Id;
+    }
+
+    private void Set(SharedSsid before, SharedSsid after)
+    {
+        var patch = Patch.Diff(ProjectJson.ToJsonObject(before), ProjectJson.ToJsonObject(after), ["id"]);
+        if (patch.Count > 0) State.Dispatch(new SetSsid { Id = before.Id, Props = patch });
+    }
+
+    private void Remove(SharedSsid s, int senders)
+    {
+        if (!State.Dispatch(new RemoveSsid { Id = s.Id }).Ok || senders == 0) return;
+        State.Notify(senders == 1 ? L["Deleted {0}, also from 1 device.", s.Name] : L["Deleted {0}, also from {1} devices.", s.Name, senders], undoable: true);
+    }
+}

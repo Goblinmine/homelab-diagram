@@ -39,6 +39,9 @@ namespace HomelabDiagram.Core.Commands;
 [JsonDerivedType(typeof(AddPortType), "addPortType")]
 [JsonDerivedType(typeof(SetPortType), "setPortType")]
 [JsonDerivedType(typeof(RemovePortType), "removePortType")]
+[JsonDerivedType(typeof(AddSsid), "addSsid")]
+[JsonDerivedType(typeof(SetSsid), "setSsid")]
+[JsonDerivedType(typeof(RemoveSsid), "removeSsid")]
 [JsonDerivedType(typeof(SetMeta), "setMeta")]
 [JsonDerivedType(typeof(SetRedaction), "setRedaction")]
 [JsonDerivedType(typeof(AddIcon), "addIcon")]
@@ -56,7 +59,12 @@ public abstract record Command
 
     public CommandResult Apply(Project p)
     {
-        try { return Run(p); }
+        try
+        {
+            var r = Run(p);
+            // devices follow the project's shared SSIDs, whatever changed (one place, so no command can leave them apart)
+            return r.Project is { } after && SharedSsids.Sync(after) is var synced && !ReferenceEquals(synced, after) ? r with { Project = synced } : r;
+        }
         catch (CommandException e) { return CommandResult.Fail(e.Reason); }
         catch (JsonException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }
         catch (InvalidOperationException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }
@@ -185,6 +193,8 @@ public abstract record Command
                 CheckVlanRefs(p, [d.Vlan, .. d.Overlays ?? []]);
                 CheckPorts(p, d.Ports);
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
+                foreach (var s in d.Ssids)
+                    if (s.Shared is not null && p.FindSsid(s.Shared) is null) throw Err("no shared SSID '{0}'", s.Shared);
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err("serviceColumns must be 1–{0}", MaxServiceColumns);
                 if (d.PortRows is < 1 or > MaxPortRows) throw Err("portRows must be 1–{0}", MaxPortRows);
@@ -947,6 +957,7 @@ public sealed record RemoveVlan : Command
         return CommandResult.Success(p with
         {
             Vlans = p.Vlans.Remove(v),
+            Ssids = [.. p.Ssids.Select(s => s with { Vlan = Drop(s.Vlan), Vlans = s.Vlans.Remove(Id) })],
             Nodes = [.. p.Nodes.Select(Strip)],
             Links = [.. p.Links.Select(l => l.Vlan == Id ? l with { Vlan = null } : l)],
         });

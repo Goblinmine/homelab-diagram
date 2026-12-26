@@ -18,6 +18,8 @@ public sealed record ClipData
     public ImmutableList<LinkType>? LinkTypes { get; init; }
     /// <summary>The port types the copied ports use, likewise.</summary>
     public ImmutableList<CustomPortType>? PortTypes { get; init; }
+    /// <summary>The shared SSIDs the copied devices broadcast, likewise.</summary>
+    public ImmutableList<SharedSsid>? Ssids { get; init; }
 }
 
 /// <summary>Copy / paste / duplicate, expressed as normal commands (so paste is one undo step).</summary>
@@ -41,6 +43,7 @@ public static class ClipboardOps
         var links = p.Links.Where(c => all.Contains(c.A.Node) && all.Contains(c.B.Node)).ToImmutableList();
         var linkTypes = links.Select(p.TypeOf).OfType<LinkType>().Distinct().ToImmutableList();
         var portTypes = nodes.SelectMany(n => Command.PortsOf(n) ?? []).Select(p.PortTypeOf).OfType<CustomPortType>().Distinct().ToImmutableList();
+        var ssids = nodes.OfType<DeviceNode>().SelectMany(d => d.Ssids).Select(s => p.FindSsid(s.Shared)).OfType<SharedSsid>().Distinct().ToImmutableList();
         return new ClipData
         {
             Nodes = nodes,
@@ -48,6 +51,7 @@ public static class ClipboardOps
             Roots = [.. roots.Select(r => r.Id)],
             LinkTypes = linkTypes.IsEmpty ? null : linkTypes,
             PortTypes = portTypes.IsEmpty ? null : portTypes,
+            Ssids = ssids.IsEmpty ? null : ssids,
         };
     }
 
@@ -83,6 +87,12 @@ public static class ClipboardOps
             if (p.FindLinkType(t.Id) is null && t.Problem() is null) cmds.Add(new AddLinkType { LinkType = t });
         foreach (var t in clip.PortTypes ?? [])
             if (p.FindPortType(t.Id) is null && t.Problem() is null) cmds.Add(new AddPortType { PortType = t });
+        // likewise its shared SSIDs; where this diagram has another SSID under the key, the copy keeps its own
+        var added = new HashSet<string>();
+        foreach (var s in clip.Ssids ?? [])
+            if (Ids.IsValid(s.Id) && !string.IsNullOrWhiteSpace(s.Name) && p.FindSsid(s.Id) is null && added.Add(s.Id)) cmds.Add(new AddSsid { Ssid = s });
+        Ssid Known(Ssid s) => s.Shared is null || added.Contains(s.Shared) ? s
+            : p.FindSsid(s.Shared) is { } here && here.Name == s.Name ? here.OnDevice() : s with { Shared = null };
         var newRoots = new List<string>();
         var skipped = new HashSet<string>();
         var deferred = new List<(string Cluster, ImmutableList<string> Members)>();
@@ -107,6 +117,7 @@ public static class ClipboardOps
                 if (n.Parent is null || skipped.Contains(n.Parent) || !map.ContainsKey(n.Parent)) { skipped.Add(n.Id); continue; }
                 copy = n with { Id = map[n.Id], Parent = map[n.Parent] };
             }
+            if (copy is DeviceNode { Ssids.Count: > 0 } sender) copy = sender with { Ssids = [.. sender.Ssids.Select(Known)] };
             // a cluster's nodes: the copies of those copied with it (set once they exist), the same ones otherwise
             if (copy is DeviceNode { Members: { Count: > 0 } members } cluster)
             {

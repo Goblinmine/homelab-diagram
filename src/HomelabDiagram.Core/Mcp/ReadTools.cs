@@ -34,6 +34,7 @@ internal static class ReadTools
         if (root is null)
         {
             sb.Append('\n').Append(Networks(p, o.Rows));
+            if (p.Ssids.Count > 0) sb.Append('\n').Append(SharedSsidList(p));
             if (p.LinkTypes.Count > 0) sb.Append('\n').Append(LinkTypes(p));
             if (p.PortTypes.Count > 0) sb.Append('\n').Append(PortTypes(p));
             sb.Append('\n').Append(Outline.Legend).Append('\n');
@@ -72,6 +73,19 @@ internal static class ReadTools
         if (p.HiddenLayers is { Count: > 0 } hidden) sb.Append(" · hidden layers: ").AppendJoin(", ", hidden.Select(KindName));
         if (p.HiddenLinkTypes is { Count: > 0 } types) sb.Append(" · hidden link types: ").AppendJoin(", ", types);
         return sb.Append('\n').ToString();
+    }
+
+    /// <summary>The SSIDs defined once for the project: key, name, network and who broadcasts each.</summary>
+    private static string SharedSsidList(Project p)
+    {
+        var sb = new StringBuilder("Shared SSIDs (a device broadcasts one with {\"shared\": key} in its ssids; change it with apply_commands setSsid; key: name · network · devices):\n");
+        foreach (var s in p.Ssids)
+        {
+            var on = string.Join(", ", s.Vlans.Prepend(s.Vlan).OfType<string>());
+            var senders = string.Join(", ", Commands.SharedSsids.Senders(p, s.Id).Select(d => d.Id));
+            sb.Append($"{s.Id}: {s.Name} · {(on.Length == 0 ? "no network" : on)} · {(senders.Length == 0 ? "none" : senders)}\n");
+        }
+        return sb.ToString();
     }
 
     /// <summary>The project's link types: key, name, look, and how many links use each.</summary>

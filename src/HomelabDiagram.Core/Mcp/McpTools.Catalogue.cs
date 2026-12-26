@@ -242,7 +242,7 @@ public static partial class McpTools
 
         Changer("apply_commands", "Run editor commands",
             $$$"""
-            Runs editor commands as one undo step, all or nothing: for what the other tools don't cover, such as ports, link details, project settings and layers. Each command is an object with op and that command's fields (camelCase; props are merge patches as in update_node). Ops: {{{string.Join(", ", AllowedOps)}}}. Examples: {{{string.Join(" ", CommandExamples)}}}
+            Runs editor commands as one undo step, all or nothing: for what the other tools don't cover, such as ports, link details, project settings and layers. Each command is an object with op and that command's fields (camelCase; props as in update_node). Ops: {{{string.Join(", ", AllowedOps)}}}. Examples: {{{string.Join(" ", CommandExamples)}}}
             """,
             $$$"""
             {"type":"object","properties":{

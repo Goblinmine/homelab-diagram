@@ -373,6 +373,13 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "shared": {
+                          "description": "Key of one of the project's SSIDs (Ssids) this device broadcasts: name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
                           "type": "string"
                         },

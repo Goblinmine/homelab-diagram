@@ -66,6 +66,9 @@
   <data name="1 other" xml:space="preserve">
     <value>1 个其他</value>
   </data>
+  <data name="1 other device with the same SSID uses it now." xml:space="preserve">
+    <value>另有 1 台具有相同 SSID 的设备现在也使用它。</value>
+  </data>
   <data name="1 port" xml:space="preserve">
     <value>1 个端口</value>
   </data>
@@ -570,6 +573,9 @@
   <data name="Bring to front" xml:space="preserve">
     <value>置于顶层</value>
   </data>
+  <data name="Broadcast by {0}" xml:space="preserve">
+    <value>由 {0} 广播</value>
+  </data>
   <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
     <value>失效的引用、重复的 IP 以及超出其子网的 IP</value>
   </data>
@@ -879,6 +885,9 @@
   <data name="Default: the connected device" xml:space="preserve">
     <value>默认：已连接的设备</value>
   </data>
+  <data name="Defines it once in the Networks tab, so other access points can broadcast it too" xml:space="preserve">
+    <value>在“网络”选项卡中统一定义一次，其他接入点也可以广播它</value>
+  </data>
   <data name="Delete" xml:space="preserve">
     <value>删除</value>
   </data>
@@ -974,6 +983,12 @@
   </data>
   <data name="Deleted {0} ports." xml:space="preserve">
     <value>已删除 {0} 个端口。</value>
+  </data>
+  <data name="Deleted {0}, also from 1 device." xml:space="preserve">
+    <value>已删除 {0}，并从 1 台设备中移除。</value>
+  </data>
+  <data name="Deleted {0}, also from {1} devices." xml:space="preserve">
+    <value>已删除 {0}，并从 {1} 台设备中移除。</value>
   </data>
   <data name="Deleted {0}." xml:space="preserve">
     <value>已删除 {0}。</value>
@@ -1142,6 +1157,9 @@
   </data>
   <data name="Edit" xml:space="preserve">
     <value>编辑</value>
+  </data>
+  <data name="Edit SSID" xml:space="preserve">
+    <value>编辑 SSID</value>
   </data>
   <data name="Edit label" xml:space="preserve">
     <value>编辑标签</value>
@@ -1889,6 +1907,9 @@
   </data>
   <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
     <value>根据旧文件的描述，除网线外还创建了 {0} 条链路（拓扑图拥挤时可用工具栏中的图层隐藏某类内容）：</value>
+  </data>
+  <data name="Make shared" xml:space="preserve">
+    <value>设为共用</value>
   </data>
   <data name="Make them all members of {0}" xml:space="preserve">
     <value>将它们全部设为 {0} 的成员</value>
@@ -2931,8 +2952,14 @@
   <data name="Share" xml:space="preserve">
     <value>共享</value>
   </data>
+  <data name="Share SSID" xml:space="preserve">
+    <value>共用 SSID</value>
+  </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>分享链路类型和端口类型</value>
+  </data>
+  <data name="Shared SSIDs" xml:space="preserve">
+    <value>共用的 SSID</value>
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>在文字后面显示卡片</value>
@@ -3372,6 +3399,9 @@
   <data name="Tick the rows to delete, or click one, then press Delete." xml:space="preserve">
     <value>勾选要删除的行，或单击某一行后按 Delete。</value>
   </data>
+  <data name="Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
+    <value>勾选此设备广播的 SSID。名称和网络在“网络”选项卡中编辑，对所有设备同时生效。</value>
+  </data>
   <data name="Title" xml:space="preserve">
     <value>标题</value>
   </data>
@@ -3576,6 +3606,9 @@
   <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
     <value>来自 {0} 的 Wi-Fi（{1}）</value>
   </data>
+  <data name="Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points." xml:space="preserve">
+    <value>由多个接入点广播的 Wi-Fi 名称。在这里各定义一次，然后在接入点的 Wi-Fi 部分勾选。</value>
+  </data>
   <data name="Wide (60 px, like SFP)" xml:space="preserve">
     <value>宽（60 px，类似 SFP）</value>
   </data>
@@ -3677,6 +3710,9 @@
   </data>
   <data name="all from the theme" xml:space="preserve">
     <value>全部来自主题</value>
+  </data>
+  <data name="an SSID needs a name" xml:space="preserve">
+    <value>SSID 需要名称</value>
   </data>
   <data name="an item's columns must be 1–{0}" xml:space="preserve">
     <value>条目的列数必须为 1–{0}</value>
@@ -3869,6 +3905,9 @@
   </data>
   <data name="no redundancy" xml:space="preserve">
     <value>无冗余</value>
+  </data>
+  <data name="no shared SSID '{0}'" xml:space="preserve">
+    <value>没有共用的 SSID“{0}”</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>无（1、2、3…）</value>
@@ -4092,6 +4131,9 @@
   <data name="{0} and {1} more use {2}" xml:space="preserve">
     <value>{0} 和另外 {1} 个也使用 {2}</value>
   </data>
+  <data name="{0} broadcasts the shared SSID “{1}”, which the project doesn't define" xml:space="preserve">
+    <value>{0} 广播项目未定义的共用 SSID“{1}”</value>
+  </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} 条网线没有链路速率，因为旧文件未提供：请在编辑器中为每条网线设置。</value>
   </data>
@@ -4247,6 +4289,9 @@
   </data>
   <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
     <value>{1} 行中的 {0} 行 · 编辑期间保留 {2} 行</value>
+  </data>
+  <data name="{0} other devices with the same SSID use it now." xml:space="preserve">
+    <value>另有 {0} 台具有相同 SSID 的设备现在也使用它。</value>
   </data>
   <data name="{0} others" xml:space="preserve">
     <value>其他 {0} 个</value>
