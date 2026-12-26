@@ -231,8 +231,9 @@ public static class Inventory
         foreach (var (top, _) in p.Nodes.Select((n, i) => (n, i)).Where(x => x.n.Parent is null && x.n is DeviceNode or InternetNode)
                      .OrderBy(x => Layout.AutoPlace.Tier(x.n)).ThenBy(x => x.i))
             Walk(top, 0, top as DeviceNode, null, null);
-        // items whose parent is missing (Problems reports them), and items in a top-level node that isn't a card
-        foreach (var n in p.Nodes.Where(n => n is DeviceNode or InternetNode or ItemNode && !done.Contains(n.Id)))
+        // items whose parent is missing (Problems reports them), and items in a top-level node that isn't a card; not the boxes
+        // of a card (they picture something: the users, an app of a VM; not something of the lab of their own)
+        foreach (var n in p.Nodes.Where(n => n is DeviceNode or InternetNode or ItemNode && !done.Contains(n.Id) && !Layout.CardGrid.IsBox(p, n)))
         {
             done.Add(n.Id);
             rows.Add(Row(n, 0, null, null, null));

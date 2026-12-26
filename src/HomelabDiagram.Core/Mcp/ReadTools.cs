@@ -145,9 +145,21 @@ internal static class ReadTools
         }
         var panels = p.TopLevel.Where(n => n is TitleNode or VlanTableNode or LegendNode).Select(n => $"{n.Id} ({n.Kind})").ToList();
         var notes = p.TopLevel.OfType<NoteNode>().Select(n => $"{n.Id} \"{Short(n.DisplayName, 40)}\"").ToList();
+        var cards = p.TopLevel.OfType<CardNode>().Select(c => $"{c.Id} \"{Short(c.Name, 40)}\" ({CardSummary(p, c)})").ToList();
         if (panels.Count > 0) sb.Append("\nPanels: ").AppendJoin(", ", panels).Append('\n');
         if (notes.Count > 0) sb.Append(panels.Count > 0 ? "" : "\n").Append("Notes: ").AppendJoin(", ", notes).Append('\n');
+        if (cards.Count > 0) sb.Append(panels.Count + notes.Count > 0 ? "" : "\n").Append("Cards: ").AppendJoin(", ", cards).Append('\n');
         return sb.ToString();
+    }
+
+    /// <summary>What a card holds: "6 rows, 13 boxes", "text", "empty".</summary>
+    private static string CardSummary(Project p, CardNode c)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(c.Text)) parts.Add("text");
+        if (c.Rows.Count > 0) parts.Add(Count(c.Rows.Count, "row"));
+        if (Layout.CardGrid.Boxes(p, c.Id).Count is > 0 and var boxes) parts.Add(Count(boxes, "box", "boxes"));
+        return parts.Count == 0 ? "empty" : string.Join(", ", parts);
     }
 
     private static string Counts(Project p)
@@ -155,8 +167,8 @@ internal static class ReadTools
         int Of<T>() => p.Nodes.Count(n => n is T);
         var parts = new List<string>
         {
-            Count(Of<DeviceNode>(), "device"), Count(Of<ItemNode>(), "item"), Count(Of<ZoneNode>(), "zone"),
-            Count(Of<GroupNode>(), "group"), Count(Of<AreaNode>(), "area"), Count(Of<NoteNode>(), "note"),
+            Count(Of<DeviceNode>(), "device"), Count(p.Nodes.Count(n => n is ItemNode && !Layout.CardGrid.IsBox(p, n)), "item"), Count(Of<ZoneNode>(), "zone"),
+            Count(Of<GroupNode>(), "group"), Count(Of<AreaNode>(), "area"), Count(Of<NoteNode>(), "note"), Count(Of<CardNode>(), "card"),
         };
         var links = p.Links.GroupBy(l => l.Kind).OrderBy(g => g.Key).Select(g => $"{g.Count()} {KindName(g.Key)}").ToList();
         return $"Counts: {string.Join(", ", parts)}; {Count(p.Links.Count, "link")}{(links.Count > 0 ? $" ({string.Join(", ", links)})" : "")}; {Count(p.Vlans.Count, "network")}.";

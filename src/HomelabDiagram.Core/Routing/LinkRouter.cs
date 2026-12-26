@@ -30,6 +30,8 @@ public static class LinkRouter
 {
     /// <summary>The stub a line leaves an edge with, and the distance it keeps from a box it goes round.</summary>
     private const double Gap = 24;
+    /// <summary>The stub a line leaves a box in a card with, towards another box of the card (the gaps between them are narrower).</summary>
+    private const double BoxStub = 16;
     /// <summary>Distance between ends that share an edge, and between lines side by side.</summary>
     private const double Spread = 14;
     /// <summary>Ends keep this far from a corner (cards have rounded corners).</summary>
@@ -55,6 +57,8 @@ public static class LinkRouter
         public required string Card;
         public required bool Nested;
         public bool Item;
+        /// <summary>A box in a card: to another box of the same card, it is left and reached on any side, as a card.</summary>
+        public bool CardBox;
         public NodeLayout? Layout;
         public PortAnchor? Anchor;
         public PortSide Side;
@@ -170,7 +174,7 @@ public static class LinkRouter
         }
         var top = DiagramLayout.TopLevelOf(p, r.Node);
         if (!layouts.TryGetValue(top, out var tl) || tl.Regions.FirstOrDefault(x => x.Id == r.Node) is not { } region) return null;
-        return new End { Ref = r, Box = tl.Abs(region.Rect), Card = top, Nested = true, Item = region.Kind == "item", Layout = tl };
+        return new End { Ref = r, Box = tl.Abs(region.Rect), Card = top, Nested = true, Item = region.Kind == "item" && !region.Box, CardBox = region.Box, Layout = tl };
     }
 
     // ---------------------------------------------------------------- edges
@@ -522,6 +526,22 @@ public static class LinkRouter
                 var o = side == PortSide.Top ? new Pt(p.X, r.Y - Gap) : new Pt(p.X + dx * Gap, p.Y + dy * Gap);
                 yield return new Approach(p, side, [p, o], side switch { PortSide.Top => Dir.Up, PortSide.Bottom => Dir.Down, PortSide.Left => Dir.Left, _ => Dir.Right },
                     facing < 0 ? 200 : 0, false);
+            }
+            yield break;
+        }
+        // a box in a card, to another box of the card: out of any side that doesn't face away, staying inside the card
+        if (e.CardBox && sameCard)
+        {
+            foreach (var side in new[] { PortSide.Top, PortSide.Bottom, PortSide.Left, PortSide.Right })
+            {
+                var (dx, dy) = side switch { PortSide.Top => (0, -1), PortSide.Bottom => (0, 1), PortSide.Left => (-1, 0), _ => (1, 0) };
+                var facing = dx * to.X + dy * to.Y;
+                var across = Math.Abs(dx != 0 ? to.Y : to.X);
+                if (facing < 0 && -facing > across * 0.3) continue;
+                var p = EdgePoint(e, side, (dx != 0 ? r.Cy : r.Cx) + shift);
+                var o = new Pt(p.X + dx * BoxStub, p.Y + dy * BoxStub);
+                yield return new Approach(p, side, [p, o], side switch { PortSide.Top => Dir.Up, PortSide.Bottom => Dir.Down, PortSide.Left => Dir.Left, _ => Dir.Right },
+                    facing < 0 ? 200 : 0, true);
             }
             yield break;
         }

@@ -89,6 +89,11 @@
                     <div class="port-detail" role="row">
                         <SelectField Label="@L["Type"]" Value="@TypeChoice(p)" Options="Types" ValueChanged="v => SetPort(p, Typed(p, v))" />
                         <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
+                        @if (Device.ShowPortRow)
+                        {
+                            <SelectField Label="@L["Jack on the card"]" Value="@(p.AtBottom ? "bottom" : "top")" Options="JackSides"
+                                         ValueChanged='v => SetPort(p, p with { Side = v == "bottom" ? JackSide.Bottom : null })' />
+                        }
                         @if (State.Project.Vlans.Count > 0)
                         {
                             <VlanPicker Label="@L["Tagged VLANs (trunk)"]" ShowUntagged="false" Vlans="State.Project.Vlans" Untagged="@p.Untagged" Tagged="p.Tagged"
@@ -126,6 +131,8 @@
         ("Rj45", "RJ45"), ("Sfp", "SFP / SFP+"), ("Coax", L["Coax"]), ("Other", L["Other (USB, serial, fiber…)"]),
         .. State.Project.PortTypes.Select(t => (Custom + t.Id, t.Name)),
     ];
+
+    private IEnumerable<(string, string)> JackSides => [("top", L["At the top"]), ("bottom", L["At the bottom"])];
 
     private string TypeChoice(Port p) => State.Project.PortTypeOf(p) is { } t ? Custom + t.Id : p.Type.ToString();
 

@@ -37,6 +37,7 @@ public static class NodeKinds
         GroupNode => "glyph-folder",
         ItemNode i => Template.ItemGlyph(i.Type),   // the same glyph the canvas draws for an item without an icon
         NoteNode => "glyph-note",
+        CardNode => "glyph-card",
         AreaNode => "glyph-area",
         VlanTableNode => "glyph-table",
         LegendNode => "glyph-legend",

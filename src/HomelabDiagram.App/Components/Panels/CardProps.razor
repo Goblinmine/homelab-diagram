@@ -1,0 +1,132 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Layout
+@using HomelabDiagram.App.Components.Fields
+@inherits NodePropsBase<CardNode>
+
+@* a card of the user's own: a title and a line under it, free text, a table of rows, boxes with arrows, a footnote *@
+@{
+    var c = Node;
+    var boxes = CardGrid.Boxes(State.Project, c.Id);
+}
+<section class="panel-section">
+    <TextField Label="@L["Title"]" Value="@c.Name" Placeholder="@L["e.g. {0}", L["Open to the internet"]]" ValueChanged='v => Set(c, c with { Name = v ?? "" })' />
+    <TextField Label="@L["Line under the title"]" Value="@c.Note" Placeholder="@L["e.g. {0}", L["port forwards on the firewall"]]" ValueChanged="v => Set(c, c with { Note = v })" />
+    <TextField Label="@L["Text"]" Multiline Value="@c.Text" Hint="@L["Free text under the title. Line breaks are kept."]" ValueChanged="v => Set(c, c with { Text = v })" />
+</section>
+
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Rows"] <span class="count">@c.Rows.Count</span></h3>
+        <button type="button" class="btn ghost small" disabled="@(c.Rows.Count >= Command.MaxCardRows)"
+                @onclick='() => Set(c, c with { Rows = c.Rows.Add(new CardRow { Name = L["Row"] }) })'>@L["Add row"]</button>
+    </div>
+    @if (c.Rows.Count == 0)
+    {
+        <p class="empty-inline">@L["A table under the text, one row each: a port forward with its port, where it goes and TCP or UDP, a backup job, a rule."]</p>
+    }
+    @for (var i = 0; i < c.Rows.Count; i++)
+    {
+        var idx = i;
+        var row = c.Rows[i];
+        <details class="item">
+            <summary><span class="item-title">@(row.Key is { Length: > 0 } k ? $"{k} · {row.Name}" : row.Name)</span><span class="item-sub">@row.Note</span></summary>
+            <div class="item-body">
+                <TextField Label="@L["Key"]" Mono Value="@row.Key" Placeholder="@L["e.g. {0}", "80, 443"]" Hint="@L["The first column, in monospace: a port, a time, a number"]"
+                           ValueChanged="v => SetRow(c, idx, row with { Key = v })" />
+                <TextField Label="@L["Name"]" Value="@row.Name" ValueChanged='v => SetRow(c, idx, row with { Name = v ?? "" })' />
+                <TextField Label="@L["Note"]" Value="@row.Note" Placeholder="@L["e.g. {0}", L["every site of the domain"]]" ValueChanged="v => SetRow(c, idx, row with { Note = v })" />
+                <TextField Label="@L["Badges"]" Value="@string.Join(", ", row.Badges)" Placeholder="@L["e.g. {0}", "TCP, UDP"]"
+                           Hint="@L["Short words in pills at the end of the row, separated by commas. Each word keeps its colour."]"
+                           ValueChanged="v => SetRow(c, idx, row with { Badges = Words(v) })" />
+                <IconList Label="@L["Icon"]" Icons="@(row.Icon is null ? [] : [row.Icon])" Max="1"
+                          IconsChanged="v => SetRow(c, idx, row with { Icon = v.FirstOrDefault() })"
+                          Pick="() => PickIcon(n => SetRow(c, idx, row with { Icon = n }))" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(c, c with { Rows = Move(c.Rows, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(c, c with { Rows = c.Rows.RemoveAt(idx) })">@L["Delete row"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Boxes"] <span class="count">@boxes.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick="AddBox">@L["Add box"]</button>
+    </div>
+    @if (boxes.Count == 0)
+    {
+        <p class="empty-inline">@L["Boxes with arrows between them: who connects to whom, where the backups go. Add a box, then drag from the dot on it to another box to draw an arrow."]</p>
+    }
+    else
+    {
+        <ul class="details-list">
+            @foreach (var b in boxes)
+            {
+                var id = b.Id;
+                var shown = CardGrid.Shown(State.Project, b);
+                <li>
+                    <button type="button" class="details-row" @onclick="() => State.SelectNode(id)">
+                        <span class="details-row-name">@shown.Name</span>
+                        <span class="muted">@(b.Of is { } of && State.Project.Find(of) is { } target ? L["stands for {0}", target.DisplayName].Value : shown.Note)</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+    <SelectField Label="@L["Add a box for…"]" Value="@null" Options="Targets" AllowEmpty EmptyText="@L["Choose a card or item"]"
+                 Hint="@L["A box that stands for a card or item of the diagram: it shows its name, icon and note, and follows when they change."]"
+                 ValueChanged="AddBoxFor" />
+    @if (boxes.Count > 1)
+    {
+        <SelectField Label="@L["Arrange boxes"]" Value="@((c.Direction ?? FlowDirection.Down) == FlowDirection.Right ? "right" : "down")"
+                     Options="@(Loc([("down", N("From the top down")), ("right", N("From left to right"))]))"
+                     Hint="@L["Which way boxes without a place of their own follow the arrows. Drag a box to give it a place."]"
+                     ValueChanged='v => Set(c, c with { Direction = v == "right" ? FlowDirection.Right : null })' />
+        @if (boxes.Any(b => b.Cell is not null))
+        {
+            <div class="button-row">
+                <button type="button" class="btn ghost small" @onclick="Arrange">@L["Arrange along the arrows"]</button>
+            </div>
+        }
+    }
+</section>
+
+<section class="panel-section">
+    <TextField Label="@L["Footnote"]" Value="@c.Footer" Hint="@L["The last line of the card, under everything"]" ValueChanged="v => Set(c, c with { Footer = v })" />
+</section>
+
+@code {
+    private void SetRow(CardNode c, int idx, CardRow row) => Set(c, c with { Rows = c.Rows.SetItem(idx, row) });
+
+    /// <summary>"TCP, UDP" → the badges; empty words left out.</summary>
+    private static System.Collections.Immutable.ImmutableList<string> Words(string? text) =>
+        [.. (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    /// <summary>Devices and items of the diagram a box can stand for (not boxes themselves), named by where they are.</summary>
+    private IEnumerable<(string, string)> Targets =>
+        State.Project.Nodes.Where(n => n is DeviceNode || n is ItemNode i && !CardGrid.IsBox(State.Project, i))
+            .Select(n => (n.Id, string.Join(" › ", State.Ancestors(n.Id).Reverse().Select(a => State.Project.Find(a)!.DisplayName).Append(n.DisplayName))));
+
+    private void AddBox() => Add(new ItemNode { Id = "", Parent = Node.Id, Name = L["Box"] });
+
+    private void AddBoxFor(string? target)
+    {
+        if (target is null || State.Project.Find(target) is not { } of) return;
+        // the name, icons, type and note come from what it stands for while the box leaves them empty
+        Add(new ItemNode { Id = Ids.NewNodeId(State.Project, $"{Node.Id}-{Ids.Slug(of.DisplayName)}"), Parent = Node.Id, Name = "", Of = target });
+    }
+
+    private void Add(ItemNode box)
+    {
+        var r = State.Dispatch(new AddNode { Node = box });
+        if (r.Ok) State.SelectNode(r.Created[0]);
+    }
+
+    private void Arrange()
+    {
+        if (Cards.Arrange(State.Project, Node.Id) is { } arrange) State.Dispatch(arrange);
+    }
+}

@@ -1497,8 +1497,8 @@
   <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
     <value>媒体流程已保留为备注：文件中没有任何内容以其步骤名称命名。</value>
   </data>
-  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
-    <value>端口转发已保留为备注：文件中没有可供绘制的互联网部分。</value>
+  <data name="Listed the port forwards in the card &quot;Open to the internet&quot; only: the file has no internet section to draw them from." xml:space="preserve">
+    <value>端口转发仅列在卡片 “Open to the internet” 中：文件中没有可供绘制的互联网部分。</value>
   </data>
   <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
     <value>这些备份任务已保留为备注，因为其源或目标未指向文件中的任何条目：{0}。</value>
@@ -2211,11 +2211,11 @@
   <data name="Port" xml:space="preserve">
     <value>端口</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
-    <value>端口转发保留在备注 “Open to the internet” 中，因为文件中没有按其指向的名称命名的内容：{0}。</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>端口转发仅在卡片 “Open to the internet” 中，因为文件中没有按其指向的名称命名的内容：{0}。</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
-    <value>端口转发保留在备注 “Open to the internet” 中，因为其指向的名称匹配多个条目：{0}。</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>端口转发仅在卡片 “Open to the internet” 中，因为其指向的名称匹配多个条目：{0}。</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>端口网络标记</value>

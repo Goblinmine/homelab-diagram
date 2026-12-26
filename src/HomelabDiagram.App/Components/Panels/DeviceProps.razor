@@ -56,6 +56,12 @@
                 <SelectField Label="@L["Port order"]" Value="@PortOrderKey(d)" Options="PortOrders"
                              ValueChanged="v => Set(d, d with { PortOrder = v == RowsKey ? PortOrder.Rows : null })" />
             }
+            @if (d.Ports.Count > 0)
+            {
+                <SelectField Label="@L["Jacks"]" Value="@JackSideKey(d)" Options="JackSides(d)"
+                             Hint="@L["At the bottom: under the hardware and services, like a firewall's LAN ports cabled down to the switch. Each port can have its own in its details."]"
+                             ValueChanged="v => SetJackSides(d, v)" />
+            }
         }
     }
     <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
@@ -174,6 +180,11 @@
     else
     {
         <p class="area-inside">@string.Join(", ", inside.Select(n => n.DisplayName))</p>
+        @if (d.Hardware.Count > 0 || d.Services.Count > 0 || d.ItemsAt is not null)
+        {
+            <SelectField Label="@L["Place on the card"]" Value="@ItemsAtKey(d)" Options="ItemsAtOptions"
+                         ValueChanged="v => Set(d, d with { ItemsAt = ParseItemsAt(v) })" />
+        }
     }
     <div class="button-row">
         <button type="button" class="btn ghost small" @onclick="() => AddChild(TemplateSet.BuiltIn.ContainerFor(State.Project, d.Id).Create() with { Parent = d.Id })">@L["Add container or app"]</button>
@@ -193,6 +204,40 @@
 
 @code {
     private const string RowsKey = "rows";
+
+    // where the jacks of the port row sit: all at the top, all at the bottom, or some of each (set per port)
+    private const string MixedKey = "mixed";
+    private static string JackSideKey(DeviceNode d) =>
+        d.Ports.All(p => p.AtBottom) ? "bottom" : d.Ports.Any(p => p.AtBottom) ? MixedKey : "top";
+    private IEnumerable<(string, string)> JackSides(DeviceNode d) =>
+    [
+        ("top", L["At the top, beside the model"]), ("bottom", L["At the bottom of the card"]),
+        .. JackSideKey(d) == MixedKey ? new[] { (MixedKey, L["Some at the top, some at the bottom"].Value) } : [],
+    ];
+    private void SetJackSides(DeviceNode d, string? v)
+    {
+        if (v is not ("top" or "bottom")) return;
+        Set(d, d with { Ports = [.. d.Ports.Select(p => p with { Side = v == "bottom" ? JackSide.Bottom : null })] });
+    }
+
+    // where the items and zones go, next to the hardware and the services
+    private static string ItemsAtKey(DeviceNode d) => d.ItemsAt switch
+    {
+        ItemsAt.BelowServices => "belowServices",
+        ItemsAt.Below => "below",
+        _ => "side",
+    };
+    private static ItemsAt? ParseItemsAt(string? v) => v switch
+    {
+        "belowServices" => ItemsAt.BelowServices,
+        "below" => ItemsAt.Below,
+        _ => null,
+    };
+    private IEnumerable<(string, string)> ItemsAtOptions =>
+    [
+        ("side", L["Beside the hardware and services"]), ("belowServices", L["Under the services (hardware on the left)"]),
+        ("below", L["Under the hardware and services"]),
+    ];
     private static string PortOrderKey(DeviceNode d) => d.PortOrder == PortOrder.Rows ? RowsKey : "columns";
     private IEnumerable<(string, string)> PortOrders =>
         [("columns", L["1 above 2 (odd ports on top)"]), (RowsKey, L["First half on top (1–24 above 25–48)"])];

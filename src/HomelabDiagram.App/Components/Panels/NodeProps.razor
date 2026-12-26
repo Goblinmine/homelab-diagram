@@ -1,4 +1,5 @@
 @using HomelabDiagram.Core.Model
+@inject HomelabDiagram.App.Services.EditorState State
 
 @* the form for the selected node, one per kind; PropertyPanel gives this a new instance per node (@key), so a form's own
    state (the open Wi-Fi row) starts again for each node. Shared helpers: NodePropsBase. *@
@@ -7,8 +8,14 @@
     case DeviceNode d:
         <DeviceProps Node="d" />
         break;
+    case ItemNode g when HomelabDiagram.Core.Layout.CardGrid.IsBox(State.Project, g):
+        <BoxProps Node="g" />
+        break;
     case ItemNode g:
         <ItemProps Node="g" />
+        break;
+    case CardNode c:
+        <CardProps Node="c" />
         break;
     case AreaNode ar:
         <AreaProps Node="ar" />

@@ -45,6 +45,8 @@ public sealed record Theme
     public required string UsageTrack { get; init; }
     /// <summary>A pool's usage bar from 85 % used.</summary>
     public required string UsageWarn { get; init; }
+    /// <summary>The colours of the badges in a card's table (TCP, UDP…): each new word in a card takes the next one.</summary>
+    public List<string> Badges { get; init; } = [];
     public Dictionary<string, double> SpeedWidths { get; init; } = [];
     public double TrunkExtra { get; init; } = 3.4;
 

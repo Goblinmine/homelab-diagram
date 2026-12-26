@@ -114,8 +114,20 @@
   <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
     <value>A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side</value>
   </data>
+  <data name="A box that stands for a card or item of the diagram: it shows its name, icon and note, and follows when they change." xml:space="preserve">
+    <value>A box that stands for a card or item of the diagram: it shows its name, icon and note, and follows when they change.</value>
+  </data>
   <data name="A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip." xml:space="preserve">
     <value>A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip.</value>
+  </data>
+  <data name="A card of your own: text, a table of rows, or boxes with arrows between them (who connects to whom)" xml:space="preserve">
+    <value>A card of your own: text, a table of rows, or boxes with arrows between them (who connects to whom)</value>
+  </data>
+  <data name="A card or item of the diagram: the box shows its name, icon and note where you leave them empty, and follows when they change." xml:space="preserve">
+    <value>A card or item of the diagram: the box shows its name, icon and note where you leave them empty, and follows when they change.</value>
+  </data>
+  <data name="A card that lists what is open to the internet: one row per port forward" xml:space="preserve">
+    <value>A card that lists what is open to the internet: one row per port forward</value>
   </data>
   <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
     <value>A cluster has no cables of its own: its nodes do.</value>
@@ -162,6 +174,9 @@
   <data name="A table to paste into a wiki or a README." xml:space="preserve">
     <value>A table to paste into a wiki or a README.</value>
   </data>
+  <data name="A table under the text, one row each: a port forward with its port, where it goes and TCP or UDP, a backup job, a rule." xml:space="preserve">
+    <value>A table under the text, one row each: a port forward with its port, where it goes and TCP or UDP, a backup job, a rule.</value>
+  </data>
   <data name="A zone can go into any device." xml:space="preserve">
     <value>A zone can go into any device.</value>
   </data>
@@ -185,6 +200,9 @@
   </data>
   <data name="Add SSID" xml:space="preserve">
     <value>Add SSID</value>
+  </data>
+  <data name="Add a box for…" xml:space="preserve">
+    <value>Add a box for…</value>
   </data>
   <data name="Add a cable to the bond" xml:space="preserve">
     <value>Add a cable to the bond</value>
@@ -230,6 +248,9 @@
   </data>
   <data name="Add bend here" xml:space="preserve">
     <value>Add bend here</value>
+  </data>
+  <data name="Add box" xml:space="preserve">
+    <value>Add box</value>
   </data>
   <data name="Add container" xml:space="preserve">
     <value>Add container</value>
@@ -426,8 +447,17 @@
   <data name="Arrange" xml:space="preserve">
     <value>Arrange</value>
   </data>
+  <data name="Arrange along the arrows" xml:space="preserve">
+    <value>Arrange along the arrows</value>
+  </data>
+  <data name="Arrange boxes" xml:space="preserve">
+    <value>Arrange boxes</value>
+  </data>
   <data name="Arrange everything automatically" xml:space="preserve">
     <value>Arrange everything automatically</value>
+  </data>
+  <data name="Arrange {0}" xml:space="preserve">
+    <value>Arrange {0}</value>
   </data>
   <data name="Arranged as" xml:space="preserve">
     <value>Arranged as</value>
@@ -443,6 +473,9 @@
   </data>
   <data name="Assistant: add area {0}" xml:space="preserve">
     <value>Assistant: add area {0}</value>
+  </data>
+  <data name="Assistant: add card {0}" xml:space="preserve">
+    <value>Assistant: add card {0}</value>
   </data>
   <data name="Assistant: add device {0}" xml:space="preserve">
     <value>Assistant: add device {0}</value>
@@ -504,11 +537,26 @@
   <data name="Assistant: {0}" xml:space="preserve">
     <value>Assistant: {0}</value>
   </data>
+  <data name="At the bottom" xml:space="preserve">
+    <value>At the bottom</value>
+  </data>
+  <data name="At the bottom of the card" xml:space="preserve">
+    <value>At the bottom of the card</value>
+  </data>
+  <data name="At the bottom: under the hardware and services, like a firewall's LAN ports cabled down to the switch. Each port can have its own in its details." xml:space="preserve">
+    <value>At the bottom: under the hardware and services, like a firewall's LAN ports cabled down to the switch. Each port can have its own in its details.</value>
+  </data>
   <data name="At the end" xml:space="preserve">
     <value>At the end</value>
   </data>
   <data name="At the start" xml:space="preserve">
     <value>At the start</value>
+  </data>
+  <data name="At the top" xml:space="preserve">
+    <value>At the top</value>
+  </data>
+  <data name="At the top, beside the model" xml:space="preserve">
+    <value>At the top, beside the model</value>
   </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Autosave on</value>
@@ -525,11 +573,17 @@
   <data name="Background" xml:space="preserve">
     <value>Background</value>
   </data>
+  <data name="Badges" xml:space="preserve">
+    <value>Badges</value>
+  </data>
   <data name="Battery backup for your gear" xml:space="preserve">
     <value>Battery backup for your gear</value>
   </data>
   <data name="Below: a name and its type are enough; IP, network and what it is connected to are optional. Enter adds it and starts the next one, so you can type in your whole lab. Afterwards the diagram shows them arranged, with their cables." xml:space="preserve">
     <value>Below: a name and its type are enough; IP, network and what it is connected to are optional. Enter adds it and starts the next one, so you can type in your whole lab. Afterwards the diagram shows them arranged, with their cables.</value>
+  </data>
+  <data name="Beside the hardware and services" xml:space="preserve">
+    <value>Beside the hardware and services</value>
   </data>
   <data name="Bond" xml:space="preserve">
     <value>Bond</value>
@@ -548,6 +602,15 @@
   </data>
   <data name="Border" xml:space="preserve">
     <value>Border</value>
+  </data>
+  <data name="Box" xml:space="preserve">
+    <value>Box</value>
+  </data>
+  <data name="Boxes" xml:space="preserve">
+    <value>Boxes</value>
+  </data>
+  <data name="Boxes with arrows between them: who connects to whom, where the backups go. Add a box, then drag from the dot on it to another box to draw an arrow." xml:space="preserve">
+    <value>Boxes with arrows between them: who connects to whom, where the backups go. Add a box, then drag from the dot on it to another box to draw an arrow.</value>
   </data>
   <data name="Bring to front" xml:space="preserve">
     <value>Bring to front</value>
@@ -629,6 +692,9 @@
   </data>
   <data name="Choose a card or chip" xml:space="preserve">
     <value>Choose a card or chip</value>
+  </data>
+  <data name="Choose a card or item" xml:space="preserve">
+    <value>Choose a card or item</value>
   </data>
   <data name="Choose a device" xml:space="preserve">
     <value>Choose a device</value>
@@ -1053,6 +1119,9 @@
   <data name="Dotted" xml:space="preserve">
     <value>Dotted</value>
   </data>
+  <data name="Dotted for what is outside the lab (users, websites), dashed for storage or anything else to set apart" xml:space="preserve">
+    <value>Dotted for what is outside the lab (users, websites), dashed for storage or anything else to set apart</value>
+  </data>
   <data name="Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows." xml:space="preserve">
     <value>Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows.</value>
   </data>
@@ -1317,6 +1386,9 @@
   <data name="Flow link" xml:space="preserve">
     <value>Flow link</value>
   </data>
+  <data name="Footnote" xml:space="preserve">
+    <value>Footnote</value>
+  </data>
   <data name="For AI tools" xml:space="preserve">
     <value>For AI tools</value>
   </data>
@@ -1350,14 +1422,23 @@
   <data name="Free text anywhere" xml:space="preserve">
     <value>Free text anywhere</value>
   </data>
+  <data name="Free text under the title. Line breaks are kept." xml:space="preserve">
+    <value>Free text under the title. Line breaks are kept.</value>
+  </data>
   <data name="From" xml:space="preserve">
     <value>From</value>
   </data>
   <data name="From its zone or device ({0})" xml:space="preserve">
     <value>From its zone or device ({0})</value>
   </data>
+  <data name="From left to right" xml:space="preserve">
+    <value>From left to right</value>
+  </data>
   <data name="From port" xml:space="preserve">
     <value>From port</value>
+  </data>
+  <data name="From the top down" xml:space="preserve">
+    <value>From the top down</value>
   </data>
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>From the zone or device it is in</value>
@@ -1370,6 +1451,9 @@
   </data>
   <data name="Give it a name first." xml:space="preserve">
     <value>Give it a name first.</value>
+  </data>
+  <data name="Gives the box the network's colour" xml:space="preserve">
+    <value>Gives the box the network's colour</value>
   </data>
   <data name="Gives the frame the network's colour" xml:space="preserve">
     <value>Gives the frame the network's colour</value>
@@ -1596,6 +1680,12 @@
   <data name="Its look comes from its link type: change it in the Project tab under Link types." xml:space="preserve">
     <value>Its look comes from its link type: change it in the Project tab under Link types.</value>
   </data>
+  <data name="Jack on the card" xml:space="preserve">
+    <value>Jack on the card</value>
+  </data>
+  <data name="Jacks" xml:space="preserve">
+    <value>Jacks</value>
+  </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
   </data>
@@ -1610,9 +1700,6 @@
   </data>
   <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
     <value>Kept the media pipeline as a note: nothing in the file goes by the names of its steps.</value>
-  </data>
-  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
-    <value>Kept the port forwards as a note: the file has no internet section to draw them from.</value>
   </data>
   <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
     <value>Kept these backup jobs in a note, because their source or target names nothing in the file: {0}.</value>
@@ -1701,6 +1788,9 @@
   <data name="Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet." xml:space="preserve">
     <value>Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet.</value>
   </data>
+  <data name="Left out these links of the media pipeline, because their key doesn't name two of its entries: {0}." xml:space="preserve">
+    <value>Left out these links of the media pipeline, because their key doesn't name two of its entries: {0}.</value>
+  </data>
   <data name="Legend" xml:space="preserve">
     <value>Legend</value>
   </data>
@@ -1724,6 +1814,9 @@
   </data>
   <data name="Line at the top of the zone" xml:space="preserve">
     <value>Line at the top of the zone</value>
+  </data>
+  <data name="Line under the title" xml:space="preserve">
+    <value>Line under the title</value>
   </data>
   <data name="Line width = speed" xml:space="preserve">
     <value>Line width = speed</value>
@@ -1769,6 +1862,9 @@
   </data>
   <data name="Links are drawn in the diagram: change them there." xml:space="preserve">
     <value>Links are drawn in the diagram: change them there.</value>
+  </data>
+  <data name="Listed the port forwards in the card &quot;Open to the internet&quot; only: the file has no internet section to draw them from." xml:space="preserve">
+    <value>Listed the port forwards in the card "Open to the internet" only: the file has no internet section to draw them from.</value>
   </data>
   <data name="Lists every network with subnet and policy" xml:space="preserve">
     <value>Lists every network with subnet and policy</value>
@@ -1847,6 +1943,9 @@
   </data>
   <data name="Made 1 link besides the cables from what the old file describes:" xml:space="preserve">
     <value>Made 1 link besides the cables from what the old file describes:</value>
+  </data>
+  <data name="Made the media pipeline a card with {0} boxes and {1} arrows between them, as the old tool drew it." xml:space="preserve">
+    <value>Made the media pipeline a card with {0} boxes and {1} arrows between them, as the old tool drew it.</value>
   </data>
   <data name="Made them members of {0}." xml:space="preserve">
     <value>Made them members of {0}.</value>
@@ -1934,6 +2033,9 @@
   </data>
   <data name="Move without snapping" xml:space="preserve">
     <value>Move without snapping</value>
+  </data>
+  <data name="Move {0}" xml:space="preserve">
+    <value>Move {0}</value>
   </data>
   <data name="Move “{0}” to…" xml:space="preserve">
     <value>Move “{0}” to…</value>
@@ -2121,6 +2223,9 @@
   <data name="Nothing" xml:space="preserve">
     <value>Nothing</value>
   </data>
+  <data name="Nothing (a box of its own)" xml:space="preserve">
+    <value>Nothing (a box of its own)</value>
+  </data>
   <data name="Nothing in this diagram yet" xml:space="preserve">
     <value>Nothing in this diagram yet</value>
   </data>
@@ -2178,6 +2283,9 @@
   <data name="One row per app in a container (e.g. Docker), or per dataset or share in a storage pool." xml:space="preserve">
     <value>One row per app in a container (e.g. Docker), or per dataset or share in a storage pool.</value>
   </data>
+  <data name="One row per app when the box stands for several (the *arr apps, the download clients)." xml:space="preserve">
+    <value>One row per app when the box stands for several (the *arr apps, the download clients).</value>
+  </data>
   <data name="One row per dataset or share, with SMB, NFS or its size as the note." xml:space="preserve">
     <value>One row per dataset or share, with SMB, NFS or its size as the note.</value>
   </data>
@@ -2219,6 +2327,9 @@
   </data>
   <data name="Open the release version" xml:space="preserve">
     <value>Open the release version</value>
+  </data>
+  <data name="Open to the internet" xml:space="preserve">
+    <value>Open to the internet</value>
   </data>
   <data name="Open {0} in a new tab" xml:space="preserve">
     <value>Open {0} in a new tab</value>
@@ -2340,6 +2451,9 @@
   <data name="Picture" xml:space="preserve">
     <value>Picture</value>
   </data>
+  <data name="Place on the card" xml:space="preserve">
+    <value>Place on the card</value>
+  </data>
   <data name="Places" xml:space="preserve">
     <value>Places</value>
   </data>
@@ -2376,11 +2490,14 @@
   <data name="Port" xml:space="preserve">
     <value>Port</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
-    <value>Port forwards kept in the note "Open to the internet", because nothing in the file goes by the name they point to: {0}.</value>
+  <data name="Port forwards" xml:space="preserve">
+    <value>Port forwards</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
-    <value>Port forwards kept in the note "Open to the internet", because the name they point to fits several items: {0}.</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>Port forwards only in the card "Open to the internet", because nothing in the file goes by the name they point to: {0}.</value>
+  </data>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>Port forwards only in the card "Open to the internet", because the name they point to fits several items: {0}.</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>Port network ticks</value>
@@ -2715,6 +2832,9 @@
   <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
     <value>Router / firewall with WAN and LAN ports</value>
   </data>
+  <data name="Row" xml:space="preserve">
+    <value>Row</value>
+  </data>
   <data name="Rows" xml:space="preserve">
     <value>Rows</value>
   </data>
@@ -2898,6 +3018,9 @@
   <data name="Share link and port types" xml:space="preserve">
     <value>Share link and port types</value>
   </data>
+  <data name="Short words in pills at the end of the row, separated by commas. Each word keeps its colour." xml:space="preserve">
+    <value>Short words in pills at the end of the row, separated by commas. Each word keeps its colour.</value>
+  </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
   </data>
@@ -3015,6 +3138,9 @@
   <data name="Solid" xml:space="preserve">
     <value>Solid</value>
   </data>
+  <data name="Some at the top, some at the bottom" xml:space="preserve">
+    <value>Some at the top, some at the bottom</value>
+  </data>
   <data name="Sort by {0}" xml:space="preserve">
     <value>Sort by {0}</value>
   </data>
@@ -3026,6 +3152,9 @@
   </data>
   <data name="Split into {0} cables." xml:space="preserve">
     <value>Split into {0} cables.</value>
+  </data>
+  <data name="Stands for" xml:space="preserve">
+    <value>Stands for</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Start a new, empty diagram</value>
@@ -3150,6 +3279,9 @@
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
   </data>
+  <data name="The box {0} stands for “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>The box {0} stands for “{1}”, which isn't in the diagram</value>
+  </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>The browser blocked the clipboard.</value>
   </data>
@@ -3201,6 +3333,9 @@
   <data name="The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names." xml:space="preserve">
     <value>The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names.</value>
   </data>
+  <data name="The first column, in monospace: a port, a time, a number" xml:space="preserve">
+    <value>The first column, in monospace: a port, a time, a number</value>
+  </data>
   <data name="The first time the assistant uses the diagram, this tab asks you to allow it. What it reads is sent to that assistant's provider." xml:space="preserve">
     <value>The first time the assistant uses the diagram, this tab asks you to allow it. What it reads is sent to that assistant's provider.</value>
   </data>
@@ -3218,6 +3353,9 @@
   </data>
   <data name="The items inside it side by side. In a zone they are one below the other." xml:space="preserve">
     <value>The items inside it side by side. In a zone they are one below the other.</value>
+  </data>
+  <data name="The last line of the card, under everything" xml:space="preserve">
+    <value>The last line of the card, under everything</value>
   </data>
   <data name="The link between {0} and {1} has the link type “{2}”, but only console links take one" xml:space="preserve">
     <value>The link between {0} and {1} has the link type “{2}”, but only console links take one</value>
@@ -3384,6 +3522,12 @@
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
   </data>
+  <data name="Under the hardware and services" xml:space="preserve">
+    <value>Under the hardware and services</value>
+  </data>
+  <data name="Under the services (hardware on the left)" xml:space="preserve">
+    <value>Under the services (hardware on the left)</value>
+  </data>
   <data name="Undo" xml:space="preserve">
     <value>Undo</value>
   </data>
@@ -3507,6 +3651,9 @@
   <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
     <value>Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other.</value>
   </data>
+  <data name="Which way boxes without a place of their own follow the arrows. Drag a box to give it a place." xml:space="preserve">
+    <value>Which way boxes without a place of their own follow the arrows. Drag a box to give it a place.</value>
+  </data>
   <data name="Wi-Fi" xml:space="preserve">
     <value>Wi-Fi</value>
   </data>
@@ -3582,6 +3729,9 @@
   <data name="access link, coloured by network" xml:space="preserve">
     <value>access link, coloured by network</value>
   </data>
+  <data name="add text, rows or boxes in the panel, then drag from a box to another to link them" xml:space="preserve">
+    <value>add text, rows or boxes in the panel, then drag from a box to another to link them</value>
+  </data>
   <data name="all from the theme" xml:space="preserve">
     <value>all from the theme</value>
   </data>
@@ -3638,6 +3788,9 @@
   </data>
   <data name="e.g. {0}" xml:space="preserve">
     <value>e.g. {0}</value>
+  </data>
+  <data name="every site of the domain" xml:space="preserve">
+    <value>every site of the domain</value>
   </data>
   <data name="free" xml:space="preserve">
     <value>free</value>
@@ -3750,6 +3903,9 @@
   <data name="passthrough → TrueNAS" xml:space="preserve">
     <value>passthrough → TrueNAS</value>
   </data>
+  <data name="port forwards on the firewall" xml:space="preserve">
+    <value>port forwards on the firewall</value>
+  </data>
   <data name="port networks (tall = untagged)" xml:space="preserve">
     <value>port networks (tall = untagged)</value>
   </data>
@@ -3771,11 +3927,17 @@
   <data name="refused: {0}" xml:space="preserve">
     <value>refused: {0}</value>
   </data>
+  <data name="requests" xml:space="preserve">
+    <value>requests</value>
+  </data>
   <data name="reverse proxy · SSO" xml:space="preserve">
     <value>reverse proxy · SSO</value>
   </data>
   <data name="semi-static public IPv4" xml:space="preserve">
     <value>semi-static public IPv4</value>
+  </data>
+  <data name="stands for {0}" xml:space="preserve">
+    <value>stands for {0}</value>
   </data>
   <data name="tags {0}" xml:space="preserve">
     <value>tags {0}</value>
@@ -4016,6 +4178,9 @@
   </data>
   <data name="“{0}” is locked. Unlock it to move it (Ctrl+Shift+L)." xml:space="preserve">
     <value>“{0}” is locked. Unlock it to move it (Ctrl+Shift+L).</value>
+  </data>
+  <data name="“{0}” is no longer in the diagram." xml:space="preserve">
+    <value>“{0}” is no longer in the diagram.</value>
   </data>
   <data name="“{0}” isn't an IP address." xml:space="preserve">
     <value>“{0}” isn't an IP address.</value>

@@ -182,6 +182,7 @@ public sealed class TemplateSet
         LegendNode => N("Legend"),
         TitleNode => N("Title"),
         NoteNode => N("Note"),
+        CardNode => N("Card"),
         // the place it was picked as; else what its name or its solid border (a rack) says
         AreaNode a => Current(a)?.Name ?? N("Area"),
         _ => n.Kind,

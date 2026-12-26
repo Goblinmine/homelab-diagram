@@ -1497,8 +1497,8 @@
   <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
     <value>Đã giữ media pipeline dưới dạng ghi chú: không có gì trong file mang tên các bước của nó.</value>
   </data>
-  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
-    <value>Đã giữ các chuyển tiếp cổng dưới dạng ghi chú: file không có phần internet để vẽ chúng từ đó.</value>
+  <data name="Listed the port forwards in the card &quot;Open to the internet&quot; only: the file has no internet section to draw them from." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ được liệt kê trong thẻ "Open to the internet": file không có phần internet để vẽ chúng từ đó.</value>
   </data>
   <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
     <value>Đã giữ các tác vụ sao lưu này trong một ghi chú, vì nguồn hoặc đích của chúng không nêu tên gì trong file: {0}.</value>
@@ -2211,11 +2211,11 @@
   <data name="Port" xml:space="preserve">
     <value>Cổng</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
-    <value>Các chuyển tiếp cổng được giữ trong ghi chú "Open to the internet", vì không có gì trong file mang tên mà chúng trỏ tới: {0}.</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ có trong thẻ "Open to the internet", vì không có gì trong file mang tên mà chúng trỏ tới: {0}.</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
-    <value>Các chuyển tiếp cổng được giữ trong ghi chú "Open to the internet", vì tên mà chúng trỏ tới khớp với nhiều mục: {0}.</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ có trong thẻ "Open to the internet", vì tên mà chúng trỏ tới khớp với nhiều mục: {0}.</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>Dấu chọn mạng của cổng</value>

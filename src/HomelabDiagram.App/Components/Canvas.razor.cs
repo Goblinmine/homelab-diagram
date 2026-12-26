@@ -31,6 +31,8 @@ public partial class Canvas
     private DotNetObjectReference<Canvas>? _ref;
 
     private const double Grid = 8;
+    /// <summary>How far inside a card's cell (which reaches into the gaps around it) the drop highlight is drawn.</summary>
+    private const double GapInCell = 24;
 
     // ---- gesture state
     private enum Gesture { None, MoveNodes, Reorder, Cable, Segment, Resize, Link, Label, Tile }
@@ -663,7 +665,14 @@ public partial class Canvas
         var moving = _pressedId is null ? null : State.Project.Find(_pressedId);
         if (moving is null) return;
         _drop = null;
-        foreach (var n in TopDown)
+        // a box of a card moves between the cells of its card only (onto a box: the two change places)
+        if (moving is ItemNode && State.Project.Find(moving.Parent ?? "") is CardNode && State.Layout.Nodes.TryGetValue(moving.Parent!, out var card))
+        {
+            var local = new Pt(p.X - card.X, p.Y - card.Y);
+            if (card.Regions.Where(r => r.Kind == "cell" && r.Rect.Contains(local)).OrderBy(r => r.Rect.W * r.Rect.H).FirstOrDefault() is { } cell)
+                _drop = (cell, card, new Slot(cell.Rect.Y, 0));
+        }
+        else foreach (var n in TopDown)
         {
             var local = new Pt(p.X - n.X, p.Y - n.Y);
             // the smallest place under the pointer that can take it (not itself or what is inside it; an item into an item only
@@ -678,6 +687,8 @@ public partial class Canvas
                 break;
             }
             if (!n.Bounds.Contains(p) || n.Node is AreaNode) continue;
+            // a card's boxes are made in the card (a VM dragged there would leave its host)
+            if (n.Node is CardNode) break;
             // anywhere else on a card that takes it: last into that card
             _drop = CardDrop(n, moving);
             break;
@@ -704,6 +715,11 @@ public partial class Canvas
         if (_drop is not { } d || _pressedId is null) return;
         var moving = State.Project.Find(_pressedId);
         if (moving is null) return;
+        if (d.Region.Kind == "cell")
+        {
+            if (Cards.PlaceBox(State.Project, moving.Id, d.Region.Column, d.Region.Row) is { } place) State.Dispatch(place);
+            return;
+        }
         var fromCard = TopOf(moving.Id);
         var container = d.Region.Container!;
         var index = d.Slot.Index;
@@ -1198,6 +1214,12 @@ public partial class Canvas
                 var r = id.Owner.Abs(target.Rect).Inflate(4);
                 sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"12\" fill=\"#3fb950\" fill-opacity=\"0.08\" stroke=\"#3fb950\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
             }
+            else if (_drop is { Region.Kind: "cell" } cell)
+            {
+                // a cell of the card: its place lights up (a box there changes places with the dragged one)
+                var r = cell.Owner.Abs(cell.Region.Rect).Inflate(-GapInCell);
+                sb.Append($"<rect x=\"{F(r.X)}\" y=\"{F(r.Y)}\" width=\"{F(r.W)}\" height=\"{F(r.H)}\" rx=\"10\" fill=\"{sel}\" fill-opacity=\"0.08\" stroke=\"{sel}\" stroke-width=\"2\" stroke-dasharray=\"6 4\" vector-effect=\"non-scaling-stroke\" pointer-events=\"none\"/>");
+            }
             else if (_drop is { } d)
             {
                 var r = d.Owner.Abs(d.Region.Rect);
@@ -1441,7 +1463,7 @@ public partial class Canvas
     private void Added(string id, Node node, bool reveal)
     {
         State.SelectNode(id);
-        var rename = node is DeviceNode or ItemNode or ZoneNode or GroupNode or NoteNode or AreaNode or TitleNode;
+        var rename = node is DeviceNode or ItemNode or ZoneNode or GroupNode or NoteNode or AreaNode or TitleNode or CardNode;
         _ = InvokeAsync(async () =>
         {
             if (reveal) await RevealAsync(id);

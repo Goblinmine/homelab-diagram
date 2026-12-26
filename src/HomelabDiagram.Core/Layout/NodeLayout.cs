@@ -12,6 +12,8 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     public (double Min, double Max)? SlideBottom { get; init; }
     /// <summary>The port's jack on a port row (local). Null for a port on the card's edge.</summary>
     public Rect? Jack { get; init; }
+    /// <summary>The jack sits in the port row at the bottom of its card: a cable to a card beside it leaves downwards.</summary>
+    public bool Below { get; init; }
     /// <summary>Where a click or a dropped cable counts as the jack: the jack and its label above.</summary>
     public Rect? JackHit => Jack is { } j ? new Rect(j.X - 2, j.Y - 8, j.W + 4, j.H + 16) : null;
     /// <summary>The frame drawn round a selected or highlighted jack.</summary>
@@ -38,6 +40,11 @@ public sealed record HitRegion(string Id, string Kind, Rect Rect)
     /// <summary>A device's service or hardware tile (kind "service" / "hardware", <see cref="Container"/> = the device): its
     /// place in the device's list. -1 for other regions.</summary>
     public int Index { get; init; } = -1;
+
+    /// <summary>A box in a card (kind "item"): links between boxes of one card reach it from any side, as a card.</summary>
+    public bool Box { get; init; }
+    /// <summary>A cell of a card's grid (kind "cell", <see cref="Container"/> = the card): its row; its column is <see cref="Column"/>.</summary>
+    public int Row { get; init; } = -1;
 
     public bool Takes(string kind) => Accepts is not null && Accepts.Split(' ').Contains(kind);
 }

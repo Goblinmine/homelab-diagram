@@ -28,6 +28,8 @@ public class LegacyLinkTests
 
     private static NoteNode? Note(Project p, string title) => p.Nodes.OfType<NoteNode>().FirstOrDefault(n => n.Text.StartsWith(title, StringComparison.Ordinal));
 
+    private static CardNode? Card(Project p, string title) => p.Nodes.OfType<CardNode>().FirstOrDefault(n => n.Name == title);
+
     /// <summary>The old tool's shape: a firewall with services, a server with grouped guests, other guests with pools.</summary>
     private const string OldShape = """
         meta: {title: "Lab", domain: "example.org"}
@@ -104,11 +106,14 @@ public class LegacyLinkTests
         Assert.Equal(4, forwards.Count);
         // what a forward is for goes into the target's notes
         Assert.Contains("Port forward 80, 443/tcp: every site", p.Find(forwards[0].B.Node)!.Notes);
-        // a name two containers have, and a name nothing has, stay in the note, and the report says why
-        var note = Note(p, "Open to the internet")!;
-        Assert.Contains("3000/tcp → Log shipper", note.Text);
-        Assert.Contains("9000/tcp → Gateway API", note.Text);
-        Assert.DoesNotContain("Traefik", note.Text);
+        // every forward is a row of the card "Open to the internet", as the old tool drew it: port, target, what for, protocols
+        var card = Card(p, "Open to the internet")!;
+        Assert.Equal(7, card.Rows.Count);
+        Assert.Equal(("80, 443", "Traefik", "every site"), (card.Rows[0].Key, card.Rows[0].Name, card.Rows[0].Note));
+        Assert.Equal(["TCP"], card.Rows[0].Badges);
+        Assert.Equal(["TCP", "UDP"], card.Rows[3].Badges);
+        Assert.Null(Note(p, "Open to the internet"));
+        // a name two containers have, and a name nothing has, are only in the card, and the report says why
         Assert.True(Says(r, "because nothing in the file goes by the name they point to: 9000/tcp → Gateway API."));
         Assert.True(Says(r, "because the name they point to fits several items: 3000/tcp → Log shipper (box)."));
         Assert.False(Says(r, "draw them"));
@@ -162,7 +167,7 @@ public class LegacyLinkTests
     }
 
     [Fact]
-    public void Without_an_internet_section_the_forwards_stay_a_note()
+    public void Without_an_internet_section_the_forwards_are_only_in_the_card()
     {
         var r = Import("""
             vlans:
@@ -173,7 +178,7 @@ public class LegacyLinkTests
               - {port: "22", proto: "TCP", to: "pi"}
             """);
         Assert.DoesNotContain(r.Project.Links, l => l.Kind == LinkKind.Flow);
-        Assert.Contains("22/tcp → pi", Note(r.Project, "Open to the internet")!.Text);
+        Assert.Equal("22", Assert.Single(Card(r.Project, "Open to the internet")!.Rows).Key);
         Assert.True(Says(r, "no internet section"));
     }
 
@@ -199,6 +204,47 @@ public class LegacyLinkTests
         Assert.True(Says(r, "Media pipeline steps as Flow links: 5"));
         Assert.True(Says(r, "Mounts as Flow links from the host to the share: 3"));
         Assert.True(Says(r, "Made 12 links besides the cables"));
+    }
+
+    [Fact]
+    public void A_media_pipeline_that_lists_its_links_becomes_a_card_with_boxes_and_arrows()
+    {
+        // the old tool's last shape: who connects to whom in links (a_b: the lines of the why), entries outside the lab, a footnote
+        const string links = """
+                links:
+                  users_seerr: ["request"]
+                  seerr_arrs: ["adds the", "request"]
+                  arrs_qbit: ["sends torrent"]
+                  qbit_torrents: ["writes"]
+                  prowlarr_net: ["searches"]
+                  nothing_here: ["?"]
+                footnote: "made up"
+            """;
+        const string outside = """
+                  users:    {name: "users", sub: "browser"}
+                  indexers: {name: "indexer sites", sub: "torrent + Usenet"}
+            """;
+        var yaml = OldShape.Replace("      - {name: \"Radarr\", ip: \".54\"}\n", "      - {name: \"Radarr\", ip: \".54\"}\n" + links + "\n")
+            .Replace("    nodes:\n", "    nodes:\n" + outside + "\n");
+        var r = Import(yaml);
+        var p = r.Project;
+        var card = Card(p, "Media pipeline")!;
+        Assert.Equal("made up", card.Footer);
+        var boxes = p.Children(card.Id).OfType<ItemNode>().ToList();
+        Assert.Equal(["users", "indexer sites", "Seerr", "Prowlarr", "Jellyfin", "qBittorrent", "Media share", "Torrents share", "*arr apps"], boxes.Select(b => b.Name));
+        // outside the lab dotted, shares dashed; a box that is an item of the file stands for it, one that runs in it doesn't
+        Assert.Equal(BoxBorder.Dotted, boxes[0].Border);
+        Assert.Equal(BoxBorder.Dashed, boxes[6].Border);
+        Assert.Equal("Seerr", p.Find(boxes[2].Of!)!.DisplayName);
+        Assert.Null(boxes[3].Of);
+        Assert.Equal(["Sonarr", "Radarr"], boxes[8].Rows.Select(x => x.Name));
+        // an arrow per link between the boxes, the lines of its text as one label; no flows between the lab's own items
+        Assert.Equal(["users → Seerr [request]", "Seerr → *arr apps [adds the request]", "*arr apps → qBittorrent [sends torrent]",
+                      "qBittorrent → Torrents share [writes]", "Prowlarr → indexer sites [searches]"],
+            Links(p, LinkKind.Flow).Where(x => !x.StartsWith("Internet", StringComparison.Ordinal)));
+        Assert.True(Says(r, "Left out these links of the media pipeline, because their key doesn't name two of its entries: nothing_here."));
+        // boxes are no second copy of the lab's items: not in the inventory
+        Assert.DoesNotContain(Inventory.Rows(p), row => boxes.Any(b => b.Id == row.Id));
     }
 
     [Fact]

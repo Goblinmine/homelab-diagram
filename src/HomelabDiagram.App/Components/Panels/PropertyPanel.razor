@@ -165,5 +165,6 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private static string KindName(Node n) => NodeKinds.Of(n);
+    /// <summary>What the node is called; a box in a card is a box, whatever its type.</summary>
+    private string KindName(Node n) => HomelabDiagram.Core.Layout.CardGrid.IsBox(State.Project, n) ? N("Box") : NodeKinds.Of(n);
 }

@@ -131,6 +131,14 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "side": {
+                          "description": "Where the jack sits on a device that shows its ports as a row: in the row at the top (missing) or in a row at the bottom of the card, as a firewall's LAN ports under its hardware and services, cabled down to the switch. Ports without a row ignore it.",
+                          "enum": [
+                            "top",
+                            "bottom",
+                            null
+                          ]
                         }
                       },
                       "required": [
@@ -350,6 +358,15 @@
                     "type": [
                       "integer",
                       "null"
+                    ]
+                  },
+                  "itemsAt": {
+                    "description": "Where what runs inside (the items: VMs, containers, apps, pools, and the zones) goes: beside the services (missing), under the services with the hardware a column on the left (belowServices), or under the hardware and the services (below).",
+                    "enum": [
+                      "side",
+                      "belowServices",
+                      "below",
+                      null
                     ]
                   },
                   "ssids": {
@@ -808,6 +825,37 @@
                       }
                     }
                   },
+                  "cell": {
+                    "description": "In a card: the box's cell in the card's grid (0-based column and row). Missing: the editor places it, along the arrows between the boxes.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "column": {
+                        "type": "integer"
+                      },
+                      "row": {
+                        "type": "integer"
+                      }
+                    }
+                  },
+                  "border": {
+                    "description": "In a card: the box's border, dashed or dotted (something outside the lab: users, the indexer sites). Missing: solid.",
+                    "enum": [
+                      "solid",
+                      "dashed",
+                      "dotted",
+                      null
+                    ]
+                  },
+                  "of": {
+                    "description": "In a card: the device or item the box stands for (its id). What the box leaves out (name, icons, type, ref, note, host, rows) comes from it, so the box stays as that card is when it is renamed or changed.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "w": {
                     "description": "Width override for top-level nodes; null = the kind's default width.",
                     "type": [
@@ -1137,6 +1185,131 @@
                   },
                   "dashed": {
                     "type": "boolean"
+                  },
+                  "w": {
+                    "description": "Width override for top-level nodes; null = the kind's default width.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "locked": {
+                    "description": "Locked on the canvas (top-level nodes only): it can't be dragged, resized, nudged or box-selected, and arranging or making room leaves it where it is. Its name (a card's tab, an area's or a note's name, the lock badge of a panel) still selects it; what is inside it stays editable. Never drawn in an export.",
+                    "type": "boolean"
+                  },
+                  "notes": {
+                    "description": "Your own notes (where the credentials are, what to replace next…). Never drawn on the diagram.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "description": "Web UI or documentation link (http:// or https://). Not drawn; an unredacted SVG export links the card title to it.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "tags": {
+                    "description": "Short words to find things by (\"backup\", \"critical\"). Not drawn.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "fields": {
+                    "description": "Named values such as Serial, MAC, Warranty until (at most 30). A device card draws the fields marked show.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "description": "A named value on a node: \"Serial: 2130QWR123\", \"Warranty until: 2027-03\".",
+                      "$ref": "#/properties/templates/items/properties/node/anyOf/0/properties/fields/items"
+                    }
+                  }
+                }
+              },
+              {
+                "description": "A card of your own, for what the network's cards don't show: a title, a line under it, free text, a table of rows (the port forwards: port, where to, protocols) and boxes with arrows between them (who connects to whom, where the backups go). Its boxes are the items inside it, in a grid; the links between them are drawn inside the card.",
+                "properties": {
+                  "kind": {
+                    "const": "card"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "description": "The line under the title, e.g. \"who connects to whom · arrow = who opens the connection\".",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "text": {
+                    "description": "Free text under the title; line breaks are kept.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rows": {
+                    "description": "A table under the text, one row each (a port forward, a rule, a job): key, icon, name, note and badges.",
+                    "type": "array",
+                    "items": {
+                      "description": "A row of a card's table: \"80, 443 · Traefik · every *.example.com site · TCP UDP\".",
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "description": "The first column, in monospace: a port (\"80, 443\"), a time, a number.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "icon": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "badges": {
+                          "description": "Short words in pills at the end of the row: TCP, UDP, LAN…",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "footer": {
+                    "description": "The last line, under everything (a footnote).",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "direction": {
+                    "description": "Which way the editor lays out boxes that have no cell yet, along the arrows between them: down (missing) or right.",
+                    "enum": [
+                      "down",
+                      "right",
+                      null
+                    ]
                   },
                   "w": {
                     "description": "Width override for top-level nodes; null = the kind's default width.",
