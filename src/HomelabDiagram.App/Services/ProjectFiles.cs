@@ -138,21 +138,23 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         await AutosaveAsync();
     }
 
-    public async Task<string?> OpenAsync()
+    public async Task<(bool Opened, string? Error)> OpenAsync()
     {
-        var file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json,.yaml,.yml");
-        if (file is null) return null;
+        OpenedFile? file;
+        try { file = await js.Invoke<OpenedFile?>("openText", ".json,.homelab.json,application/json,.yaml,.yml"); }
+        catch (Microsoft.JSInterop.JSException e) { return (false, e.Message); }
+        if (file is null) return default;
+        if (file.Error is not null) return (false, l["Could not open {0}: {1}", file.Name, file.Error]);
         var yaml = file.Name.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".yml", StringComparison.OrdinalIgnoreCase);
-        // refuse files that are something else before they replace the open diagram
-        if (yaml ? !LegacyInventory.Looks(file.Text) : !ProjectJson.LooksLikeProject(file.Text))
-        {
-            state.Fail(yaml
-                ? l["{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.", file.Name]
-                : l["{0} is not a homelab-diagram project file, so nothing was opened.", file.Name]);
-            return null;
-        }
         try
         {
+            // refuse files that are something else before they replace the open diagram
+            if (yaml ? !LegacyInventory.Looks(file.Text) : !ProjectJson.LooksLikeProject(file.Text))
+            {
+                return (false, yaml
+                    ? l["{0} is not an inventory.yaml of the old tool, so nothing was opened. Open a .homelab.json project or an old inventory.yaml.", file.Name]
+                    : l["{0} is not a homelab-diagram project file, so nothing was opened.", file.Name]);
+            }
             if (yaml)
             {
                 var r = LegacyInventory.Import(file.Text);
@@ -168,15 +170,14 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         }
         catch (Exception e)
         {
-            state.Fail(l["Could not open {0}: {1}", file.Name, state.Describe(e)]);
-            return null;
+            return (false, l["Could not open {0}: {1}", file.Name, state.Describe(e)]);
         }
         state.ClearError(); // an earlier "could not open" no longer applies
         Dirty = false;
         await icons.FetchMissingAsync();
         Dirty = yaml; // an import isn't saved as a project file yet
         StatusChanged?.Invoke();
-        return file.Name;
+        return (true, null);
     }
 
     /// <summary>The bundled examples: a lab with VLANs and a Proxmox server, and a small lab on one network.</summary>
@@ -217,5 +218,5 @@ public sealed class ProjectFiles(EditorState state, JsBridge js, IconService ico
         return name;
     }
 
-    private sealed record OpenedFile(string Name, string Text);
+    private sealed record OpenedFile(string Name, string Text, string? Error = null);
 }

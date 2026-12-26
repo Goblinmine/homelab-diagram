@@ -846,6 +846,9 @@
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>无法下载“{0}”。请检查网络连接后重试。</value>
   </data>
+  <data name="Could not draw the project from the clipboard: {0}" xml:space="preserve">
+    <value>无法绘制剪贴板中的项目：{0}</value>
+  </data>
   <data name="Could not load the example: {0}" xml:space="preserve">
     <value>无法加载示例：{0}</value>
   </data>
@@ -3668,6 +3671,9 @@
   </data>
   <data name="Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them." xml:space="preserve">
     <value>你的 Wi-Fi 名称及其各自对应的网络。在广播它们的接入点和路由器的 Wi-Fi 部分勾选。</value>
+  </data>
+  <data name="Your diagram is unchanged" xml:space="preserve">
+    <value>你的拓扑图未更改</value>
   </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>你的拓扑图 “{0}” 在发布版本中。预览会单独保存其拓扑图，因此原件保持不变。</value>

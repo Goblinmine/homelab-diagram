@@ -922,7 +922,9 @@ export function openText(accept) {
     input.accept = accept;
     input.onchange = async () => {
       const f = input.files?.[0];
-      resolve(f ? { name: f.name, text: await f.text() } : null);
+      if (!f) return resolve(null);
+      try { resolve({ name: f.name, text: await f.text() }); }
+      catch (e) { resolve({ name: f.name, text: '', error: e?.message || String(e) }); }
     };
     input.oncancel = () => resolve(null);
     input.click();

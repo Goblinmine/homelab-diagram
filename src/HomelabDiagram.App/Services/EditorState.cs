@@ -204,12 +204,22 @@ public sealed class EditorState
     {
         var next = new History(AutoPlace.Apply(p));
         var before = History;
+        var previousLayout = _layout;
         History = next;
         _cache.Clear();
-        try { Relayout(); }
+        try
+        {
+            // Check both views and the icon scan before committing. Ordinary problems remain editable.
+            _ = Problems;
+            _ = IconCollection.Used(Project).Count();
+            _ = Inventory.Columns(Project);
+            _layout = _cache.Build(Project, Options);
+            _ = InventoryRows;
+        }
         catch
         {
             History = before;
+            _layout = previousLayout;
             _cache.Clear();
             throw;
         }

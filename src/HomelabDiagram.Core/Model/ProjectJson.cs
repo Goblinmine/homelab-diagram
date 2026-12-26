@@ -42,6 +42,8 @@ public static class ProjectJson
 
     public static string Serialize(Project p) => JsonSerializer.Serialize(p, ProjectJsonContext.Default.Project);
 
+    // Reject explicit nulls for non-nullable project data without changing how command patches are read.
+    private static readonly ProjectJsonContext Reader = new(new JsonSerializerOptions(Options) { RespectNullableAnnotations = true });
     private static readonly JsonDocumentOptions ReadOptions = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
     /// <summary>Top-level properties only a project file has; a JSON object with none of them is something else.</summary>
@@ -72,7 +74,7 @@ public static class ProjectJson
         if (!ProjectKeys.Any(node.ContainsKey))
             throw new ProjectFileException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
-        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
+        var p = node.Deserialize(Reader.Project) ?? throw new ProjectFileException("empty project file");
         RefuseBroken(p);
         return Dhcp.Sync(ProjectSsids.Sync(p)) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
     }

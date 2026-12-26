@@ -423,13 +423,19 @@
         else State.Fail(L["The browser blocked the clipboard."]);
     }
 
+    private async Task OpenErrorAsync(string reason)
+    {
+        if (_confirm is not null)
+            await _confirm.AskAsync(L["Your diagram is unchanged"], reason, L["Dismiss"], dismissOnly: true);
+    }
+
     private async Task PasteProject()
     {
         var text = await Js.Invoke<string?>("clipRead");
         if (string.IsNullOrWhiteSpace(text))
         {
             // a self-hosted server opened as plain http (http://nas:8080) is no secure context: the clipboard can't be read there
-            State.Fail(await Js.Invoke<bool>("secureContext")
+            await OpenErrorAsync(await Js.Invoke<bool>("secureContext")
                 ? L["The clipboard is empty, or the browser blocked it."]
                 : L["Over plain http the browser doesn't let the editor read the clipboard. Save the JSON as a file and open it."]);
             return;
@@ -438,11 +444,16 @@
         try { p = HomelabDiagram.Core.Model.ProjectJson.Deserialize(text); }
         catch (Exception e)
         {
-            State.Fail(L["The clipboard does not hold a project: {0}", State.Describe(e)]);
+            await OpenErrorAsync(L["The clipboard does not hold a project: {0}", State.Describe(e)]);
             return;
         }
         if (!await ConfirmDiscardAsync(N("Opening a project from the clipboard"))) return;
-        State.Load(p, null);
+        try { State.Load(p, null); }
+        catch (Exception e)
+        {
+            await OpenErrorAsync(L["Could not draw the project from the clipboard: {0}", State.Describe(e)]);
+            return;
+        }
         State.ClearError();   // an earlier "does not hold a project" no longer applies
         await Icons.FetchMissingAsync();
         await Task.Delay(30);
@@ -490,7 +501,9 @@
     private async Task Open()
     {
         if (!await ConfirmDiscardAsync(N("Opening another file"))) return;
-        if (await Files.OpenAsync() is not null)
+        var (opened, error) = await Files.OpenAsync();
+        if (error is not null) await OpenErrorAsync(error);
+        if (opened)
         {
             _importReport = Files.ImportWarnings.Count > 0;
             if (_canvas is not null)
