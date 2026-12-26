@@ -66,9 +66,6 @@
   <data name="1 other" xml:space="preserve">
     <value>1 other</value>
   </data>
-  <data name="1 other device with the same SSID uses it now." xml:space="preserve">
-    <value>1 other device with the same SSID uses it now.</value>
-  </data>
   <data name="1 port" xml:space="preserve">
     <value>1 port</value>
   </data>
@@ -197,6 +194,9 @@
   </data>
   <data name="Add SSID" xml:space="preserve">
     <value>Add SSID</value>
+  </data>
+  <data name="Add SSIDs" xml:space="preserve">
+    <value>Add SSIDs</value>
   </data>
   <data name="Add a cable to the bond" xml:space="preserve">
     <value>Add a cable to the bond</value>
@@ -576,6 +576,9 @@
   <data name="Broadcast by {0}" xml:space="preserve">
     <value>Broadcast by {0}</value>
   </data>
+  <data name="Broadcasts" xml:space="preserve">
+    <value>Broadcasts</value>
+  </data>
   <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
     <value>Broken references, duplicate IPs and IPs outside their subnet</value>
   </data>
@@ -885,9 +888,6 @@
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
   </data>
-  <data name="Defines it once in the Networks tab, so other access points can broadcast it too" xml:space="preserve">
-    <value>Defines it once in the Networks tab, so other access points can broadcast it too</value>
-  </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
@@ -1160,6 +1160,9 @@
   </data>
   <data name="Edit SSID" xml:space="preserve">
     <value>Edit SSID</value>
+  </data>
+  <data name="Edit SSIDs" xml:space="preserve">
+    <value>Edit SSIDs</value>
   </data>
   <data name="Edit label" xml:space="preserve">
     <value>Edit label</value>
@@ -1908,9 +1911,6 @@
   <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
     <value>Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):</value>
   </data>
-  <data name="Make shared" xml:space="preserve">
-    <value>Make shared</value>
-  </data>
   <data name="Make them all members of {0}" xml:space="preserve">
     <value>Make them all members of {0}</value>
   </data>
@@ -2081,6 +2081,9 @@
   </data>
   <data name="New port" xml:space="preserve">
     <value>New port</value>
+  </data>
+  <data name="No SSIDs yet. Add your Wi-Fi names in the Networks tab, each with its network, then tick here what this device broadcasts." xml:space="preserve">
+    <value>No SSIDs yet. Add your Wi-Fi names in the Networks tab, each with its network, then tick here what this device broadcasts.</value>
   </data>
   <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
     <value>No device found for these ports, kept the text under the jack: {0}</value>
@@ -2952,14 +2955,8 @@
   <data name="Share" xml:space="preserve">
     <value>Share</value>
   </data>
-  <data name="Share SSID" xml:space="preserve">
-    <value>Share SSID</value>
-  </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>Share link and port types</value>
-  </data>
-  <data name="Shared SSIDs" xml:space="preserve">
-    <value>Shared SSIDs</value>
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Show a card behind the text</value>
@@ -3038,6 +3035,9 @@
   </data>
   <data name="Shown in the tab, e.g. switch, server" xml:space="preserve">
     <value>Shown in the tab, e.g. switch, server</value>
+  </data>
+  <data name="Shown on the card. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
+    <value>Shown on the card. Names and networks are edited in the Networks tab, for all devices at once.</value>
   </data>
   <data name="Shown when there is no public host" xml:space="preserve">
     <value>Shown when there is no public host</value>
@@ -3209,9 +3209,6 @@
   </data>
   <data name="The SSID {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>The SSID {1} on {0} uses the network “{2}”, which doesn't exist</value>
-  </data>
-  <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
-    <value>The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names.</value>
   </data>
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card.</value>
@@ -3398,9 +3395,6 @@
   </data>
   <data name="Tick the rows to delete, or click one, then press Delete." xml:space="preserve">
     <value>Tick the rows to delete, or click one, then press Delete.</value>
-  </data>
-  <data name="Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
-    <value>Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once.</value>
   </data>
   <data name="Title" xml:space="preserve">
     <value>Title</value>
@@ -3606,9 +3600,6 @@
   <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
     <value>Wi-Fi from {0} ({1})</value>
   </data>
-  <data name="Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points." xml:space="preserve">
-    <value>Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points.</value>
-  </data>
   <data name="Wide (60 px, like SFP)" xml:space="preserve">
     <value>Wide (60 px, like SFP)</value>
   </data>
@@ -3632,6 +3623,9 @@
   </data>
   <data name="Write the network part like {0}" xml:space="preserve">
     <value>Write the network part like {0}</value>
+  </data>
+  <data name="Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them." xml:space="preserve">
+    <value>Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them.</value>
   </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is.</value>
@@ -3882,6 +3876,9 @@
   <data name="nightly backup" xml:space="preserve">
     <value>nightly backup</value>
   </data>
+  <data name="no SSID '{0}'" xml:space="preserve">
+    <value>no SSID '{0}'</value>
+  </data>
   <data name="no VLAN '{0}'" xml:space="preserve">
     <value>no VLAN '{0}'</value>
   </data>
@@ -3905,9 +3902,6 @@
   </data>
   <data name="no redundancy" xml:space="preserve">
     <value>no redundancy</value>
-  </data>
-  <data name="no shared SSID '{0}'" xml:space="preserve">
-    <value>no shared SSID '{0}'</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>none (1, 2, 3…)</value>
@@ -4131,8 +4125,8 @@
   <data name="{0} and {1} more use {2}" xml:space="preserve">
     <value>{0} and {1} more use {2}</value>
   </data>
-  <data name="{0} broadcasts the shared SSID “{1}”, which the project doesn't define" xml:space="preserve">
-    <value>{0} broadcasts the shared SSID “{1}”, which the project doesn't define</value>
+  <data name="{0} broadcasts the SSID “{1}”, which the project doesn't define" xml:space="preserve">
+    <value>{0} broadcasts the SSID “{1}”, which the project doesn't define</value>
   </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} cables have no link speed because the old file gives none: set it on each cable in the editor.</value>
@@ -4289,9 +4283,6 @@
   </data>
   <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
     <value>{0} of {1} rows · {2} kept while you edit</value>
-  </data>
-  <data name="{0} other devices with the same SSID use it now." xml:space="preserve">
-    <value>{0} other devices with the same SSID use it now.</value>
   </data>
   <data name="{0} others" xml:space="preserve">
     <value>{0} others</value>

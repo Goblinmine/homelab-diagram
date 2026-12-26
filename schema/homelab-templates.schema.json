@@ -373,8 +373,8 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "shared": {
-                          "description": "Key of one of the project's SSIDs (Ssids) this device broadcasts: name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.",
+                        "id": {
+                          "description": "Key of the project's SSID (Ssids) this device broadcasts. Name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. An entry without a key (an older file, an import) gets one, and its SSID a place in the project's list (ProjectSsids.Sync).",
                           "type": [
                             "string",
                             "null"

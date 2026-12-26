@@ -483,8 +483,8 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "shared": {
-                      "description": "Key of one of the project's SSIDs (Ssids) this device broadcasts: name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.",
+                    "id": {
+                      "description": "Key of the project's SSID (Ssids) this device broadcasts. Name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. An entry without a key (an older file, an import) gets one, and its SSID a place in the project's list (ProjectSsids.Sync).",
                       "type": [
                         "string",
                         "null"
@@ -1833,17 +1833,17 @@
       }
     },
     "ssids": {
-      "description": "Wi-Fi names several devices broadcast (access points on one controller), defined once: a device's SSID with one of their keys in its shared takes everything from here.",
+      "description": "The Wi-Fi names of the project, each with its network. A device broadcasts the ones whose keys are in its ssids, and takes everything about them from here.",
       "type": [
         "array",
         "null"
       ],
       "items": {
-        "description": "An SSID defined once for the project (Ssids), broadcast by any number of devices.",
+        "description": "An SSID of the project (Ssids), broadcast by any number of devices.",
         "type": "object",
         "properties": {
           "id": {
-            "description": "Key, named by a device's SSID in Shared.",
+            "description": "Key, named by a device's SSID in Id.",
             "type": "string"
           },
           "name": {

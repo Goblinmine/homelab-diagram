@@ -354,10 +354,11 @@ public sealed record Service
 public sealed record Ssid
 {
     /// <summary>
-    /// Key of one of the project's SSIDs (<see cref="Project.Ssids"/>) this device broadcasts: name, redacted name and networks
-    /// are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. Null = the device's own.
+    /// Key of the project's SSID (<see cref="Project.Ssids"/>) this device broadcasts. Name, redacted name and networks are that
+    /// one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. An entry without a key
+    /// (an older file, an import) gets one, and its SSID a place in the project's list (<c>ProjectSsids.Sync</c>).
     /// </summary>
-    public string? Shared { get; init; }
+    public string? Id { get; init; }
     public string Name { get; init; } = "";
     /// <summary>Shown instead of <see cref="Name"/> in redacted output.</summary>
     public string? RedactedName { get; init; }

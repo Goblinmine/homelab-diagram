@@ -254,8 +254,8 @@ public class DeviceListTests
         Assert.Equal("ether2", Between(LinkKind.Cable, "Core Switch", "Home Hub").A.Port);
         Assert.Equal("ether3", Between(LinkKind.Cable, "Core Switch", "Attic AP").A.Port);
         Assert.Equal(3, p.Links.Count(l => l.Kind == LinkKind.Cable));
-        // wifi: from the access point, with its SSID; another radio: a wireless link named after it, without a network colour
-        Assert.Equal("Home", Between(LinkKind.Wireless, "Attic AP", "Desk Laptop").Label);
+        // wifi: from the access point, without a name (a new access point has no SSID); another radio: a wireless link named after it, without a network colour
+        Assert.Null(Between(LinkKind.Wireless, "Attic AP", "Desk Laptop").Label);
         var zigbee = Between(LinkKind.Wireless, "Home Hub", "Hall Sensor");
         Assert.Equal(("Zigbee", null), (zigbee.Label, zigbee.Vlan));
         // a VPN: a tunnel to the parent, unless the row's network is an overlay network (then it is a member)

@@ -34,7 +34,7 @@ internal static class ReadTools
         if (root is null)
         {
             sb.Append('\n').Append(Networks(p, o.Rows));
-            if (p.Ssids.Count > 0) sb.Append('\n').Append(SharedSsidList(p));
+            if (p.Ssids.Count > 0) sb.Append('\n').Append(SsidList(p));
             if (p.LinkTypes.Count > 0) sb.Append('\n').Append(LinkTypes(p));
             if (p.PortTypes.Count > 0) sb.Append('\n').Append(PortTypes(p));
             sb.Append('\n').Append(Outline.Legend).Append('\n');
@@ -75,14 +75,14 @@ internal static class ReadTools
         return sb.Append('\n').ToString();
     }
 
-    /// <summary>The SSIDs defined once for the project: key, name, network and who broadcasts each.</summary>
-    private static string SharedSsidList(Project p)
+    /// <summary>The project's SSIDs: key, name, network and who broadcasts each.</summary>
+    private static string SsidList(Project p)
     {
-        var sb = new StringBuilder("Shared SSIDs (a device broadcasts one with {\"shared\": key} in its ssids; change it with apply_commands setSsid; key: name · network · devices):\n");
+        var sb = new StringBuilder("SSIDs (a device broadcasts one with {\"id\": key} in its ssids; change its name or network with apply_commands setSsid, for all its devices; key: name · network · devices):\n");
         foreach (var s in p.Ssids)
         {
             var on = string.Join(", ", s.Vlans.Prepend(s.Vlan).OfType<string>());
-            var senders = string.Join(", ", Commands.SharedSsids.Senders(p, s.Id).Select(d => d.Id));
+            var senders = string.Join(", ", Commands.ProjectSsids.Senders(p, s.Id).Select(d => d.Id));
             sb.Append($"{s.Id}: {s.Name} · {(on.Length == 0 ? "no network" : on)} · {(senders.Length == 0 ? "none" : senders)}\n");
         }
         return sb.ToString();

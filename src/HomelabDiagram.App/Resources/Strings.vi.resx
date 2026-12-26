@@ -66,9 +66,6 @@
   <data name="1 other" xml:space="preserve">
     <value>1 mục khác</value>
   </data>
-  <data name="1 other device with the same SSID uses it now." xml:space="preserve">
-    <value>1 thiết bị khác có cùng SSID giờ cũng dùng nó.</value>
-  </data>
   <data name="1 port" xml:space="preserve">
     <value>1 cổng</value>
   </data>
@@ -196,6 +193,9 @@
     <value>Thêm LAN và dùng ở đây</value>
   </data>
   <data name="Add SSID" xml:space="preserve">
+    <value>Thêm SSID</value>
+  </data>
+  <data name="Add SSIDs" xml:space="preserve">
     <value>Thêm SSID</value>
   </data>
   <data name="Add a cable to the bond" xml:space="preserve">
@@ -576,6 +576,9 @@
   <data name="Broadcast by {0}" xml:space="preserve">
     <value>Được phát bởi {0}</value>
   </data>
+  <data name="Broadcasts" xml:space="preserve">
+    <value>Phát các SSID</value>
+  </data>
   <data name="Broken references, duplicate IPs and IPs outside their subnet" xml:space="preserve">
     <value>Tham chiếu hỏng, IP trùng lặp và IP nằm ngoài subnet của chúng</value>
   </data>
@@ -885,9 +888,6 @@
   <data name="Default: the connected device" xml:space="preserve">
     <value>Mặc định: thiết bị đã kết nối</value>
   </data>
-  <data name="Defines it once in the Networks tab, so other access points can broadcast it too" xml:space="preserve">
-    <value>Định nghĩa nó một lần trong tab Mạng, để các điểm truy cập khác cũng có thể phát nó</value>
-  </data>
   <data name="Delete" xml:space="preserve">
     <value>Xóa</value>
   </data>
@@ -1159,6 +1159,9 @@
     <value>Sửa</value>
   </data>
   <data name="Edit SSID" xml:space="preserve">
+    <value>Sửa SSID</value>
+  </data>
+  <data name="Edit SSIDs" xml:space="preserve">
     <value>Sửa SSID</value>
   </data>
   <data name="Edit label" xml:space="preserve">
@@ -1908,9 +1911,6 @@
   <data name="Made {0} links besides the cables from what the old file describes (Layers in the toolbar hides a kind if the diagram gets busy):" xml:space="preserve">
     <value>Đã tạo {0} liên kết ngoài các cáp từ những gì file cũ mô tả (Layers trên thanh công cụ ẩn một loại nếu sơ đồ trở nên rối):</value>
   </data>
-  <data name="Make shared" xml:space="preserve">
-    <value>Chuyển thành dùng chung</value>
-  </data>
   <data name="Make them all members of {0}" xml:space="preserve">
     <value>Biến tất cả chúng thành thành viên của {0}</value>
   </data>
@@ -2081,6 +2081,9 @@
   </data>
   <data name="New port" xml:space="preserve">
     <value>Cổng mới</value>
+  </data>
+  <data name="No SSIDs yet. Add your Wi-Fi names in the Networks tab, each with its network, then tick here what this device broadcasts." xml:space="preserve">
+    <value>Chưa có SSID nào. Hãy thêm các tên Wi-Fi của bạn trong tab Mạng, mỗi tên kèm mạng của nó, rồi đánh dấu ở đây những SSID mà thiết bị này phát.</value>
   </data>
   <data name="No device found for these ports, kept the text under the jack: {0}" xml:space="preserve">
     <value>Không tìm thấy thiết bị cho các cổng này, đã giữ chữ dưới giắc cắm: {0}</value>
@@ -2952,14 +2955,8 @@
   <data name="Share" xml:space="preserve">
     <value>Chia sẻ</value>
   </data>
-  <data name="Share SSID" xml:space="preserve">
-    <value>Dùng chung SSID</value>
-  </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>Chia sẻ loại liên kết và loại cổng</value>
-  </data>
-  <data name="Shared SSIDs" xml:space="preserve">
-    <value>SSID dùng chung</value>
   </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Hiển thị một thẻ phía sau chữ</value>
@@ -3038,6 +3035,9 @@
   </data>
   <data name="Shown in the tab, e.g. switch, server" xml:space="preserve">
     <value>Hiển thị trong tab, ví dụ switch, server</value>
+  </data>
+  <data name="Shown on the card. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
+    <value>Hiển thị trên thẻ. Tên và mạng được sửa trong tab Mạng, cho mọi thiết bị cùng lúc.</value>
   </data>
   <data name="Shown when there is no public host" xml:space="preserve">
     <value>Hiển thị khi không có máy chủ công khai</value>
@@ -3209,9 +3209,6 @@
   </data>
   <data name="The SSID {1} on {0} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>SSID {1} trên {0} dùng mạng “{2}”, mạng này không tồn tại</value>
-  </data>
-  <data name="The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names." xml:space="preserve">
-    <value>Các tên Wi-Fi (SSID) mà thiết bị này phát, mỗi tên kèm mạng của nó. Hiển thị trên thẻ; các bản xuất đã che thông tin ẩn các tên này.</value>
   </data>
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>Bond có một tuyến duy nhất: kéo một đoạn hoặc góc của bất kỳ cáp nào của nó để di chuyển tất cả, hoặc nhấp chuột phải vào nó để thêm điểm gập. Kéo vòng tròn hoặc nhãn của nó để di chuyển chúng dọc theo bó cáp. Nơi một thẻ hiển thị hàng cổng của nó, hãy kéo đầu cáp tới một cổng khác (sang một thẻ khác thì nó rời khỏi bond); ở nơi khác, bond gặp thẻ tại một điểm, và bạn kéo điểm đó dọc theo thẻ.</value>
@@ -3398,9 +3395,6 @@
   </data>
   <data name="Tick the rows to delete, or click one, then press Delete." xml:space="preserve">
     <value>Đánh dấu các hàng để xóa, hoặc nhấp vào một hàng, rồi nhấn Delete.</value>
-  </data>
-  <data name="Tick what this device broadcasts. Names and networks are edited in the Networks tab, for all devices at once." xml:space="preserve">
-    <value>Đánh dấu những SSID mà thiết bị này phát. Tên và mạng được sửa trong tab Mạng, cho mọi thiết bị cùng lúc.</value>
   </data>
   <data name="Title" xml:space="preserve">
     <value>Tiêu đề</value>
@@ -3606,9 +3600,6 @@
   <data name="Wi-Fi from {0} ({1})" xml:space="preserve">
     <value>Wi-Fi từ {0} ({1})</value>
   </data>
-  <data name="Wi-Fi names several access points broadcast. Define each once here, then tick it under Wi-Fi on the access points." xml:space="preserve">
-    <value>Các tên Wi-Fi mà nhiều điểm truy cập cùng phát. Định nghĩa mỗi tên một lần ở đây, rồi đánh dấu nó trong mục Wi-Fi của các điểm truy cập.</value>
-  </data>
   <data name="Wide (60 px, like SFP)" xml:space="preserve">
     <value>Rộng (60 px, giống SFP)</value>
   </data>
@@ -3632,6 +3623,9 @@
   </data>
   <data name="Write the network part like {0}" xml:space="preserve">
     <value>Viết phần mạng như {0}</value>
+  </data>
+  <data name="Your Wi-Fi names, each with its network. Tick them under Wi-Fi on the access points and routers that broadcast them." xml:space="preserve">
+    <value>Các tên Wi-Fi của bạn, mỗi tên kèm mạng của nó. Đánh dấu chúng trong mục Wi-Fi của các điểm truy cập và router phát chúng.</value>
   </data>
   <data name="Your diagram “{0}” is in the release version. The preview keeps its diagrams separately, so the original stays as it is." xml:space="preserve">
     <value>Sơ đồ “{0}” của bạn nằm trong phiên bản phát hành. Bản xem trước giữ các sơ đồ của nó riêng, nên bản gốc giữ nguyên như vậy.</value>
@@ -3882,6 +3876,9 @@
   <data name="nightly backup" xml:space="preserve">
     <value>sao lưu hàng đêm</value>
   </data>
+  <data name="no SSID '{0}'" xml:space="preserve">
+    <value>không có SSID '{0}'</value>
+  </data>
   <data name="no VLAN '{0}'" xml:space="preserve">
     <value>không có VLAN '{0}'</value>
   </data>
@@ -3905,9 +3902,6 @@
   </data>
   <data name="no redundancy" xml:space="preserve">
     <value>không có dự phòng</value>
-  </data>
-  <data name="no shared SSID '{0}'" xml:space="preserve">
-    <value>không có SSID dùng chung '{0}'</value>
   </data>
   <data name="none (1, 2, 3…)" xml:space="preserve">
     <value>không có (1, 2, 3…)</value>
@@ -4131,8 +4125,8 @@
   <data name="{0} and {1} more use {2}" xml:space="preserve">
     <value>{0} và {1} mục nữa dùng {2}</value>
   </data>
-  <data name="{0} broadcasts the shared SSID “{1}”, which the project doesn't define" xml:space="preserve">
-    <value>{0} phát SSID dùng chung “{1}” mà dự án không định nghĩa</value>
+  <data name="{0} broadcasts the SSID “{1}”, which the project doesn't define" xml:space="preserve">
+    <value>{0} phát SSID “{1}” mà dự án không định nghĩa</value>
   </data>
   <data name="{0} cables have no link speed because the old file gives none: set it on each cable in the editor." xml:space="preserve">
     <value>{0} cáp không có tốc độ liên kết vì file cũ không cho biết: hãy đặt nó trên từng cáp trong trình soạn thảo.</value>
@@ -4289,9 +4283,6 @@
   </data>
   <data name="{0} of {1} rows · {2} kept while you edit" xml:space="preserve">
     <value>{0} trên {1} hàng · {2} được giữ trong khi bạn sửa</value>
-  </data>
-  <data name="{0} other devices with the same SSID use it now." xml:space="preserve">
-    <value>{0} thiết bị khác có cùng SSID giờ cũng dùng nó.</value>
   </data>
   <data name="{0} others" xml:space="preserve">
     <value>{0} mục khác</value>

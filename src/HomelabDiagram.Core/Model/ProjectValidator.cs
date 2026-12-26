@@ -57,8 +57,8 @@ public static class ProjectValidator
             if (n is DeviceNode dev)
                 foreach (var s in dev.Ssids)
                 {
-                    if (s.Shared is not null && p.FindSsid(s.Shared) is null)
-                        yield return new Problem(N("{0} broadcasts the shared SSID “{1}”, which the project doesn't define"), [Name(n), s.Shared], n.Id);
+                    if (s.Id is not null && p.FindSsid(s.Id) is null)
+                        yield return new Problem(N("{0} broadcasts the SSID “{1}”, which the project doesn't define"), [Name(n), s.Id], n.Id);
                     foreach (var v in s.Vlans.Prepend(s.Vlan).OfType<string>().Where(v => !vlans.ContainsKey(v)))
                         yield return new Problem(N("The SSID {1} on {0} uses the network “{2}”, which doesn't exist"), [Name(n), s.Name, v], n.Id);
                 }

@@ -46,11 +46,11 @@ public sealed record Project
     }
     /// <summary>The project's SSIDs as written in the file (null when there are none). Read <see cref="Ssids"/> instead.</summary>
     [JsonPropertyName("ssids")]
-    public ImmutableList<SharedSsid>? SsidsSet { get; init; }
-    /// <summary>Wi-Fi names several devices broadcast (access points on one controller), defined once: a device's SSID with one
-    /// of their keys in its <c>shared</c> takes everything from here.</summary>
+    public ImmutableList<ProjectSsid>? SsidsSet { get; init; }
+    /// <summary>The Wi-Fi names of the project, each with its network. A device broadcasts the ones whose keys are in its
+    /// <c>ssids</c>, and takes everything about them from here.</summary>
     [JsonIgnore]
-    public ImmutableList<SharedSsid> Ssids
+    public ImmutableList<ProjectSsid> Ssids
     {
         get => SsidsSet ?? [];
         init => SsidsSet = value.IsEmpty ? null : value;
@@ -70,7 +70,7 @@ public sealed record Project
     /// <summary>The link type a link is drawn as: a console link's <see cref="Link.Type"/> when the project defines it, else null.</summary>
     public LinkType? TypeOf(Link l) => l.Kind == LinkKind.Console ? FindLinkType(l.Type) : null;
 
-    public SharedSsid? FindSsid(string? id) => id is null ? null : Ssids.Find(s => s.Id == id);
+    public ProjectSsid? FindSsid(string? id) => id is null ? null : Ssids.Find(s => s.Id == id);
 
     public CustomPortType? FindPortType(string? id) => id is null ? null : PortTypes.Find(t => t.Id == id);
 

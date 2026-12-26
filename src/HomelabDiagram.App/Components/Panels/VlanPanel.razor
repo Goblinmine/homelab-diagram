@@ -3,6 +3,7 @@
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.App.Components.Fields
 @inject EditorState State
+@implements IDisposable
 
 <section class="panel-section">
     <div class="section-head">
@@ -75,6 +76,11 @@
 
 @code {
     private string? _justAdded;
+
+    // no parameters, so the panel around it doesn't draw it again: an undo
+    protected override void OnInitialized() => State.Changed += Changed;
+    public void Dispose() => State.Changed -= Changed;
+    private void Changed() => InvokeAsync(StateHasChanged);
 
     private (int Ports, int Cards) Unset => (NetworkUse.UnsetPorts(State.Project).Count(), NetworkUse.UnsetCards(State.Project).Count());
 

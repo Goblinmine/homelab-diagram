@@ -62,8 +62,8 @@ public abstract record Command
         try
         {
             var r = Run(p);
-            // devices follow the project's shared SSIDs, whatever changed (one place, so no command can leave them apart)
-            return r.Project is { } after && SharedSsids.Sync(after) is var synced && !ReferenceEquals(synced, after) ? r with { Project = synced } : r;
+            // the project's SSIDs and those on the devices stay the same, whatever changed (one place, so no command can leave them apart)
+            return r.Project is { } after && ProjectSsids.Sync(after) is var synced && !ReferenceEquals(synced, after) ? r with { Project = synced } : r;
         }
         catch (CommandException e) { return CommandResult.Fail(e.Reason); }
         catch (JsonException e) { return CommandResult.Fail(new ErrorText($"invalid properties: {e.Message}")); }
@@ -194,7 +194,7 @@ public abstract record Command
                 CheckPorts(p, d.Ports);
                 CheckVlanRefs(p, d.Ssids.SelectMany(s => s.Vlans.Prepend(s.Vlan)));
                 foreach (var s in d.Ssids)
-                    if (s.Shared is not null && p.FindSsid(s.Shared) is null) throw Err("no shared SSID '{0}'", s.Shared);
+                    if (s.Id is not null && string.IsNullOrWhiteSpace(s.Name) && p.FindSsid(s.Id) is null) throw Err("no SSID '{0}'", s.Id);
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err("serviceColumns must be 1–{0}", MaxServiceColumns);
                 if (d.PortRows is < 1 or > MaxPortRows) throw Err("portRows must be 1–{0}", MaxPortRows);

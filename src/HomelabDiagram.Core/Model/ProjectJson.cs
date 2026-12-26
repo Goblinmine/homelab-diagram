@@ -24,7 +24,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonSerializable(typeof(Vlan))]
 [JsonSerializable(typeof(LinkType))]
 [JsonSerializable(typeof(CustomPortType))]
-[JsonSerializable(typeof(SharedSsid))]
+[JsonSerializable(typeof(ProjectSsid))]
 [JsonSerializable(typeof(Meta))]
 [JsonSerializable(typeof(Redaction))]
 [JsonSerializable(typeof(Command))]
@@ -74,7 +74,7 @@ public static class ProjectJson
         node = ProjectMigrations.Upgrade(node);
         var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
         RefuseBroken(p);
-        return SharedSsids.Sync(p) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
+        return ProjectSsids.Sync(p) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
     }
 
     /// <summary>
@@ -134,9 +134,9 @@ public static class ProjectJson
     public static JsonObject ToJsonObject(CustomPortType t) =>
         (JsonObject)JsonSerializer.SerializeToNode(t, ProjectJsonContext.Default.CustomPortType)!;
     public static CustomPortType PortTypeFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.CustomPortType)!;
-    public static JsonObject ToJsonObject(SharedSsid s) =>
-        (JsonObject)JsonSerializer.SerializeToNode(s, ProjectJsonContext.Default.SharedSsid)!;
-    public static SharedSsid SsidFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.SharedSsid)!;
+    public static JsonObject ToJsonObject(ProjectSsid s) =>
+        (JsonObject)JsonSerializer.SerializeToNode(s, ProjectJsonContext.Default.ProjectSsid)!;
+    public static ProjectSsid SsidFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.ProjectSsid)!;
     public static JsonObject ToJsonObject(Meta m) =>
         (JsonObject)JsonSerializer.SerializeToNode(m, ProjectJsonContext.Default.Meta)!;
     public static Meta MetaFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Meta)!;

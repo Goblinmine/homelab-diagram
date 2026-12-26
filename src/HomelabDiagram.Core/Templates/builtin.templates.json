@@ -112,7 +112,6 @@
         "icons": ["glyph-antenna"],
         "trunk": true,
         "ports": [{ "id": "eth0" }],
-        "ssids": [{ "name": "Home", "redactedName": "Home" }],
         "hide": ["hardware", "items"]
       }
     },
