@@ -295,6 +295,17 @@
       "node": { "kind": "note", "text": "Note" }
     },
     {
+      "id": "card", "name": "Card", "group": "Generic", "icon": "glyph-card",
+      "description": "A card of your own: text, a table of rows, or boxes with arrows between them (who connects to whom)",
+      "node": { "kind": "card", "name": "Card" }
+    },
+    {
+      "id": "port-forwards", "name": "Port forwards", "group": "Generic", "icon": "glyph-table",
+      "description": "A card that lists what is open to the internet: one row per port forward",
+      "node": { "kind": "card", "name": "Open to the internet", "note": "port forwards on the firewall",
+        "rows": [ { "key": "443", "name": "Reverse proxy", "note": "every site of the domain", "badges": ["TCP"] } ] }
+    },
+    {
       "id": "room", "name": "Room", "group": "Places", "icon": "glyph-area",
       "description": "A room or a floor: the cards inside move with it",
       "node": { "kind": "area", "name": "Room", "place": "room", "w": 720, "h": 480 }

@@ -18,6 +18,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonDerivedType(typeof(LegendNode), "legend")]
 [JsonDerivedType(typeof(NoteNode), "note")]
 [JsonDerivedType(typeof(AreaNode), "area")]
+[JsonDerivedType(typeof(CardNode), "card")]
 public abstract record Node
 {
     public required string Id { get; init; }
@@ -61,6 +62,7 @@ public abstract record Node
         LegendNode => "legend",
         NoteNode => "note",
         AreaNode => "area",
+        CardNode => "card",
         _ => "unknown",
     };
 
@@ -83,6 +85,7 @@ public abstract record Node
         GroupNode g => g.Name,
         ItemNode i => i.Name,
         AreaNode a => a.Name,
+        CardNode c => c.Name,
         NoteNode t => t.Text.Split('\n')[0],
         _ => Id,
     };
@@ -154,6 +157,11 @@ public sealed record DeviceNode : Node
     /// <summary>How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other).
     /// Missing: up to 3.</summary>
     public int? ServiceColumns { get; init; }
+    /// <summary>
+    /// Where what runs inside (the items: VMs, containers, apps, pools, and the zones) goes: beside the services (missing), under
+    /// the services with the hardware a column on the left (belowServices), or under the hardware and the services (below).
+    /// </summary>
+    public ItemsAt? ItemsAt { get; init; }
     public ImmutableList<Ssid> Ssids { get; init; } = [];
     /// <summary>Overlay networks (Tailscale, ZeroTier…) the device is a member of: network ids. A dot each, at the end of the tab.</summary>
     public ImmutableList<string>? Overlays { get; init; }
@@ -229,6 +237,16 @@ public sealed record ItemNode : Node
     /// <summary>A storage pool's disks and how full it is (on a POOL item): drawn as a box with a usage bar and a drawing per
     /// disk, grouped by vdev, above the rows (datasets, shares). Missing: a plain item card.</summary>
     public PoolInfo? Pool { get; init; }
+    /// <summary>In a card: the box's cell in the card's grid (0-based column and row). Missing: the editor places it, along the
+    /// arrows between the boxes.</summary>
+    public GridCell? Cell { get; init; }
+    /// <summary>In a card: the box's border, dashed or dotted (something outside the lab: users, the indexer sites). Missing: solid.</summary>
+    public BoxBorder? Border { get; init; }
+    /// <summary>
+    /// In a card: the device or item the box stands for (its id). What the box leaves out (name, icons, type, ref, note, host,
+    /// rows) comes from it, so the box stays as that card is when it is renamed or changed.
+    /// </summary>
+    public string? Of { get; init; }
 
     /// <summary>The item has pool details to draw (disks or usage).</summary>
     [JsonIgnore]
@@ -268,6 +286,26 @@ public sealed record LegendNode : Node
     public ImmutableDictionary<string, string> Labels { get; init; } = ImmutableDictionary<string, string>.Empty;
 }
 
+/// <summary>Where a device card puts what runs inside it (items and zones), next to its hardware and services.</summary>
+public enum ItemsAt
+{
+    /// <summary>Side by side with the hardware and the services (the default).</summary>
+    [JsonStringEnumMemberName("side")] Side,
+    /// <summary>Under the services; the hardware stays a column on the left.</summary>
+    [JsonStringEnumMemberName("belowServices")] BelowServices,
+    /// <summary>In a row under the hardware and the services.</summary>
+    [JsonStringEnumMemberName("below")] Below,
+}
+
+/// <summary>Which edge of a device card a jack of its port row sits at.</summary>
+public enum JackSide
+{
+    /// <summary>In the port row at the top, beside the model and address lines (the default).</summary>
+    [JsonStringEnumMemberName("top")] Top,
+    /// <summary>In a port row at the bottom, under the hardware, the services and what runs inside.</summary>
+    [JsonStringEnumMemberName("bottom")] Bottom,
+}
+
 /// <summary>How a device's ports fill a port row of two rows.</summary>
 public enum PortOrder
 {
@@ -301,6 +339,63 @@ public sealed record NoteNode : Node
     public double Size { get; init; } = 16;
     /// <summary>Draw a card behind the text.</summary>
     public bool Boxed { get; init; } = true;
+}
+
+/// <summary>
+/// A card of your own, for what the network's cards don't show: a title, a line under it, free text, a table of rows (the port
+/// forwards: port, where to, protocols) and boxes with arrows between them (who connects to whom, where the backups go). Its
+/// boxes are the items inside it, in a grid; the links between them are drawn inside the card.
+/// </summary>
+public sealed record CardNode : Node
+{
+    public string Name { get; init; } = "Card";
+    /// <summary>The line under the title, e.g. "who connects to whom · arrow = who opens the connection".</summary>
+    public string? Note { get; init; }
+    /// <summary>Free text under the title; line breaks are kept.</summary>
+    public string? Text { get; init; }
+    /// <summary>A table under the text, one row each (a port forward, a rule, a job): key, icon, name, note and badges.</summary>
+    public ImmutableList<CardRow> Rows { get; init; } = [];
+    /// <summary>The last line, under everything (a footnote).</summary>
+    public string? Footer { get; init; }
+    /// <summary>Which way the editor lays out boxes that have no cell yet, along the arrows between them: down (missing) or right.</summary>
+    public FlowDirection? Direction { get; init; }
+}
+
+/// <summary>Which way a card's boxes are laid out along their arrows.</summary>
+public enum FlowDirection
+{
+    /// <summary>From the top down: a box below the boxes its arrows come from.</summary>
+    [JsonStringEnumMemberName("down")] Down,
+    /// <summary>From left to right: a box right of the boxes its arrows come from.</summary>
+    [JsonStringEnumMemberName("right")] Right,
+}
+
+/// <summary>A box's border in a card.</summary>
+public enum BoxBorder
+{
+    [JsonStringEnumMemberName("solid")] Solid,
+    [JsonStringEnumMemberName("dashed")] Dashed,
+    /// <summary>Round dots: something outside the lab (users, a website).</summary>
+    [JsonStringEnumMemberName("dotted")] Dotted,
+}
+
+/// <summary>A cell of a card's grid, 0-based from the top left.</summary>
+public sealed record GridCell
+{
+    public int Column { get; init; }
+    public int Row { get; init; }
+}
+
+/// <summary>A row of a card's table: "80, 443 · Traefik · every *.example.com site · TCP UDP".</summary>
+public sealed record CardRow
+{
+    /// <summary>The first column, in monospace: a port ("80, 443"), a time, a number.</summary>
+    public string? Key { get; init; }
+    public string? Icon { get; init; }
+    public string Name { get; init; } = "";
+    public string? Note { get; init; }
+    /// <summary>Short words in pills at the end of the row: TCP, UDP, LAN…</summary>
+    public ImmutableList<string> Badges { get; init; } = [];
 }
 
 /// <summary>Labelled frame drawn behind other cards, e.g. "Rack 1", "Office", "Cloud". Size is set with W and H.</summary>
@@ -339,8 +434,16 @@ public sealed record Port
     public string? CustomType { get; init; }
     public string? Untagged { get; init; }
     public ImmutableList<string> Tagged { get; init; } = [];
+    /// <summary>
+    /// Where the jack sits on a device that shows its ports as a row: in the row at the top (missing) or in a row at the bottom
+    /// of the card, as a firewall's LAN ports under its hardware and services, cabled down to the switch. Ports without a row
+    /// ignore it.
+    /// </summary>
+    public JackSide? Side { get; init; }
 
     [JsonIgnore] public bool IsTrunk => Tagged.Count > 0;
+    /// <summary>The jack sits in the port row at the bottom of its card.</summary>
+    [JsonIgnore] public bool AtBottom => Side == JackSide.Bottom;
 }
 
 public sealed record HardwareItem

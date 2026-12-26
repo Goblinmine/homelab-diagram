@@ -192,7 +192,8 @@ public static partial class LegacyInventory
         /// <summary>
         /// Port forwards (<c>port_forwards</c>, and <c>public_routes</c> of forks behind a tunnel): a flow from the internet to the
         /// item or device each one names, labelled with its ports ("80, 443/tcp"); forwards to the same target share one link. Its
-        /// description goes into the target's notes. Forwards that name nothing, or a name several items have, stay in a note.
+        /// description goes into the target's notes. All of them are listed in the card "Open to the internet", as the old tool
+        /// drew them; those that name nothing, or a name several items have, are only there.
         /// </summary>
         private void PortForwards(IEnumerable<YamlNode> list, InternetNode? internet)
         {
@@ -212,10 +213,10 @@ public static partial class LegacyInventory
             }
 
             var kept = new List<string>();
+            ForwardsCard(forwards);
             if (internet is null)
             {
-                AddNote("port-forwards", "Open to the internet", forwards.Select(Line));
-                Warn("Kept the port forwards as a note: the file has no internet section to draw them from.");
+                Warn("Listed the port forwards in the card \"Open to the internet\" only: the file has no internet section to draw them from.");
                 return;
             }
             var nothing = new List<string>();
@@ -251,11 +252,10 @@ public static partial class LegacyInventory
                         AppendNotes(id, Port(f) is not null ? $"Port forward {Ports(f)}: {what}"
                             : Ports(f).Length > 0 ? $"Open to the internet ({Ports(f)}): {what}" : $"Open to the internet: {what}");
             }
-            if (kept.Count > 0) AddNote("port-forwards", "Open to the internet", kept);
             if (nothing.Count > 0)
-                Warn("Port forwards kept in the note \"Open to the internet\", because nothing in the file goes by the name they point to: {0}.", string.Join("; ", nothing));
+                Warn("Port forwards only in the card \"Open to the internet\", because nothing in the file goes by the name they point to: {0}.", string.Join("; ", nothing));
             if (several.Count > 0)
-                Warn("Port forwards kept in the note \"Open to the internet\", because the name they point to fits several items: {0}.", string.Join("; ", several));
+                Warn("Port forwards only in the card \"Open to the internet\", because the name they point to fits several items: {0}.", string.Join("; ", several));
         }
 
         // ---------------------------------------------------------------- media pipeline and backup steps
@@ -270,7 +270,7 @@ public static partial class LegacyInventory
                 if (title == "Backups") Backups(node);
                 else if (node is YamlSequenceNode s) Chain(title, s.Children, "pipeline");
                 else if (node is YamlMappingNode m && Seq(m, "steps").Any()) Chain(title, Seq(m, "steps"), "pipeline");
-                else if (node is YamlMappingNode mm) MediaMap(title, mm);
+                else if (node is YamlMappingNode mm && !MediaCard(title, mm)) MediaMap(title, mm);
             }
         }
 

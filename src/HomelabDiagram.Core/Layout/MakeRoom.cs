@@ -256,6 +256,10 @@ public static class MakeRoom
         if (!ReferenceEquals(before.Links, after.Links) || !ReferenceEquals(before.Nodes, after.Nodes) || !Equals(before.HiddenLayers, after.HiddenLayers)
             || !Equals(before.HiddenLinkTypes, after.HiddenLinkTypes) || !Equals(before.LinkTypesSet, after.LinkTypesSet))
             changed.UnionWith(after.TopLevel.OfType<LegendNode>().Where(n => n.Rows is null).Select(n => n.Id));
+        // a card's boxes are laid out along the arrows between them and show what they stand for: an arrow added, or a card or
+        // item a box stands for changed, can make the card bigger
+        if (!ReferenceEquals(before.Links, after.Links) || !ReferenceEquals(before.Nodes, after.Nodes))
+            changed.UnionWith(after.TopLevel.OfType<CardNode>().Where(c => after.Children(c.Id).Any()).Select(c => c.Id));
         // a node that left a card (moved elsewhere or deleted) only makes that card smaller: nothing to push
         changed.RemoveWhere(id => after.Find(id) is AreaNode or null || before.Find(id) is null);
         return changed;

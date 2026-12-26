@@ -250,7 +250,7 @@
         {
             var p = State.Project;
             return L["{0} devices · {1} items · {2} links · {3} networks",
-                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode), p.Links.Count, p.Vlans.Count];
+                p.Nodes.Count(n => n is DeviceNode), p.Nodes.Count(n => n is ItemNode && !HomelabDiagram.Core.Layout.CardGrid.IsBox(p, n)), p.Links.Count, p.Vlans.Count];
         }
     }
 

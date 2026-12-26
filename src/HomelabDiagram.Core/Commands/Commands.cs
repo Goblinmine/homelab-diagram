@@ -108,7 +108,8 @@ public abstract record Command
     /// <see cref="CanHold"/> for the rule that needs the project.</summary>
     public static bool Accepts(string? parentKind, string childKind) => (parentKind, childKind) switch
     {
-        (null, "internet" or "device" or "title" or "vlanTable" or "legend" or "note" or "area") => true,
+        (null, "internet" or "device" or "title" or "vlanTable" or "legend" or "note" or "area" or "card") => true,
+        ("card", "item") => true,
         ("device", "zone" or "item") => true,
         ("zone", "group" or "item") => true,
         ("group", "item") => true,
@@ -129,6 +130,8 @@ public abstract record Command
         if (!Accepts(parent?.Kind, child.Kind))
             return new ErrorText(parent is null ? $"a {child.Kind} can't be top-level" : $"a {parent.Kind} can't hold a {child.Kind}");   // the editor never offers it
         if (parent is not ItemNode item) return null;
+        if (item.Parent is { } box && p.Find(box) is CardNode card)
+            return new ErrorText("{0} is a box in {1}: a box holds no items (give it rows instead)", item.DisplayName, card.DisplayName);
         if (item.Parent is { } up && p.Find(up) is ItemNode outer)
             return new ErrorText("{0} is inside {1}, and an item inside an item can't hold items (one level deep)", item.DisplayName, outer.DisplayName);
         if (HoldsNoItems(item))
@@ -218,9 +221,17 @@ public abstract record Command
                 if (i.Column < 0) throw Err("item column must be ≥ 0");
                 if (i.Columns is < 1 or > MaxItemColumns) throw Err("an item's columns must be 1–{0}", MaxItemColumns);
                 if (i.Pool is { } pool) CheckPool(pool);
+                if (i.Cell is { Column: < 0 or > MaxCell } or { Row: < 0 or > MaxCell }) throw Misuse($"a box's cell must be 0–{MaxCell} (column and row)");
+                if (i.Of == i.Id) throw Misuse($"a box can't stand for itself");
+                break;
+            case CardNode c:
+                if (c.Rows.Count > MaxCardRows) throw Err("at most {0} rows in a card", MaxCardRows);
                 break;
         }
     }
+
+    /// <summary>Highest column or row of a box in a card, and most rows in a card's table.</summary>
+    public const int MaxCell = 99, MaxCardRows = 200;
 
     /// <summary>Most vdevs (disk groups) a pool may list, and most disks in one.</summary>
     public const int MaxVdevs = 32, MaxDisks = 100;

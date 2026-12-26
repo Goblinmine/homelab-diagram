@@ -182,6 +182,8 @@ public static class CableRouter
             if (ReferenceEquals(la, lb)) pending.Add(Make(aBot, bBot, false, true));
             else if (lb.Y >= la.Y + la.Height - 1 || bTop.Point.Y > aBot.Point.Y + 30) pending.Add(Make(aBot, bTop, false, false));
             else if (la.Y >= lb.Y + lb.Height - 1 || aTop.Point.Y > bBot.Point.Y + 30) pending.Add(Make(bBot, aTop, true, false));
+            // side by side: over the top, or under the bottom when both jacks sit in a port row at the bottom
+            else if (pa.Below && pb.Below) pending.Add(Make(aBot, bBot, false, true));
             else pending.Add(Make(aTop, bTop, false, true));
         }
 

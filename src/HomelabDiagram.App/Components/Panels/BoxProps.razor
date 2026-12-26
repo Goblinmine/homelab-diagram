@@ -1,0 +1,77 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Layout
+@using HomelabDiagram.App.Components.Fields
+@inherits NodePropsBase<ItemNode>
+
+@* a box in a card: what it shows (its own words, or those of the card or item it stands for), its border and its rows *@
+@{
+    var b = Node;
+    var of = b.Of is null ? null : State.Project.Find(b.Of);
+    // what it shows where it leaves a field empty
+    var from = of is null ? null : CardGrid.Shown(State.Project, b with { Name = "", Icons = [], Type = "", Ref = null, Note = null, Rows = [] });
+}
+<section class="panel-section">
+    <SelectField Label="@L["Stands for"]" Value="@b.Of" Options="Targets" AllowEmpty EmptyText="@L["Nothing (a box of its own)"]"
+                 Hint="@L["A card or item of the diagram: the box shows its name, icon and note where you leave them empty, and follows when they change."]"
+                 ValueChanged="v => Set(b, b with { Of = v })" />
+    @if (b.Of is not null && of is null)
+    {
+        <p class="field-error">@L["“{0}” is no longer in the diagram.", b.Of]</p>
+    }
+    <TextField Label="@L["Name"]" Value="@b.Name" Placeholder="@(from?.Name)" ValueChanged='v => Set(b, b with { Name = v ?? "" })' />
+    <div class="field-pair">
+        <SelectField Label="@L["Type"]" Value="@(b.Type.Length == 0 ? null : b.Type)" Options="Loc(NodeKinds.ItemTypes)" AllowEmpty AllowCustom
+                     EmptyText="@(from is { Type.Length: > 0 } ? from.Type : null)" CustomPlaceholder="@L["e.g. LXC, Jail, VOLUME"]"
+                     ValueChanged='v => Set(b, b with { Type = v ?? "" })' />
+        <TextField Label="@L["ID"]" Mono Value="@b.Ref" Placeholder="@(from?.Ref ?? L["e.g. {0}", "149"])" ValueChanged="v => Set(b, b with { Ref = v })" />
+    </div>
+    <TextField Label="@L["Note"]" Value="@b.Note" Placeholder="@(from?.Note ?? L["e.g. {0}", L["requests"]])" ValueChanged="v => Set(b, b with { Note = v })" />
+    <IconList Icons="b.Icons" Max="4" IconsChanged="v => Set(b, b with { Icons = [.. v] })" Pick="() => PickIcon(n => Set(b, b with { Icons = b.Icons.Add(n) }))" />
+    <SelectField Label="@L["Border"]" Value="@BorderKey(b.Border)" Options="@(Loc(Borders))"
+                 Hint="@L["Dotted for what is outside the lab (users, websites), dashed for storage or anything else to set apart"]"
+                 ValueChanged="v => Set(b, b with { Border = ParseBorder(v) })" />
+    <SelectField Label="@L["Network"]" Value="@b.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Gives the box the network's colour"]" ValueChanged="v => Set(b, b with { Vlan = v })" />
+</section>
+<ConnectForm NodeId="@b.Id" />
+<section class="panel-section">
+    <div class="section-head">
+        <h3>@L["Rows"] <span class="count">@b.Rows.Count</span></h3>
+        <button type="button" class="btn ghost small" @onclick='() => Set(b, b with { Rows = b.Rows.Add(new ItemRow { Name = L["Row"] }) })'>@L["Add row"]</button>
+    </div>
+    @if (b.Rows.Count == 0)
+    {
+        <p class="empty-inline">@L["One row per app when the box stands for several (the *arr apps, the download clients)."]</p>
+    }
+    @for (var i = 0; i < b.Rows.Count; i++)
+    {
+        var idx = i;
+        var a = b.Rows[i];
+        <details class="item">
+            <summary><span class="item-title">@a.Name</span><span class="item-sub">@a.Note</span></summary>
+            <div class="item-body">
+                <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(b, b with { Rows = b.Rows.SetItem(idx, a with { Name = v ?? "" }) })' />
+                <TextField Label="@L["Note"]" Value="@a.Note" ValueChanged="v => Set(b, b with { Rows = b.Rows.SetItem(idx, a with { Note = v }) })" />
+                <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
+                          IconsChanged="v => Set(b, b with { Rows = b.Rows.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
+                          Pick="() => PickIcon(n => Set(b, b with { Rows = b.Rows.SetItem(idx, a with { Icon = n }) }))" />
+                <div class="item-actions">
+                    <button type="button" class="btn ghost small" disabled="@(idx == 0)" @onclick="() => Set(b, b with { Rows = Move(b.Rows, idx, -1) })">@L["Move up"]</button>
+                    <button type="button" class="btn danger-ghost small" @onclick="() => Set(b, b with { Rows = b.Rows.RemoveAt(idx) })">@L["Delete row"]</button>
+                </div>
+            </div>
+        </details>
+    }
+</section>
+
+@code {
+    /// <summary>Devices and items of the diagram a box can stand for (not boxes), named by where they are.</summary>
+    private IEnumerable<(string, string)> Targets =>
+        State.Project.Nodes.Where(n => n is DeviceNode || n is ItemNode i && !CardGrid.IsBox(State.Project, i))
+            .Select(n => (n.Id, string.Join(" › ", State.Ancestors(n.Id).Reverse().Select(a => State.Project.Find(a)!.DisplayName).Append(n.DisplayName))));
+
+    private static readonly (string, string)[] Borders = [("solid", N("Solid")), ("dashed", N("Dashed")), ("dotted", N("Dotted"))];
+
+    private static string BorderKey(BoxBorder? b) => b switch { BoxBorder.Dashed => "dashed", BoxBorder.Dotted => "dotted", _ => "solid" };
+
+    private static BoxBorder? ParseBorder(string? v) => v switch { "dashed" => BoxBorder.Dashed, "dotted" => BoxBorder.Dotted, _ => null };
+}

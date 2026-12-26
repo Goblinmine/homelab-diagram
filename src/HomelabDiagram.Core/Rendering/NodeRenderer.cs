@@ -18,6 +18,7 @@ public static class NodeRenderer
             LegendNode l => new PanelRenderer(d).Legend(l),
             NoteNode t => new PanelRenderer(d).Note(t),
             AreaNode a => new PanelRenderer(d).Area(a),
+            CardNode c => new CardRenderer(d).Render(c),
             _ => Placeholder(d, n),
         };
     }

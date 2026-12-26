@@ -107,6 +107,17 @@ public static class Search
             case NoteNode t:
                 yield return t.Text;
                 break;
+            case CardNode c:
+                yield return c.Note;
+                yield return c.Text;
+                yield return c.Footer;
+                foreach (var r in c.Rows)
+                {
+                    yield return r.Key;
+                    yield return r.Name;
+                    yield return r.Note;
+                }
+                break;
         }
         // devices and items are found by the name of their network ("SERVERS"), also one they get from their zone
         if (n is DeviceNode or ItemNode && NetworkOf(p, n) is { } net && p.FindVlan(net) is { } nv) yield return nv.Name;

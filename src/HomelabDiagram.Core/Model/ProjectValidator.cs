@@ -54,6 +54,9 @@ public static class ProjectValidator
             var own = n switch { DeviceNode d => d.Vlan, ZoneNode z => z.Vlan, ItemNode i => i.Vlan, AreaNode a => a.Vlan, _ => null };
             if (own is not null && !vlans.ContainsKey(own))
                 yield return new Problem(N("{0} is on the network “{1}”, which doesn't exist"), [Name(n), own], n.Id);
+            // a box in a card that stands for a card or item that was deleted (it shows its own fields only)
+            if (n is ItemNode { Of: { } of } box && !byId.ContainsKey(of))
+                yield return new Problem(N("The box {0} stands for “{1}”, which isn't in the diagram"), [Name(box), of], n.Id);
             if (n is DeviceNode dev)
                 foreach (var s in dev.Ssids)
                 {
@@ -160,6 +163,8 @@ public static class Problems
         var hostOf = HostIps(p);
         foreach (var n in p.Nodes)
         {
+            // a box in a card is a picture of something, not a second user of its address
+            if (Layout.CardGrid.IsBox(p, n)) continue;
             var text = n switch { DeviceNode d => d.Ip, ItemNode i => Search.FullIp(p, i) ?? i.Ip, _ => null };
             if (Redactor.ParseIp(text) is not { } ip) continue;
             var key = ip.ToString();
@@ -209,7 +214,7 @@ public static class Problems
                 case DeviceNode d:
                     (text, network) = (d.Ip, d.Vlan);
                     break;
-                case ItemNode i when i.Ip is { } own && !own.TrimStart().StartsWith('.'):
+                case ItemNode i when i.Ip is { } own && !own.TrimStart().StartsWith('.') && !Layout.CardGrid.IsBox(p, i):
                     text = own;
                     // inside a VM or container: like on a device, its addresses may be the guest's own (Docker's bridge)
                     network = i.Vlan ?? (p.Find(i.Parent ?? "") is ItemNode ? null : ZoneVlan(p, i));

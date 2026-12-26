@@ -101,6 +101,7 @@ public partial class Canvas
         ZoneNode z => z.Name,
         GroupNode g => g.Name,
         AreaNode a => a.Name,
+        CardNode c => c.Name,
         NoteNode t => t.Text,
         InternetNode i => i.Name,
         VlanTableNode v => v.Title,
@@ -332,7 +333,7 @@ public partial class Canvas
         { Locked: true, Parent: null } => [],   // a locked node keeps its size
         AreaNode => ["w", "wh", "h", "xh", "x", "xy", "y", "wy"],
         ZoneNode => ["cols"],
-        DeviceNode or NoteNode or VlanTableNode or LegendNode => ["w"],
+        DeviceNode or NoteNode or VlanTableNode or LegendNode or CardNode => ["w"],
         _ => [],
     };
 

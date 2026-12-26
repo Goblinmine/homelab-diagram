@@ -29,6 +29,7 @@ public static class AutoPlace
             "ups" or "pdu" => 7,
             _ => 4,
         },
+        CardNode => -2,   // cards of your own: a column right of the network
         _ => -1,   // panels: left column
     };
 
@@ -53,6 +54,9 @@ public static class AutoPlace
         });
 
         var placed = only is not null ? [] : p.TopLevel.Where(n => n.X is not null && n.Y is not null).ToList();
+        // cards of your own go in a column right of the network, placed once the rows are (see Cards below)
+        var cards = unplaced.Where(n => n is CardNode).ToList();
+        unplaced = [.. unplaced.Where(n => n is not CardNode)];
         var startY = Margin;
         double? besidePanels = null;
         if (placed.Count > 0 && placed.All(n => n is TitleNode or VlanTableNode or LegendNode) && unplaced.All(n => Tier(n) >= 0))
@@ -143,7 +147,23 @@ public static class AutoPlace
         var rowOf = unplaced.ToDictionary(n => n.Id, n => clients.TryGetValue(n.Id, out var ap) && unplaced.Any(u => u.Id == ap) ? Tier(p.Find(ap)!) : Tier(n));
         var rows = unplaced.Where(n => rowOf[n.Id] >= 0).GroupBy(n => rowOf[n.Id]).OrderBy(g => g.Key)
             .Select(g => WithClients(g.Where(n => !clients.ContainsKey(n.Id) || !g.Any(m => m.Id == clients[n.Id])).ToList(), g.ToList(), clients)).ToList();
-        if (rows.Count == 0) return cmds.ToImmutable();
+        // the cards: from the top of what is placed now, right of everything (the panels, the rows, the cards already placed)
+        void Cards(double x, double y)
+        {
+            foreach (var c in cards)
+            {
+                cmds.Add(new MoveNode { Id = c.Id, X = Math.Round(x), Y = Math.Round(y) });
+                y += size[c.Id].Height + PanelGap;
+            }
+        }
+        double RightOfAll(double min) => Taken().Values.Select(r => r.Right + 80).Append(min).Max();
+        if (rows.Count == 0)
+        {
+            if (cards.Count > 0)
+                Cards(only is null && placed.Count > 0 ? RightOfAll(Margin) : panels.Count > 0 ? Margin + leftW + 80 : Margin,
+                    only is null && placed.Count > 0 ? placed.Min(n => measure.Box(n).Y) : startY);
+            return cmds.ToImmutable();
+        }
         var mainX = besidePanels ?? (panels.Count > 0 ? Margin + leftW + 80 : Margin);
         // in the internet's row only the internet nodes are centred; cloud hosts hang off to their right
         List<Node> Centred(List<Node> r) => r.Any(n => !IsCloud(n)) ? [.. r.Where(n => !IsCloud(n))] : r;
@@ -162,6 +182,7 @@ public static class AutoPlace
             }
             y += rowH + RowGap + (row.Count > 2 ? 40 : 0);
         }
+        if (cards.Count > 0) Cards(RightOfAll(mainX + maxW + 80), startY);
         return cmds.ToImmutable();
     }
 
@@ -211,7 +232,7 @@ public static class AutoPlace
     /// </summary>
     public static ImmutableList<Command> PlaceNew(Project p)
     {
-        static bool IsPanel(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode;
+        static bool IsPanel(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode or CardNode;
         var unplaced = p.TopLevel.Where(n => n.X is null || n.Y is null).ToList();
         if (unplaced.Count == 0) return [];
         if (!p.TopLevel.Any(n => !IsPanel(n) && n.X is not null && n.Y is not null) || unplaced.Any(IsPanel)) return Commands(p);
@@ -251,7 +272,7 @@ public static class AutoPlace
         return cmds.ToImmutable();
     }
 
-    private static bool IsPanelOrPlace(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode;
+    private static bool IsPanelOrPlace(Node n) => n is TitleNode or VlanTableNode or LegendNode or NoteNode or AreaNode or CardNode;
 
     /// <summary>
     /// The placed card a new card hangs off: the other end of its first link (a cable, tunnel, Wi-Fi or console link; links

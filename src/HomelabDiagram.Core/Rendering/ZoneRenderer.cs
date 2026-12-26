@@ -190,16 +190,25 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
     /// taller than the header (the items inside a guest go there), and darker then, like a card; <paramref name="noteBelow"/>:
     /// the note is drawn under them instead. Returns the element and the header's height.
     /// </summary>
-    internal (SvgEl El, double H) Face(ItemNode g, double x, double y, double w, string? zoneVlan, double extra = 0, bool noteBelow = false)
+    internal (SvgEl El, double H) Face(ItemNode g, double x, double y, double w, string? zoneVlan, double extra = 0, bool noteBelow = false,
+        BoxBorder? border = null)
     {
         if (g.HasPool) return _pool.Box(g, x, y, w, card: false, zoneVlan, extra);
         var el = d.Group("chip");
-        var fill = extra > 0 ? T.Panel : T.Chip;
+        var fill = extra > 0 || border == BoxBorder.Dotted ? T.Panel : T.Chip;
+        // a box in a card: dashed, or dotted for something outside the lab
+        var (stroke, sw, dash) = border switch
+        {
+            BoxBorder.Dashed => (g.Vlan is not null ? Ctx.VlanColor(g.Vlan) + "cc" : T.Muted + "aa", 1.3, "5 4"),
+            BoxBorder.Dotted => (T.Muted + "aa", 1.2, "2 4"),
+            _ => (T.Border, 1.0, (string?)null),
+        };
+        if (border == BoxBorder.Dashed && g.Vlan is not null) fill = Ctx.VlanColor(g.Vlan) + "16";
         var note = noteBelow ? null : g.Note;
         if (g.Rows.Count > 0)
         {
             var h = FaceHeight(g, w);
-            el.Add(d.Rect(x, y, w, h + extra, rx: 9, fill: fill, stroke: T.Border, sw: 1));
+            el.Add(d.Rect(x, y, w, h + extra, rx: 9, fill: fill, stroke: stroke, sw: sw, dash: dash));
             var idsW = IdsWidth(g);
             // rows without icons of their own (a pool's shares): the item's icon goes in the header instead
             var tx = x + 14;
@@ -216,7 +225,7 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
             if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
             return (el, h);
         }
-        el.Add(d.Rect(x, y, w, ChipH + extra, rx: 9, fill: fill, stroke: T.Border, sw: 1));
+        el.Add(d.Rect(x, y, w, ChipH + extra, rx: 9, fill: fill, stroke: stroke, sw: sw, dash: dash));
         var nx = NameX(g, x);
         var icons = g.Icons.Count > 0 ? g.Icons.Take(4).ToList() : [IconOf(g)];
         if (icons.Count == 4)
@@ -249,6 +258,30 @@ internal sealed class ZoneRenderer(Draw d, DeviceRenderer dev)
         ChipIds(el, g, x, y, w, ChipH + extra, zoneVlan);
         if (g.Docker) el.Add(dev.DockerBadge(x + 2, y + 2));
         return (el, ChipH);
+    }
+
+    /// <summary>
+    /// How wide a chip wants to be to show all of its text (a box in a card): the name with its overlay dots, the note, the host
+    /// line and the id column, or its rows.
+    /// </summary>
+    internal double NaturalWidth(ItemNode g)
+    {
+        if (g.HasPool) return _pool.NaturalWidth(g, card: false);
+        var dots = Draw.DotsWidth(Ctx.OverlaysOf(g).Count, 10);
+        var text = Math.Max(d.Width(g.Name, 14.5, 600) + dots, d.Width(g.Note, 11.5));
+        if (g.Rows.Count > 0)
+        {
+            var tx = g.Rows.All(r => r.Icon is null) ? 46 : 14;
+            var rows = g.Rows.Max(r =>
+            {
+                var after = !string.IsNullOrWhiteSpace(r.Host) ? d.Width(Ctx.Fqdn(r.Host!), 11, 500, true) : d.Width(r.Note, 11.5);
+                return after > 0 ? 14 + 126 + after : 14 + 24 + d.Width(r.Name, 12.5, 600);
+            });
+            return Math.Max(tx + text + 6 + IdsWidth(g), rows + 12);
+        }
+        var (host, _) = Ctx.Hostname(g.Host, g.Internal);
+        var hostW = host is null ? 0 : d.Width(host, 11.5, 500, true) + (g.Exposure == "local" ? 36 : 0) + 12 - IdsWidth(g);
+        return NameX(g, 0) + Math.Max(text, hostW) + IdsWidth(g) + 4;
     }
 
     /// <summary>Where a plain chip's name starts: right of its icons.</summary>

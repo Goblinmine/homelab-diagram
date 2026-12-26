@@ -123,8 +123,20 @@
   <data name="A box in a device, such as Docker or Storage: what is in it is drawn as compact chips side by side" xml:space="preserve">
     <value>Một hộp trong một thiết bị, như Docker hoặc Storage: những gì ở trong nó được vẽ thành các chip nhỏ gọn nằm cạnh nhau</value>
   </data>
+  <data name="A box that stands for a card or item of the diagram: it shows its name, icon and note, and follows when they change." xml:space="preserve">
+    <value>Một ô đại diện cho một thẻ hoặc mục của sơ đồ: nó hiển thị tên, biểu tượng và ghi chú của thẻ đó, và thay đổi theo.</value>
+  </data>
   <data name="A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip." xml:space="preserve">
     <value>Một cáp cần một cổng ở cả hai đầu; điện và powerline chạy giữa các thiết bị; các loại còn lại có thể kết thúc trên bất kỳ thẻ hoặc chip nào.</value>
+  </data>
+  <data name="A card of your own: text, a table of rows, or boxes with arrows between them (who connects to whom)" xml:space="preserve">
+    <value>Thẻ của riêng bạn: văn bản, một bảng gồm các hàng, hoặc các ô có mũi tên nối giữa chúng (cái gì kết nối với cái gì)</value>
+  </data>
+  <data name="A card or item of the diagram: the box shows its name, icon and note where you leave them empty, and follows when they change." xml:space="preserve">
+    <value>Một thẻ hoặc mục của sơ đồ: ô hiển thị tên, biểu tượng và ghi chú của nó ở những chỗ bạn để trống, và thay đổi theo.</value>
+  </data>
+  <data name="A card that lists what is open to the internet: one row per port forward" xml:space="preserve">
+    <value>Thẻ liệt kê những gì được mở ra internet: một hàng cho mỗi chuyển tiếp cổng</value>
   </data>
   <data name="A cluster has no cables of its own: its nodes do." xml:space="preserve">
     <value>Cluster không có cáp riêng: các node của nó mới có.</value>
@@ -171,6 +183,9 @@
   <data name="A table to paste into a wiki or a README." xml:space="preserve">
     <value>Một bảng để dán vào wiki hoặc README.</value>
   </data>
+  <data name="A table under the text, one row each: a port forward with its port, where it goes and TCP or UDP, a backup job, a rule." xml:space="preserve">
+    <value>Một bảng dưới văn bản, mỗi thứ một hàng: một chuyển tiếp cổng với cổng, đích đến và TCP hoặc UDP, một tác vụ sao lưu, một quy tắc.</value>
+  </data>
   <data name="A zone can go into any device." xml:space="preserve">
     <value>Một vùng có thể nằm trong bất kỳ thiết bị nào.</value>
   </data>
@@ -197,6 +212,9 @@
   </data>
   <data name="Add SSIDs" xml:space="preserve">
     <value>Thêm SSID</value>
+  </data>
+  <data name="Add a box for…" xml:space="preserve">
+    <value>Thêm ô cho…</value>
   </data>
   <data name="Add a cable to the bond" xml:space="preserve">
     <value>Thêm một cáp vào bond</value>
@@ -245,6 +263,9 @@
   </data>
   <data name="Add bend here" xml:space="preserve">
     <value>Thêm điểm gập ở đây</value>
+  </data>
+  <data name="Add box" xml:space="preserve">
+    <value>Thêm ô</value>
   </data>
   <data name="Add container" xml:space="preserve">
     <value>Thêm container</value>
@@ -441,8 +462,17 @@
   <data name="Arrange" xml:space="preserve">
     <value>Sắp xếp</value>
   </data>
+  <data name="Arrange along the arrows" xml:space="preserve">
+    <value>Sắp xếp theo các mũi tên</value>
+  </data>
+  <data name="Arrange boxes" xml:space="preserve">
+    <value>Sắp xếp các ô</value>
+  </data>
   <data name="Arrange everything automatically" xml:space="preserve">
     <value>Tự động sắp xếp mọi thứ</value>
+  </data>
+  <data name="Arrange {0}" xml:space="preserve">
+    <value>Sắp xếp {0}</value>
   </data>
   <data name="Arranged as" xml:space="preserve">
     <value>Sắp xếp theo</value>
@@ -458,6 +488,9 @@
   </data>
   <data name="Assistant: add area {0}" xml:space="preserve">
     <value>Trợ lý: thêm khu vực {0}</value>
+  </data>
+  <data name="Assistant: add card {0}" xml:space="preserve">
+    <value>Trợ lý: thêm thẻ {0}</value>
   </data>
   <data name="Assistant: add device {0}" xml:space="preserve">
     <value>Trợ lý: thêm thiết bị {0}</value>
@@ -525,11 +558,26 @@
   <data name="Assistant: {0}" xml:space="preserve">
     <value>Trợ lý: {0}</value>
   </data>
+  <data name="At the bottom" xml:space="preserve">
+    <value>Ở dưới cùng</value>
+  </data>
+  <data name="At the bottom of the card" xml:space="preserve">
+    <value>Ở dưới cùng của thẻ</value>
+  </data>
+  <data name="At the bottom: under the hardware and services, like a firewall's LAN ports cabled down to the switch. Each port can have its own in its details." xml:space="preserve">
+    <value>Ở dưới cùng: bên dưới phần cứng và các dịch vụ, như các cổng LAN của tường lửa nối cáp xuống switch. Mỗi cổng có thể có vị trí riêng trong phần chi tiết của nó.</value>
+  </data>
   <data name="At the end" xml:space="preserve">
     <value>Ở đầu cuối</value>
   </data>
   <data name="At the start" xml:space="preserve">
     <value>Ở đầu bắt đầu</value>
+  </data>
+  <data name="At the top" xml:space="preserve">
+    <value>Ở trên cùng</value>
+  </data>
+  <data name="At the top, beside the model" xml:space="preserve">
+    <value>Ở trên cùng, bên cạnh model</value>
   </data>
   <data name="Autosave on" xml:space="preserve">
     <value>Tự động lưu đang bật</value>
@@ -549,11 +597,17 @@
   <data name="Background" xml:space="preserve">
     <value>Nền</value>
   </data>
+  <data name="Badges" xml:space="preserve">
+    <value>Nhãn</value>
+  </data>
   <data name="Battery backup for your gear" xml:space="preserve">
     <value>Pin dự phòng cho thiết bị của bạn</value>
   </data>
   <data name="Below: a name and its type are enough; IP, network and what it is connected to are optional. Enter adds it and starts the next one, so you can type in your whole lab. Afterwards the diagram shows them arranged, with their cables." xml:space="preserve">
     <value>Bên dưới: chỉ cần tên và loại là đủ; IP, mạng và thiết bị kết nối tới là tùy chọn. Nhấn Enter để thêm và bắt đầu mục tiếp theo, để bạn nhập được cả lab của mình. Sau đó sơ đồ sẽ hiển thị chúng đã sắp xếp, kèm cáp của chúng.</value>
+  </data>
+  <data name="Beside the hardware and services" xml:space="preserve">
+    <value>Bên cạnh phần cứng và các dịch vụ</value>
   </data>
   <data name="Bond" xml:space="preserve">
     <value>Bond</value>
@@ -572,6 +626,15 @@
   </data>
   <data name="Border" xml:space="preserve">
     <value>Viền</value>
+  </data>
+  <data name="Box" xml:space="preserve">
+    <value>Ô</value>
+  </data>
+  <data name="Boxes" xml:space="preserve">
+    <value>Các ô</value>
+  </data>
+  <data name="Boxes with arrows between them: who connects to whom, where the backups go. Add a box, then drag from the dot on it to another box to draw an arrow." xml:space="preserve">
+    <value>Các ô có mũi tên nối giữa chúng: cái gì kết nối với cái gì, bản sao lưu đi đâu. Thêm một ô, rồi kéo từ chấm trên ô đó đến ô khác để vẽ mũi tên.</value>
   </data>
   <data name="Bring to front" xml:space="preserve">
     <value>Đưa lên trước</value>
@@ -659,6 +722,9 @@
   </data>
   <data name="Choose a card or chip" xml:space="preserve">
     <value>Chọn một thẻ hoặc chip</value>
+  </data>
+  <data name="Choose a card or item" xml:space="preserve">
+    <value>Chọn một thẻ hoặc mục</value>
   </data>
   <data name="Choose a device" xml:space="preserve">
     <value>Chọn một thiết bị</value>
@@ -1104,6 +1170,9 @@
   <data name="Dotted" xml:space="preserve">
     <value>Nét chấm</value>
   </data>
+  <data name="Dotted for what is outside the lab (users, websites), dashed for storage or anything else to set apart" xml:space="preserve">
+    <value>Chấm tròn cho những gì ở ngoài lab (người dùng, trang web), nét đứt cho lưu trữ hoặc những gì cần tách biệt</value>
+  </data>
   <data name="Double-click a row or press Enter for its details. Edit to change cells, add devices or delete rows." xml:space="preserve">
     <value>Nhấp đúp vào một hàng hoặc nhấn Enter để xem chi tiết của nó. Sửa để thay đổi ô, thêm thiết bị hoặc xóa hàng.</value>
   </data>
@@ -1383,6 +1452,9 @@
   <data name="Flow link" xml:space="preserve">
     <value>Liên kết luồng</value>
   </data>
+  <data name="Footnote" xml:space="preserve">
+    <value>Chú thích cuối</value>
+  </data>
   <data name="For AI tools" xml:space="preserve">
     <value>Cho các công cụ AI</value>
   </data>
@@ -1416,14 +1488,23 @@
   <data name="Free text anywhere" xml:space="preserve">
     <value>Chữ tự do ở bất kỳ đâu</value>
   </data>
+  <data name="Free text under the title. Line breaks are kept." xml:space="preserve">
+    <value>Văn bản tự do dưới tiêu đề. Các ngắt dòng được giữ nguyên.</value>
+  </data>
   <data name="From" xml:space="preserve">
     <value>Từ</value>
   </data>
   <data name="From its zone or device ({0})" xml:space="preserve">
     <value>Từ vùng hoặc thiết bị của nó ({0})</value>
   </data>
+  <data name="From left to right" xml:space="preserve">
+    <value>Từ trái sang phải</value>
+  </data>
   <data name="From port" xml:space="preserve">
     <value>Từ cổng</value>
+  </data>
+  <data name="From the top down" xml:space="preserve">
+    <value>Từ trên xuống dưới</value>
   </data>
   <data name="From the zone or device it is in" xml:space="preserve">
     <value>Từ vùng hoặc thiết bị chứa nó</value>
@@ -1439,6 +1520,9 @@
   </data>
   <data name="Give it a name first." xml:space="preserve">
     <value>Hãy đặt tên cho nó trước.</value>
+  </data>
+  <data name="Gives the box the network's colour" xml:space="preserve">
+    <value>Cho ô mang màu của mạng</value>
   </data>
   <data name="Gives the frame the network's colour" xml:space="preserve">
     <value>Cho khung mang màu của mạng</value>
@@ -1671,6 +1755,12 @@
   <data name="Jack colours" xml:space="preserve">
     <value>Màu giắc cắm</value>
   </data>
+  <data name="Jack on the card" xml:space="preserve">
+    <value>Giắc cắm trên thẻ</value>
+  </data>
+  <data name="Jacks" xml:space="preserve">
+    <value>Giắc cắm</value>
+  </data>
   <data name="KVM" xml:space="preserve">
     <value>KVM</value>
   </data>
@@ -1685,9 +1775,6 @@
   </data>
   <data name="Kept the media pipeline as a note: nothing in the file goes by the names of its steps." xml:space="preserve">
     <value>Đã giữ media pipeline dưới dạng ghi chú: không có gì trong file mang tên các bước của nó.</value>
-  </data>
-  <data name="Kept the port forwards as a note: the file has no internet section to draw them from." xml:space="preserve">
-    <value>Đã giữ các chuyển tiếp cổng dưới dạng ghi chú: file không có phần internet để vẽ chúng từ đó.</value>
   </data>
   <data name="Kept these backup jobs in a note, because their source or target names nothing in the file: {0}." xml:space="preserve">
     <value>Đã giữ các tác vụ sao lưu này trong một ghi chú, vì nguồn hoặc đích của chúng không nêu tên gì trong file: {0}.</value>
@@ -1776,6 +1863,9 @@
   <data name="Left out the Wi-Fi bands of the SSIDs: the editor has no place for them yet." xml:space="preserve">
     <value>Đã bỏ qua các băng tần Wi-Fi của các SSID: trình soạn thảo chưa có chỗ cho chúng.</value>
   </data>
+  <data name="Left out these links of the media pipeline, because their key doesn't name two of its entries: {0}." xml:space="preserve">
+    <value>Đã bỏ qua các liên kết này của media pipeline, vì khóa của chúng không nêu tên hai mục trong đó: {0}.</value>
+  </data>
   <data name="Legend" xml:space="preserve">
     <value>Chú thích</value>
   </data>
@@ -1799,6 +1889,9 @@
   </data>
   <data name="Line at the top of the zone" xml:space="preserve">
     <value>Đường kẻ ở trên cùng của vùng</value>
+  </data>
+  <data name="Line under the title" xml:space="preserve">
+    <value>Dòng dưới tiêu đề</value>
   </data>
   <data name="Line width follows the speed" xml:space="preserve">
     <value>Độ dày đường kẻ theo tốc độ</value>
@@ -1841,6 +1934,9 @@
   </data>
   <data name="Links are drawn in the diagram: change them there." xml:space="preserve">
     <value>Các liên kết được vẽ trong sơ đồ: hãy thay đổi chúng ở đó.</value>
+  </data>
+  <data name="Listed the port forwards in the card &quot;Open to the internet&quot; only: the file has no internet section to draw them from." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ được liệt kê trong thẻ "Open to the internet": file không có phần internet để vẽ chúng từ đó.</value>
   </data>
   <data name="Lists every network with subnet and policy" xml:space="preserve">
     <value>Liệt kê mọi mạng kèm subnet và chính sách</value>
@@ -1925,6 +2021,9 @@
   </data>
   <data name="Made 1 link besides the cables from what the old file describes:" xml:space="preserve">
     <value>Đã tạo 1 liên kết ngoài các cáp từ những gì file cũ mô tả:</value>
+  </data>
+  <data name="Made the media pipeline a card with {0} boxes and {1} arrows between them, as the old tool drew it." xml:space="preserve">
+    <value>Đã tạo media pipeline thành một thẻ với {0} ô và {1} mũi tên giữa chúng, như công cụ cũ đã vẽ.</value>
   </data>
   <data name="Made them members of {0}." xml:space="preserve">
     <value>Đã biến chúng thành thành viên của {0}.</value>
@@ -2012,6 +2111,9 @@
   </data>
   <data name="Move without snapping" xml:space="preserve">
     <value>Di chuyển không bắt dính</value>
+  </data>
+  <data name="Move {0}" xml:space="preserve">
+    <value>Di chuyển {0}</value>
   </data>
   <data name="Move “{0}” to…" xml:space="preserve">
     <value>Di chuyển “{0}” tới…</value>
@@ -2202,6 +2304,9 @@
   <data name="Nothing" xml:space="preserve">
     <value>Không có gì</value>
   </data>
+  <data name="Nothing (a box of its own)" xml:space="preserve">
+    <value>Không có gì (một ô riêng)</value>
+  </data>
   <data name="Nothing in this diagram yet" xml:space="preserve">
     <value>Chưa có gì trong sơ đồ này</value>
   </data>
@@ -2225,9 +2330,6 @@
   </data>
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Dịch nhẹ (Shift: bước lớn hơn)</value>
-  </data>
-  <data name="Orange from (%)" xml:space="preserve">
-    <value>Màu cam từ (%)</value>
   </data>
   <data name="OS" xml:space="preserve">
     <value>Hệ điều hành</value>
@@ -2261,6 +2363,9 @@
   </data>
   <data name="One row per app in a container (e.g. Docker), or per dataset or share in a storage pool." xml:space="preserve">
     <value>Một hàng cho mỗi app trong một container (ví dụ Docker), hoặc cho mỗi dataset hoặc chia sẻ trong một pool lưu trữ.</value>
+  </data>
+  <data name="One row per app when the box stands for several (the *arr apps, the download clients)." xml:space="preserve">
+    <value>Một hàng cho mỗi app khi ô đại diện cho nhiều app (các app *arr, các trình tải xuống).</value>
   </data>
   <data name="One row per dataset or share, with SMB, NFS or its size as the note." xml:space="preserve">
     <value>Một hàng cho mỗi dataset hoặc chia sẻ, với SMB, NFS hoặc dung lượng của nó làm ghi chú.</value>
@@ -2304,6 +2409,9 @@
   <data name="Open the release version" xml:space="preserve">
     <value>Mở phiên bản phát hành</value>
   </data>
+  <data name="Open to the internet" xml:space="preserve">
+    <value>Mở ra internet</value>
+  </data>
   <data name="Open {0} in a new tab" xml:space="preserve">
     <value>Mở {0} trong tab mới</value>
   </data>
@@ -2342,6 +2450,9 @@
   </data>
   <data name="Or drag the group to another column" xml:space="preserve">
     <value>Hoặc kéo nhóm sang một cột khác</value>
+  </data>
+  <data name="Orange from (%)" xml:space="preserve">
+    <value>Màu cam từ (%)</value>
   </data>
   <data name="Other" xml:space="preserve">
     <value>Khác</value>
@@ -2430,6 +2541,9 @@
   <data name="Picture" xml:space="preserve">
     <value>Hình ảnh</value>
   </data>
+  <data name="Place on the card" xml:space="preserve">
+    <value>Vị trí trên thẻ</value>
+  </data>
   <data name="Places" xml:space="preserve">
     <value>Địa điểm</value>
   </data>
@@ -2466,11 +2580,14 @@
   <data name="Port" xml:space="preserve">
     <value>Cổng</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
-    <value>Các chuyển tiếp cổng được giữ trong ghi chú "Open to the internet", vì không có gì trong file mang tên mà chúng trỏ tới: {0}.</value>
+  <data name="Port forwards" xml:space="preserve">
+    <value>Chuyển tiếp cổng</value>
   </data>
-  <data name="Port forwards kept in the note &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
-    <value>Các chuyển tiếp cổng được giữ trong ghi chú "Open to the internet", vì tên mà chúng trỏ tới khớp với nhiều mục: {0}.</value>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because nothing in the file goes by the name they point to: {0}." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ có trong thẻ "Open to the internet", vì không có gì trong file mang tên mà chúng trỏ tới: {0}.</value>
+  </data>
+  <data name="Port forwards only in the card &quot;Open to the internet&quot;, because the name they point to fits several items: {0}." xml:space="preserve">
+    <value>Các chuyển tiếp cổng chỉ có trong thẻ "Open to the internet", vì tên mà chúng trỏ tới khớp với nhiều mục: {0}.</value>
   </data>
   <data name="Port network ticks" xml:space="preserve">
     <value>Vạch màu mạng của cổng</value>
@@ -2808,6 +2925,9 @@
   <data name="Router / firewall with WAN and LAN ports" xml:space="preserve">
     <value>Router / tường lửa với các cổng WAN và LAN</value>
   </data>
+  <data name="Row" xml:space="preserve">
+    <value>Hàng</value>
+  </data>
   <data name="Rows" xml:space="preserve">
     <value>Các hàng</value>
   </data>
@@ -2991,6 +3111,9 @@
   <data name="Share link and port types" xml:space="preserve">
     <value>Chia sẻ loại liên kết và loại cổng</value>
   </data>
+  <data name="Short words in pills at the end of the row, separated by commas. Each word keeps its colour." xml:space="preserve">
+    <value>Các từ ngắn trong nhãn ở cuối hàng, cách nhau bằng dấu phẩy. Mỗi từ giữ màu của nó.</value>
+  </data>
   <data name="Show a card behind the text" xml:space="preserve">
     <value>Hiển thị một thẻ phía sau chữ</value>
   </data>
@@ -3111,6 +3234,9 @@
   <data name="Solid" xml:space="preserve">
     <value>Nét liền</value>
   </data>
+  <data name="Some at the top, some at the bottom" xml:space="preserve">
+    <value>Một số ở trên cùng, một số ở dưới cùng</value>
+  </data>
   <data name="Sort by {0}" xml:space="preserve">
     <value>Sắp xếp theo {0}</value>
   </data>
@@ -3128,6 +3254,9 @@
   </data>
   <data name="Split · custom front, VLAN rear" xml:space="preserve">
     <value>Tách đôi · mặt trước tùy chỉnh, mặt sau theo VLAN</value>
+  </data>
+  <data name="Stands for" xml:space="preserve">
+    <value>Đại diện cho</value>
   </data>
   <data name="Start a new, empty diagram" xml:space="preserve">
     <value>Bắt đầu một sơ đồ mới, trống</value>
@@ -3246,6 +3375,9 @@
   <data name="The bond has one route: drag a stretch or corner of any of its cables to move them all, or right-click it to add a bend. Drag the ring or its label to move them along the bundle. Where a card shows its port row, drag a cable's end to another port (onto another card it leaves the bond); elsewhere the bond meets the card at one point, which you drag along the card." xml:space="preserve">
     <value>Bond có một tuyến duy nhất: kéo một đoạn hoặc góc của bất kỳ cáp nào của nó để di chuyển tất cả, hoặc nhấp chuột phải vào nó để thêm điểm gập. Kéo vòng tròn hoặc nhãn của nó để di chuyển chúng dọc theo bó cáp. Nơi một thẻ hiển thị hàng cổng của nó, hãy kéo đầu cáp tới một cổng khác (sang một thẻ khác thì nó rời khỏi bond); ở nơi khác, bond gặp thẻ tại một điểm, và bạn kéo điểm đó dọc theo thẻ.</value>
   </data>
+  <data name="The box {0} stands for “{1}”, which isn't in the diagram" xml:space="preserve">
+    <value>Ô {0} đại diện cho “{1}”, nhưng mục này không có trong sơ đồ</value>
+  </data>
   <data name="The browser blocked the clipboard." xml:space="preserve">
     <value>Trình duyệt đã chặn clipboard.</value>
   </data>
@@ -3300,6 +3432,9 @@
   <data name="The filter looks at names, IP addresses, hostnames, networks, types, exposure (public, LAN, VPN), tags, field values and app names." xml:space="preserve">
     <value>Bộ lọc xem xét tên, địa chỉ IP, tên máy chủ, mạng, loại, mức độ phơi bày (công khai, LAN, VPN), tag, giá trị trường và tên app.</value>
   </data>
+  <data name="The first column, in monospace: a port, a time, a number" xml:space="preserve">
+    <value>Cột đầu tiên, dùng phông đơn cách: một cổng, một thời điểm, một con số</value>
+  </data>
   <data name="The first time the assistant uses the diagram, this tab asks you to allow it. What it reads is sent to that assistant's provider." xml:space="preserve">
     <value>Lần đầu tiên trợ lý dùng sơ đồ, tab này sẽ hỏi bạn có cho phép hay không. Những gì nó đọc sẽ được gửi tới nhà cung cấp của trợ lý đó.</value>
   </data>
@@ -3317,6 +3452,9 @@
   </data>
   <data name="The items inside it side by side. In a zone they are one below the other." xml:space="preserve">
     <value>Các mục bên trong nó nằm cạnh nhau. Trong một vùng, chúng nằm chồng lên nhau.</value>
+  </data>
+  <data name="The last line of the card, under everything" xml:space="preserve">
+    <value>Dòng cuối cùng của thẻ, dưới mọi thứ</value>
   </data>
   <data name="The link between {0} and {1} has the link type “{2}”, but only console links take one" xml:space="preserve">
     <value>Liên kết giữa {0} và {1} có loại liên kết “{2}”, nhưng chỉ liên kết console mới nhận loại</value>
@@ -3495,6 +3633,12 @@
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
   </data>
+  <data name="Under the hardware and services" xml:space="preserve">
+    <value>Dưới phần cứng và các dịch vụ</value>
+  </data>
+  <data name="Under the services (hardware on the left)" xml:space="preserve">
+    <value>Dưới các dịch vụ (phần cứng ở bên trái)</value>
+  </data>
   <data name="Undo" xml:space="preserve">
     <value>Hoàn tác</value>
   </data>
@@ -3627,6 +3771,9 @@
   <data name="Which row new files and Arrange put it in, and which links it suggests: power from a UPS, Wi-Fi from an access point. Type sets it; a text of your own is arranged as Other." xml:space="preserve">
     <value>Hàng nào mà các file mới và Arrange đặt nó vào, và các liên kết nó gợi ý: điện từ một UPS, Wi-Fi từ một điểm truy cập. Loại quyết định điều này; một chữ tùy ý của bạn được sắp xếp dưới dạng Khác.</value>
   </data>
+  <data name="Which way boxes without a place of their own follow the arrows. Drag a box to give it a place." xml:space="preserve">
+    <value>Hướng mà các ô chưa có vị trí riêng đi theo các mũi tên. Kéo một ô để đặt vị trí cho nó.</value>
+  </data>
   <data name="Why?" xml:space="preserve">
     <value>Tại sao?</value>
   </data>
@@ -3744,6 +3891,9 @@
   <data name="access link, coloured by network" xml:space="preserve">
     <value>liên kết access, tô màu theo mạng</value>
   </data>
+  <data name="add text, rows or boxes in the panel, then drag from a box to another to link them" xml:space="preserve">
+    <value>thêm văn bản, hàng hoặc ô trong bảng điều khiển, rồi kéo từ ô này sang ô khác để liên kết chúng</value>
+  </data>
   <data name="address by DHCP" xml:space="preserve">
     <value>địa chỉ qua DHCP</value>
   </data>
@@ -3761,6 +3911,9 @@
   </data>
   <data name="at most {0} fields per node" xml:space="preserve">
     <value>tối đa {0} trường cho mỗi thẻ</value>
+  </data>
+  <data name="at most {0} rows in a card" xml:space="preserve">
+    <value>tối đa {0} hàng trong một thẻ</value>
   </data>
   <data name="at most {0} vdevs per pool" xml:space="preserve">
     <value>tối đa {0} vdev cho mỗi pool</value>
@@ -3839,6 +3992,9 @@
   </data>
   <data name="every field needs a name" xml:space="preserve">
     <value>mỗi trường cần có tên</value>
+  </data>
+  <data name="every site of the domain" xml:space="preserve">
+    <value>mọi trang của tên miền</value>
   </data>
   <data name="exposure must be public, local or null" xml:space="preserve">
     <value>mức độ phơi bày phải là public, local hoặc null</value>
@@ -4011,6 +4167,9 @@
   <data name="pool warnPercent must be 0–100" xml:space="preserve">
     <value>ngưỡng cảnh báo của pool phải từ 0 đến 100</value>
   </data>
+  <data name="port forwards on the firewall" xml:space="preserve">
+    <value>các chuyển tiếp cổng trên tường lửa</value>
+  </data>
   <data name="port networks (tall = untagged)" xml:space="preserve">
     <value>các mạng của cổng (cao = untagged)</value>
   </data>
@@ -4053,6 +4212,9 @@
   <data name="refused: {0}" xml:space="preserve">
     <value>đã bị từ chối: {0}</value>
   </data>
+  <data name="requests" xml:space="preserve">
+    <value>yêu cầu</value>
+  </data>
   <data name="reverse proxy · SSO" xml:space="preserve">
     <value>reverse proxy · SSO</value>
   </data>
@@ -4061,6 +4223,9 @@
   </data>
   <data name="serviceColumns must be 1–{0}" xml:space="preserve">
     <value>số cột dịch vụ phải từ 1 đến {0}</value>
+  </data>
+  <data name="stands for {0}" xml:space="preserve">
+    <value>đại diện cho {0}</value>
   </data>
   <data name="step {0} ({1}): {2}" xml:space="preserve">
     <value>bước {0} ({1}): {2}</value>
@@ -4248,6 +4413,9 @@
   <data name="{0} holds items itself, so it can't go into an item (items hold items one level deep)" xml:space="preserve">
     <value>{0} đã chứa các mục, nên không thể nằm trong một mục khác (mục chỉ chứa mục sâu một cấp)</value>
   </data>
+  <data name="{0} is a box in {1}: a box holds no items (give it rows instead)" xml:space="preserve">
+    <value>{0} là một ô trong {1}: ô không chứa mục nào (hãy thêm hàng cho nó)</value>
+  </data>
   <data name="{0} is a member of the overlay network “{1}”, which doesn't exist" xml:space="preserve">
     <value>{0} là thành viên của mạng overlay “{1}”, mạng này không tồn tại</value>
   </data>
@@ -4394,6 +4562,9 @@
   </data>
   <data name="“{0}” is locked. Unlock it to move it (Ctrl+Shift+L)." xml:space="preserve">
     <value>“{0}” đã bị khóa. Hãy mở khóa nó để di chuyển nó (Ctrl+Shift+L).</value>
+  </data>
+  <data name="“{0}” is no longer in the diagram." xml:space="preserve">
+    <value>“{0}” không còn trong sơ đồ.</value>
   </data>
   <data name="“{0}” isn't an IP address." xml:space="preserve">
     <value>“{0}” không phải là địa chỉ IP.</value>

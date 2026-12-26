@@ -171,6 +171,10 @@ public sealed class LayoutCache
                     ItemNode i => $"{i.Name}\u0001{i.Icons.FirstOrDefault()}\u0001{i.Type}",
                     _ => null,
                 });
+        // a card's boxes: what the boxes that stand for another card take from it
+        if (n is CardNode)
+            foreach (var box in p.Children(n.Id).OfType<ItemNode>())
+                if (box.Of is { } of) key.Add(p.Find(of) is { } shown ? Drawn(shown, o) : null);
         // links plugged into the card or into something inside it
         var inside = p.Descendants(n.Id).Select(d => d.Id).Append(n.Id).ToHashSet();
         foreach (var c in p.Links)

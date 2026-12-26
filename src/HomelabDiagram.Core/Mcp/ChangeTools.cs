@@ -234,8 +234,8 @@ internal static partial class ChangeTools
     {
         var p = ctx.Project;
         var kind = Text(a, "kind") ?? throw new ArgumentException("kind is required");
-        if (kind is not ("item" or "zone" or "group" or "area" or "note"))
-            throw new ArgumentException("kind must be item, zone, group, area or note (devices are add_device)");
+        if (kind is not ("item" or "zone" or "group" or "area" or "note" or "card"))
+            throw new ArgumentException("kind must be item, zone, group, area, note or card (devices are add_device)");
         var parentId = Text(a, "parent");
         var inArea = Text(a, "in_area");
         var template = Text(a, "template");
@@ -243,11 +243,11 @@ internal static partial class ChangeTools
         Node? parent = null;
         if (kind is "item" or "zone" or "group")
         {
-            if (inArea is not null) throw new Refused($"in_area is for areas and notes; {A(kind)} goes into its parent.");
+            if (inArea is not null) throw new Refused($"in_area is for areas, notes and cards; {A(kind)} goes into its parent.");
             if (parentId is null)
                 throw new Refused(kind switch
                 {
-                    "item" => "An item needs a parent: the device, zone or group it runs in, or the item (a VM) it runs in.",
+                    "item" => "An item needs a parent: the device, zone or group it runs in, the item (a VM) it runs in, or the card it is a box of.",
                     "zone" => "A zone needs a parent: the device it is in.",
                     _ => "A group needs a parent: the zone it is in.",
                 });
@@ -256,9 +256,12 @@ internal static partial class ChangeTools
             if (OneLevel(p, parent, null) is { } why) throw new Refused(why);
         }
         else if (parentId is not null) throw new Refused($"{A(kind)} is top-level (parent is for items, zones and groups); in_area puts it into an area.");
+        if (parent is CardNode && Text(props ?? [], "of") is { } of && p.Find(of) is null)
+            throw new Refused($"of must be the id of a device or item; there is no '{of}' (find gives ids).");
 
         var node = NewNode(kind, template, props, p, parent) with { Id = "", Parent = parent?.Id };
         node = WithProps(node, props);
+        if (node is ItemNode { Name: "", Of: null } box && parent is CardNode) node = box with { Name = "Box" };
         if (parent is ZoneNode zone && props?.ContainsKey("column") != true)
             node = node switch
             {
@@ -293,9 +296,15 @@ internal static partial class ChangeTools
             "zone" => N("Assistant: add zone {0}"),
             "group" => N("Assistant: add group {0}"),
             "area" => N("Assistant: add area {0}"),
+            "card" => N("Assistant: add card {0}"),
             _ => N("Assistant: add note"),
         };
-        var extra = made is AreaNode ? " Move cards into it with move_node." : "";
+        var extra = made switch
+        {
+            AreaNode => " Move cards into it with move_node.",
+            CardNode => " Add its boxes with add_node (kind item, parent the card), then connect them with flows.",
+            _ => "",
+        };
         return w.Done($"Added {Named(made)}: {KindName(made)}, {where}.{extra}", label, made.DisplayName);
     }
 
@@ -311,6 +320,8 @@ internal static partial class ChangeTools
             throw new Refused($"'{template}' is not a template for {A(kind)}. Templates for it: {TemplateIds(kind)}.");
         }
         if (kind != "item") return TemplateSet.BuiltIn.Find(kind)!.Create();
+        // a box in a card: plain, its type, icons and words come from props (or from the card or item it stands for, "of")
+        if (parent is CardNode) return new ItemNode { Id = "", Name = "" };
         if (props?["type"] is JsonValue tv && tv.GetValueKind() == JsonValueKind.String && tv.GetValue<string>().Trim() is { Length: > 0 } type)
             return TemplateSet.BuiltIn.All.FirstOrDefault(t => t.Node is ItemNode f && f.Type.Equals(type, StringComparison.OrdinalIgnoreCase))?.Create()
                    ?? (ItemNode)TemplateSet.BuiltIn.Find("app")!.Create() with { Icons = [] };
@@ -1029,7 +1040,7 @@ internal static partial class ChangeTools
     /// <summary>Where a nested kind goes.</summary>
     private static string Holders(string kind) => kind switch
     {
-        "item" => "an item goes into a device, a zone, a group, or an item (a VM, one level deep)",
+        "item" => "an item goes into a device, a zone, a group, an item (a VM, one level deep) or a card (a box)",
         "zone" => "a zone goes into a device",
         "group" => "a group goes into a zone",
         _ => $"{A(kind)} is top-level",
