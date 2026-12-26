@@ -444,7 +444,7 @@ public partial class Canvas
         var p = new Pt(x, y);
         var h = PortAt(p);
         var hp = h is { } hit ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
-        var used = hp is not null && State.Project.LinkAt(hp.Node, hp.Port) is not null;
+        var used = hp is { Port: { } port } && State.Project.LinkAt(hp.Node, port) is not null;
         var node = NodeAt(p)?.Node.Id ?? h?.Node.Node.Id;
         if (hp == _hoverPort && used == _hoverPortUsed && node == _hoverNode) return;
         (_hoverPort, _hoverPortUsed, _hoverNode) = (hp, used, node);
@@ -1188,11 +1188,11 @@ public partial class Canvas
         {
             const string target = "#3fb950";
             var end = _cursor;
-            if (_cableTarget is not null)
+            if (_cableTarget is { Port: { } targetPort })
             {
                 AppendPortRing(sb, _cableTarget, target);
                 var tl = State.Layout.Nodes[_cableTarget.Node];
-                end = Nearest(tl, tl.Ports[_cableTarget.Port], _cursor);
+                end = Nearest(tl, tl.Ports[targetPort], _cursor);
             }
             else if (_cableCard is not null && State.Layout.Nodes.TryGetValue(_cableCard, out var cl))
             {
@@ -1247,7 +1247,8 @@ public partial class Canvas
         return sb.ToString();
     }
 
-    private bool IsRowPort(PortRef r) => State.Layout.Nodes.TryGetValue(r.Node, out var n) && n.Ports.TryGetValue(r.Port, out var a) && a.OnRow;
+    private bool IsRowPort(PortRef r) =>
+        r.Port is { } port && State.Layout.Nodes.TryGetValue(r.Node, out var n) && n.Ports.TryGetValue(port, out var a) && a.OnRow;
 
     /// <summary>Dots on the free ports of a card without a port row (its ports sit on the card's top and bottom edge).</summary>
     private void AppendEdgePorts(StringBuilder sb, string nodeId, string color)
@@ -1265,7 +1266,7 @@ public partial class Canvas
 
     private void AppendPortRing(StringBuilder sb, PortRef r, string color, double opacity = 1)
     {
-        if (!State.Layout.Nodes.TryGetValue(r.Node, out var n) || !n.Ports.TryGetValue(r.Port, out var a)) return;
+        if (r.Port is not { } port || !State.Layout.Nodes.TryGetValue(r.Node, out var n) || !n.Ports.TryGetValue(port, out var a)) return;
         string F(double v) => SvgEl.F(v);
         if (a.JackFrame is { } frame)
         {

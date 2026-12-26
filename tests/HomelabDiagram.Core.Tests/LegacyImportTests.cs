@@ -48,7 +48,7 @@ public class LegacyImportTests
     {
         var p = Legacy().Project;
         var fw = Dev(p, "OPNsense");
-        var lacp = CablesOf(p, fw.Id).Where(c => c.B.Port.StartsWith("lacp")).ToList();
+        var lacp = CablesOf(p, fw.Id).Where(c => c.B.Port?.StartsWith("lacp") == true).ToList();
         Assert.Equal(2, lacp.Count);
         Assert.All(lacp, c => Assert.Equal("LACP", c.Bond));   // one bond, drawn with one label
         Assert.Equal(lacp.Select(c => c.Id), Assert.Single(Bonds.Of(p)).Members.Select(m => m.Id));

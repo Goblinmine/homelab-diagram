@@ -161,7 +161,7 @@
                 {
                     <HostField Label="@L["Public host"]" Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
                 }
-                <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"] : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
+                <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"].Value : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
                 <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
                           IconsChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = v.FirstOrDefault() }) })"
                           Pick="() => PickIcon(n => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Icon = n }) }))" />
@@ -235,7 +235,7 @@
                 ? L["Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.", ip, full]
                 : L["Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.", ip];
         if (InZone(g) && !HomelabDiagram.Core.Commands.Networks.LooksLikeAddress(g.Ip)) return L["This doesn't look like an IP address."];
-        return InZone(g) ? L["Inside a zone, the last part is enough: .49"] : null;
+        return InZone(g) ? L["Inside a zone, the last part is enough: .49"].Value : null;
     }
 
     private bool InZone(ItemNode g) => Search.InZone(State.Project, g);
@@ -277,9 +277,9 @@
     private string? Redundancy(PoolVdev v) => v.DisksMayFail switch
     {
         null => null,
-        0 => L["no redundancy"],
-        1 => L["1 disk may fail"],
-        var n => L["{0} disks may fail", n],
+        0 => L["no redundancy"].Value,
+        1 => L["1 disk may fail"].Value,
+        var n => L["{0} disks may fail", n].Value,
     };
 
     private static readonly string[] VdevRoles = ["data", "special", "log", "cache", "spare", "dedup"];

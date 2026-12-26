@@ -77,7 +77,7 @@
         Networks.SplitFor(net?.Subnet) is { } s ? s.Part + s.HostExample : "10.0.20.5";
 
     private string? Hint(NetInterface nic, Vlan? net) =>
-        !Networks.LooksLikeAddress(nic.Ip) ? L["This doesn't look like an IP address."]
-        : Networks.SplitFor(net?.Subnet) is { } s ? s.Outside(nic.Ip) ? L["Outside {0} ({1}).", net!.Name, s.Subnet] : L["From {0} ({1}). The last part is enough.", net!.Name, s.Subnet]
+        !Networks.LooksLikeAddress(nic.Ip) ? L["This doesn't look like an IP address."].Value
+        : Networks.SplitFor(net?.Subnet) is { } s ? s.Outside(nic.Ip) ? L["Outside {0} ({1}).", net!.Name, s.Subnet].Value : L["From {0} ({1}). The last part is enough.", net!.Name, s.Subnet].Value
         : null;
 }

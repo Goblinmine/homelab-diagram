@@ -9,7 +9,7 @@
     <h3>@LinkKinds.NameOf(State.Project, Link, k => L[k])</h3>
     <p class="muted">@End(Link.A) @(Directed ? "→" : "↔") @End(Link.B)</p>
     <SelectField Label="@L["Kind"]" Value="@LinkKinds.Choice(State.Project, Link)" Options="KindOptions"
-                 Hint="@(Fits(LinkKind.Cable) && Fits(LinkKind.Power) ? null : L["A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip."])"
+                 Hint="@(Fits(LinkKind.Cable) && Fits(LinkKind.Power) ? null : L["A cable needs a port at both ends; power and powerline run between devices; the other kinds can end on any card or chip."].Value)"
                  ValueChanged="v => SetKind(v)" />
     @if (Link.Kind == LinkKind.Cable)
     {

@@ -38,7 +38,7 @@
     <HostField Label="@L["Public host"]" Value="@d.Host" ValueChanged="v => Set(d, d with { Host = v })" />
     <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as {0}", State.Project.Meta.LocalName(d.Internal ?? "name")]" ValueChanged="v => Set(d, d with { Internal = v })" />
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
-    <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
+    <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]].Value, "isp" => L["e.g. {0}", L["bridge mode"]].Value, _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
 </section>
 <InterfaceList Node="d" Changed="v => Set(d, d with { Interfaces = v.IsEmpty ? null : v })" />
 }

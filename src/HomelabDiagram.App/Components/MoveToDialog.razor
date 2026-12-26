@@ -129,9 +129,9 @@
 
     /// <summary>Enter moves into the first place that matches. On key up: on key down the dialog would close before the
     /// key press, which then lands on the button focus returns to (Move to…) and opens the dialog again.</summary>
-    private void SearchKey(KeyboardEventArgs e, Node node, List<Target> shown)
+    private async Task SearchKey(KeyboardEventArgs e, Node node, List<Target> shown)
     {
-        if (e.Key == "Enter" && shown.FirstOrDefault(t => !t.Here) is { } first) Move(node, first);
+        if (e.Key == "Enter" && shown.FirstOrDefault(t => !t.Here) is { } first) await Move(node, first);
     }
 
     private async Task Move(Node node, Target t)

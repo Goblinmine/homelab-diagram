@@ -91,7 +91,7 @@
 
     private void UseEverywhere(string vlan) => State.Dispatch(NetworkUse.UseEverywhere(State.Project, vlan));
 
-    private string? CountText(int n, string one, string many) => n switch { 0 => null, 1 => L[one], _ => L[many, n] };
+    private string? CountText(int n, string one, string many) => n switch { 0 => null, 1 => L[one].Value, _ => L[many, n].Value };
 
     private string Summary(Vlan v)
     {

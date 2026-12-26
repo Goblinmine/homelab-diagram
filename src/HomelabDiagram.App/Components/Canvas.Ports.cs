@@ -17,8 +17,10 @@ public partial class Canvas
 
     /// <summary>A click (no drag) on a port. Its row opens in the panel, unless it is added to ports already selected there (rows
     /// only light up then, so the panel doesn't fill with open details).</summary>
-    private void ClickPort(PortRef port) =>
-        State.SelectPort(port.Node, port.Port, add: _portAdd, reveal: !_portAdd || State.Selection.Single != port.Node);
+    private void ClickPort(PortRef port)
+    {
+        if (port.Port is { } id) State.SelectPort(port.Node, id, add: _portAdd, reveal: !_portAdd || State.Selection.Single != port.Node);
+    }
 
     /// <summary>The selected ports, outlined in the selection colour (a jack on the port row, or the dots of a port on the edge).</summary>
     private void AppendSelectedPorts(StringBuilder sb, string color)

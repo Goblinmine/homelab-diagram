@@ -58,7 +58,7 @@
             <dd>
                 @if (r.Network is not null)
                 {
-                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"] : null)">
+                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"].Value : null)">
                         <span class="swatch dot" style="background:@(State.Project.FindVlan(r.Network)?.Color ?? State.Theme.Unknown)" aria-hidden="true"></span>@r.NetworkName
                         @if (State.Project.FindVlan(r.Network) is { Subnet: { Length: > 0 } subnet })
                         {

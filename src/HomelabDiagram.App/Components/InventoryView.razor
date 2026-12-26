@@ -615,7 +615,8 @@
 
     // ---- keys the editor shell passes on (not in a field, not on a cell that handled them)
 
-    /// <summary>Esc, Delete and Ctrl+A in the inventory. True when handled.</summary>
+    /// <summary>Esc, Delete and Ctrl+A in the inventory. True when handled. The key comes from the page's own listener, not from
+    /// an event of this component, so nothing draws the list again unless it is asked to here.</summary>
     public bool ShellKey(string key, bool ctrl, bool shift)
     {
         switch (key)
@@ -623,13 +624,18 @@
             case "Escape" when Editing:
                 if (_checked.Count > 0) ClearChecked();
                 else StopEditing();
+                StateHasChanged();
                 return true;
             case "Escape" when !State.Selection.IsEmpty:
                 // the details pane closes; the keyboard stays on the row
                 State.ClearSelection();
                 return true;
             case "Delete" or "Backspace" when !ctrl:
-                if (Editing) DeleteRows();
+                if (Editing)
+                {
+                    DeleteRows();
+                    StateHasChanged();
+                }
                 else if (!State.Selection.IsEmpty) State.Notify(L["The list is for reading: click Edit to delete rows."]);
                 return true;
             case "a" or "A" when ctrl:
@@ -665,7 +671,6 @@
     {
         LeaveEditing();
         if (State.Selection.Single is { } id && _shown.Any(r => r.Id == id)) _focusCell = (id, null);
-        StateHasChanged();
     }
 
     private void LeaveEditing()
@@ -896,7 +901,6 @@
     {
         _checked.Clear();
         _menu = null;
-        StateHasChanged();
     }
 
     [JSInvokable]
@@ -955,7 +959,6 @@
             State.SelectNode(next.Id);
             _focusCell = (next.Id, col);
         }
-        StateHasChanged();
     }
 
     private void BulkNetwork(string? vlan)
@@ -1106,13 +1109,13 @@
                 @TypeText(r)
                 break;
             case "ip":
-                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@Dhcp.Shown(r.Ip, r.Dhcp)</span>
+                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"].Value : null)">@Dhcp.Shown(r.Ip, r.Dhcp)</span>
                 break;
             case "network":
                 @if (r.Network is not null)
                 {
                     var color = State.Project.FindVlan(r.Network)?.Color ?? State.Theme.Unknown;
-                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"] : null)">
+                    <span class="inv-net @(r.NetworkInherited ? "inherited" : null)" title="@(r.NetworkInherited ? L["From the zone or device it is in"].Value : null)">
                         <span class="swatch dot" style="background:@color" aria-hidden="true"></span>@r.NetworkName
                     </span>
                 }
@@ -1292,7 +1295,6 @@
         if (_editing is not { } ed) return;
         _editing = null;
         if (refocus) _focusCell = ed;
-        StateHasChanged();
     }
 
     /// <summary>Tab in a list's editor (after its choice was taken, which ended the edit): on to the next cell.</summary>
@@ -1302,7 +1304,6 @@
         _editing = null;
         if (from is not { } cell) return;
         MoveOn(cell, back);
-        StateHasChanged();
     }
 
     private void CommitDraft()

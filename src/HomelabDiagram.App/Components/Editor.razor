@@ -637,7 +637,6 @@
         State.SetView("diagram");
         var added = TakeAdded();
         if (!_fitPending && added.Count == 0) return;
-        StateHasChanged();
         await Task.Delay(30);
         if (_fitPending)
         {
@@ -663,7 +662,6 @@
         _fitPending = false;
         var added = TakeAdded();
         State.SetView("diagram");
-        StateHasChanged();
         // the canvas has to be on screen (and drawn) before it can centre anything
         await Task.Delay(30);
         if (added.Count > 0 && _canvas is not null) await _canvas.ShowAddedAsync([.. added, id]);
@@ -701,7 +699,6 @@
             if (_overlay) _overlayPick = true;
             else _rightPick = false;
         }
-        StateHasChanged();
         await Task.Delay(30);
         await Js.InvokeVoid("focusFirstIn", State.Selection.Nodes.Count > 1 ? "#bulk-edit" : ".sidebar.right .panel-scroll");
     }

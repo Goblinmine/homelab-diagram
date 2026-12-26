@@ -261,11 +261,7 @@ public partial class Canvas
         if (e.Key == "Escape") CloseMenu();
     }
 
-    private void CloseMenu()
-    {
-        _menu = null;
-        StateHasChanged();
-    }
+    private void CloseMenu() => _menu = null;
 
     /// <summary>Every card, area, note and panel that isn't locked.</summary>
     private void SelectAll() => State.Select(new Selection(State.Project.TopLevel.Where(n => !Locks.IsLocked(n)).Select(n => n.Id).ToHashSet(), null));
