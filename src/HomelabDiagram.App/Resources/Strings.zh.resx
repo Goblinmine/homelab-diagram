@@ -1851,8 +1851,14 @@
   <data name="Loading the icon list…" xml:space="preserve">
     <value>正在加载图标列表…</value>
   </data>
+  <data name="Local domain" xml:space="preserve">
+    <value>本地域名</value>
+  </data>
   <data name="Local name" xml:space="preserve">
     <value>本地名称</value>
+  </data>
+  <data name="Local names are shown as {0}." xml:space="preserve">
+    <value>本地名称显示为 {0}。</value>
   </data>
   <data name="Location" xml:space="preserve">
     <value>位置</value>
@@ -3024,11 +3030,11 @@
   <data name="Shown as host.your-domain in blue" xml:space="preserve">
     <value>以蓝色显示为 host.your-domain</value>
   </data>
-  <data name="Shown as name.internal" xml:space="preserve">
-    <value>显示为 name.internal</value>
+  <data name="Shown as {0}" xml:space="preserve">
+    <value>显示为 {0}</value>
   </data>
-  <data name="Shown as name.internal when there is no public host" xml:space="preserve">
-    <value>没有公网主机时显示为 name.internal</value>
+  <data name="Shown as {0} when there is no public host" xml:space="preserve">
+    <value>没有公网主机时显示为 {0}</value>
   </data>
   <data name="Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one." xml:space="preserve">
     <value>显示在 ID 之前，例如 CT 149。从列表中选择的类型还会带上其图标，除非你已自行选择图标。</value>

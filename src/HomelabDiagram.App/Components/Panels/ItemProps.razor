@@ -127,7 +127,7 @@
     }
     @if (!plain || g.Internal is not null)
     {
-        <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
+        <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as {0} when there is no public host", State.Project.Meta.LocalName(g.Internal ?? "name")]" ValueChanged="v => Set(g, g with { Internal = v })" />
     }
     @if (!plain || g.ClusterNode is not null)
     {

@@ -135,6 +135,21 @@ public sealed record Meta
     };
     /// <summary>The real domain. Replaced by <see cref="Redaction.DomainPlaceholder"/> in redacted output.</summary>
     public string? Domain { get; init; }
+
+    public const string DefaultLocalDomain = "internal";
+    /// <summary>What local names end with, e.g. "lan" or "home.example.com"; null = "internal".</summary>
+    public string? LocalDomain { get; init; }
+
+    /// <summary>
+    /// A local name with the local domain: "nas" → "nas.internal". A name that already ends with it stays as it is.
+    /// The real text: redacted output still has to pass it through <see cref="Redactor.Sub"/>.
+    /// </summary>
+    public string LocalName(string name)
+    {
+        name = name.Trim();
+        var domain = LocalDomain?.Trim().Trim('.') is { Length: > 0 } own ? own : DefaultLocalDomain;
+        return name.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase) ? name : $"{name}.{domain}";
+    }
 }
 
 public sealed record Redaction

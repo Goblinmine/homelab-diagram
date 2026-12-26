@@ -1851,8 +1851,14 @@
   <data name="Loading the icon list…" xml:space="preserve">
     <value>Đang tải danh sách biểu tượng…</value>
   </data>
+  <data name="Local domain" xml:space="preserve">
+    <value>Tên miền cục bộ</value>
+  </data>
   <data name="Local name" xml:space="preserve">
     <value>Tên cục bộ</value>
+  </data>
+  <data name="Local names are shown as {0}." xml:space="preserve">
+    <value>Tên cục bộ được hiển thị dưới dạng {0}.</value>
   </data>
   <data name="Location" xml:space="preserve">
     <value>Vị trí</value>
@@ -3024,11 +3030,11 @@
   <data name="Shown as host.your-domain in blue" xml:space="preserve">
     <value>Hiển thị dưới dạng host.your-domain màu xanh dương</value>
   </data>
-  <data name="Shown as name.internal" xml:space="preserve">
-    <value>Hiển thị dưới dạng name.internal</value>
+  <data name="Shown as {0}" xml:space="preserve">
+    <value>Hiển thị dưới dạng {0}</value>
   </data>
-  <data name="Shown as name.internal when there is no public host" xml:space="preserve">
-    <value>Hiển thị dưới dạng name.internal khi không có máy chủ công khai</value>
+  <data name="Shown as {0} when there is no public host" xml:space="preserve">
+    <value>Hiển thị dưới dạng {0} khi không có máy chủ công khai</value>
   </data>
   <data name="Shown before the ID, e.g. CT 149. A type from the list also brings its icon, unless you picked one." xml:space="preserve">
     <value>Hiển thị trước ID, ví dụ CT 149. Một loại từ danh sách cũng mang theo biểu tượng của nó, trừ khi bạn đã tự chọn một biểu tượng.</value>
