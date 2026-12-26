@@ -2,9 +2,12 @@
 
 Thanks for wanting to help! Bug reports, ideas, translations and pull requests are all welcome.
 
-- **Bugs:** open an issue with steps to reproduce, and attach your `.homelab.json` if you can (use a redacted copy).
-- **Ideas and questions:** use [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). Agreed features become issues when someone starts working on them.
-- **Pull requests:** for anything bigger than a fix, say in a discussion or issue what you plan first, so nobody does the same work twice.
+- **Bugs:** open an issue with steps to reproduce, and attach your `.homelab.json` if you can. The file isn't redacted, so remove what is private first.
+- **Security problems:** report them privately, see [SECURITY.md](SECURITY.md).
+- **Ideas and questions:** use [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). Agreed features become [issues](https://github.com/Goblinmine/homelab-diagram/issues).
+- **Pull requests:** for anything bigger than a fix, say what you plan first, in a discussion or in the issue if there is one, so nobody does the same work twice.
+
+Please keep to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Setup
 
@@ -57,7 +60,8 @@ An AI assistant connects to the server at `/mcp` (Streamable HTTP, stateless) an
 
 | Where | What |
 |---|---|
-| `src/HomelabDiagram.Core/Mcp/` | The contract and the tools, testable without a browser. `McpTools.Catalogue.cs`: the 16 tools (names, descriptions for the model, argument schemas). `McpTools.cs`: the server's `Instructions`, `Run`, the commands `apply_commands` allows. `ReadTools.cs`: `get_overview`, `find`, `get_node`, `get_problems`, `render`. `ChangeTools.cs`: the tools that change the diagram. `ToolTypes.cs`: a call's context and outcome, the result of a change. `Wire.cs`: the messages between the server and the tab. |
+| `src/HomelabDiagram.Core/Mcp/` | The contract and the tools, testable without a browser. `McpTools.Catalogue.cs`: the 19 tools (names, descriptions for the model, argument schemas). `McpTools.cs`: the server's `Instructions`, `Run`, the commands `apply_commands` allows. `ReadTools.cs`: `get_overview`, `find`, `get_node`, `get_problems`, `render`. `ChangeTools.cs`: the tools that change the diagram. `ToolTypes.cs`: a call's context and outcome, the result of a change. `Wire.cs`: the messages between the server and the tab. |
+| `src/HomelabDiagram.Server/ExportApi.cs`, `TextOutlines.cs` | `POST /api/export`: a project file as PNG or SVG, with the same `SvgExporter` as the editor. Off unless `HOMELAB_EXPORT_API=true`: whatever sends a diagram to the server is off by default. A PNG is drawn by Skia; its text is turned into outlines first (HarfBuzz and the TTFs in `Fonts/`), so it looks as in a browser. |
 | `src/HomelabDiagram.Server/Mcp/` | `McpEndpoint.cs`: `/mcp`, the tool list and the guard in front of it (Host and Origin checks, the hosted token `HOMELAB_MCP_TOKEN`). `McpRelay.cs`: the tabs connected at `/ws/mcp` and the calls sent to them. The `--mcp-stdio` bridge for clients that only start a program. |
 | `src/HomelabDiagram.App` | `Services/McpBridge.cs`: the tab's end; it asks for consent, runs the tool and dispatches its command. The socket is `connectMcp` in `wwwroot/js/editor.js`; **Connect an assistant** is `Components/AssistantDialog.razor`, the status bar entry is in `Components/Editor.razor`. |
 
@@ -75,11 +79,16 @@ To add a language:
 
 1. Copy `Strings.resx` to `Strings.<code>.resx` (for example `Strings.de.resx`) and translate the `<value>` of each entry. Keep `{0}`, `{1}` placeholders.
 2. Add the language to `Languages.Available` in `src/HomelabDiagram.App/Services/Languages.cs`.
-3. Pick it in the editor under Project → Editor → Language.
+3. Pick it in the editor under Project → Editor → Language. Until someone picks one, the editor takes the first of the browser's languages it has (Chinese by script: Traditional for zh-Hant, Taiwan, Hong Kong and Macau), else English.
 
 Untranslated entries fall back to English, so a partial translation works too. Texts users type into their diagram are not translated.
 
-In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, and use `Ctx.L("…")` for built-in texts in the diagram. The names, groups and descriptions of the built-in templates are keys too: the strings test reads them from `builtin.templates.json`.
+The translations are partly AI-generated, and corrections are welcome. Filling gaps with AI is fine, with two rules:
+
+- **Look at the context.** Check where the text is used in the code before translating it ("Share" is a storage share, not the verb), and use the terms the file already has for the same thing.
+- **Keep existing wording.** Change a translation only when its English text changed or it is clearly wrong.
+
+In code: write `L["English text"]` in components (values as `L["{0} items", n]`), mark texts in static lists with `N("…")`, refuse a change in a command with `Err("{0} has no port {1}", name, port)`, and use `Ctx.L("…")` for built-in texts in the diagram. The names, groups and descriptions of the built-in templates are keys too: the strings test reads them from `builtin.templates.json`.
 
 ## Releases and the preview
 
@@ -89,6 +98,12 @@ To release a version:
 
 1. Write the release notes in `docs/releases/vX.Y.Z.md`: what changed for users. Merge them into `main`. Without the file, GitHub generates the notes from the merged pull requests. A line that starts with `TODO` stops the release.
 2. **Actions → Release → Run workflow** on `main`. Enter the version without the v (`0.2.1`). Tick **dry run** first if you like: it runs every check and builds the zips, which you can download from the run, but makes no tag, release or deploy. A dry run works on any branch.
+
+To patch the latest release without the new features on `main`:
+
+1. Branch from its tag: `git switch -c release/0.6 v0.6.0`. Add the fixes and the release notes, and push the branch.
+2. Run the Release workflow on that branch (`0.6.1`), a dry run first.
+3. Bring the fixes and the notes to `main`, then delete the branch: the tag keeps its commits.
 
 The workflow checks that the version is `X.Y.Z`, that its tag doesn't exist and that it is higher than the latest tag. It then runs the format check and the tests. It builds `homelab-diagram-vX.Y.Z-web.zip` (the editor as a static site with the version baked in) and the downloads `homelab-diagram-vX.Y.Z-<rid>.zip` for `linux-x64`, `linux-arm64`, `win-x64`, `osx-arm64` and `osx-x64` (the editor with a server of its own, no .NET needed), and creates the GitHub release `vX.Y.Z` on the commit it ran on, with the six zips attached. Finally it deploys Pages, so the new version is at the root a few minutes later.
 

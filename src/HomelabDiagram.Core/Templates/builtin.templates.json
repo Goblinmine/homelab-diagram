@@ -72,6 +72,36 @@
       }
     },
     {
+      "id": "patch-panel", "name": "Patch panel", "group": "Network", "icon": "glyph-switch",
+      "description": "12 passive jacks. Each column pairs the switch side (S) above the device side (D).",
+      "node": {
+        "kind": "device",
+        "role": "switch",
+        "name": "Patch panel",
+        "type": "passive panel",
+        "model": "12 jacks · S above D",
+        "icons": ["glyph-switch"],
+        "showPortRow": true,
+        "portRows": 2,
+        "portOrder": "columns",
+        "hide": ["wifi", "items"],
+        "ports": [
+          { "id": "s01", "label": "01S" }, { "id": "d01", "label": "01D" },
+          { "id": "s02", "label": "02S" }, { "id": "d02", "label": "02D" },
+          { "id": "s03", "label": "03S" }, { "id": "d03", "label": "03D" },
+          { "id": "s04", "label": "04S" }, { "id": "d04", "label": "04D" },
+          { "id": "s05", "label": "05S" }, { "id": "d05", "label": "05D" },
+          { "id": "s06", "label": "06S" }, { "id": "d06", "label": "06D" },
+          { "id": "s07", "label": "07S" }, { "id": "d07", "label": "07D" },
+          { "id": "s08", "label": "08S" }, { "id": "d08", "label": "08D" },
+          { "id": "s09", "label": "09S" }, { "id": "d09", "label": "09D" },
+          { "id": "s10", "label": "10S" }, { "id": "d10", "label": "10D" },
+          { "id": "s11", "label": "11S" }, { "id": "d11", "label": "11D" },
+          { "id": "s12", "label": "12S" }, { "id": "d12", "label": "12D" }
+        ]
+      }
+    },
+    {
       "id": "ap", "name": "Access point", "group": "Network", "icon": "glyph-antenna",
       "description": "Wi-Fi access point with SSIDs",
       "node": {
@@ -82,7 +112,6 @@
         "icons": ["glyph-antenna"],
         "trunk": true,
         "ports": [{ "id": "eth0" }],
-        "ssids": [{ "name": "Home", "redactedName": "Home" }],
         "hide": ["hardware", "items"]
       }
     },
@@ -96,6 +125,7 @@
         "name": "Powerline",
         "type": "powerline adapter",
         "icons": ["glyph-plug"],
+        "showPortRow": true,
         "ports": [{ "id": "eth0", "label": "LAN" }],
         "hide": ["wifi", "hardware", "services", "items"]
       }

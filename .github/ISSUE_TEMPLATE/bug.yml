@@ -1,0 +1,63 @@
+name: Bug report
+description: Something is broken or doesn't work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: >-
+        And what did you expect instead? A screenshot helps. If the editor doesn't start or shows an error, add the red
+        lines from the browser's console (F12 → Console).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. More → Load example lab
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of the More menu. If the editor doesn't start, the version you downloaded or the image tag.
+      placeholder: "0.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runs
+    attributes:
+      label: How do you run it?
+      description: >-
+        Pick every one where it happens. If you host it yourself, please try the online version too, and mention a reverse
+        proxy above.
+      multiple: true
+      options:
+        - Online (goblinmine.github.io)
+        - Online, preview of the next version
+        - Download for Windows, macOS or Linux
+        - Docker
+        - Static site on my own web server
+        - From source
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: With the browser's version. If it works in another browser, say which.
+      placeholder: Firefox 145 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Project file
+      description: >-
+        If the bug needs your diagram, drag the `.homelab.json` in here. **This issue is public and the file is not
+        redacted:** it holds your real domain, Wi-Fi names, IP addresses and notes. Remove what is private first, or
+        leave the file out if the bug also happens with the example lab.

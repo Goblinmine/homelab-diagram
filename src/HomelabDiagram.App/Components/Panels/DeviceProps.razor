@@ -29,13 +29,14 @@
 {
     <MemberPicker Cluster="d" />
 }
-@if (Shown("address", d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
+@if (Shown("address", d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null))
 {
 <section class="panel-section">
     <h3>@L["Address"]</h3>
-    <IpField Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
-    <TextField Label="@L["Public host"]" Mono Value="@d.Host" Hint="@L["Shown as host.your-domain"]" ValueChanged="v => Set(d, d with { Host = v })" />
-    <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as name.internal"]" ValueChanged="v => Set(d, d with { Internal = v })" />
+    <IpField @key="@($"{d.Id} {d.Dhcp}")" Label="@L["IP address"]" Value="@d.Ip" Network="@d.Vlan" NodeId="@d.Id" Placeholder="@L["e.g. {0}", "192.168.1.10"]" ValueChanged="v => Set(d, d with { Ip = v })" />
+    <CheckField Label="@L["Gets its address by DHCP"]" Value="d.Dhcp" Hint="@L["Fill in the IP address too if it is reserved or known."]" ValueChanged="v => Set(d, d with { Dhcp = v })" />
+    <HostField Label="@L["Public host"]" Value="@d.Host" ValueChanged="v => Set(d, d with { Host = v })" />
+    <TextField Label="@L["Local name"]" Mono Value="@d.Internal" Hint="@L["Shown as {0}", State.Project.Meta.LocalName(d.Internal ?? "name")]" ValueChanged="v => Set(d, d with { Internal = v })" />
     <TextField Label="@L["Operating system"]" Value="@d.Os" Placeholder="@L["e.g. {0}", OsExample(d.Role)]" ValueChanged="v => Set(d, d with { Os = v })" />
     <TextField Label="@L["Extra line"]" Value="@d.Config" Placeholder="@(d.Role switch { "switch" => L["e.g. {0}", L["configured as pure L2 switch"]], "isp" => L["e.g. {0}", L["bridge mode"]], _ => null })" ValueChanged="v => Set(d, d with { Config = v })" />
 </section>
@@ -48,7 +49,16 @@
     @if (Shown("ports", d.ShowPortRow))
     {
         <CheckField Label="@L["Show ports as a row"]" Value="d.ShowPortRow" Hint="@L["Like a switch: jacks with network ticks"]" ValueChanged="v => Set(d, d with { ShowPortRow = v })" />
-        @if (d.ShowPortRow)
+        @if (d.ShowPortRow && d.HasPatchPairs)
+        {
+            <SelectField Label="@L["Jack colours"]" Value="@((d.JackColors ?? JackColorMode.Vlan).ToString())"
+                         Options="JackColorChoices" Hint="@L["Set custom colours on the S ports. Cable colours always follow the network."]"
+                         ValueChanged="v => Set(d, d with { JackColors = Enum.Parse<JackColorMode>(v!) })" />
+            <CheckField Label="@L["Split front and rear into two rows"]" Value="d.PortRows == 2"
+                Hint="@L["In one jack, drag the upper half for the front and the lower half for the rear."]"
+                ValueChanged="v => Set(d, d with { PortRows = v ? 2 : 1, PortOrder = PortOrder.Columns })" />
+        }
+        else if (d.ShowPortRow)
         {
             <CheckField Label="@L["In two rows"]" Value="d.PortRows == 2" Hint="@L["Like a 24- or 48-port switch"]" ValueChanged="v => Set(d, d with { PortRows = v ? 2 : null })" />
             @if (d.PortRows == 2)
@@ -78,30 +88,29 @@
 {
 <section class="panel-section info-section">
     <Disclosure Title="@L["Wi-Fi"]" Summary="@SsidSummary(d)" Open="_wifiOpen" OpenChanged="v => _wifiOpen = v">
-        @if (d.Ssids.Count == 0)
+        @if (State.Project.Ssids.Count == 0)
         {
-            <p class="empty-inline">@L["The Wi-Fi names (SSIDs) this device broadcasts, each with its network. Shown on the card; redacted exports hide the names."]</p>
+            <p class="empty-inline">@L["No SSIDs yet. Add your Wi-Fi names in the Networks tab, each with its network, then tick here what this device broadcasts."]</p>
         }
-        @for (var i = 0; i < d.Ssids.Count; i++)
+        else
         {
-            var idx = i;
-            var s = d.Ssids[i];
-            <details class="item">
-                <summary><span class="item-title">@s.Name</span><span class="item-sub">@(State.Project.FindVlan(s.Vlan ?? "")?.Name)</span></summary>
-                <div class="item-body">
-                    <TextField Label="@L["Name"]" Value="@s.Name" ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Name = v ?? s.Name }) })" />
-                    <TextField Label="@L["Name when redacted"]" Value="@s.RedactedName" Hint="@L["Shown in redacted exports instead of the real name"]"
-                               ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { RedactedName = v }) })" />
-                    <SelectField Label="@L["Network"]" Value="@s.Vlan" Options="VlanOptions" AllowEmpty
-                                 ValueChanged="v => Set(d, d with { Ssids = d.Ssids.SetItem(idx, s with { Vlan = v }) })" />
-                    <div class="item-actions">
-                        <button type="button" class="btn danger-ghost small" @onclick="() => Set(d, d with { Ssids = d.Ssids.RemoveAt(idx) })">@L["Delete SSID"]</button>
-                    </div>
-                </div>
-            </details>
+            <fieldset class="vlan-picker">
+                <legend>@L["Broadcasts"]</legend>
+                @foreach (var ssid in State.Project.Ssids)
+                {
+                    var net = State.Project.FindVlan(ssid.Vlan ?? "");
+                    <label class="check" @key="ssid.Id">
+                        <input type="checkbox" checked="@d.Ssids.Any(x => x.Id == ssid.Id)"
+                               @onchange="e => Set(d, d with { Ssids = ProjectSsids.Toggle(State.Project, d, ssid, e.Value is true) })" />
+                        <span class="swatch dot" style="background:@(net?.Color ?? "transparent")" aria-hidden="true"></span>
+                        <span class="check-label">@(net is null ? ssid.Name : $"{ssid.Name} · {net.Name}")</span>
+                    </label>
+                }
+                <p class="field-hint">@L["Shown on the card. Names and networks are edited in the Networks tab, for all devices at once."]</p>
+            </fieldset>
         }
         <div>
-            <button type="button" class="btn ghost small" @onclick='() => Set(d, d with { Ssids = d.Ssids.Add(new Ssid { Name = NextName(d.Ssids.Select(s => s.Name), "Wi-Fi") }) })'>@L["Add SSID"]</button>
+            <button type="button" class="btn ghost small" @onclick="() => OpenNetworks?.Invoke()">@(State.Project.Ssids.Count == 0 ? L["Add SSIDs"] : L["Edit SSIDs"])</button>
         </div>
     </Disclosure>
 </section>
@@ -203,6 +212,9 @@
 </section>
 
 @code {
+    /// <summary>Shows the Networks tab, where the SSIDs are (from <c>PropertyPanel</c>).</summary>
+    [CascadingParameter(Name = "OpenNetworks")] public Action? OpenNetworks { get; set; }
+
     private const string RowsKey = "rows";
 
     // where the jacks of the port row sit: all at the top, all at the bottom, or some of each (set per port)
@@ -238,6 +250,10 @@
         ("side", L["Beside the hardware and services"]), ("belowServices", L["Under the services (hardware on the left)"]),
         ("below", L["Under the hardware and services"]),
     ];
+
+    private IEnumerable<(string, string)> JackColorChoices =>
+        [(nameof(JackColorMode.Vlan), L["VLAN"]), (nameof(JackColorMode.Custom), L["Custom · whole jack"]),
+         (nameof(JackColorMode.Split), L["Split · custom front, VLAN rear"])];
     private static string PortOrderKey(DeviceNode d) => d.PortOrder == PortOrder.Rows ? RowsKey : "columns";
     private IEnumerable<(string, string)> PortOrders =>
         [("columns", L["1 above 2 (odd ports on top)"]), (RowsKey, L["First half on top (1–24 above 25–48)"])];
@@ -313,7 +329,7 @@
         {
             "model" => d.Model is not null,
             "members" => d.Members is { Count: > 0 } || !d.IsCluster,   // only a cluster has nodes to pick
-            "address" => d.Ip is not null || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
+            "address" => d.Ip is not null || d.Dhcp || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
             "ports" => d.Ports.Count > 0 || d.ShowPortRow,
             "wifi" => d.Ssids.Count > 0,
             "hardware" => d.Hardware.Count > 0,
@@ -370,11 +386,4 @@
 
     private string SsidSummary(DeviceNode d) =>
         d.Ssids.Count == 0 ? L["none yet"] : d.Ssids.Count == 1 ? L["1 SSID"] : L["{0} SSIDs", d.Ssids.Count];
-
-    private static string NextName(IEnumerable<string> existing, string stem)
-    {
-        var set = existing.ToHashSet();
-        for (var i = 1; ; i++)
-            if (!set.Contains($"{stem} {i}")) return $"{stem} {i}";
-    }
 }

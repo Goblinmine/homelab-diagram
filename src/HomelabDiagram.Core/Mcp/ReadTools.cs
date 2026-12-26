@@ -34,6 +34,7 @@ internal static class ReadTools
         if (root is null)
         {
             sb.Append('\n').Append(Networks(p, o.Rows));
+            if (p.Ssids.Count > 0) sb.Append('\n').Append(SsidList(p));
             if (p.LinkTypes.Count > 0) sb.Append('\n').Append(LinkTypes(p));
             if (p.PortTypes.Count > 0) sb.Append('\n').Append(PortTypes(p));
             sb.Append('\n').Append(Outline.Legend).Append('\n');
@@ -69,9 +70,24 @@ internal static class ReadTools
         sb.Append('"').Append(p.Meta.Title).Append("\" · file ").Append(ctx.FileName ?? "not saved yet");
         if (p.Meta.Labels.Count > 0) sb.Append(" · labels: ").AppendJoin(", ", p.Meta.Labels);
         if (!string.IsNullOrWhiteSpace(p.Meta.Domain)) sb.Append(" · domain ").Append(p.Meta.Domain.Trim());
+        if (p.Meta.OtherDomains is { Count: > 0 } others) sb.Append(" · other domains ").AppendJoin(", ", others);
+        if (!string.IsNullOrWhiteSpace(p.Meta.LocalDomain)) sb.Append(" · local domain ").Append(p.Meta.LocalDomain.Trim());
         if (p.HiddenLayers is { Count: > 0 } hidden) sb.Append(" · hidden layers: ").AppendJoin(", ", hidden.Select(KindName));
         if (p.HiddenLinkTypes is { Count: > 0 } types) sb.Append(" · hidden link types: ").AppendJoin(", ", types);
         return sb.Append('\n').ToString();
+    }
+
+    /// <summary>The project's SSIDs: key, name, network and who broadcasts each.</summary>
+    private static string SsidList(Project p)
+    {
+        var sb = new StringBuilder("SSIDs (a device broadcasts one with {\"id\": key} in its ssids; change its name or network with apply_commands setSsid, for all its devices; key: name · network · devices):\n");
+        foreach (var s in p.Ssids)
+        {
+            var on = string.Join(", ", s.Vlans.Prepend(s.Vlan).OfType<string>());
+            var senders = string.Join(", ", Commands.ProjectSsids.Senders(p, s.Id).Select(d => d.Id));
+            sb.Append($"{s.Id}: {s.Name} · {(on.Length == 0 ? "no network" : on)} · {(senders.Length == 0 ? "none" : senders)}\n");
+        }
+        return sb.ToString();
     }
 
     /// <summary>The project's link types: key, name, look, and how many links use each.</summary>
@@ -113,6 +129,7 @@ internal static class ReadTools
             else if (!string.IsNullOrWhiteSpace(v.Tag)) sb.Append(" · tag ").Append(v.Tag.Trim());
             else sb.Append(" · no VLAN");
             if (v.Overlay) sb.Append(" · overlay");
+            if (v.Dhcp) sb.Append(" · DHCP");
             if (!string.IsNullOrWhiteSpace(v.Subnet)) sb.Append(" · ").Append(v.Subnet.Trim());
             if (!string.IsNullOrWhiteSpace(v.Note)) sb.Append(" · \"").Append(v.Note.Trim()).Append('"');
             var on = v.Overlay
@@ -269,7 +286,7 @@ internal static class ReadTools
             var sb = new StringBuilder(Ref(n)).Append(" · ").Append(TypeOf(n));
             Rows.TryGetValue(n.Id, out var row);
             if (n is DeviceNode { Members.Count: > 0 } cluster) sb.Append(" · nodes ").AppendJoin(", ", cluster.Members);
-            if (row?.Ip is { } ip) sb.Append(" · ").Append(ip);
+            if (row is not null && Commands.Dhcp.Shown(row.Ip, row.Dhcp) is { } ip) sb.Append(" · ").Append(ip);
             var (own, trunk) = n switch
             {
                 DeviceNode d => (d.Vlan, d.Trunk),
@@ -321,7 +338,7 @@ internal static class ReadTools
         // a network by the start of a word in its key, name, tag, subnet or policy ("lan" isn't "VLAN 10")
         var networks = p.Vlans.Where(v =>
         {
-            var terms = new[] { v.Id, v.Name, v.Tag, v.Subnet, v.Note, v.Overlay ? "overlay" : null }.OfType<string>()
+            var terms = new[] { v.Id, v.Name, v.Tag, v.Subnet, v.Note, v.Overlay ? "overlay" : null, v.Dhcp ? Commands.Dhcp.Text : null }.OfType<string>()
                 .SelectMany(t => t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToList();
             return words.All(w => terms.Any(t => t.StartsWith(w, StringComparison.OrdinalIgnoreCase)));
         }).ToList();
@@ -342,7 +359,7 @@ internal static class ReadTools
                 AreaNode a => $"area ({TemplateSet.BuiltIn.KindName(a)})",
                 _ => n.Kind,
             });
-            if (o.Rows.TryGetValue(n.Id, out var row) && row.Ip is { } ip) sb.Append(" · ").Append(ip);
+            if (o.Rows.TryGetValue(n.Id, out var row) && Commands.Dhcp.Shown(row.Ip, row.Dhcp) is { } ip) sb.Append(" · ").Append(ip);
             if (n.Parent is not null) sb.Append(" · in ").Append(Path(p, n));
             if (h.Matched is { } m) sb.Append(" · matched \"").Append(m).Append('"');
             sb.Append('\n');

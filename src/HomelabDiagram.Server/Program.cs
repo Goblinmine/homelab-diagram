@@ -11,9 +11,11 @@ using HomelabDiagram.Server.Mcp;
 //   --hosted         public server: listens on the configured URLs, no browser, no auto-shutdown
 //   --port <n>       fixed port
 //   --no-browser     don't open the browser (local mode)
+//   HOMELAB_BASE_PATH=/diagram   hosted: under a sub-path, https://example.com/diagram/ (BasePath)
 // MCP at /mcp (AI assistants drive the open tab, Server/Mcp): on in local mode; hosted only with HOMELAB_MCP_TOKEN set.
 //   --mcp-stdio [--url <mcp url>]   no server: MCP on stdin/stdout for Claude Desktop, relayed to the running editor's /mcp
 //                                   (default http://127.0.0.1:4780/mcp; the token from HOMELAB_MCP_TOKEN)
+//   HOMELAB_EXPORT_API=true         POST /api/export draws a project file as PNG or SVG (ExportApi); off by default
 
 const int DefaultPort = 4780;
 var version = typeof(TabTracker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0] ?? "dev";
@@ -75,38 +77,56 @@ builder.Services.AddSingleton(sp => new TabTracker(sp.GetRequiredService<TimePro
 var mcp = new McpSettings(hosted, McpSettings.TokenFrom(builder.Configuration), url, version);
 builder.Services.AddHomelabMcp(mcp);
 
+string? basePath = null;
+if (hosted)
+{
+    try { basePath = BasePath.Parse(builder.Configuration[BasePath.Variable]); }
+    catch (FormatException e)
+    {
+        Console.Error.WriteLine(e.Message);
+        Environment.Exit(1);
+    }
+}
+
 var app = builder.Build();
 
+app.UseBasePath(basePath);
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 app.MapStaticAssets();
 app.MapGet("/api/ping", () => Results.Ok(new { app = "homelab-diagram", version }));
 app.MapGet("/api/config", () => Results.Ok(new { mode = hosted ? "hosted" : "local", version, mcp = mcp.Enabled }));
 app.MapHomelabMcp(mcp);
+var export = ExportApi.On(builder.Configuration);
+app.MapExportApi(export);
 
-app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
+// Local mode only: closing the last of these sockets stops the server, which nobody on the network may do to a hosted one.
+if (!hosted)
 {
-    if (!ctx.WebSockets.IsWebSocketRequest)
+    app.Map("/ws/lifetime", async (HttpContext ctx, TabTracker tabs) =>
     {
-        ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
-        return;
-    }
-    using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
-    tabs.Connected();
-    try
-    {
-        var buf = new byte[256];
-        while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+        if (!ctx.WebSockets.IsWebSocketRequest)
         {
-            var r = await ws.ReceiveAsync(buf, ctx.RequestAborted);
-            if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+            ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
         }
-    }
-    catch (Exception) { /* tab closed or network dropped */ }
-    finally
-    {
-        tabs.Disconnected();
-    }
-});
+        using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+        tabs.Connected();
+        try
+        {
+            var buf = new byte[256];
+            while (ws.State == System.Net.WebSockets.WebSocketState.Open)
+            {
+                var r = await ws.ReceiveAsync(buf, ctx.RequestAborted);
+                if (r.MessageType == System.Net.WebSockets.WebSocketMessageType.Close) break;
+            }
+        }
+        catch (Exception) { /* tab closed or network dropped */ }
+        finally
+        {
+            tabs.Disconnected();
+        }
+    });
+}
 
 // The SPA fallback to index.html comes from MapStaticAssets (StaticWebAssetSpaFallbackEnabled in the App project);
 // a second MapFallbackToFile would make "/" ambiguous.
@@ -118,6 +138,7 @@ if (!hosted)
     {
         Console.WriteLine($"Homelab Diagram {version} is running at {url}");
         if (url is not null) Console.WriteLine($"AI assistants connect over MCP at {url}mcp");
+        if (export) Console.WriteLine($"The export API is on: POST a project file to {url}{ExportApi.Path[1..]}");
         Console.WriteLine("Close the browser tab to stop it, or press Ctrl+C.");
         if (!noBrowser && url is not null) OpenBrowser(url);
     });
@@ -125,10 +146,10 @@ if (!hosted)
 }
 else
 {
-    // the logs of a container or service say which version runs
-    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine(mcp.Enabled
-        ? $"Homelab Diagram {version} (hosted mode, MCP at /mcp with the token)"
-        : $"Homelab Diagram {version} (hosted mode)"));
+    // the logs of a container or service say which version runs, and where
+    var at = basePath is null ? "" : $" under {basePath}/";
+    var more = (mcp.Enabled ? $", MCP at {basePath}/mcp with the token" : "") + (export ? $", export API at {basePath}{ExportApi.Path}" : "");
+    app.Lifetime.ApplicationStarted.Register(() => Console.WriteLine($"Homelab Diagram {version} (hosted mode{at}{more})"));
 }
 
 app.Run();

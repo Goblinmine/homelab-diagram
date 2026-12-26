@@ -200,7 +200,14 @@
         {
             <span class="status-warn" title="@L["The local server stopped. The editor keeps working; saving and exporting still work."]">@L["Server stopped"]</span>
         }
-        <span class="muted">@(Files.LastAutosave is { } t ? L["Autosaved {0}", t.ToString("T")] : L["Autosave on"])</span>
+        @if (Files.Refused is not null)
+        {
+            <span class="status-warn">@L["Autosave paused"] <button type="button" class="link-btn" @onclick="AskRefusedAsync">@L["Why?"]</button></span>
+        }
+        else
+        {
+            <span class="muted">@(Files.LastAutosave is { } t ? L["Autosaved {0}", t.ToString("T")] : L["Autosave on"])</span>
+        }
     </footer>
 </div>
 
@@ -261,6 +268,24 @@
         _ready = true;
     }
 
+    /// <summary>The last session's diagram can't be opened: say why, and let the user download it before autosave overwrites it.
+    /// "Not now" keeps it, with autosave paused; the status bar opens this again.</summary>
+    private async Task AskRefusedAsync()
+    {
+        if (Files.Refused is not { } refused || _confirm is null) return;
+        var message = L["The diagram autosaved in this browser can't be opened: {0}. It is still stored, and autosave is paused so that nothing overwrites it. Autosave starts again once you download or discard it.", refused.Why.TrimEnd('.')];
+        switch (await _confirm.AskAsync(L["Your last diagram can't be opened"], message, L["Download it"], L["Discard it"], L["Not now"]))
+        {
+            case ConfirmDialog.ConfirmResult.Primary:
+                try { await Files.DownloadRefusedAsync(); }
+                catch (JSException e) { State.Fail(e.Message); }   // not saved: it is still kept
+                break;
+            case ConfirmDialog.ConfirmResult.Secondary:
+                await Files.DiscardRefusedAsync();
+                break;
+        }
+    }
+
     /// <summary>The release's autosave, offered on the start screen of the preview until it is opened.</summary>
     private ProjectFiles.ReleaseCopy? _releaseCopy;
 
@@ -290,6 +315,7 @@
         _seenSelection = State.Selection;
         _leftTab = panels.LeftTab is "outline" ? "outline" : "add";
         StateHasChanged();
+        if (Files.Refused is not null) _ = AskRefusedAsync();
         if (_leftCollapsed || RightHidden)
         {
             // the canvas was fitted at its first size; a collapsed panel made it wider
@@ -412,11 +438,12 @@
         try { p = HomelabDiagram.Core.Model.ProjectJson.Deserialize(text); }
         catch (Exception e)
         {
-            State.Fail(L["The clipboard does not hold a project: {0}", e.Message]);
+            State.Fail(L["The clipboard does not hold a project: {0}", State.Describe(e)]);
             return;
         }
         if (!await ConfirmDiscardAsync(N("Opening a project from the clipboard"))) return;
         State.Load(p, null);
+        State.ClearError();   // an earlier "does not hold a project" no longer applies
         await Icons.FetchMissingAsync();
         await Task.Delay(30);
         await FitCanvas();
@@ -482,10 +509,11 @@
         try
         {
             await Files.LoadExampleAsync(file);
+            State.ClearError();
         }
         catch (Exception e)
         {
-            State.Fail(L["Could not load the example: {0}", e.Message]);
+            State.Fail(L["Could not load the example: {0}", State.Describe(e)]);
         }
         await Task.Delay(30);
         await FitCanvas();
@@ -679,7 +707,7 @@
         }
         catch (FormatException e)
         {
-            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, e.Message]);
+            State.Fail(L["{0} is not a device list ({1}), so nothing was imported.", file.Name, State.Describe(e)]);
         }
     }
 

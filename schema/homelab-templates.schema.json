@@ -92,6 +92,13 @@
                         "id": {
                           "type": "string"
                         },
+                        "frontColor": {
+                          "description": "Saved #RRGGBB jack colour on the switch side. Used for custom and split views only.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "label": {
                           "description": "Label above the jack (\"1\", \"SFP+1\", \"2.5G\").",
                           "type": [
@@ -230,20 +237,25 @@
                     ]
                   },
                   "ip": {
+                    "description": "The address alone (\"192.168.1.10\"); with dhcp a reserved or known one, or missing.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
+                  "dhcp": {
+                    "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                    "type": "boolean"
+                  },
                   "host": {
-                    "description": "Public hostname part, shown as host.domain in blue.",
+                    "description": "Public hostname part, shown as host.domain in blue. With a dot at the end it is a full name, shown as it is (\"router.dyndns.org.\").",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "internal": {
-                    "description": "Local DNS name, shown as name.internal.",
+                    "description": "Local DNS name, shown as name.internal, or the project's meta.localDomain instead of internal.",
                     "type": [
                       "string",
                       "null"
@@ -301,6 +313,15 @@
                     "enum": [
                       "columns",
                       "rows",
+                      null
+                    ]
+                  },
+                  "jackColors": {
+                    "description": "Patch panel jack colours only. Missing means VLAN. Cable styling is independent.",
+                    "enum": [
+                      "vlan",
+                      "custom",
+                      "split",
                       null
                     ]
                   },
@@ -374,6 +395,13 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "description": "Key of the project's SSID (Ssids) this device broadcasts. Name, redacted name and networks are that one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. An entry without a key (an older file, an import) gets one, and its SSID a place in the project's list (ProjectSsids.Sync).",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "name": {
                           "type": "string"
                         },
@@ -638,6 +666,10 @@
                       "null"
                     ]
                   },
+                  "dhcp": {
+                    "description": "Gets its address by DHCP: the card shows \"DHCP\", after the IP when there is one.",
+                    "type": "boolean"
+                  },
                   "vlan": {
                     "type": [
                       "string",
@@ -746,7 +778,14 @@
                     ],
                     "properties": {
                       "usedPercent": {
-                        "description": "How full the pool is, in percent (0–100): the usage bar, orange from 85 %.",
+                        "description": "How full the pool is, in percent (0–100): the usage bar, orange from 85 % or from warnPercent.",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "warnPercent": {
+                        "description": "From this percent used (0–100) the usage bar turns orange. Missing: 85.",
                         "type": [
                           "number",
                           "null"

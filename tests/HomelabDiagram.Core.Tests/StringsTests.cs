@@ -6,7 +6,7 @@ namespace HomelabDiagram.Core.Tests;
 
 /// <summary>
 /// Keeps src/HomelabDiagram.App/Resources/Strings.resx complete: every UI text used in the code (L["..."], N("..."),
-/// Ctx.L("..."), import warnings (Warn("...")), texts marked with N("...") in Core, command labels, legend texts) and the
+/// Ctx.L("..."), import warnings (Warn("...")), refusals (Err("..."), see ErrorText), texts marked with N("...") in Core, command labels, legend texts) and the
 /// names, groups and descriptions of the built-in templates (Templates/builtin.templates.json) must be a key there, so
 /// translators get the full list.
 /// Regenerate with: UPDATE_STRINGS=1 dotnet test
@@ -40,6 +40,7 @@ public partial class StringsTests
             Add(CtxLCall().Matches(s));
             Add(BatchName().Matches(s));
             Add(WarnCall().Matches(s));
+            Add(ErrorCall().Matches(s));
             Add(MarkCall().Matches(s));   // what the editor calls things, template file problems
             foreach (Match d in DescribeExpr().Matches(s)) Add(StringLiteral().Matches(d.Groups[1].Value));
             if (f.EndsWith("LegendInfo.cs")) Add(SwitchText().Matches(s));
@@ -84,6 +85,14 @@ public partial class StringsTests
         Assert.True(unused.Count == 0, "unused keys in Strings.resx (run UPDATE_STRINGS=1 dotnet test):\n" + string.Join("\n", unused));
     }
 
+    /// <summary>The build keeps one of them and drops the other ("free" beside "Free"), which then stays English everywhere.</summary>
+    [Fact]
+    public void No_two_texts_differ_only_in_capitals()
+    {
+        var twins = CollectKeys().GroupBy(k => k.ToLowerInvariant()).Where(g => g.Count() > 1).Select(g => string.Join(" / ", g)).ToList();
+        Assert.True(twins.Count == 0, "word one of each pair differently:\n" + string.Join("\n", twins));
+    }
+
     [Fact]
     public void Translations_have_no_unknown_keys()
     {
@@ -99,6 +108,7 @@ public partial class StringsTests
     [GeneratedRegex(@"\bN\(""((?:[^""\\]|\\.)*)""\)")] private static partial Regex MarkCall();
     [GeneratedRegex(@"Ctx\.L\(""((?:[^""\\]|\\.)*)""\)")] private static partial Regex CtxLCall();
     [GeneratedRegex(@"\bWarn\(""((?:[^""\\]|\\.)*)""")] private static partial Regex WarnCall();
+    [GeneratedRegex(@"\b(?:Err|new ErrorText|new ProjectFileException|new ImportException)\(""((?:[^""\\]|\\.)*)""")] private static partial Regex ErrorCall();
     [GeneratedRegex(@"new Batch \{[^}]*Name = ""([^""]+)""")] private static partial Regex BatchName();
     [GeneratedRegex(@"Describe\(\) => (.*);")] private static partial Regex DescribeExpr();
     [GeneratedRegex(@"""((?:[^""\\]|\\.)*)""")] private static partial Regex StringLiteral();

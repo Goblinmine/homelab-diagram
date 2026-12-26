@@ -24,6 +24,7 @@ namespace HomelabDiagram.Core.Model;
 [JsonSerializable(typeof(Vlan))]
 [JsonSerializable(typeof(LinkType))]
 [JsonSerializable(typeof(CustomPortType))]
+[JsonSerializable(typeof(ProjectSsid))]
 [JsonSerializable(typeof(Meta))]
 [JsonSerializable(typeof(Redaction))]
 [JsonSerializable(typeof(Command))]
@@ -67,12 +68,45 @@ public static class ProjectJson
     public static Project Deserialize(string json)
     {
         var node = JsonNode.Parse(json, documentOptions: ReadOptions)
-                   as JsonObject ?? throw new JsonException("not a project file (expected a JSON object)");
+                   as JsonObject ?? throw new ProjectFileException("not a project file (expected a JSON object)");
         if (!ProjectKeys.Any(node.ContainsKey))
-            throw new JsonException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
+            throw new ProjectFileException("not a homelab-diagram project file (it has no schemaVersion, nodes, links, vlans or meta)");
         node = ProjectMigrations.Upgrade(node);
-        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new JsonException("empty project file");
-        return p with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
+        var p = node.Deserialize(ProjectJsonContext.Default.Project) ?? throw new ProjectFileException("empty project file");
+        RefuseBroken(p);
+        return Dhcp.Sync(ProjectSsids.Sync(p)) with { SchemaVersion = Project.CurrentSchemaVersion, Meta = p.Meta.Migrated() };
+    }
+
+    /// <summary>
+    /// Refuses what the editor can't draw, which only a file written by hand or by a script has: two networks, links or cards
+    /// with one key, and cards inside each other in a circle (what walks up the parents would never end). Other broken references
+    /// open, and <see cref="ProjectValidator"/> lists them.
+    /// </summary>
+    private static void RefuseBroken(Project p)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var v in p.Vlans)
+            if (!keys.Add(v.Id)) throw new ProjectFileException("two networks share the key “{0}”", v.Id);
+        keys.Clear();
+        foreach (var l in p.Links)
+            if (!keys.Add(l.Id)) throw new ProjectFileException("two links share the key “{0}”", l.Id);
+
+        var byId = new Dictionary<string, Node>(StringComparer.Ordinal);
+        foreach (var n in p.Nodes)
+            if (!byId.TryAdd(n.Id, n)) throw new ProjectFileException("Two cards share the key “{0}”", n.Id);   // worded as in Problems
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var n in byId.Values)
+        {
+            var path = new List<string>();
+            var onPath = new HashSet<string>(StringComparer.Ordinal);
+            for (var cur = n; cur is not null && !done.Contains(cur.Id); cur = cur.Parent is { } up ? byId.GetValueOrDefault(up) : null)
+            {
+                if (!onPath.Add(cur.Id))
+                    throw new ProjectFileException("cards can't be inside each other: {0}", string.Join(" → ", path.Skip(path.IndexOf(cur.Id)).Append(cur.Id)));
+                path.Add(cur.Id);
+            }
+            done.UnionWith(path);
+        }
     }
 
     public static string Serialize(Command c) => JsonSerializer.Serialize(c, ProjectJsonContext.Default.Command);
@@ -100,6 +134,9 @@ public static class ProjectJson
     public static JsonObject ToJsonObject(CustomPortType t) =>
         (JsonObject)JsonSerializer.SerializeToNode(t, ProjectJsonContext.Default.CustomPortType)!;
     public static CustomPortType PortTypeFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.CustomPortType)!;
+    public static JsonObject ToJsonObject(ProjectSsid s) =>
+        (JsonObject)JsonSerializer.SerializeToNode(s, ProjectJsonContext.Default.ProjectSsid)!;
+    public static ProjectSsid SsidFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.ProjectSsid)!;
     public static JsonObject ToJsonObject(Meta m) =>
         (JsonObject)JsonSerializer.SerializeToNode(m, ProjectJsonContext.Default.Meta)!;
     public static Meta MetaFromJson(JsonObject o) => o.Deserialize(ProjectJsonContext.Default.Meta)!;

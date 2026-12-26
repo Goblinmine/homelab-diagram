@@ -37,8 +37,12 @@ public static partial class LegacyInventory
         /// <summary>Section names of a media pipeline that hold a list of apps drawn as one box ("the download clients").</summary>
         private static readonly Dictionary<string, string> GroupNames = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["arrs"] = "*arr apps", ["downloaders"] = "download clients", ["downloads"] = "download clients", ["clients"] = "download clients",
-            ["players"] = "players", ["indexers"] = "indexers",
+            ["arrs"] = "*arr apps",
+            ["downloaders"] = "download clients",
+            ["downloads"] = "download clients",
+            ["clients"] = "download clients",
+            ["players"] = "players",
+            ["indexers"] = "indexers",
         };
 
         /// <summary>Words a link key uses for the internet side (the indexer sites, the web).</summary>

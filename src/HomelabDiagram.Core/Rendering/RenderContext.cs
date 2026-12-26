@@ -44,7 +44,8 @@ public sealed class RenderContext
     /// <summary>The domain as whole host-name labels only (see <see cref="Model.Redactor.DomainPattern"/>).</summary>
     public static Regex DomainPattern(string domain) => Redactor.DomainPattern(domain);
 
-    public string Fqdn(string host) => $"{host}.{ShownDomain}";
+    /// <summary>A public host as shown: a short name with the domain, a full one as it is (hidden in redacted output).</summary>
+    public string Fqdn(string host) => PublicHost.FullName(Project.Meta, host) is { } full ? Sub(full) : $"{host}.{ShownDomain}";
 
     /// <summary>Fields drawn on a card: those marked show, none in redacted output when the project hides fields.</summary>
     public IEnumerable<NodeField> ShownFields(Node n) =>
@@ -96,9 +97,10 @@ public sealed class RenderContext
         return Sub(l.Label);
     }
 
-    /// <summary>(text, color) for a hostname line: public host.domain in blue, else name.internal.</summary>
+    /// <summary>(text, color) for a hostname line: public host.domain in blue, else the local name with
+    /// the local domain (name.internal), which can contain the real domain: hidden in redacted output.</summary>
     public (string? Text, string? Color) Hostname(string? host, string? @internal) =>
         !string.IsNullOrWhiteSpace(host) ? ((string?)Fqdn(host!), (string?)Theme.Link)
-        : !string.IsNullOrWhiteSpace(@internal) ? ((string?)$"{@internal}.internal", (string?)null)
+        : !string.IsNullOrWhiteSpace(@internal) ? ((string?)Sub(Project.Meta.LocalName(@internal!)), (string?)null)
         : ((string?)null, (string?)null);
 }

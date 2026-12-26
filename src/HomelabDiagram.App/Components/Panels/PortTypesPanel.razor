@@ -34,7 +34,7 @@
             <summary>
                 @((MarkupString)Sample(t, 0.5))
                 <span class="item-title">@t.Name</span>
-                <span class="item-sub">@(uses switch { 0 => L["not used yet"], 1 => L["1 port"], var n => L["{0} ports", n] })</span>
+                <span class="item-sub">@(uses switch { 0 => L["Not used yet"], 1 => L["1 port"], var n => L["{0} ports", n] })</span>
             </summary>
             <div class="item-body">
                 <TextField Label="@L["Name"]" Value="@t.Name" Hint="@L["Shown in a port's Type list"]"

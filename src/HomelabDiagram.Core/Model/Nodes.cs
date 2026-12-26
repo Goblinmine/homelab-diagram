@@ -121,10 +121,14 @@ public sealed record DeviceNode : Node
     public string Type { get; init; } = "device";
     /// <summary>Full model name; null = custom build.</summary>
     public string? Model { get; init; }
+    /// <summary>The address alone ("192.168.1.10"); with dhcp a reserved or known one, or missing.</summary>
     public string? Ip { get; init; }
-    /// <summary>Public hostname part, shown as host.domain in blue.</summary>
+    /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
+    /// <summary>Public hostname part, shown as host.domain in blue. With a dot at the end it is a full name, shown as it is ("router.dyndns.org.").</summary>
     public string? Host { get; init; }
-    /// <summary>Local DNS name, shown as name.internal.</summary>
+    /// <summary>Local DNS name, shown as name.internal, or the project's meta.localDomain instead of internal.</summary>
     public string? Internal { get; init; }
     public string? Os { get; init; }
     /// <summary>Optional fourth line, e.g. "configured as pure L2 switch".</summary>
@@ -137,10 +141,17 @@ public sealed record DeviceNode : Node
     public ImmutableList<Port> Ports { get; init; } = [];
     /// <summary>Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.</summary>
     public bool ShowPortRow { get; init; }
+    /// <summary>Only combine complete, adjacent switch/device pairs. Never hide a loose port.</summary>
+    [JsonIgnore]
+    public bool HasPatchPairs => Template == "patch-panel" && Ports.Count > 0 && Ports.Count % 2 == 0 &&
+        Enumerable.Range(0, Ports.Count / 2).All(i => Ports[i * 2].Id is ['s', _, ..] &&
+            Ports[i * 2 + 1].Id == "d" + Ports[i * 2].Id[1..]);
     /// <summary>How many rows the port row has: 2 = two rows of jacks, as on a 24- or 48-port switch. Missing: one.</summary>
     public int? PortRows { get; init; }
     /// <summary>With two rows, how the ports fill them, each run of one port type by itself. Missing: down the columns.</summary>
     public PortOrder? PortOrder { get; init; }
+    /// <summary>Patch panel jack colours only. Missing means VLAN. Cable styling is independent.</summary>
+    public JackColorMode? JackColors { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];
     public ImmutableList<Service> Services { get; init; } = [];
     /// <summary>How many columns the services are drawn in, side by side in list order (1–4; 1 = one below the other).
@@ -200,6 +211,9 @@ public sealed record ItemNode : Node
     public string? Ref { get; init; }
     /// <summary>Full IP, or ".49" style host part inside a zone.</summary>
     public string? Ip { get; init; }
+    /// <summary>Gets its address by DHCP: the card shows "DHCP", after the IP when there is one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
     public string? Vlan { get; init; }
     public ImmutableList<string> Icons { get; init; } = [];
     public string? Note { get; init; }
@@ -301,6 +315,13 @@ public enum PortOrder
     [JsonStringEnumMemberName("rows")] Rows,
 }
 
+public enum JackColorMode
+{
+    [JsonStringEnumMemberName("vlan")] Vlan,
+    [JsonStringEnumMemberName("custom")] Custom,
+    [JsonStringEnumMemberName("split")] Split,
+}
+
 public enum PortType
 {
     [JsonStringEnumMemberName("rj45")] Rj45,
@@ -396,6 +417,10 @@ public sealed record AreaNode : Node
 public sealed record Port
 {
     public required string Id { get; init; }
+    /// <summary>Saved #RRGGBB jack colour on the switch side. Used for custom and split views only.</summary>
+    public string? FrontColor { get; init; }
+    [JsonIgnore]
+    public string? PatchColor => Id.StartsWith('s') && FrontColor is { Length: 7 } && Themes.Theme.IsColor(FrontColor) ? FrontColor : null;
     /// <summary>Label above the jack ("1", "SFP+1", "2.5G").</summary>
     public string? Label { get; init; }
     /// <summary>Label below the jack instead of the connected device's name.</summary>
@@ -438,6 +463,12 @@ public sealed record Service
 
 public sealed record Ssid
 {
+    /// <summary>
+    /// Key of the project's SSID (<see cref="Project.Ssids"/>) this device broadcasts. Name, redacted name and networks are that
+    /// one's, copied here so everything that reads a device's SSIDs (older versions too) finds them. An entry without a key
+    /// (an older file, an import) gets one, and its SSID a place in the project's list (<c>ProjectSsids.Sync</c>).
+    /// </summary>
+    public string? Id { get; init; }
     public string Name { get; init; } = "";
     /// <summary>Shown instead of <see cref="Name"/> in redacted output.</summary>
     public string? RedactedName { get; init; }
@@ -462,8 +493,13 @@ public sealed record NodeField
 /// </summary>
 public sealed record PoolInfo
 {
-    /// <summary>How full the pool is, in percent (0–100): the usage bar, orange from 85 %.</summary>
+    /// <summary>From this share used the bar turns orange, unless the pool sets its own (<see cref="WarnPercent"/>).</summary>
+    public const double DefaultWarnPercent = 85;
+
+    /// <summary>How full the pool is, in percent (0–100): the usage bar, orange from 85 % or from warnPercent.</summary>
     public double? UsedPercent { get; init; }
+    /// <summary>From this percent used (0–100) the usage bar turns orange. Missing: 85.</summary>
+    public double? WarnPercent { get; init; }
     /// <summary>Free space as text, e.g. "44.2 TiB".</summary>
     public string? Free { get; init; }
     /// <summary>Usable size as text, e.g. "85.6 TiB".</summary>

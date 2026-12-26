@@ -15,7 +15,8 @@ public sealed record PortAnchor(string PortId, Pt Top, Pt Bottom, bool OnRow)
     /// <summary>The jack sits in the port row at the bottom of its card: a cable to a card beside it leaves downwards.</summary>
     public bool Below { get; init; }
     /// <summary>Where a click or a dropped cable counts as the jack: the jack and its label above.</summary>
-    public Rect? JackHit => Jack is { } j ? new Rect(j.X - 2, j.Y - 8, j.W + 4, j.H + 16) : null;
+    public Rect? JackHit => FaceHit ?? (Jack is { } j ? new Rect(j.X - 2, j.Y - 8, j.W + 4, j.H + 16) : null);
+    public Rect? FaceHit { get; init; }
     /// <summary>The frame drawn round a selected or highlighted jack.</summary>
     public Rect? JackFrame => Jack is { } j ? new Rect(j.X - 5, j.Y - 4, j.W + 10, j.H + 8) : null;
 }

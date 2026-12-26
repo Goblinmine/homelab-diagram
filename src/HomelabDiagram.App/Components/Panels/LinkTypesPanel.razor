@@ -32,7 +32,7 @@
             <summary>
                 @((MarkupString)LinkKinds.TypeSample(t))
                 <span class="item-title">@t.Name</span>
-                <span class="item-sub">@(uses switch { 0 => L["not used yet"], 1 => L["1 link"], var n => L["{0} links", n] })</span>
+                <span class="item-sub">@(uses switch { 0 => L["Not used yet"], 1 => L["1 link"], var n => L["{0} links", n] })</span>
             </summary>
             <div class="item-body">
                 <TextField Label="@L["Name"]" Value="@t.Name" Hint="@L["Shown in the Kind menus, the legend and Layers"]"

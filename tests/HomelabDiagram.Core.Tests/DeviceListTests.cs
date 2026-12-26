@@ -163,7 +163,7 @@ public class DeviceListTests
             : "";
         Assert.Equal("Updated by name : MAC dc:a6:32:00:00:01 added", Line("pi"));
         Assert.Equal("Updated by IP 192.168.178.3 : MAC 00:11:32:aa:bb:cc added", Line("nas"));   // a row without a name takes the card's
-        Assert.Equal("Added  Device (other): IP 192.168.178.40; network LAN; Wi-Fi from fritz (LAN)", Line("tv"));
+        Assert.Equal("Added  Device (other): IP 192.168.178.40; in the network LAN; Wi-Fi from fritz (LAN)", Line("tv"));
         Assert.Equal("Added  Docker container in nas › Docker: ", Line("paperless"));
         Assert.Equal("Added  Workstation: member of Tailscale", Line("work-laptop"));
         Assert.Equal("Skipped  : no name, IP or MAC", Line("7"));
@@ -254,8 +254,8 @@ public class DeviceListTests
         Assert.Equal("ether2", Between(LinkKind.Cable, "Core Switch", "Home Hub").A.Port);
         Assert.Equal("ether3", Between(LinkKind.Cable, "Core Switch", "Attic AP").A.Port);
         Assert.Equal(3, p.Links.Count(l => l.Kind == LinkKind.Cable));
-        // wifi: from the access point, with its SSID; another radio: a wireless link named after it, without a network colour
-        Assert.Equal("Home", Between(LinkKind.Wireless, "Attic AP", "Desk Laptop").Label);
+        // wifi: from the access point, without a name (a new access point has no SSID); another radio: a wireless link named after it, without a network colour
+        Assert.Null(Between(LinkKind.Wireless, "Attic AP", "Desk Laptop").Label);
         var zigbee = Between(LinkKind.Wireless, "Home Hub", "Hall Sensor");
         Assert.Equal(("Zigbee", null), (zigbee.Label, zigbee.Vlan));
         // a VPN: a tunnel to the parent, unless the row's network is an overlay network (then it is a member)
@@ -357,9 +357,9 @@ public class DeviceListTests
     [Fact]
     public void Files_that_are_not_device_lists_are_refused_with_a_reason()
     {
-        Assert.Contains("name the columns", Assert.Throws<FormatException>(() => DeviceList.Parse("a,b\n1,2\n")).Message);
-        Assert.Contains("not a list of devices", Assert.Throws<FormatException>(() => DeviceList.Parse("""{"title": "x"}""")).Message);
-        Assert.Contains("quote is not closed", Assert.Throws<FormatException>(() => DeviceList.Parse("name,ip\n\"nas,1.2.3.4\n")).Message);
+        Assert.Contains("name the columns", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("a,b\n1,2\n")).Message);
+        Assert.Contains("not a list of devices", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("""{"title": "x"}""")).Message);
+        Assert.Contains("quote is not closed", Assert.ThrowsAny<FormatException>(() => DeviceList.Parse("name,ip\n\"nas,1.2.3.4\n")).Message);
         Assert.False(DeviceList.Looks("hello"));
         Assert.True(DeviceList.Looks(Fixture("devices.csv")));
     }

@@ -1,9 +1,11 @@
+@using System.Collections.Immutable
 @using HomelabDiagram.Core.Model
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.App.Components.Fields
 @inject EditorState State
 @inject IJSRuntime Js
 @inject NavigationManager Nav
+@implements IDisposable
 
 @* no heading: the tab above already says Project *@
 <section class="panel-section">
@@ -27,8 +29,28 @@
     <h3>@L["Privacy"]</h3>
     <TextField Label="@L["Your domain"]" Mono Value="@M.Domain" Placeholder="@L["e.g. {0}", "example.com"]"
                Hint="@L["Public hosts are shown as host.domain. Hidden in redacted exports."]" ValueChanged="v => SetMeta(M with { Domain = v })" />
+    <div class="field">
+        <label for="other-domains">@L["Other public domains"]</label>
+        @if (Others.Count > 0)
+        {
+            <ul class="tag-list" aria-label="@L["Other public domains"]">
+                @foreach (var d in Others)
+                {
+                    <li class="tag-chip">
+                        <span>@d</span>
+                        <button type="button" class="icon-btn small" aria-label="@L["Remove domain {0}", d]" title="@L["Remove domain {0}", d]" @onclick="() => SetOthers(Others.Remove(d))">×</button>
+                    </li>
+                }
+            </ul>
+        }
+        <input id="other-domains" type="text" class="mono" value="@_domainDraft" placeholder="@L["Add a domain, then Enter"]" spellcheck="false"
+               aria-describedby="other-domains-hint" @oninput="e => _domainDraft = e.Value as string" @onchange="e => AddDomain(e.Value as string)" />
+        <p class="field-hint" id="other-domains-hint">@L["To pick for a public host. Hidden in redacted exports like your domain."]</p>
+    </div>
     <CheckField Label="@L["Hide the domain when redacted"]" Value="R.Domain" ValueChanged="v => SetRed(R with { Domain = v })" />
     <TextField Label="@L["Replacement domain"]" Mono Value="@R.DomainPlaceholder" ValueChanged='v => SetRed(R with { DomainPlaceholder = v ?? "redacted.com" })' />
+    <TextField Label="@L["Local domain"]" Mono Value="@M.LocalDomain" Placeholder="@Meta.DefaultLocalDomain"
+               Hint="@L["Local names are shown as {0}.", M.LocalName("name")]" ValueChanged="v => SetMeta(M with { LocalDomain = v })" />
     <CheckField Label="@L["Hide SSID names when redacted"]" Value="R.SsidNames" Hint="@L["Uses each SSID's redacted name"]" ValueChanged="v => SetRed(R with { SsidNames = v })" />
     <CheckField Label="@L["Hide card fields when redacted"]" Value="R.Fields" Hint="@L["Fields shown on cards, such as serial numbers or warranty dates"]" ValueChanged="v => SetRed(R with { Fields = v })" />
     <CheckField Label="@L["Hide public IP addresses when redacted"]" Value="R.PublicIps"
@@ -45,8 +67,26 @@
 </section>
 
 @code {
+    // undo, redo and an assistant change the project while this tab is open
+    protected override void OnInitialized() => State.Changed += Changed;
+    public void Dispose() => State.Changed -= Changed;
+    private void Changed() => InvokeAsync(StateHasChanged);
+
     private Meta M => State.Project.Meta;
     private Redaction R => State.Project.Redaction;
+
+    private string? _domainDraft;
+    private ImmutableList<string> Others => M.OtherDomains ?? [];
+
+    private void SetOthers(ImmutableList<string> list) => SetMeta(M with { OtherDomains = list.IsEmpty ? null : list });
+
+    private void AddDomain(string? text)
+    {
+        _domainDraft = "";
+        var add = (text ?? "").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim('.'))
+            .Where(d => d.Length > 0 && !M.AllDomains.Contains(d, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (add.Count > 0) SetOthers(Others.AddRange(add));
+    }
 
     private async Task SetLanguage(string? code)
     {

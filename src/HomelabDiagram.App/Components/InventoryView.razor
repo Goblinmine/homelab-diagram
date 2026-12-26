@@ -1106,7 +1106,7 @@
                 @TypeText(r)
                 break;
             case "ip":
-                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@r.Ip</span>
+                <span class="mono" title="@(r.IpFromSubnet ? L["Completed with the network's subnet"] : null)">@Dhcp.Shown(r.Ip, r.Dhcp)</span>
                 break;
             case "network":
                 @if (r.Network is not null)
@@ -1118,7 +1118,7 @@
                 }
                 @foreach (var o in r.Overlays)
                 {
-                    <span class="inv-net overlay" title="@L["Member of {0}", o.Name]"><span class="swatch dot" style="background:@o.Color" aria-hidden="true"></span>@o.Name</span>
+                    <span class="inv-net overlay" title="@L["Member of the overlay network {0}", o.Name]"><span class="swatch dot" style="background:@o.Color" aria-hidden="true"></span>@o.Name</span>
                 }
                 break;
             case "tags":
@@ -1237,6 +1237,7 @@
                 "hostname" => L["The hostname comes from Public host and Local name: show those columns to change it."],
                 "connected" or "power" => L["Links are drawn in the diagram: change them there."],
                 "notes" => L["Notes can have several lines: edit them in the panel."],
+                "dhcp" when row.Node is not InternetNode => L["Type DHCP as the IP to switch it on, or use the switch in the panel."],
                 "exposure" => L["Exposure is set on items (apps, containers, VMs), not on devices."],
                 _ => L["{0} doesn't apply to {1}.", header, row.Name],
             };
@@ -1340,11 +1341,14 @@
             (InternetNode i, "name") => i with { Name = text! },
             (DeviceNode d, "name") => d with { Name = text! },
             (ItemNode i, "name") => i with { Name = text! },
+            // clearing a cell that only says DHCP switches it off; one with an address loses the address first
+            (DeviceNode { Ip: null } d, "ip") when text is null => d with { Dhcp = false },
+            (ItemNode { Ip: null } i, "ip") when text is null => i with { Dhcp = false },
             (DeviceNode d, "ip") => d with { Ip = text },
             (ItemNode i, "ip") => i with { Ip = Inventory.IpToStore(p, i, text) },
             (ItemNode i, "ref") => i with { Ref = text },
-            (DeviceNode d, "host") => d with { Host = text },
-            (ItemNode i, "host") => i with { Host = text },
+            (DeviceNode d, "host") => d with { Host = PublicHost.Store(p.Meta, text, d.Host) },
+            (ItemNode i, "host") => i with { Host = PublicHost.Store(p.Meta, text, i.Host) },
             (DeviceNode d, "internal") => d with { Internal = text },
             (ItemNode i, "internal") => i with { Internal = text },
             (DeviceNode d, "model") => d with { Model = text },
@@ -1425,8 +1429,8 @@
         if (row.Node is ItemNode)
             State.Notify(L["Moved {0} to {1}.", row.Name, InventoryEdits.PathOf(State.Project, row.Id)], undoable: true);
         else if (line?.Via is { } via)
-            State.Notify(L["Connected {0}: {1}.", row.Name, L[via.Text, via.Args].Value], undoable: true);
+            State.Notify(L["Connected {0}: {1}.", row.Name, State.Describe(via)], undoable: true);
         else
-            State.Notify(line?.Details.FirstOrDefault() is { } why ? L[why.Text, why.Args].Value : L["Connected {0} to {1}.", row.Name, o.Text], undoable: true);
+            State.Notify(line?.Details.FirstOrDefault() is { } why ? State.Describe(why) : L["Connected {0} to {1}.", row.Name, o.Text], undoable: true);
     }
 }

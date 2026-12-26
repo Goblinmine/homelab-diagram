@@ -46,10 +46,14 @@
     var pool = g.Pool ?? new PoolInfo();
     <section class="panel-section">
         <h3>@L["Usage"]</h3>
-        <NumberField Label="@L["Used (%)"]" Value="pool.UsedPercent" Min="0" Max="100" Hint="@L["The bar turns orange from 85 %"]"
-                     ValueChanged="v => Set(g, WithPool(g, p => p with { UsedPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
         <div class="field-pair">
-            <TextField Label="@L["Free"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
+            <NumberField Label="@L["Used (%)"]" Value="pool.UsedPercent" Min="0" Max="100"
+                         ValueChanged="v => Set(g, WithPool(g, p => p with { UsedPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+            <NumberField Label="@L["Orange from (%)"]" Value="pool.WarnPercent" Min="0" Max="100" Hint="@L["Empty: {0} %", PoolInfo.DefaultWarnPercent]"
+                         ValueChanged="v => Set(g, WithPool(g, p => p with { WarnPercent = v is { } n ? Math.Clamp(n, 0, 100) : null }))" />
+        </div>
+        <div class="field-pair">
+            <TextField Label="@L["Free space"]" Value="@pool.Free" Placeholder="@L["e.g. {0}", "44.2 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Free = v }))" />
             <TextField Label="@L["Usable"]" Value="@pool.Usable" Placeholder="@L["e.g. {0}", "85.6 TiB"]" ValueChanged="v => Set(g, WithPool(g, p => p with { Usable = v }))" />
         </div>
         <TextField Label="@L["Summary"]" Value="@pool.Layout" Placeholder="@SummaryPlaceholder(pool)"
@@ -101,16 +105,20 @@
     <h3>@L["Address"]</h3>
     @if (InZone(g))
     {
-        <TextField Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+        <TextField @key="@($"{g.Id} {g.Dhcp}")" Label="@L["IP address"]" Mono Value="@g.Ip" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
     }
     else
     {
-        <IpField Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+        <IpField @key="@($"{g.Id} {g.Dhcp}")" Label="@L["IP address"]" Value="@g.Ip" Network="@g.Vlan" NodeId="@g.Id" Placeholder="@IpPlaceholder(g)" Hint="@IpHint(g)" ValueChanged="v => Set(g, g with { Ip = v })" />
+    }
+    @if (!plain || g.Dhcp)
+    {
+        <CheckField Label="@L["Gets its address by DHCP"]" Value="g.Dhcp" Hint="@L["Fill in the IP address too if it is reserved or known."]" ValueChanged="v => Set(g, g with { Dhcp = v })" />
     }
     <SelectField Label="@L["Network"]" Value="@g.Vlan" Options="VlanOptions" AllowEmpty Hint="@(State.Project.Find(g.Parent ?? "") is ItemNode ? L["Only when it differs from the network of the item it is in"] : L["Inside a zone: only when it differs from the zone's network"])" ValueChanged="v => Set(g, g with { Vlan = v })" />
     @if (!plain || g.Host is not null)
     {
-        <TextField Label="@L["Public host"]" Mono Value="@g.Host" Hint="@L["Shown as host.your-domain in blue"]" ValueChanged="v => Set(g, g with { Host = v })" />
+        <HostField Label="@L["Public host"]" Value="@g.Host" ValueChanged="v => Set(g, g with { Host = v })" />
     }
     @if (!plain || g.Exposure is not null)
     {
@@ -119,7 +127,7 @@
     }
     @if (!plain || g.Internal is not null)
     {
-        <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as name.internal when there is no public host"]" ValueChanged="v => Set(g, g with { Internal = v })" />
+        <TextField Label="@L["Local name"]" Mono Value="@g.Internal" Hint="@L["Shown as {0} when there is no public host", State.Project.Meta.LocalName(g.Internal ?? "name")]" ValueChanged="v => Set(g, g with { Internal = v })" />
     }
     @if (!plain || g.ClusterNode is not null)
     {
@@ -142,12 +150,12 @@
         var idx = i;
         var a = g.Rows[i];
         <details class="item">
-            <summary><span class="item-title">@a.Name</span><span class="item-sub">@(a.Host ?? a.Note)</span></summary>
+            <summary><span class="item-title">@a.Name</span><span class="item-sub">@(PublicHost.Text(a.Host) ?? a.Note)</span></summary>
             <div class="item-body">
                 <TextField Label="@L["Name"]" Value="@a.Name" ValueChanged='v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Name = v ?? "" }) })' />
                 @if (!plain || a.Host is not null)
                 {
-                    <TextField Label="@L["Public host"]" Mono Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
+                    <HostField Label="@L["Public host"]" Value="@a.Host" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Host = v }) })" />
                 }
                 <TextField Label="@L["Note"]" Value="@a.Note" Placeholder="@(g.Type == "POOL" ? L["e.g. {0}", "SMB · 2.1 TB"] : null)" Hint="@L["Shown when there is no public host"]" ValueChanged="v => Set(g, g with { Rows = g.Rows.SetItem(idx, a with { Note = v }) })" />
                 <IconList Label="@L["Icon"]" Icons="@(a.Icon is null ? [] : [a.Icon])" Max="1"
@@ -222,6 +230,7 @@
             return Search.FullIp(State.Project, g) is { } full
                 ? L["Empty: the chip shows {0} ({1}), the ID as the last part. Type an address to use another one.", ip, full]
                 : L["Empty: the chip shows {0}, the ID as the last part. Type an address to use another one.", ip];
+        if (InZone(g) && !HomelabDiagram.Core.Commands.Networks.LooksLikeAddress(g.Ip)) return L["This doesn't look like an IP address."];
         return InZone(g) ? L["Inside a zone, the last part is enough: .49"] : null;
     }
 

@@ -97,6 +97,12 @@ public static partial class Networks
     /// <summary>A plain dotted IPv4 address: four numbers from 0 to 255 and nothing else.</summary>
     public static bool IsAddress(string? text) => Leading(text) is { After: "" };
 
+    /// <summary>Does an IP field hold what it is for: nothing, an address (IPv4 or IPv6, with a prefix or port, a short
+    /// <c>.49</c>), or several of them? The panel only hints at anything else, it isn't refused.</summary>
+    public static bool LooksLikeAddress(string? text) =>
+        (text ?? "").Split([' ', ',', ';', '+', '|', '·'], StringSplitOptions.RemoveEmptyEntries).Where(x => x != "/")
+            .All(x => Redactor.ParseIp(x) is not null || (x[0] == '.' && x[1..].Split('.') is { Length: <= 3 } nums && nums.All(s => TryNum(s, out _))));
+
     /// <summary>A dotted address split after <paramref name="count"/> numbers: <c>("10.0.", "3.25")</c>.</summary>
     public static (string Network, string Host) At(string dotted, int count)
     {

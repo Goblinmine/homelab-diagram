@@ -71,7 +71,7 @@ public class JsonTests
     public void A_pools_disks_and_use_are_saved_and_other_items_write_none()
     {
         var props = System.Text.Json.Nodes.JsonNode.Parse("""
-            {"type": "POOL", "pool": {"usedPercent": 48.5, "free": "44.2 TiB", "usable": "85.6 TiB", "layout": "7 HDD + 2 SSD", "vdevs": [
+            {"type": "POOL", "pool": {"usedPercent": 48.5, "warnPercent": 40, "free": "44.2 TiB", "usable": "85.6 TiB", "layout": "7 HDD + 2 SSD", "vdevs": [
               {"role": "data", "layout": "RAIDZ1", "disk": "hdd", "count": 7, "model": "Seagate Exos 16 TB"},
               {"role": "special", "layout": "mirror", "disk": "ssd", "count": 2, "note": "metadata"},
               {"disk": "nvme"}]}}
@@ -81,7 +81,7 @@ public class JsonTests
         var back = ProjectJson.Deserialize(json);
         Assert.Equal(json, ProjectJson.Serialize(back));
         var pool = back.Find<ItemNode>("ct1")!.Pool!;
-        Assert.Equal((48.5, "44.2 TiB", "85.6 TiB", "7 HDD + 2 SSD"), (pool.UsedPercent, pool.Free, pool.Usable, pool.Layout));
+        Assert.Equal((48.5, 40.0, "44.2 TiB", "85.6 TiB", "7 HDD + 2 SSD"), (pool.UsedPercent, pool.WarnPercent, pool.Free, pool.Usable, pool.Layout));
         Assert.Equal(
             [
                 new PoolVdev { Role = "data", Layout = "RAIDZ1", Disk = DiskKind.Hdd, Count = 7, Model = "Seagate Exos 16 TB" },
@@ -126,6 +126,28 @@ public class JsonTests
     {
         var ex = Assert.ThrowsAny<Exception>(() => ProjectJson.Deserialize("{\"schemaVersion\": 99}"));
         Assert.Contains("newer version", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("""{"vlans":[{"id":"lan","name":"LAN"},{"id":"lan","name":"LAN2"}]}""", "two networks share the key “lan”")]
+    [InlineData("""{"schemaVersion":3,"links":[{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"y"}},{"id":"l","kind":"cable","a":{"node":"x"},"b":{"node":"z"}}]}""", "two links share the key “l”")]
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"a","name":"A","type":"VM","parent":"a"}]}""", "cards can't be inside each other: a → a")]
+    // the second card is inside the first, or itself
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"device","id":"nas","name":"NAS"},{"kind":"item","id":"nas","name":"nas","type":"VM","parent":"nas"}]}""", "Two cards share the key “nas”")]
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"device","id":"a","name":"A","x":40,"y":40},{"kind":"device","id":"a","name":"B","x":600,"y":40}]}""", "Two cards share the key “a”")]
+    // c is only on the way into the circle, so it isn't named
+    [InlineData("""{"schemaVersion":3,"nodes":[{"kind":"item","id":"c","name":"C","type":"VM","parent":"a"},{"kind":"item","id":"a","name":"A","type":"VM","ip":".5","parent":"b"},{"kind":"item","id":"b","name":"B","type":"APP","parent":"a"}]}""", "cards can't be inside each other: a → b → a")]
+    public void A_file_the_editor_cannot_draw_is_refused_and_says_why(string json, string why) =>
+        Assert.Equal(why, Assert.Throws<ProjectFileException>(() => ProjectJson.Deserialize(json)).Message);
+
+    [Fact]
+    public void Nested_cards_and_a_parent_that_is_missing_still_open()
+    {
+        var p = ProjectJson.Deserialize("""
+            {"schemaVersion":3,"nodes":[{"kind":"item","id":"app","name":"App","type":"APP","parent":"vm"},{"kind":"item","id":"vm","name":"VM","type":"VM","parent":"d"},
+              {"kind":"device","id":"d","name":"host"},{"kind":"item","id":"lost","name":"Lost","type":"VM","parent":"gone"}]}
+            """);
+        Assert.Equal(4, p.Nodes.Count);
     }
 }
 

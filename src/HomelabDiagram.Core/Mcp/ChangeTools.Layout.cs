@@ -9,7 +9,8 @@ using HomelabDiagram.Core.Routing;
 
 namespace HomelabDiagram.Core.Mcp;
 
-/// <summary>The tools that change the layout: <c>arrange</c> (the editor's Arrange) and <c>route_link</c> (a route by hand).</summary>
+/// <summary>The tools that change the layout: <c>arrange</c> (the editor's Arrange), <c>place_cards</c> (cards by hand) and
+/// <c>route_link</c> (a route by hand).</summary>
 internal static partial class ChangeTools
 {
     // ------------------------------------------------------------------ arrange
@@ -75,6 +76,63 @@ internal static partial class ChangeTools
         var (x, y) = (Math.Min(a.X, b.X), Math.Min(a.Y, b.Y));
         return new Rect(x, y, Math.Max(a.Right, b.Right) - x, Math.Max(a.Bottom, b.Bottom) - y);
     }
+
+    // ------------------------------------------------------------------ place_cards
+
+    private static ToolOutcome PlaceCards(JsonObject a, ToolContext ctx)
+    {
+        var p = ctx.Project;
+        if (a["cards"] is not JsonArray list || list.Count == 0) throw new ArgumentException("cards must be a list of {id, x, y}");
+        if (list.Count > 200) throw new ArgumentException("cards takes at most 200 cards");
+        var want = new List<(Node Node, Pt At)>();
+        foreach (var item in list)
+        {
+            if (item is not JsonObject o || o.Any(kv => kv.Key is not ("id" or "x" or "y"))) throw new ArgumentException("each card is {id, x, y}, nothing else");
+            var n = NodeArg(p, Text(o, "id") ?? throw new ArgumentException("each card needs its id"), "id");
+            if (n.Parent is { } up) throw new Refused($"{Named(n)} is inside {Named(p.Find(up)!)}: only top-level cards have a position.");
+            if (Locks.IsPinned(n)) throw new Refused($"{Named(n)} is locked in place by the user; ask them to unlock it first.");
+            if (want.Any(x => x.Node.Id == n.Id)) throw new ArgumentException($"{n.Id} is in the list twice");
+            want.Add((n, new Pt(Math.Round(Coordinate(o["x"])), Math.Round(Coordinate(o["y"])))));
+        }
+        if (p.TopLevel.Any(n => n.X is null || n.Y is null))
+            throw new Refused("Some cards have no place yet: the editor places them when it draws the diagram. Place the cards after this call's answer.");
+
+        // as dragged by hand: an area takes what is inside it along (the biggest first, so an area inside it that is in the
+        // list too still gets its own place), then the cards; those that move alike go together and keep the routes between them
+        var bounds = new Dictionary<string, Rect>(ctx.CardBounds ?? RouteReport.Drawn(p).Nodes.ToDictionary(kv => kv.Key, kv => kv.Value.Bounds));
+        var map = Areas.Of(p, bounds);
+        var w = new Work(p);
+        void Move(IReadOnlyList<string> ids, Pt by)
+        {
+            if (by.X == 0 && by.Y == 0) return;
+            foreach (var id in Areas.Moving(w.P, map, ids)) bounds[id] = bounds[id].Offset(by.X, by.Y);
+            w.DoAll(Areas.Move(w.P, map, ids, by.X, by.Y).Commands);
+        }
+        Pt Way(string id, Pt to) => new(to.X - bounds[id].X, to.Y - bounds[id].Y);
+        foreach (var (n, at) in want.Where(x => x.Node is AreaNode).OrderByDescending(x => bounds[x.Node.Id].W * bounds[x.Node.Id].H))
+            Move([n.Id], Way(n.Id, at));
+        foreach (var g in want.Where(x => x.Node is not AreaNode).GroupBy(x => Way(x.Node.Id, x.At)).ToList())
+            Move([.. g.Select(x => x.Node.Id)], g.Key);
+
+        // what the user would see at once: a card on top of another, or in another room than before
+        var now = Areas.Of(w.P, bounds);
+        var placed = want.Select(x => x.Node.Id).ToHashSet();
+        var cards = p.TopLevel.Where(n => n is not AreaNode).ToList();
+        foreach (var n in cards.Where(n => placed.Contains(n.Id)))
+            foreach (var o in cards.Where(o => o.Id != n.Id && (!placed.Contains(o.Id) || string.CompareOrdinal(n.Id, o.Id) < 0) && Overlap(bounds[n.Id], bounds[o.Id])))
+                w.Warnings.Add($"{Named(n)} lies on {Named(o)}: place one of them elsewhere (get_node gives a card's bounds).");
+        var rooms = want.Where(x => now.AreaOf(x.Node.Id) != map.AreaOf(x.Node.Id))
+            .Select(x => now.AreaOf(x.Node.Id) is { } into ? $"{Named(x.Node)} is in {Named(p.Find(into)!)} now." : $"{Named(x.Node)} is in no area now.").ToList();
+        var summary = string.Join(" ", rooms.Prepend(want.Count == 1 ? $"Placed {Named(want[0].Node)} at {want[0].At.X}, {want[0].At.Y}." : $"Placed {want.Count} cards."));
+        return want.Count == 1 ? w.Done(summary, N("Assistant: place {0}"), want[0].Node.DisplayName)
+            : w.Done(summary, N("Assistant: place {0} cards"), want.Count.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private static bool Overlap(Rect a, Rect b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+
+    private static double Coordinate(JsonNode? n) =>
+        n is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.GetValue<double>() is var d && double.IsFinite(d) && Math.Abs(d) < 1e6
+            ? d : throw new ArgumentException("x and y are numbers (diagram px)");
 
     // ------------------------------------------------------------------ route_link
 

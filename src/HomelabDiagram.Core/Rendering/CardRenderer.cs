@@ -183,7 +183,11 @@ internal sealed class CardRenderer(Draw d)
         g.AddRange(body.OfType<SvgEl>());
         return new NodeLayout
         {
-            Node = n, Width = width, Height = height, Element = g, Regions = regions,
+            Node = n,
+            Width = width,
+            Height = height,
+            Element = g,
+            Regions = regions,
             Name = new Rect(Pad - 4, 14, Math.Min(titleW, inner) + 8, 28),
         };
     }

@@ -125,6 +125,64 @@ public class PortRowTests
     }
 
     [Fact]
+    public void An_incomplete_panel_keeps_every_port_accessible()
+    {
+        var panel = (DeviceNode)Templates.TemplateSet.BuiltIn.Find("patch-panel")!.Create();
+        panel = panel with { Id = "panel", PortRows = 1, Ports = [panel.Ports[0], panel.Ports[3]] };
+        var layout = NodeRenderer.Render(new RenderContext(new Project()), panel);
+        Assert.False(panel.HasPatchPairs);
+        Assert.DoesNotContain(All(layout.Element), e => Attr(e, "class") == "patch-jack");
+        Assert.True(layout.Ports["s01"].Jack!.Value.X < layout.Ports["d02"].Jack!.Value.X);
+    }
+
+    [Fact]
+    public void Patch_panel_keeps_both_cable_ends_in_twelve_columns()
+    {
+        var panel = (DeviceNode)Templates.TemplateSet.BuiltIn.Find("patch-panel")!.Create() with { Id = "panel" };
+        var layout = NodeRenderer.Render(new RenderContext(new Project()), panel);
+        Assert.Equal(24, layout.Ports.Count);
+        Assert.Equal(12, All(layout.Element).Count(e => Attr(e, "class") == "patch-pair"));
+        for (int i = 1; i <= 12; i++)
+        {
+            var front = layout.Ports[$"s{i:00}"].Jack!.Value;
+            var rear = layout.Ports[$"d{i:00}"].Jack!.Value;
+            Assert.Equal(front.X, rear.X);
+            Assert.True(front.Bottom < rear.Y);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, "#579acc", "#579acc")]
+    [InlineData(JackColorMode.Vlan, "#579acc", "#579acc")]
+    [InlineData(JackColorMode.Custom, "#87cc44", "#87cc44")]
+    [InlineData(JackColorMode.Split, "#87cc44", "#579acc")]
+    public void Jack_colours_never_change_either_cable(JackColorMode? mode, string top, string bottom)
+    {
+        var panel = (DeviceNode)Templates.TemplateSet.BuiltIn.Find("patch-panel")!.Create() with { Id = "panel", PortRows = 1, X = 0, Y = 0 };
+        panel = panel with { JackColors = mode, Ports = [panel.Ports[0] with { FrontColor = "#87cc44" }, panel.Ports[1] with { Untagged = "blue" }] };
+        var p = new Project { Meta = new Meta { Title = "Test" }, Vlans = [new Vlan { Id = "blue", Name = "Example", Color = "#579acc" }] };
+        p = p.Run(new AddNode { Node = panel });
+        foreach (var id in new[] { "s01", "d01" })
+            p = p.Run(new AddNode { Node = new DeviceNode { Id = id, Name = id, X = 0, Y = id == "s01" ? -300 : 300, Ports = [new Port { Id = "eth" }] } },
+                new Connect { Link = new Link { Id = "link-" + id, A = new(id, "eth"), B = new("panel", id) } });
+        var ctx = new RenderContext(ProjectJson.Deserialize(ProjectJson.Serialize(p)));
+        var layout = NodeRenderer.Render(ctx, ctx.Project.Find("panel")!);
+        Assert.Single(All(layout.Element), e => Attr(e, "class") == "patch-jack");
+        Assert.True(layout.Ports["s01"].JackHit!.Value.Bottom <= layout.Ports["d01"].JackHit!.Value.Y);
+        Assert.Equal(ctx.Theme.Unknown, LinkRenderer.LookOf(ctx, ctx.Project.FindLink("link-s01")!).Color);
+        Assert.Equal("#579acc", LinkRenderer.LookOf(ctx, ctx.Project.FindLink("link-d01")!).Color);
+        var compactJack = All(layout.Element).Single(e => Attr(e, "class") == "patch-jack");
+        string[] Edges(SvgEl e) => All(e).Where(x => x.Tag == "rect" && Attr(x, "stroke") != null)
+            .Select(x => Attr(x, "stroke")!).ToArray();
+        Assert.Equal(top == bottom ? new[] { top } : new[] { top, bottom }, Edges(compactJack));
+        var split = NodeRenderer.Render(ctx, panel with { PortRows = 2 });
+        var jacks = All(split.Element).Where(e => Attr(e, "class") == "jack").ToArray();
+        Assert.Equal(new[] { top, bottom }, jacks.Select(j => Edges(j).First()));
+        Assert.Equal(layout.Ports.Keys.ToArray(), split.Ports.Keys.ToArray());
+        Assert.True(split.Height > layout.Height);
+    }
+
+    [Fact]
     public void Two_rows_put_odd_ports_on_top_and_even_ports_below_them()
     {
         var (_, l) = TwoRows(24, 2, null);

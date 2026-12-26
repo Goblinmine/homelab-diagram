@@ -96,7 +96,9 @@
                     </div>
                 }
                 <NodeInfo @key="@("info:" + id)" Node="node" />
-                <NodeProps @key="id" Node="node" />
+                <CascadingValue Name="OpenNetworks" Value="_openNetworks" IsFixed>
+                    <NodeProps @key="id" Node="node" />
+                </CascadingValue>
                 <section class="panel-section">
                     @* the key is for the project file (cables, parents, AI tools): at the end, not in the header ("ID" is a VM's VMID) *@
                     <div class="item-actions">
@@ -128,6 +130,7 @@
         else if (Tab == "vlans")
         {
             <VlanPanel />
+            <SsidPanel />
         }
         else
         {
@@ -152,7 +155,14 @@
         : State.Selection.Nodes.Count > 1 ? "many" : "none";
     private object? _lastSelection;
 
-    protected override void OnInitialized() => State.Changed += Changed;
+    private Action? _openNetworks;
+
+    protected override void OnInitialized()
+    {
+        _openNetworks = () => { Tab = "vlans"; StateHasChanged(); };
+        State.Changed += Changed;
+    }
+
     public void Dispose() => State.Changed -= Changed;
 
     private void Changed()

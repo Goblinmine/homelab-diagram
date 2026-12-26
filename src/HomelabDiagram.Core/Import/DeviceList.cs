@@ -17,6 +17,8 @@ public sealed record DeviceListRow(int Line)
     public string? Id { get; init; }
     public string? Name { get; init; }
     public string? Ip { get; init; }
+    /// <summary>Gets its address by DHCP (the column dhcp, or "DHCP" as the IP); null: the list doesn't say.</summary>
+    public bool? Dhcp { get; init; }
     public string? Mac { get; init; }
     /// <summary>
     /// Where it is: the device it is connected to (upstream: a switch, an access point, the router), or, without a
@@ -126,6 +128,7 @@ public static class DeviceList
         "id" => "id",
         "name" or "hostname" or "device" or "devicename" => "name",
         "ip" or "ipaddress" or "ipv4" or "ipv4address" or "address" => "ip",
+        "dhcp" => "dhcp",
         "mac" or "macaddress" or "hwaddress" => "mac",
         "parent" or "runson" or "host" or "node" or "uplink" or "upstream" or "connectedto" => "parent",
         "medium" or "connection" or "connectedvia" => "medium",
@@ -158,6 +161,7 @@ public static class DeviceList
                 "id" when row.Id is null => row with { Id = v },
                 "name" when row.Name is null => row with { Name = v },
                 "ip" when row.Ip is null => row with { Ip = v },
+                "dhcp" when row.Dhcp is null && YesNo(v) is { } on => row with { Dhcp = on },
                 "mac" when row.Mac is null => row with { Mac = v },
                 "parent" when row.Parent is null => row with { Parent = v },
                 "medium" when row.Medium is null => row with { Medium = v },
@@ -177,6 +181,14 @@ public static class DeviceList
         return row with { Extra = extra };
     }
 
+    /// <summary>A yes/no cell ("DHCP" is what the inventory's own export writes); null for other text, which stays a field.</summary>
+    private static bool? YesNo(string value) => value.ToLowerInvariant() switch
+    {
+        "yes" or "true" or "1" or "on" or "x" or "dhcp" => true,
+        "no" or "false" or "0" or "off" or "static" => false,
+        _ => null,
+    };
+
     private static DeviceListRow Extra(DeviceListRow row, string header, string value, List<(string, string)> extra)
     {
         if (header.Trim().Length > 0) extra.Add((header.Trim(), value));
@@ -187,13 +199,13 @@ public static class DeviceList
     {
         JsonNode? root;
         try { root = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
-        catch (JsonException e) { throw new FormatException($"the JSON can't be read: {e.Message}"); }
+        catch (JsonException e) { throw new ImportException("the JSON can't be read: {0}", e.Message); }
         var list = root switch
         {
             JsonArray a => a,
             JsonObject o => o.FirstOrDefault(kv => kv.Value is JsonArray && Key(kv.Key) is "devices" or "hosts" or "items" or "clients" or "nodes").Value as JsonArray,
             _ => null,
-        } ?? throw new FormatException("the JSON is not a list of devices (expected [ { \"name\": …, \"ip\": … }, … ])");
+        } ?? throw new ImportException("the JSON is not a list of devices (expected [ { \"name\": …, \"ip\": … }, … ])");
         var rows = new List<DeviceListRow>();
         var line = 0;
         foreach (var entry in list)
@@ -203,7 +215,7 @@ public static class DeviceList
             rows.Add(Row(line, o.Select(kv => (kv.Key, Scalar(kv.Value)))));
         }
         if (rows.Count > 0 && rows.All(r => r.Name is null && r.Ip is null && r.Mac is null))
-            throw new FormatException("the JSON objects have no name, ip or mac");
+            throw new ImportException("the JSON objects have no name, ip or mac");
         return rows;
     }
 
@@ -218,10 +230,10 @@ public static class DeviceList
     private static IReadOnlyList<DeviceListRow> ParseCsv(string text)
     {
         var lines = CsvRecords(text).Where(r => r.Cells.Any(c => c.Trim().Length > 0)).ToList();
-        if (lines.Count == 0) throw new FormatException("the file is empty");
+        if (lines.Count == 0) throw new ImportException("the file is empty");
         var header = lines[0].Cells;
         if (!header.Any(h => ColumnFor(h) is "name" or "ip" or "mac"))
-            throw new FormatException("the first line must name the columns, with at least name, ip or mac");
+            throw new ImportException("the first line must name the columns, with at least name, ip or mac");
         return [.. lines.Skip(1).Select(r => Row(r.Line, header.Select((h, i) => (h, i < r.Cells.Count ? r.Cells[i] : ""))))];
     }
 
@@ -261,7 +273,7 @@ public static class DeviceList
             }
             else { cell.Append(c); any = true; }
         }
-        if (quoted) throw new FormatException($"line {start}: a quote is not closed");
+        if (quoted) throw new ImportException("line {0}: a quote is not closed", start);
         if (any || cell.Length > 0)
         {
             cells.Add(cell.ToString().TrimEnd('\r'));
@@ -455,7 +467,7 @@ public static class DeviceList
             result = c.Apply(_p);
             if (!result.Ok)
             {
-                Note(N("refused: {0}"), result.Error!);
+                _details.Add(new ImportWarning(N("refused: {0}"), result.Error!) { Cause = result.Reason });
                 return false;
             }
             _p = result.Project!;
@@ -472,6 +484,8 @@ public static class DeviceList
             foreach (var index in ParentsFirst(parents))
             {
                 var row = rows[index];
+                // "DHCP" as the IP says how, not which: a card keeps the address it has
+                if (Commands.Dhcp.Says(row.Ip, out var known)) row = row with { Ip = known, Dhcp = row.Dhcp ?? true };
                 (_details, _via, _inside) = ([], null, false);
                 var label = row.Name ?? row.Ip ?? row.Mac;
                 if (label is null)
@@ -914,6 +928,13 @@ public static class DeviceList
             return n;
         }
 
+        private static Node WithDhcp(Node n, DeviceListRow row) => row.Dhcp is not { } on ? n : n switch
+        {
+            DeviceNode d => d with { Dhcp = on },
+            ItemNode i => i with { Dhcp = on },
+            _ => n,
+        };
+
         // ---- updating
 
         private void Update(Node n, DeviceListRow row, Node? parent)
@@ -927,6 +948,7 @@ public static class DeviceList
                     ItemNode i => i with { Ip = Inventory.IpToStore(_p, i, ip) },
                     _ => after,
                 };
+            after = WithDhcp(after, row);
             after = WithNetwork(after, row, linked: parent is not null && via == Via.Vpn);
             after = WithDetails(after, row, fresh: false);
             var before = _p.Find(n.Id)!;
@@ -971,8 +993,9 @@ public static class DeviceList
                 if (ipBefore is null) Note(N("IP {0}"), ipNow);
                 else Note(N("IP {0} → {1}"), ipBefore, ipNow);
             }
+            if (Commands.Dhcp.On(now) != Commands.Dhcp.On(before)) Note(Commands.Dhcp.On(now) ? N("address by DHCP") : N("no longer by DHCP"));
             var (netBefore, netNow) = (Search.NetworkOf(was, before), Search.NetworkOf(_p, now));
-            if (netNow != netBefore && netNow is not null) Note(N("network {0}"), _p.FindVlan(netNow)?.Name ?? netNow);
+            if (netNow != netBefore && netNow is not null) Note(N("in the network {0}"), _p.FindVlan(netNow)?.Name ?? netNow);
             foreach (var o in now.OverlayIds.Except(before.OverlayIds)) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
             var oldFields = before.Fields ?? [];
             foreach (var f in now.Fields ?? [])
@@ -990,7 +1013,7 @@ public static class DeviceList
             var newTags = (now.Tags ?? []).Except(before.Tags ?? []).ToList();
             if (newTags.Count > 0) Note(N("tags {0}"), string.Join(", ", newTags));
             if (now.Url != before.Url && now.Url is not null) Note(N("link {0}"), now.Url);
-            if (now.Notes != before.Notes) Note(N("notes"));
+            if (now.Notes != before.Notes) Note(N("the notes"));
         }
 
         // ---- adding
@@ -1015,6 +1038,7 @@ public static class DeviceList
                 }
             }
             Node n = holder is not null ? NewItem(row, name, holder) : NewDevice(NamedKind(row, name), name);
+            n = WithDhcp(n, row);
             n = WithNetwork(n, row, linked: parent is not null && via == Via.Vpn);
             n = WithDetails(n, row, fresh: true);
             if (!Do(new AddNode { Node = n }, out var r)) return null;
@@ -1022,8 +1046,9 @@ public static class DeviceList
             var added = _p.Find(id)!;
             // what the new card gets, in the order the summary reads it
             if (row.Ip is not null) Note(N("IP {0}"), row.Ip.Trim());
+            if (row.Dhcp == true) Note(N("address by DHCP"));
             // its own network (an item on its zone's network has none of its own; the place says the zone)
-            if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("network {0}"), _p.FindVlan(net)?.Name ?? net);
+            if (((added as DeviceNode)?.Vlan ?? (added as ItemNode)?.Vlan) is { } net) Note(N("in the network {0}"), _p.FindVlan(net)?.Name ?? net);
             foreach (var o in added.OverlayIds) Note(N("member of {0}"), _p.FindVlan(o)?.Name ?? o);
             if (row.Mac is { } mac) Note(N("MAC {0}"), mac.Trim());
             if (parent is not null && via != Via.Inside) LinkFromParent(parent, id, row, via);

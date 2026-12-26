@@ -71,6 +71,8 @@ public sealed record Template
             Type = f.Type,
             Icons = IconsAfter(d.Icons, f.Icons),
             ShowPortRow = f.ShowPortRow,
+            PortRows = f.PortRows ?? d.PortRows,
+            PortOrder = f.PortOrder ?? d.PortOrder,
             Template = Id,
             Hide = f.Hide,
         },

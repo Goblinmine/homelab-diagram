@@ -87,6 +87,15 @@
                 @if (open)
                 {
                     <div class="port-detail" role="row">
+                        @if (Device.Template == "patch-panel" && p.Id.StartsWith('s'))
+                        {
+                            <label>@L["Custom jack colour"]
+                                <input type="color" value="@(p.PatchColor ?? "#99d54c")"
+                                    @onchange="e => SetPort(p, p with { FrontColor = (string?)e.Value })" />
+                            </label>
+                            <button type="button" class="btn ghost small" disabled="@(p.FrontColor is null)"
+                                @onclick="() => SetPort(p, p with { FrontColor = null })">@L["Use network colour"]</button>
+                        }
                         <SelectField Label="@L["Type"]" Value="@TypeChoice(p)" Options="Types" ValueChanged="v => SetPort(p, Typed(p, v))" />
                         <TextField Label="@L["Text under the jack"]" Value="@p.Short" Hint="@L["Default: the connected device"]" ValueChanged="v => SetPort(p, p with { Short = v })" />
                         @if (Device.ShowPortRow)

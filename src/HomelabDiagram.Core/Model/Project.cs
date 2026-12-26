@@ -44,6 +44,17 @@ public sealed record Project
         get => PortTypesSet ?? [];
         init => PortTypesSet = value.IsEmpty ? null : value;
     }
+    /// <summary>The project's SSIDs as written in the file (null when there are none). Read <see cref="Ssids"/> instead.</summary>
+    [JsonPropertyName("ssids")]
+    public ImmutableList<ProjectSsid>? SsidsSet { get; init; }
+    /// <summary>The Wi-Fi names of the project, each with its network. A device broadcasts the ones whose keys are in its
+    /// <c>ssids</c>, and takes everything about them from here.</summary>
+    [JsonIgnore]
+    public ImmutableList<ProjectSsid> Ssids
+    {
+        get => SsidsSet ?? [];
+        init => SsidsSet = value.IsEmpty ? null : value;
+    }
     /// <summary>Keys of link types that are not drawn, like <see cref="HiddenLayers"/> for kinds. Null = all are drawn.</summary>
     public ImmutableList<string>? HiddenLinkTypes { get; init; }
     /// <summary>Embedded icon SVGs by name: downloaded icons and the user's own images (custom-…), so a project file is self-contained.</summary>
@@ -58,6 +69,8 @@ public sealed record Project
 
     /// <summary>The link type a link is drawn as: a console link's <see cref="Link.Type"/> when the project defines it, else null.</summary>
     public LinkType? TypeOf(Link l) => l.Kind == LinkKind.Console ? FindLinkType(l.Type) : null;
+
+    public ProjectSsid? FindSsid(string? id) => id is null ? null : Ssids.Find(s => s.Id == id);
 
     public CustomPortType? FindPortType(string? id) => id is null ? null : PortTypes.Find(t => t.Id == id);
 
@@ -122,6 +135,29 @@ public sealed record Meta
     };
     /// <summary>The real domain. Replaced by <see cref="Redaction.DomainPlaceholder"/> in redacted output.</summary>
     public string? Domain { get; init; }
+
+    /// <summary>More public domains, for hosts that aren't under <see cref="Domain"/>, e.g. a DynDNS name. Hidden in redacted output too.</summary>
+    public ImmutableList<string>? OtherDomains { get; init; }
+
+    /// <summary>The main domain (when there is one), then the others.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> AllDomains =>
+        (OtherDomains ?? []).Prepend(Domain).Select(d => d?.Trim().Trim('.')).Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase)!;
+
+    public const string DefaultLocalDomain = "internal";
+    /// <summary>What local names end with, e.g. "lan" or "home.example.com"; null = "internal".</summary>
+    public string? LocalDomain { get; init; }
+
+    /// <summary>
+    /// A local name with the local domain: "nas" → "nas.internal". A name that already ends with it stays as it is.
+    /// The real text: redacted output still has to pass it through <see cref="Redactor.Sub"/>.
+    /// </summary>
+    public string LocalName(string name)
+    {
+        name = name.Trim();
+        var domain = LocalDomain?.Trim().Trim('.') is { Length: > 0 } own ? own : DefaultLocalDomain;
+        return name.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase) ? name : $"{name}.{domain}";
+    }
 }
 
 public sealed record Redaction
@@ -154,6 +190,9 @@ public sealed record Vlan
     /// <c>overlays</c>) instead of reaching it by cable, and show a dot in its colour.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Overlay { get; init; }
+    /// <summary>A DHCP server hands out addresses in this network; the network table says so. Missing: not stated.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Dhcp { get; init; }
 
     /// <summary>The 802.1Q VLAN ID when <see cref="Tag"/> is "VLAN n"; null for a plain network.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

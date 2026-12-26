@@ -1,4 +1,5 @@
 @using HomelabDiagram.Core.Import
+@inject EditorState State
 
 @* What a device list would change, row by row, before it is applied (as one undo step). *@
 @if (Open && Result is { } r)
@@ -33,7 +34,7 @@
                         <ul class="import-notes">
                             @foreach (var w in r.Warnings)
                             {
-                                <li>@L[w.Text, w.Args]</li>
+                                <li>@State.Describe(w)</li>
                             }
                         </ul>
                     </section>
@@ -85,7 +86,7 @@
                         <strong>@l.Name</strong>
                         @if (l.Match is { } m)
                         {
-                            <span class="muted"> (@L[m.Text, m.Args])</span>
+                            <span class="muted"> (@State.Describe(m))</span>
                         }
                         @if (l.NewKind is { } kind)
                         {
@@ -93,11 +94,11 @@
                         }
                         @if (l.Via is { } via)
                         {
-                            <span class="muted"> · @L[via.Text, via.Args]</span>
+                            <span class="muted"> · @State.Describe(via)</span>
                         }
                         @if (l.Details.Count > 0)
                         {
-                            <span>: @string.Join("; ", l.Details.Select(d => L[d.Text, d.Args].Value))</span>
+                            <span>: @string.Join("; ", l.Details.Select(State.Describe))</span>
                         }
                     </li>
                 }

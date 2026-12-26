@@ -52,6 +52,7 @@ public static class Search
                 yield return d.Role;
                 yield return d.Model;
                 yield return d.Ip;
+                if (d.Dhcp) yield return Commands.Dhcp.Text;
                 yield return d.Host;
                 yield return d.Internal;
                 yield return d.Os;
@@ -67,6 +68,7 @@ public static class Search
                 yield return i.TypeAndRef ?? i.Type;
                 yield return ShownIp(p, i);
                 yield return FullIp(p, i);
+                if (i.Dhcp) yield return Commands.Dhcp.Text;
                 yield return i.Host;
                 // Reachable from: "public" finds what the internet reaches, "local", "LAN" or "VPN" what only they reach
                 yield return i.Exposure switch { "public" => "public", "local" => "local · LAN / VPN", _ => null };
@@ -134,9 +136,10 @@ public static class Search
         yield return n.Notes;
     }
 
-    /// <summary>The IP a chip shows: its own, or ".ref" for a chip in a zone without one whose ref is a number (".149" for CT 149).</summary>
+    /// <summary>The IP a chip shows: its own, or ".ref" for a chip in a zone without one whose ref is a number (".149" for CT 149),
+    /// unless it gets its address by DHCP.</summary>
     public static string? ShownIp(Project p, ItemNode i) =>
-        i.Ip ?? (i.NumericRef is { } r && InZone(p, i) ? $".{r}" : null);
+        i.Ip ?? (!i.Dhcp && i.NumericRef is { } r && InZone(p, i) ? $".{r}" : null);
 
     /// <summary>A short IP such as ".49" completed with the subnet of the item's network (its own, else its zone's).</summary>
     public static string? FullIp(Project p, ItemNode g)

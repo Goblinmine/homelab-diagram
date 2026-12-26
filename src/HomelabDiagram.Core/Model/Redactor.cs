@@ -19,7 +19,7 @@ public sealed partial class Redactor
 
     private readonly Project _p;
     private readonly bool _hideDomain, _hideIps;
-    private Regex? _domainPattern;
+    private List<Regex>? _namePatterns;
 
     public Redactor(Project p, bool redacted)
     {
@@ -41,11 +41,19 @@ public sealed partial class Redactor
     {
         if (string.IsNullOrEmpty(s)) return "";
         s = s.Replace("{domain}", ShownDomain);
-        if (_hideDomain && !string.IsNullOrWhiteSpace(_p.Meta.Domain))
-            s = (_domainPattern ??= DomainPattern(_p.Meta.Domain!.Trim())).Replace(s, _p.Redaction.DomainPlaceholder.Replace("$", "$$"));
+        if (_hideDomain)
+            foreach (var name in _namePatterns ??= [.. HiddenNames(_p).Select(DomainPattern)])
+                s = name.Replace(s, _p.Redaction.DomainPlaceholder.Replace("$", "$$"));
         if (_hideIps) s = HidePublicIps(s);
         return s;
     }
+
+    /// <summary>What hiding the domain hides: the project's domains, and the cards' full public names under none of them (a
+    /// DynDNS name leads to someone's home). The longest first, so nothing is left of a name that contains another.</summary>
+    public static IEnumerable<string> HiddenNames(Project p) =>
+        p.Meta.AllDomains
+            .Concat(PublicHost.All(p).Select(h => PublicHost.FullName(p.Meta, h)).OfType<string>().Where(n => PublicHost.DomainOf(p.Meta, n) is null))
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length);
 
     /// <summary>
     /// The domain as whole host-name labels only, so a short domain such as "lan" leaves "VLAN" and "Planet" alone:

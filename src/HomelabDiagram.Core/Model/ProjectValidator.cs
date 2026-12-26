@@ -59,8 +59,12 @@ public static class ProjectValidator
                 yield return new Problem(N("The box {0} stands for “{1}”, which isn't in the diagram"), [Name(box), of], n.Id);
             if (n is DeviceNode dev)
                 foreach (var s in dev.Ssids)
+                {
+                    if (s.Id is not null && p.FindSsid(s.Id) is null)
+                        yield return new Problem(N("{0} broadcasts the SSID “{1}”, which the project doesn't define"), [Name(n), s.Id], n.Id);
                     foreach (var v in s.Vlans.Prepend(s.Vlan).OfType<string>().Where(v => !vlans.ContainsKey(v)))
                         yield return new Problem(N("The SSID {1} on {0} uses the network “{2}”, which doesn't exist"), [Name(n), s.Name, v], n.Id);
+                }
             foreach (var o in n.OverlayIds)
             {
                 if (!vlans.TryGetValue(o, out var ov))

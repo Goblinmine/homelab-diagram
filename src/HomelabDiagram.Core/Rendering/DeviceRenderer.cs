@@ -1,3 +1,4 @@
+using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Layout;
 using HomelabDiagram.Core.Model;
 
@@ -117,7 +118,8 @@ internal sealed class DeviceRenderer(Draw d)
             ix += 58;
         }
         var tx = ix + 8;
-        var hasAddr = n.Ip is not null || n.Host is not null || n.Internal is not null;
+        var ip = Dhcp.Shown(n.Ip, n.Dhcp);
+        var hasAddr = ip is not null || n.Host is not null || n.Internal is not null;
         // fields marked "show": one muted line each, under the OS / extra line
         var fieldLines = Ctx.ShownFields(n).Select(f => $"{f.Name}: {f.Value}").ToList();
         var lastLine = 0.0;   // baseline of the last header line (body coordinates), when fields add lines
@@ -125,7 +127,7 @@ internal sealed class DeviceRenderer(Draw d)
         {
             var dy = n.Os is null && n.Config is null && fieldLines.Count == 0 ? 8 : 0;
             body.Add(d.Text(tx, B + 28 + dy, n.Model, 14, T.Text, 500));
-            if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, n.Ip, n.Host, n.Internal, addrColor));
+            if (hasAddr) body.Add(d.Addr(tx, B + 48 + dy, ip, n.Host, n.Internal, addrColor));
             body.Add(d.Text(tx, B + 66, n.Os, 12, T.Muted));
             body.Add(d.Text(tx, B + 84, n.Config, 12, T.Faint));
             if (fieldLines.Count > 0)
@@ -143,7 +145,7 @@ internal sealed class DeviceRenderer(Draw d)
         {
             // no model (self-built, or not filled in yet): no model line; the other lines sit centred next to the icon
             var rows = new List<Func<double, SvgEl?>>();
-            if (hasAddr) rows.Add(y => d.Addr(tx, y, n.Ip, n.Host, n.Internal, addrColor));
+            if (hasAddr) rows.Add(y => d.Addr(tx, y, ip, n.Host, n.Internal, addrColor));
             if (n.Os is not null) rows.Add(y => d.Text(tx, y, n.Os, 12, T.Muted));
             if (n.Config is not null) rows.Add(y => d.Text(tx, y, n.Config, 12, T.Faint));
             foreach (var line in fieldLines) rows.Add(y => d.Text(tx, y, line, 12, T.Muted, maxWidth: FieldLineMax));
@@ -154,7 +156,7 @@ internal sealed class DeviceRenderer(Draw d)
         }
         var headerTextW = new[]
         {
-            d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, n.Ip, n.Host, n.Internal),
+            d.Width(n.Model, 14, 500), Draw.AddrWidth(Ctx, ip, n.Host, n.Internal),
             d.Width(n.Os, 12), d.Width(n.Config, 12),
             fieldLines.Count == 0 ? 0 : fieldLines.Max(l => Math.Min(FieldLineMax, d.Width(l, 12))),
         }.Max();
@@ -168,10 +170,56 @@ internal sealed class DeviceRenderer(Draw d)
         // ---- port row: one row of jacks, or two (each run of one port type fills its own columns); a port may sit in a
         // second row at the bottom of the card instead (a firewall's LAN ports, cabled down to the switch)
         var rowPorts = n.ShowPortRow ? n.Ports : [];
-        var topPorts = rowPorts.Where(pt => !pt.AtBottom).ToList();
-        var bottomPorts = rowPorts.Where(pt => pt.AtBottom).ToList();
+        // a patch panel's jacks are pairs, front and rear: they stay together at the top
+        var topPorts = rowPorts.Where(pt => !pt.AtBottom || n.HasPatchPairs).ToList();
+        var bottomPorts = rowPorts.Where(pt => pt.AtBottom && !n.HasPatchPairs).ToList();
         var jackRows = PortRows(n);
-        if (topPorts.Count > 0)
+        if (rowPorts.Count > 0 && n.HasPatchPairs && jackRows == 1)
+        {
+            var left = Math.Max(headerRight + 36, tabW + 24);
+            const double pitch = 78;
+            for (int i = 0; i < rowPorts.Count; i += 2)
+            {
+                var cx = left + (i / 2 + 0.5) * pitch;
+                var front = rowPorts[i];
+                var rear = rowPorts[i + 1];
+                var jack = d.Group("patch-jack");
+                jack.Add(d.Text(cx, B + 17, front.Id[1..], 12, T.Muted, 600, "middle", mono: true));
+                var upper = PatchFrame(n, front, p.LinkAt(n.Id, front.Id));
+                var lower = PatchFrame(n, rear, p.LinkAt(n.Id, rear.Id));
+                if (upper == lower)
+                    jack.Add(d.Rect(cx - 29, B + 42, 58, 48, rx: 5, fill: upper.Fill, stroke: upper.Stroke, sw: 1.5));
+                for (int side = 0; side < 2; side++)
+                {
+                    var port = side == 0 ? front : rear;
+                    var top = B + 42 + side * 24;
+                    var ax = cx + (side == 0 ? -JackLane : JackLane);
+                    var face = new Rect(cx - 29, top, 58, 24);
+                    ports[port.Id] = new PortAnchor(port.Id, new Pt(ax, B), new Pt(ax, 0), true)
+                    {
+                        Jack = face,
+                        FaceHit = new Rect(cx - 35, top - (side == 0 ? 22 : 0), 70, 46)
+                    };
+                    var half = d.Group(side == 0 ? "patch-front" : "patch-rear");
+                    var peer = JackLabel(n, port, out var free);
+                    var (faceFill, faceStroke) = side == 0 ? upper : lower;
+                    half.Add(new SvgEl("title") { Text = $"{port.Label ?? port.Id} · {peer}" });
+                    half.Add(upper == lower ? d.Fill(cx - 29, top, 58, 24, "transparent", 0)
+                        : d.Rect(cx - 29, top, 58, 24, rx: 3, fill: faceFill, stroke: faceStroke, sw: 1.5));
+                    half.Add(d.Text(cx, side == 0 ? top - 6 : top + 51, peer, JackLabelSize,
+                        free ? T.Faint : T.Muted, JackLabelWeight, "middle", maxWidth: pitch - 6));
+                    jack.Add(half);
+                }
+                jack.Add(d.Path($"M{Draw.F(cx - 16)},{Draw.F(B + 82)} v-24 h7 v-7 h18 v7 h7 v24 z", T.JackHole)
+                    .A("pointer-events", "none"));
+                jack.Add(d.Ticks(cx, B + 93, rear.Untagged, rear.Tagged));
+                body.Add(jack);
+            }
+            band = Math.Max(band, 128);
+            minW = Math.Max(minW, left + pitch * (rowPorts.Count / 2) + 12);
+            regions.Add(Block(left, B + 4, pitch * (rowPorts.Count / 2), 120));
+        }
+        else if (topPorts.Count > 0)
         {
             band = Math.Max(band, 112) + (jackRows - 1) * JackRowPitch;
             var rowX = Math.Max(headerRight + 36, tabW + 24);
@@ -186,7 +234,7 @@ internal sealed class DeviceRenderer(Draw d)
         var members = MembersOf(n);
         if (members.Count > 0 || (n.IsCluster && Ctx.Options.Editor))
         {
-            body.Add(d.Text(18, y + 10, Ctx.L("NODES"), 11, T.Faint, 600, ls: 1.2));
+            body.Add(d.Text(18, y + 10, Ctx.L("Nodes").ToUpperInvariant(), 11, T.Faint, 600, ls: 1.2));
             if (members.Count == 0)
             {
                 body.Add(d.Text(18, y + 34, Ctx.L("no nodes yet: pick them in the panel"), 12, T.Faint));
@@ -263,7 +311,7 @@ internal sealed class DeviceRenderer(Draw d)
             var right = x;
             if (n.Hardware.Count > 0)
             {
-                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("HARDWARE"), 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("Hardware").ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Hardware.Count; i++)
                 {
                     var hy = y0 + 22 + i * (HwH + HwGap);
@@ -280,7 +328,7 @@ internal sealed class DeviceRenderer(Draw d)
             if (n.Services.Count > 0)
             {
                 var cols = ServiceColumns(n);
-                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("SERVICES"), 11.5, T.Hardware, 700, ls: 1.4));
+                body.Add(d.Text(x + 2, y0 + 12, Ctx.L("Services").ToUpperInvariant(), 11.5, T.Hardware, 700, ls: 1.4));
                 for (var i = 0; i < n.Services.Count; i++)
                 {
                     var sx = x + i % cols * (SvcW + 9);
@@ -426,9 +474,10 @@ internal sealed class DeviceRenderer(Draw d)
             var type = group[start].Type;
             var custom = Ctx.Project.PortTypeOf(group[start])?.Id;
             var count = 1;
-            while (start + count < group.Count && group[start + count].Type == type
+            if (n.HasPatchPairs) count = group.Count;
+            else while (start + count < group.Count && group[start + count].Type == type
                    && Ctx.Project.PortTypeOf(group[start + count])?.Id == custom) count++;
-            var jw = Ctx.Project.FindPortType(custom)?.JackW
+            var jw = n.HasPatchPairs ? 48.0 : Ctx.Project.FindPortType(custom)?.JackW
                      ?? type switch { PortType.Sfp => 60.0, PortType.Coax or PortType.Other => 44.0, _ => 48.0 };
             if (start > 0) px += 12;
             var cols = (count + rows - 1) / rows;
@@ -449,6 +498,21 @@ internal sealed class DeviceRenderer(Draw d)
             }
             px += cols * (jw + 10);
             start += count;
+        }
+        // Outline only matching ends. A reordered or incomplete panel must not imply false pairs.
+        if (n.Template == "patch-panel" && rows == 2)
+        {
+            foreach (var pair in jacks.GroupBy(j => j.Cx))
+            {
+                var top = pair.First();
+                var bottom = pair.Last();
+                if (top.Row != 0 || bottom.Row != 1 || !top.Port.Id.StartsWith('s') ||
+                    bottom.Port.Id != "d" + top.Port.Id[1..]) continue;
+                body.Add(d.Fill(top.Cx - top.W / 2 - 3, jackY - 20, top.W + 6,
+                    JackRowPitch + 98, T.Faint, 6).A("fill-opacity", "0.08")
+                    .A("stroke", T.Faint).A("stroke-opacity", "0.4")
+                    .A("pointer-events", "none").A("class", "patch-pair"));
+            }
         }
         for (var r = 0; r < rows; r++)
         {
@@ -521,7 +585,7 @@ internal sealed class DeviceRenderer(Draw d)
             if (custom.MakesConsole)
                 (jf, js) = cable is null ? (T.JackFree, T.TrunkBorder) : (T.JackFree, Ctx.Project.TypeOf(cable)?.Color ?? T.Muted);
             else
-                (jf, js) = FrameColors(port, cable);
+                (jf, js) = PatchFrame(n, port, cable);
             g.Add(d.Rect(x, y, w, h, rx: 5, fill: jf, stroke: js, sw: 1.4));
             g.Add(new SvgEl("image").A("x", x + 5).A("y", y + 5).A("width", w - 10).A("height", h - 10)
                 .A("href", IconStore.SvgUri(custom.Picture(T.JackHole))));
@@ -535,7 +599,7 @@ internal sealed class DeviceRenderer(Draw d)
         }
         else
         {
-            var (jf, js) = FrameColors(port, cable);
+            var (jf, js) = PatchFrame(n, port, cable);
             g.Add(d.Rect(x, y, w, h, rx: 5, fill: jf, stroke: js, sw: 1.4));
             if (port.Type == PortType.Sfp)
                 g.Add(d.Fill(x + 8, y + 9, w - 16, h - 18, T.JackHole, 2));
@@ -554,7 +618,35 @@ internal sealed class DeviceRenderer(Draw d)
         return g;
     }
 
-    /// <summary>A jack's fill and border: its network's colour (white for a trunk), grey when cabled without a network.</summary>
+    /// <summary>Keep the colour choice on the physical jack, independent of its two cable styles.</summary>
+    private (string Fill, string Stroke) PatchFrame(DeviceNode node, Port port, Link? cable)
+    {
+        if (node.Template != "patch-panel" || port.Id.Length < 2 || port.Id[0] is not ('s' or 'd'))
+            return FrameColors(port, cable);
+        var isFront = port.Id[0] == 's';
+        var other = node.Ports.Find(x => x.Id == (isFront ? "d" : "s") + port.Id[1..]);
+        var custom = (isFront ? port : other)?.PatchColor;
+        if (custom != null && (node.JackColors == JackColorMode.Custom ||
+            node.JackColors == JackColorMode.Split && isFront))
+            return (custom + "99", custom);
+
+        // Use a known network on the opposite end when this side is unassigned.
+        // Conflicting assignments remain visible on their own halves.
+        Port? Network(Port end, Link? link)
+        {
+            if (end.IsTrunk || end.Untagged != null) return end;
+            if (link?.Other(node.Id, end.Id) is not { } peer || Ctx.Project.Find(peer.Node) is not DeviceNode device)
+                return null;
+            return device.Ports.Find(x => x.Id == peer.Port && (x.IsTrunk || x.Untagged != null));
+        }
+        var network = Network(port, cable) ??
+            (other == null ? null : Network(other, Ctx.Project.LinkAt(node.Id, other.Id)));
+        if (network is null) return FrameColors(port, cable);
+        if (network.IsTrunk) return (T.JackTrunk, T.Trunk);
+        var vlan = Ctx.VlanColor(network.Untagged);
+        return (vlan + "55", vlan);
+    }
+
     private (string Fill, string Stroke) FrameColors(Port port, Link? cable)
     {
         var unt = port.Untagged;
@@ -650,7 +742,7 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(d.Text(x + 60, y + 32, gst.Name, 17, T.Text, 600, maxWidth: w - 74 - pillW - Draw.DotsWidth(Ctx.OverlaysOf(gst).Count)));
         if (Ctx.OverlaysOf(gst) is { Count: > 0 } ov)
             g.Add(d.OverlayDots(x + 60 + Math.Min(d.Width(gst.Name, 17, 600), w - 74 - pillW - Draw.DotsWidth(ov.Count)) + 8, y + 26, ov));
-        g.Add(d.Addr(x + 60, y + 51, gst.Ip, gst.Host, gst.Internal, col, maxWidth: w - 74));
+        g.Add(d.Addr(x + 60, y + 51, Dhcp.Shown(gst.Ip, gst.Dhcp), gst.Host, gst.Internal, col, maxWidth: w - 74));
         // the note, else the type ("CT 101", "DOCKER"); with a note, the type goes to the right unless the note starts with it
         var note = noteBelow ? gst.TypeLabel : gst.Note ?? gst.TypeLabel;
         var typeW = 0.0;

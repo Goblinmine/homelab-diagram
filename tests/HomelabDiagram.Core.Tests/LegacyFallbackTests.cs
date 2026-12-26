@@ -141,14 +141,14 @@ public class LegacyImportBugTests
         foreach (var text in new[] { compose, spec, "just: text", "- a\n- b" })
         {
             Assert.False(LegacyInventory.Looks(text), text);
-            Assert.Contains("does not look like an inventory", Assert.Throws<FormatException>(() => LegacyInventory.Import(text)).Message);
+            Assert.Contains("does not look like an inventory", Assert.ThrowsAny<FormatException>(() => LegacyInventory.Import(text)).Message);
         }
         Assert.True(LegacyInventory.Looks(File.ReadAllText(Repo.Path_("tests", "HomelabDiagram.Core.Tests", "Data", "legacy-inventory.yaml"))));
         Assert.True(LegacyInventory.Looks("meta: {title: \"Tiny\"}"));
         Assert.True(LegacyInventory.Looks("router: {name: gw, ip: 10.1.1.1}"));
         // broken YAML with an old section still "looks" like one, so the import can say where it breaks
         Assert.True(LegacyInventory.Looks("meta: {title: \"x\"\nvlans: ["));
-        Assert.Contains("YAML", Assert.Throws<FormatException>(() => LegacyInventory.Import("meta: {title: \"x\"\nvlans: [")).Message);
+        Assert.Contains("YAML", Assert.ThrowsAny<FormatException>(() => LegacyInventory.Import("meta: {title: \"x\"\nvlans: [")).Message);
     }
 
     [Fact]

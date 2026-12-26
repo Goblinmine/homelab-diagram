@@ -42,7 +42,7 @@ public class ClusterTests
         Assert.Equal("a node of k3s (“gone”) isn't in the diagram", Members("k3s-a", "gone"));
         Assert.Equal("k3s can't be a node of itself", Members("k3s"));
         Assert.Equal("k3s-a is a node of k3s twice", Members("k3s-a", "k3s-a"));
-        Assert.Equal("a cluster's nodes are devices or items, not a note (Memo)", Members("memo"));
+        Assert.Equal("a cluster's nodes are devices or items; Memo is neither", Members("memo"));
         // hosts are fine, and so is a mix
         p.Run(new SetNodeProps { Id = "k3s", Props = new JsonObject { ["members"] = new JsonArray("pve1", "k3s-b") } });
     }

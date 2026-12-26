@@ -83,6 +83,8 @@ public static class ClipboardOps
             if (p.FindLinkType(t.Id) is null && t.Problem() is null) cmds.Add(new AddLinkType { LinkType = t });
         foreach (var t in clip.PortTypes ?? [])
             if (p.FindPortType(t.Id) is null && t.Problem() is null) cmds.Add(new AddPortType { PortType = t });
+        // an SSID this diagram doesn't have is added with the device; another one under the same key is not taken for it
+        Ssid Known(Ssid s) => p.FindSsid(s.Id) is { } here ? here.Name == s.Name ? here.OnDevice() : s with { Id = null } : s;
         var newRoots = new List<string>();
         var skipped = new HashSet<string>();
         var deferred = new List<(string Cluster, ImmutableList<string> Members)>();
@@ -107,6 +109,7 @@ public static class ClipboardOps
                 if (n.Parent is null || skipped.Contains(n.Parent) || !map.ContainsKey(n.Parent)) { skipped.Add(n.Id); continue; }
                 copy = n with { Id = map[n.Id], Parent = map[n.Parent] };
             }
+            if (copy is DeviceNode { Ssids.Count: > 0 } sender) copy = sender with { Ssids = [.. sender.Ssids.Select(Known)] };
             // a cluster's nodes: the copies of those copied with it (set once they exist), the same ones otherwise
             if (copy is DeviceNode { Members: { Count: > 0 } members } cluster)
             {

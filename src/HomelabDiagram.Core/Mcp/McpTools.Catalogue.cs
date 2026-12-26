@@ -83,11 +83,11 @@ public static partial class McpTools
             {"type":"object","properties":{
               "name":{"type":"string","minLength":1,"description":"Its name, usually the hostname (shown in the card's tab)."},
               "template":{"type":"string","description":"A device template id: isp, firewall, cloud, switch, ap, server, nas, sbc, cluster, workstation, client, kvm, iot, device, ups, pdu; or internet for the internet cloud."},
-              "ip":{"type":"string","description":"Its address (192.168.1.10)."},
+              "ip":{"type":"string","description":"Its address (192.168.1.10). DHCP: it gets one by DHCP (the property dhcp)."},
               "network":{"type":"string","description":"Its network: key, name or VLAN number."},
               "connected_to":{"type":"string","description":"Id of the device it hangs off: switch, access point, router, the internet node (for the ISP box), a UPS, or the host it has a tunnel to."},
               "medium":{"type":"string","description":"How it reaches connected_to: ethernet (a cable), wifi, vpn (a tunnel; a member of an overlay network), powerline, bluetooth, zigbee or another radio, usb or serial (a console cable). Default: Wi-Fi from an access point and from a box with SSIDs to a phone or client, a tunnel to or from a cloud host, else a cable. Without connected_to, wifi links it from the access point that sends its network."},
-              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, portRows (2 = the port row in two rows, as on a 24- or 48-port switch), portOrder (with two rows: columns = 1 above 2, the default; rows = the first half on top), hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, host, internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
+              "props":{"type":"object","additionalProperties":true,"description":"More properties as in the project file: model, os, type, icons, vlan, trunk, ports, showPortRow, portRows (2 = the port row in two rows, as on a 24- or 48-port switch), portOrder (with two rows: columns = 1 above 2, the default; rows = the first half on top), hardware, services, serviceColumns (1–4: services side by side; 1 = one below the other; default up to 3), ssids, overlays, members, dhcp, host (photos = photos.<domain>; end a full name with a dot), internal, config, url, notes, tags, fields. Never id, kind, parent, x or y."}
             },"required":["name"],"additionalProperties":false}
             """),
 
@@ -101,6 +101,7 @@ public static partial class McpTools
                 "id":{"type":"string","description":"The row's key, for other rows' parent."},
                 "name":{"type":"string"},
                 "ip":{"type":"string"},
+                "dhcp":{"type":"boolean","description":"Gets its address by DHCP; with an ip: a reserved one."},
                 "mac":{"type":"string"},
                 "parent":{"type":"string","description":"Upstream device, or the host it runs on: another row's id or name, or a card's id or name."},
                 "medium":{"type":"string","description":"ethernet, wifi, vpn, powerline, bluetooth, zigbee or another radio; virtual or none = runs inside parent."},
@@ -129,7 +130,7 @@ public static partial class McpTools
               "parent":{"type":"string","description":"Where it goes: a device (item, zone), a zone (group, item), a group (item), an item that isn't inside an item (item) or a card (item: a box). Not for area, note and card."},
               "in_area":{"type":"string","description":"For an area, note or card: the id of the area to put it in. Default: beside the diagram."},
               "template":{"type":"string","description":"vm, ct, docker, app, pod or pool for an item; zone; group; room, rack, site, provider or area for an area; note; card or port-forwards for a card."},
-              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, columns (1–4: the items inside it side by side, on a wide card in a device), overlays; a POOL's disks and use: pool {usedPercent, free, usable, layout (summary, default counted from the disks), vdevs [{role (data, special, log, cache, spare), layout (RAIDZ1, mirror, stripe, single disk, SHR…), disk (hdd, ssd or nvme), count, model, note}]}, its datasets or shares as rows. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. card: name, note, text, rows [{key, icon, name, note, badges}], footer, direction (down or right). A box (item in a card): name, type, ref, note, icons, rows, vlan (its colour), border (dashed or dotted), of. All: url, notes, tags, fields."}
+              "props":{"type":"object","additionalProperties":true,"description":"item: name, type (CT, VM, DOCKER, APP, POD, POOL, SHARE, ZB…; at most 16 characters), ref (VMID or name), ip (.49 inside a zone), vlan, icons, note, host, exposure (public or local), internal, docker, clusterNode, rows [{icon, name, host or note}], column, columns (1–4: the items inside it side by side, on a wide card in a device), overlays; a POOL's disks and use: pool {usedPercent, warnPercent (the bar turns orange from here, default 85), free, usable, layout (summary, default counted from the disks), vdevs [{role (data, special, log, cache, spare), layout (RAIDZ1, mirror, stripe, single disk, SHR…), disk (hdd, ssd or nvme), count, model, note}]}, its datasets or shares as rows. zone: name, vlan, note, columns. group: name, column. area: name, place, note, dashed. note: text. card: name, note, text, rows [{key, icon, name, note, badges}], footer, direction (down or right). A box (item in a card): name, type, ref, note, icons, rows, vlan (its colour), border (dashed or dotted), of. All: url, notes, tags, fields."}
             },"required":["kind"],"additionalProperties":false}
             """),
 
@@ -177,13 +178,14 @@ public static partial class McpTools
               "tag":{"type":"string","description":"Text before the name for a network that isn't a VLAN (WireGuard, tailnet)."},
               "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
               "note":{"type":"string","description":"One-line policy for the network table (trusted; no internet; guests only)."},
-              "overlay":{"type":"boolean"}
+              "overlay":{"type":"boolean"},
+              "dhcp":{"type":"boolean","description":"A DHCP server hands out addresses in it."}
             },"additionalProperties":false}
             """),
 
         Changer("move_node", "Move into another container",
             """
-            Moves an item, zone or group into another device, zone or group, or an item into an item (a pool into its TrueNAS VM; one level deep) (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. Never positions: the editor places it. After moving many cards, call arrange once.
+            Moves an item, zone or group into another device, zone or group, or an item into an item (a pool into its TrueNAS VM; one level deep) (as the editor's Move to… does; it goes last there), or a top-level card into an area (room, rack, site) frame: the area's content is then laid out again in tiers (ISP box, firewall, switches, devices, servers) and its frame fitted round it, growing the areas around it. The editor picks its place there. After moving many cards, call arrange once.
             """,
             """
             {"type":"object","properties":{
@@ -200,6 +202,20 @@ public static partial class McpTools
             {"type":"object","properties":{
               "area":{"type":"string","description":"Id of an area (room, rack, site): arrange only its content. Default: the whole diagram."}
             },"additionalProperties":false}
+            """),
+
+        Changer("place_cards", "Place cards at a position",
+            """
+            Puts top-level cards at a position, as when the user drags them there: when they ask for a certain layout ("the NAS left of the switch"), or to fix a spot that arrange leaves wrong. Otherwise leave it to the editor, which places new cards and arranges the diagram. x and y are the card's top-left corner in diagram px (get_node gives cards' bounds in them, render the picture); leave 60 px or more between cards for the links. An area takes what is inside it along. A card whose middle is inside an area's frame belongs to that area. Cards cabled or linked get new routes, except routes made by hand. The answer warns when cards lie on top of each other.
+            """,
+            """
+            {"type":"object","properties":{
+              "cards":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"object","properties":{
+                "id":{"type":"string","description":"Id of a top-level card or area."},
+                "x":{"type":"number","description":"Left edge, diagram px."},
+                "y":{"type":"number","description":"Top edge, diagram px."}
+              },"required":["id","x","y"],"additionalProperties":false}}
+            },"required":["cards"],"additionalProperties":false}
             """),
 
         Changer("route_link", "Route a link by hand",
@@ -228,7 +244,7 @@ public static partial class McpTools
 
         Changer("apply_commands", "Run editor commands",
             $$$"""
-            Runs editor commands as one undo step, all or nothing: for what the other tools don't cover, such as ports, link details, project settings and layers. Each command is an object with op and that command's fields (camelCase; props are merge patches as in update_node). Ops: {{{string.Join(", ", AllowedOps)}}}. Examples: {{{string.Join(" ", CommandExamples)}}}
+            Runs editor commands as one undo step, all or nothing: for what the other tools don't cover, such as ports, link details, project settings and layers. Each command is an object with op and that command's fields (camelCase; props as in update_node). Ops: {{{string.Join(", ", AllowedOps)}}}. Examples: {{{string.Join(" ", CommandExamples)}}}
             """,
             $$$"""
             {"type":"object","properties":{

@@ -114,10 +114,15 @@ internal sealed class PanelRenderer(Draw d)
                 var members = Ctx.Project.Nodes.Count(n => n.OverlayIds.Contains(v.Id));
                 var count = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     members == 1 ? Ctx.L("overlay · {0} member") : Ctx.L("overlay · {0} members"), members);
+                if (v.Dhcp) count = $"{Commands.Dhcp.Text} · {count}";
                 g.Add(d.Text(w - 28, y + 42, count, 12, v.Color, 500, "end"));
                 g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 76 - d.Width(count, 12, 500)));
             }
-            else g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - 60));
+            else
+            {
+                if (v.Dhcp) g.Add(d.Text(w - 28, y + 42, Commands.Dhcp.Text, 12, T.Muted, 500, "end"));
+                g.Add(d.Text(32, y + 42, v.Note, 12, T.Muted, maxWidth: w - (v.Dhcp ? 76 + d.Width(Commands.Dhcp.Text, 12, 500) : 60)));
+            }
         }
         return new NodeLayout { Node = n, Width = w, Height = h, Element = g };
     }
@@ -147,7 +152,7 @@ internal sealed class PanelRenderer(Draw d)
             "overlay" => (d.OverlayDots(22, y, OverlaySample()), Text(key)),
             "speed" => (Speeds(y), null),
             "public" => (d.Text(22, y + 4.5, "app." + Ctx.ShownDomain, 12, T.Link, 500, mono: true, maxWidth: 136), Text(key)),
-            "internal" => (d.Text(22, y + 4.5, "name.internal", 12, Vc(0), 400, mono: true, op: 0.78), Text(key)),
+            "internal" => (d.Text(22, y + 4.5, Ctx.Sub(Ctx.Project.Meta.LocalName("name")), 12, Vc(0), 400, mono: true, op: 0.78, maxWidth: 136), Text(key)),
             "lan" => (d.Pill(22, y - 9, "LAN", T.Muted, 10, mono: true, pad: 5).El, Text(key)),
             "ticks" => (Ticks(y), Text(key)),
             _ when Ctx.Project.FindLinkType(LegendInfo.TypeOfKey(key)) is { } type =>

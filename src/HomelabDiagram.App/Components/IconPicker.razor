@@ -220,7 +220,7 @@
         var uses = IconService.UsesOf(State.Project, name);
         var r = State.Dispatch(new RemoveIcon { Name = name });
         _removed = r.Ok ? new Removal(name, uses, State.Project) : null;
-        if (!r.Ok) _error = r.Error;
+        if (r.Reason is { } why) _error = State.Describe(why);
     }
 
     private void RemoveUnused(List<string> unused)
@@ -228,7 +228,7 @@
         _error = null;
         _removed = null;
         var r = State.Dispatch(new Batch { Name = "Remove unused icons", Commands = [.. unused.Select(n => (Command)new RemoveIcon { Name = n })] });
-        if (!r.Ok) _error = r.Error;
+        if (r.Reason is { } why) _error = State.Describe(why);
     }
 
     private void UndoRemove()

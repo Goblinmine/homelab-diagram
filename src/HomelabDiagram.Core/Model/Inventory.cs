@@ -26,6 +26,8 @@ public sealed record InventoryRow
     public string? Ref { get; init; }
     /// <summary>The IP as a full address where one is known: an item's ".49" completed with its network's subnet.</summary>
     public string? Ip { get; init; }
+    /// <summary>It gets its address by DHCP; <see cref="Ip"/> is then a reserved or known one, or null.</summary>
+    public bool Dhcp { get; init; }
     /// <summary>The IP is a short ".49" (or the ref of a chip in a zone) completed with the network's subnet.</summary>
     public bool IpFromSubnet { get; init; }
     /// <summary>"photos.example.com" for a public host, "nas.internal" for a local name.</summary>
@@ -88,6 +90,7 @@ public static class Inventory
         new("type", N("Type"), true),
         new("ref", N("ID")),
         new("ip", N("IP"), true),
+        new("dhcp", N("DHCP")),
         new("hostname", N("Hostname"), true),
         new("network", N("Network"), true),
         new("runsOn", N("Runs on"), true),
@@ -181,7 +184,7 @@ public static class Inventory
                 case DeviceNode d:
                     network = d.Vlan;
                     ip = d.Ip;
-                    hostname = Hostname(d.Host, d.Internal, domain);
+                    hostname = Hostname(d.Host, d.Internal, domain, p.Meta);
                     break;
                 case ItemNode i:
                     network = i.Vlan ?? holder?.Vlan ?? zone?.Vlan ?? (host is { Trunk: false } ? host.Vlan : null);
@@ -190,7 +193,7 @@ public static class Inventory
                     var full = Search.FullIp(p, i);
                     ip = full ?? shown;
                     fromSubnet = full is not null && shown?.StartsWith('.') == true;
-                    hostname = Hostname(i.Host, i.Internal, domain);
+                    hostname = Hostname(i.Host, i.Internal, domain, p.Meta);
                     break;
             }
             var ownType = OwnType(n);
@@ -203,6 +206,7 @@ public static class Inventory
                 TypeIsOwn = ownType is not null,
                 Ref = (n as ItemNode)?.Ref,
                 Ip = string.IsNullOrWhiteSpace(ip) ? null : ip.Trim(),
+                Dhcp = Commands.Dhcp.On(n),
                 IpFromSubnet = fromSubnet,
                 Hostname = hostname,
                 Network = network,
@@ -267,9 +271,9 @@ public static class Inventory
             : char.ToUpperInvariant(type[0]) + type[1..];
     }
 
-    private static string? Hostname(string? host, string? @internal, string domain) =>
-        !string.IsNullOrWhiteSpace(host) ? $"{host.Trim()}.{domain}"
-        : !string.IsNullOrWhiteSpace(@internal) ? $"{@internal.Trim()}.internal"
+    private static string? Hostname(string? host, string? @internal, string domain, Meta meta) =>
+        !string.IsNullOrWhiteSpace(host) ? PublicHost.FullName(meta, host) ?? $"{host.Trim()}.{domain}"
+        : !string.IsNullOrWhiteSpace(@internal) ? meta.LocalName(@internal)
         : null;
 
     /// <summary>The Exposure column of an item: "Public" (reachable from the internet), "LAN / VPN" (local only), else null.
@@ -308,7 +312,8 @@ public static class Inventory
             "name" => r.Name,
             "type" => r.TypeIsOwn ? r.Type : localize?.Invoke(r.Type) ?? r.Type,
             "ref" => r.Ref ?? "",
-            "ip" => r.Ip ?? "",
+            "ip" => r.Ip ?? (r.Dhcp ? Commands.Dhcp.Text : ""),
+            "dhcp" => r.Dhcp ? Commands.Dhcp.Text : "",
             "hostname" => r.Hostname ?? "",
             "network" => string.Join(" + ", new[] { r.NetworkName }.Concat(r.Overlays.Select(o => o.Name)).Where(s => !string.IsNullOrEmpty(s))),
             "runsOn" => r.RunsOnName ?? "",
@@ -319,7 +324,7 @@ public static class Inventory
             "tags" => string.Join(", ", n.Tags ?? []),
             "model" => n switch { DeviceNode d => d.Model, ItemNode { HasPool: true } i => PoolText(i.Pool!, localize), _ => null } ?? "",
             "os" => (n as DeviceNode)?.Os ?? "",
-            "host" => n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null } ?? "",
+            "host" => PublicHost.Text(n switch { DeviceNode d => d.Host, ItemNode i => i.Host, _ => null }) ?? "",
             "exposure" => ExposureText(n) is { } e ? localize?.Invoke(e) ?? e : "",
             "internal" => n switch { DeviceNode d => d.Internal, ItemNode i => i.Internal, _ => null } ?? "",
             "url" => n.Url ?? "",

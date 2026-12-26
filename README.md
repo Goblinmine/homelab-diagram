@@ -1,4 +1,4 @@
-**English** | [Tiếng Việt](README.vi.md)
+**English** | [Tiếng Việt](README.vi.md) | [简体中文](README.zh.md) | [繁體中文](README.zh-Hant.md)
 
 <div align="center">
 
@@ -17,7 +17,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
   <a href="https://github.com/Goblinmine/homelab-diagram/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Goblinmine/homelab-diagram?style=flat-square&labelColor=0f172a&color=3b82f6"></a>
 </p>
 
-**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Preview of the next version](https://goblinmine.github.io/homelab-diagram/next/) · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](docs/usage.md) · [Contributing](CONTRIBUTING.md)
+**[Try it online](https://goblinmine.github.io/homelab-diagram/)** · [Preview of the next version](https://goblinmine.github.io/homelab-diagram/next/) · [Get started](#get-started) · [Three ways to your diagram](#three-ways-to-your-diagram) · [Your data](#your-data-stays-with-you) · [Roadmap](#roadmap) · [Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki) · [Contributing](CONTRIBUTING.md)
 
 <br>
 
@@ -51,6 +51,13 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 <p align="center">
   Switches have real port rows with the networks of every port. Line width shows the link speed, trunks look different from access links,<br>
   and cards take the colour of their network. Any device holds hardware, VMs, containers, apps, storage pools and zones such as a DMZ.
+</p>
+
+<p align="center">
+  Add a <b>Patch panel</b> from Network to connect two cables per jack. Drag from the top half for the switch side (S)
+  and the bottom half for the device side (D), or show both sides in separate rows.<br>
+  Under <b>Jack colours</b>, choose VLAN, a custom colour for the whole jack, or a custom front with a VLAN rear.
+  Set custom colours on the S ports. Cable colours stay the same.
 </p>
 
 <p align="center">
@@ -90,7 +97,7 @@ Describe your lab (or let an AI do it), then fine-tune the diagram by drag and d
 
 ## Get started
 
-**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, the latest release. Nothing to install; everything runs in your browser and your diagram is saved there. It needs Chrome or Edge 137, Firefox 131 or Safari 18.4 (iOS and iPadOS 18.4) or newer; an older browser shows what is missing instead of the editor.
+**In your browser:** open **[goblinmine.github.io/homelab-diagram](https://goblinmine.github.io/homelab-diagram/)**, the latest release. Nothing to install; everything runs in your browser and your diagram is saved only there, never on a server. It needs Chrome or Edge 137, Firefox 131 or Safari 18.4 (iOS and iPadOS 18.4) or newer; an older browser shows what is missing instead of the editor.
 
 **The preview of the next version:** [goblinmine.github.io/homelab-diagram/next](https://goblinmine.github.io/homelab-diagram/next/) is built from `main` after every change, so you can try what's coming. Things may break there. It keeps its diagrams apart from the release version and can open a copy of yours on its first start.
 
@@ -121,7 +128,7 @@ dotnet run --project src/HomelabDiagram.Server
 
 **Options** (after the start script, or after `--` with `dotnet run`): `--port 5000` uses a fixed port, `--no-browser` doesn't open the browser. `--hosted --port 8080` runs it as a server for your LAN: it listens on all addresses and keeps running when tabs close, and other devices open it as `http://<server>:8080`. Over plain `http://` the browser doesn't let the editor read the clipboard or show a save dialog; behind a reverse proxy with HTTPS it can (see [Self-host with Docker](#self-host-with-docker)).
 
-How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](docs/usage.md)**. In the app, press <kbd>?</kbd> for the keyboard overview.
+How to work in the editor (adding devices, connecting ports, keyboard shortcuts) is in **[Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki)**. In the app, press <kbd>?</kbd> for the keyboard overview.
 
 ### Self-host with Docker
 
@@ -146,7 +153,7 @@ services:
 
 **Your diagrams stay in each browser.** The server only hands out the editor: it stores nothing, has no accounts and needs no volume. Every visitor's diagrams are autosaved in their own browser and in the `.homelab.json` files they save, so back up those files, not the container. Each address has its own autosave: before you switch from `http://nas:8080` to `https://diagram.example.com`, save your diagram as a file and open it there. The container runs as a non-root user and also with `--read-only`.
 
-**HTTPS and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager like any web app, pointed at port 8080; nothing to configure in the container. Serve it at the root of a (sub)domain (`https://diagram.example.com/`); a sub-path (`https://example.com/diagram/`) doesn't work with the image yet, the static `-web.zip` above can do that. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
+**HTTPS and reverse proxies:** put it behind Caddy, Traefik, nginx or Nginx Proxy Manager like any web app, pointed at port 8080; nothing to configure in the container at the root of a (sub)domain (`https://diagram.example.com/`). For a sub-path (`https://example.com/diagram/`), set `HOMELAB_BASE_PATH=/diagram`; it works whether your proxy passes the prefix on or strips it. Plain `http://` from other devices works too, with two things the browser allows only over HTTPS (or on the server itself as `localhost`): **Open project from clipboard** can't read the clipboard (save the JSON as a file and open it), and Chrome and Edge download saved files instead of asking where to put them.
 
 ### Connect an AI assistant (MCP)
 
@@ -177,7 +184,7 @@ Add `--scope user` to have it in every folder, not only the one you run it in. T
 
 The command is the server in the folder you extracted (on Windows `HomelabDiagram.Server.exe`, with `\\` between folders); **Connect an assistant** shows this entry with the real path to copy. Claude Desktop opens the file under **Settings → Developer → Edit Config** (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`); keep the servers already listed there, then quit Claude Desktop completely and start it again. The bridge only passes the calls on: start the editor as usual and keep its tab open.
 
-**You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](docs/usage.md#let-an-ai-assistant-edit-the-diagram).
+**You stay in control.** The first time the assistant uses the diagram, the tab asks **Allow an AI assistant?** After **Allow** the status bar shows **Assistant connected** with **Disconnect**; reloading or closing the tab ends it too. Every change the assistant makes is one undo step ("Assistant: add device nas"), with **Undo** in the status bar and <kbd>Ctrl</kbd>+<kbd>Z</kbd>. With no editor tab open, the assistant is told to ask you to open the editor; MCP doesn't keep the local server running, it still stops when you close the tab. More in [Using the editor](https://github.com/Goblinmine/homelab-diagram/wiki/AI-assistant).
 
 **On a hosted server or Docker,** MCP is off unless you set a token of at least 16 characters (`openssl rand -hex 24` makes one) in `HOMELAB_MCP_TOKEN`:
 
@@ -187,20 +194,38 @@ docker run -d --name homelab-diagram -p 8080:8080 -e HOMELAB_MCP_TOKEN=paste-you
 
 With Compose, put `HOMELAB_MCP_TOKEN: "<your token>"` under `environment:`. The log then says `MCP at /mcp with the token`. Clients send the token as a header: `claude mcp add --transport http homelab-diagram https://diagram.example.com/mcp --header "Authorization: Bearer <your token>"`; for Claude Desktop, `--url` is the server's address and `"env": { "HOMELAB_MCP_TOKEN": "<your token>" }` goes next to `args`. Each browser enters the token once in **Connect an assistant** before its tab takes calls. The token is the same for everyone who has it, so this is for a server you use alone or share with people you trust. Behind a reverse proxy, the tab talks to the server over a WebSocket: Caddy and Traefik pass it on, in Nginx Proxy Manager turn on **Websockets Support**.
 
+### Export from a script
+
+The server can turn a project file into a picture without a browser. **This is off by default,** because the diagram is then sent to the server. To turn it on, start the server with `HOMELAB_EXPORT_API=true` (Docker: `-e HOMELAB_EXPORT_API=true`, or under `environment:` in Compose). Then:
+
+```bash
+curl --fail-with-body --data-binary @lab.homelab.json "http://nas:8080/api/export" -o lab.png
+```
+
+| Option | |
+|---|---|
+| `format` | `png` (default) or `svg` |
+| `scale` | PNG only: `0.1` to `8`, default `1.6` |
+| `redacted` | `true` (default) hides private details as the editor's export does; `false` shows them |
+
+For example `/api/export?format=svg&redacted=false`. The server draws the picture in memory, stores nothing, and downloads icons that the file names but doesn't contain. What it had to leave out is in the answer's `X-Export-Warning` header. An old `inventory.yaml` works too.
+
+There is no login: anyone who can reach the server can use it, so turn it on only in your own network. Over plain `http://` the file travels unencrypted.
+
 ## Your data stays with you
 
 - The editor runs in your browser, also on the online version. Your diagram is autosaved in the browser and in the `.homelab.json` files you save; it is not uploaded anywhere.
 - The local version's server only serves the app on `127.0.0.1` (unless you start it with `--hosted`) and stops when you close the tab. The Docker image serves it to your network and keeps running; it stores nothing either, and diagrams stay in each visitor's browser.
+- Nothing sends a diagram to the server unless you turn on the [export API](#export-from-a-script), which is off by default. Then the server gets the files your scripts send it, and stores none of them.
 - The only outside requests are service icons, fetched from the [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) CDN when you pick them. They are then stored in your project file.
 - Exports can hide your domain and Wi-Fi names (on by default).
 - An AI assistant connected over MCP sees nothing until you click **Allow** in the editor tab. After that, what it reads (the diagram as it is, with real names and addresses) goes to that assistant's provider, as anything you type into its chat does. The editor itself sends it nowhere: the assistant's program talks to your server, which passes each call to your tab. The diagram stays in your browser and your files as before.
 
 ## Roadmap
 
-- A light theme, a hosted version
-- The Docker image under a sub-path (`https://example.com/diagram/`), set by an environment variable
+Planned features and known problems are in the [issues](https://github.com/Goblinmine/homelab-diagram/issues).
 
-Ideas and feedback are welcome in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions). The direction of the editor is discussed in [#8](https://github.com/Goblinmine/homelab-diagram/discussions/8), and the project's logo and name in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Issues are for bugs, with steps to reproduce.
+Ideas and feedback start in [Discussions](https://github.com/Goblinmine/homelab-diagram/discussions); once agreed, ideas become issues. The project's logo and name are discussed in [#10](https://github.com/Goblinmine/homelab-diagram/discussions/10). Found a bug? Open an issue with steps to reproduce.
 
 The original Python script (`build.py` + `inventory.yaml`) is still available on the [`legacy`](https://github.com/Goblinmine/homelab-diagram/tree/legacy) branch.
 
@@ -219,6 +244,8 @@ How the code is organised, the rules for changes, and how to add a translation: 
 
 </details>
 
+The translations are partly AI-generated; [corrections are welcome](CONTRIBUTING.md#translations).
+
 ## Background
 
 This started as the script behind the network diagram of my own homelab, which I posted on r/homelab. It was built together with Claude in Claude Code. After the post got a lot of interest, the script became this editor, so that other labs work without editing code.
@@ -229,3 +256,4 @@ The code and the built-in icons are MIT licensed, see [LICENSE](LICENSE).
 
 - Service icons come from [homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons) and are downloaded on demand. The logos belong to their projects.
 - The fonts [Fira Sans and Fira Code](https://github.com/mozilla/Fira) are bundled under the SIL Open Font License (licences in `src/HomelabDiagram.App/wwwroot/fonts/`).
+- The export API draws PNGs with [SkiaSharp and HarfBuzzSharp](https://github.com/mono/SkiaSharp) and [Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia) (MIT).

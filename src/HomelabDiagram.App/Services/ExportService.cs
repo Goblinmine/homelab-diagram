@@ -10,11 +10,6 @@ namespace HomelabDiagram.App.Services;
 public sealed partial class ExportService(HttpClient http, EditorState state, JsBridge js,
     Microsoft.Extensions.Localization.IStringLocalizer<Resources.Strings> l)
 {
-    private static readonly (string Family, int Weight, string File)[] FontFiles =
-    [
-        ("Fira Sans", 400, "FiraSans-Regular"), ("Fira Sans", 500, "FiraSans-Medium"), ("Fira Sans", 600, "FiraSans-SemiBold"),
-        ("Fira Sans", 700, "FiraSans-Bold"), ("Fira Code", 400, "FiraCode-Regular"), ("Fira Code", 500, "FiraCode-Medium"),
-    ];
     private IReadOnlyList<FontFile>? _fonts;
 
     /// <summary>The Fira fonts an export embeds (fetched once); the assistant's render tool embeds them too.</summary>
@@ -22,7 +17,7 @@ public sealed partial class ExportService(HttpClient http, EditorState state, Js
     {
         if (_fonts is not null) return _fonts;
         var list = new List<FontFile>();
-        foreach (var (family, weight, file) in FontFiles)
+        foreach (var (family, weight, file) in FontFile.Files)
             list.Add(new FontFile(family, weight, await http.GetByteArrayAsync($"fonts/{file}.woff2")));
         return _fonts = list;
     }
