@@ -621,6 +621,9 @@
   <data name="Bond name" xml:space="preserve">
     <value>Tên bond</value>
   </data>
+  <data name="Bond together" xml:space="preserve">
+    <value>Gộp thành bond</value>
+  </data>
   <data name="Bond with another cable" xml:space="preserve">
     <value>Gộp bond với một cáp khác</value>
   </data>
@@ -1035,6 +1038,9 @@
   <data name="Delete {0} items" xml:space="preserve">
     <value>Xóa {0} mục</value>
   </data>
+  <data name="Delete {0} links" xml:space="preserve">
+    <value>Xóa {0} liên kết</value>
+  </data>
   <data name="Delete {0} ports" xml:space="preserve">
     <value>Xóa {0} cổng</value>
   </data>
@@ -1055,6 +1061,9 @@
   </data>
   <data name="Deleted {0} items." xml:space="preserve">
     <value>Đã xóa {0} mục.</value>
+  </data>
+  <data name="Deleted {0} links." xml:space="preserve">
+    <value>Đã xóa {0} liên kết.</value>
   </data>
   <data name="Deleted {0} ports and 1 cable." xml:space="preserve">
     <value>Đã xóa {0} cổng và 1 cáp.</value>
@@ -3045,6 +3054,9 @@
   <data name="Select all shown rows (Ctrl+A)" xml:space="preserve">
     <value>Chọn tất cả các hàng đang hiển thị (Ctrl+A)</value>
   </data>
+  <data name="Select only this one" xml:space="preserve">
+    <value>Chỉ chọn mục này</value>
+  </data>
   <data name="Select the first match and show it" xml:space="preserve">
     <value>Chọn kết quả khớp đầu tiên và hiển thị nó</value>
   </data>
@@ -3134,6 +3146,9 @@
   </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>Chia sẻ loại liên kết và loại cổng</value>
+  </data>
+  <data name="Shift or Ctrl + click a link to add it or take it out. Network cables between the same two cards can be bonded (LACP)." xml:space="preserve">
+    <value>Shift hoặc Ctrl + nhấp vào một liên kết để thêm hoặc bỏ nó. Các cáp mạng giữa cùng hai thẻ có thể gộp thành bond (LACP).</value>
   </data>
   <data name="Short words in pills at the end of the row, separated by commas. Each word keeps its colour." xml:space="preserve">
     <value>Các từ ngắn trong nhãn ở cuối hàng, cách nhau bằng dấu phẩy. Mỗi từ giữ màu của nó.</value>
@@ -4508,6 +4523,9 @@
   </data>
   <data name="{0} links" xml:space="preserve">
     <value>{0} liên kết</value>
+  </data>
+  <data name="{0} links selected" xml:space="preserve">
+    <value>Đã chọn {0} liên kết</value>
   </data>
   <data name="{0} lists {1} as a node; a cluster's nodes are devices or items" xml:space="preserve">
     <value>{0} liệt kê {1} là một node; node của cluster là thiết bị hoặc mục</value>

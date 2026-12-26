@@ -1,0 +1,46 @@
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.App.Services
+@inject EditorState State
+
+@* Several links selected on the canvas (Shift or Ctrl + click): bond them or delete them together. A bond is one of them. *@
+<section class="panel-section">
+    <h3>@L["{0} links selected", Ids.Count]</h3>
+    <ul class="connection-list">
+        @foreach (var link in Ids.Select(State.Project.FindLink).OfType<Link>())
+        {
+            var arrow = link.Kind is LinkKind.Flow or LinkKind.Power || State.Project.TypeOf(link) is { Directed: true } ? "→" : "↔";
+            var bond = Bonds.For(State.Project, link.Id);
+            <li @key="link.Id">
+                <button type="button" class="connection" title="@L["Select only this one"]" @onclick="() => State.SelectCable(link.Id)">
+                    <span>@Name(link.A, bond) @arrow @Name(link.B, bond)</span>
+                    <span class="muted">@(bond is not null ? bond.Text
+                        : link.Kind == LinkKind.Cable && link.Speed.Length > 0 ? link.Speed : LinkKinds.ShortOf(State.Project, link, k => L[k].Value))</span>
+                </button>
+            </li>
+        }
+    </ul>
+    <div class="button-row">
+        @if (Connections.CanBond(State.Project, Ids))
+        {
+            <button type="button" class="btn ghost" @onclick="State.BondSelection">@L["Bond together"]</button>
+        }
+        <button type="button" class="btn danger-ghost" @onclick="State.DeleteSelection">@L["Delete {0} links", Ids.Count]</button>
+    </div>
+    <p class="field-hint">@L["Shift or Ctrl + click a link to add it or take it out. Network cables between the same two cards can be bonded (LACP)."]</p>
+</section>
+
+@code {
+    /// <summary>The selected links. A parameter, so the panel is drawn again when they change.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Ids { get; set; } = [];
+
+    /// <summary>"switch 4": the card and, for a single cable, its port, so two cables between the same cards can be told apart.</summary>
+    private string Name(PortRef end, Bond? bond)
+    {
+        var node = State.Project.Find(end.Node);
+        var name = node?.DisplayName is { Length: > 0 } n ? n : end.Node;
+        if (bond is not null || end.Port is null) return name;
+        var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
+        return $"{name} {ports.Find(p => p.Id == end.Port)?.Label ?? end.Port}";
+    }
+}

@@ -160,6 +160,13 @@ public partial class Canvas
             items.Add(new(L["Remove corner"], "Del", () => { RemoveCorner(sel, k); return Task.CompletedTask; }, Disabled: !CanRemoveCorner(sel, k)));
             items.Add(new(L["Reset route"], null, () => Run(Connections.ResetRoute(State.Project, routed)), Disabled: !Connections.HasHandRoute(State.Project, routed)));
         }
+        else if (cableId is not null && State.IsCableAmongSelected(cableId))
+        {
+            // one of several selected links: the menu is about all of them
+            if (Connections.CanBond(State.Project, State.Selection.Cables))
+                items.Add(new(L["Bond together"], null, () => { State.BondSelection(); return Task.CompletedTask; }));
+            items.Add(new(L["Delete {0} links", State.Selection.Cables.Count], "Del", () => { State.DeleteSelection(); return Task.CompletedTask; }, Danger: true));
+        }
         else if (cableId is not null && State.Project.FindLink(cableId) is { } cable)
         {
             State.SelectCable(cableId);

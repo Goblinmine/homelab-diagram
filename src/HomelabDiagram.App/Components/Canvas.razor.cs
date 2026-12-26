@@ -207,6 +207,13 @@ public partial class Canvas
         _corner = null;
         _tile = null;
         _tileDrop = null;
+        // Shift or Ctrl + click on a link or its label: one more link selected, or one less; nothing is dragged
+        if (add && cableId is not null && (handle is null or "label") && State.Project.FindLink(cableId) is not null)
+        {
+            _pressedPort = null;
+            State.ToggleCable(cableId);
+            return;
+        }
         if (handle is not null && (handle.StartsWith("corner:") || handle.StartsWith("end:") || handle.StartsWith("bundle:")) && State.Selection.Cable is { } selCable)
         {
             StartRoute(selCable, handle);
@@ -1098,14 +1105,18 @@ public partial class Canvas
             var rr = r.Inflate(nested ? 3 : 6);
             sb.Append($"<rect class=\"sel\" x=\"{F(rr.X)}\" y=\"{F(rr.Y)}\" width=\"{F(rr.W)}\" height=\"{F(rr.H)}\" rx=\"{(nested ? 11 : 16)}\" fill=\"none\" stroke=\"{sel}\" stroke-width=\"2\" vector-effect=\"non-scaling-stroke\"/>");
         }
+        void Light(RoutedLink lit) =>
+            sb.Append($"<path d=\"{Draw.Rounded(lit.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(LinkRenderer.LookOf(State.Layout.Ctx, lit.Link).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
+        // several links light up without handles: their routes are dragged one at a time
+        foreach (var id in State.Selection.Cables.SelectMany(c => BondOf(c)?.Members.Select(m => m.Id) ?? [c]))
+            if (Routed(id) is { } one) Light(one);
         if (State.Selection.Cable is { } cid && Routed(cid) is not null)
         {
             var live = DraggedCables();
             RoutedLink? Now(string id) => live?.FirstOrDefault(l => l.Link.Id == id) ?? Routed(id);
             // a bond reads as one link: all its cables light up
             foreach (var id in BondOf(cid)?.Members.Select(m => m.Id) ?? [cid])
-                if (Now(id) is { } lit)
-                    sb.Append($"<path d=\"{Draw.Rounded(lit.Points, 10)}\" fill=\"none\" stroke=\"{sel}\" stroke-opacity=\"0.55\" stroke-width=\"{F(LinkRenderer.LookOf(State.Layout.Ctx, lit.Link).Width + 8)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pointer-events=\"none\"/>");
+                if (Now(id) is { } lit) Light(lit);
             var rc = Now(cid)!;
             if ((_gesture != Gesture.Segment || _routePart?.StartsWith("seg:") != true) && Now(RouteOwner(cid)) is { } owner)
             {

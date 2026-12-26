@@ -192,6 +192,46 @@ public static class Connections
         Name = "Delete bond",
     };
 
+    /// <summary>The links of a selection, a bond's cable standing for all its cables.</summary>
+    private static List<Link> WithBonds(Project p, IReadOnlyList<string> ids) =>
+        [.. ids.Select(p.FindLink).OfType<Link>().SelectMany(l => (IEnumerable<Link>?)Bonds.For(p, l.Id)?.Members ?? [l]).DistinctBy(l => l.Id)];
+
+    /// <summary>"Delete {n} links": all of them, a bond with all its cables. One undo step.</summary>
+    public static Batch DeleteLinks(Project p, IReadOnlyList<string> ids) => new()
+    {
+        Commands = [.. WithBonds(p, ids).Select(l => (Command)new Disconnect { Id = l.Id })],
+        Name = N("Delete {0} links"),
+        NameArgs = [ids.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)],
+    };
+
+    /// <summary>Links that can become one bond: two or more, all network cables between the same two cards.</summary>
+    public static bool CanBond(Project p, IReadOnlyList<string> ids)
+    {
+        if (ids.Count < 2) return false;
+        var links = WithBonds(p, ids);
+        return links.Count > 1 && links.All(l => l.Kind == LinkKind.Cable && l.A.Node != l.B.Node && l.Touches(links[0].A.Node) && l.Touches(links[0].B.Node));
+    }
+
+    /// <summary>
+    /// "Bond together": cables between the same two cards become one bond (LACP); a bond among them takes the others in. Its name
+    /// is that bond's, else LACP, or "LACP 2" when other cables between the two cards have that one. Ports and speeds stay.
+    /// One undo step.
+    /// </summary>
+    public static Batch BondTogether(Project p, IReadOnlyList<string> ids)
+    {
+        var links = WithBonds(p, ids);
+        var (a, b) = (links[0].A.Node, links[0].B.Node);
+        var taken = p.Links.Where(l => l.Kind == LinkKind.Cable && l.Touches(a) && l.Touches(b) && !links.Contains(l))
+            .Select(l => l.Bond?.Trim()).ToHashSet();
+        var name = links.Select(l => l.Bond?.Trim()).Where(n => !string.IsNullOrEmpty(n))
+            .Concat(Enumerable.Range(1, taken.Count + 1).Select(i => i == 1 ? "LACP" : $"LACP {i}")).First(n => !taken.Contains(n))!;
+        return new Batch
+        {
+            Commands = [.. links.Where(l => l.Bond != name).Select(l => (Command)new SetLink { Id = l.Id, Props = new System.Text.Json.Nodes.JsonObject { ["bond"] = name } })],
+            Name = "Bond cables",
+        };
+    }
+
     /// <summary>
     /// "Delete port": ports of one card and the cables plugged into them. A bonded cable leaves its bond as with
     /// <see cref="DeleteFromBond"/>; other links that end on one of the ports (a console cable, a tunnel) end on the card. The

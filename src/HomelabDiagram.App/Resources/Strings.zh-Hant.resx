@@ -621,6 +621,9 @@
   <data name="Bond name" xml:space="preserve">
     <value>聚合名稱</value>
   </data>
+  <data name="Bond together" xml:space="preserve">
+    <value>聚合在一起</value>
+  </data>
   <data name="Bond with another cable" xml:space="preserve">
     <value>與另一條纜線聚合</value>
   </data>
@@ -1035,6 +1038,9 @@
   <data name="Delete {0} items" xml:space="preserve">
     <value>刪除 {0} 個項目</value>
   </data>
+  <data name="Delete {0} links" xml:space="preserve">
+    <value>刪除 {0} 條連結</value>
+  </data>
   <data name="Delete {0} ports" xml:space="preserve">
     <value>刪除 {0} 個連接埠</value>
   </data>
@@ -1055,6 +1061,9 @@
   </data>
   <data name="Deleted {0} items." xml:space="preserve">
     <value>已刪除 {0} 個項目。</value>
+  </data>
+  <data name="Deleted {0} links." xml:space="preserve">
+    <value>已刪除 {0} 條連結。</value>
   </data>
   <data name="Deleted {0} ports and 1 cable." xml:space="preserve">
     <value>已刪除 {0} 個連接埠和 1 條纜線。</value>
@@ -3045,6 +3054,9 @@
   <data name="Select all shown rows (Ctrl+A)" xml:space="preserve">
     <value>選擇所有顯示的列 (Ctrl+A)</value>
   </data>
+  <data name="Select only this one" xml:space="preserve">
+    <value>只選擇這一項</value>
+  </data>
   <data name="Select the first match and show it" xml:space="preserve">
     <value>選擇第一個符合項目並顯示它</value>
   </data>
@@ -3134,6 +3146,9 @@
   </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>分享連結與連接埠類型</value>
+  </data>
+  <data name="Shift or Ctrl + click a link to add it or take it out. Network cables between the same two cards can be bonded (LACP)." xml:space="preserve">
+    <value>Shift 或 Ctrl + 點擊連結可加入或移除它。相同兩張卡片之間的網路線可以聚合（LACP）。</value>
   </data>
   <data name="Short words in pills at the end of the row, separated by commas. Each word keeps its colour." xml:space="preserve">
     <value>列尾標籤中的短詞，以逗號分隔。每個詞保持自己的顏色。</value>
@@ -4508,6 +4523,9 @@
   </data>
   <data name="{0} links" xml:space="preserve">
     <value>{0} 條連結</value>
+  </data>
+  <data name="{0} links selected" xml:space="preserve">
+    <value>已選擇 {0} 條連結</value>
   </data>
   <data name="{0} lists {1} as a node; a cluster's nodes are devices or items" xml:space="preserve">
     <value>{0} 將 {1} 列為節點；叢集的節點應為裝置或項目</value>

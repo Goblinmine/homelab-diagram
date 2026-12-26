@@ -26,6 +26,22 @@ public class BondTests
             new Connect { Link = new Link { Id = "c1", A = new("fw", "lan1"), B = new("sw", "p1"), Speed = "2.5G" } });
     }
 
+    [Fact]
+    public void Bonding_or_deleting_selected_cables_leaves_the_others_alone()
+    {
+        static Connect Cable(string id, string fw, string sw) => new() { Link = new Link { Id = id, A = new("fw", fw), B = new("sw", sw), Speed = "2.5G" } };
+        var p = Bonded().Run(new AddPort { Node = "fw", Port = new Port { Id = "x1" } }, new AddPort { Node = "sw", Port = new Port { Id = "x1" } },
+            Cable("c8", "lan3", "p3"), Cable("c9", "x1", "x1"));
+        // the bond that is there already is called LACP: the new one is another bond
+        var q = p.Run(Connections.BondTogether(p, ["c8", "c9"]));
+        Assert.Equal(["c8", "c9"], Bonds.For(q, "c8")!.Members.Select(m => m.Id));
+        Assert.Equal(2, Bonds.For(q, "c1")!.Members.Count);
+        // with a cable of that bond selected, it takes the other one in
+        Assert.Equal(3, Bonds.For(p.Run(Connections.BondTogether(p, ["c8", "c1"])), "c1")!.Members.Count);
+        // a bond goes with all its cables, the rest stays
+        Assert.Equal(["c9"], p.Run(Connections.DeleteLinks(p, ["c1", "c8"])).Links.Select(l => l.Id));
+    }
+
     private static Project Bonded() => Pair().Run(Connections.BondWith(Pair(), Pair().FindLink("c1")!));
 
     [Fact]

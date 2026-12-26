@@ -7,11 +7,18 @@ using HomelabDiagram.Core.Rendering;
 
 namespace HomelabDiagram.App.Services;
 
-/// <summary>What is selected: nodes (any depth) or one cable.</summary>
+/// <summary>What is selected: nodes (any depth), one cable, or several (<see cref="Cables"/>).</summary>
 public sealed record Selection(IReadOnlySet<string> Nodes, string? Cable)
 {
     public static readonly Selection Empty = new(new HashSet<string>(), null);
-    public bool IsEmpty => Nodes.Count == 0 && Cable is null;
+    /// <summary>Two or more links selected together, in the order they were picked; <see cref="Cable"/> is null then. A bond is
+    /// in it once, as one of its cables.</summary>
+    public IReadOnlyList<string> Cables { get; init; } = [];
+    public bool IsEmpty => Nodes.Count == 0 && Cable is null && Cables.Count == 0;
+
+    /// <summary>These links: none, one or several.</summary>
+    public static Selection OfCables(IReadOnlyList<string> ids) =>
+        ids.Count > 1 ? Empty with { Cables = ids } : new(new HashSet<string>(), ids.Count == 1 ? ids[0] : null);
     public string? Single => Nodes.Count == 1 ? Nodes.First() : null;
 }
 
@@ -331,6 +338,27 @@ public sealed class EditorState
 
     public void SelectCable(string id) => Select(new Selection(new HashSet<string>(), id));
 
+    /// <summary>Add a link to the selected ones, or take it out (Shift or Ctrl + click). Selected cards are let go of.</summary>
+    public void ToggleCable(string id)
+    {
+        IReadOnlyList<string> now = Selection.Cable is { } one ? [one] : Selection.Cables;
+        var rest = now.Where(c => !SameLink(c, id)).ToList();
+        Select(Selection.OfCables(rest.Count < now.Count ? rest : [.. now, id]));
+    }
+
+    /// <summary>The same link, or two cables of one bond (which is one link to the user).</summary>
+    private bool SameLink(string a, string b) => a == b || Bonds.For(Project, a)?.Members.Any(m => m.Id == b) == true;
+
+    /// <summary>Several links are selected and this is one of them (or in a bond that is).</summary>
+    public bool IsCableAmongSelected(string id) => Selection.Cables.Any(c => SameLink(c, id));
+
+    /// <summary>The selected cables become one bond, which is selected then.</summary>
+    public void BondSelection()
+    {
+        var ids = Selection.Cables;
+        if (Connections.CanBond(Project, ids) && Dispatch(Connections.BondTogether(Project, ids)).Ok) SelectCable(ids[0]);
+    }
+
     /// <summary>Port clicked on the canvas: its row opens in the port table.</summary>
     public string? FocusedPort { get; private set; }
 
@@ -430,6 +458,12 @@ public sealed class EditorState
         // a link on a hidden layer is not drawn, so it can't stay selected
         var cable = Selection.Cable is { } c && Project.FindLink(c) is { } link && Project.Shows(link) ? c : null;
         if (nodes.Count != Selection.Nodes.Count || cable != Selection.Cable) Selection = new Selection(nodes, cable);
+        if (Selection.Cables.Count == 0) return;
+        // several links: the same, and cables that are one bond now (a redo, an assistant) count once
+        var cables = new List<string>();
+        foreach (var id in Selection.Cables)
+            if (Project.FindLink(id) is { } l && Project.Shows(l) && !cables.Any(c => SameLink(c, id))) cables.Add(id);
+        if (cables.Count != Selection.Cables.Count) Selection = Selection.OfCables(cables);
     }
 
     public void DeleteSelection()
@@ -450,6 +484,11 @@ public sealed class EditorState
             }
             var wasCable = Project.FindLink(c)?.Kind == LinkKind.Cable;
             if (Dispatch(new Disconnect { Id = c }).Ok) Notify(wasCable ? L["Cable deleted."] : L["Link deleted."], undoable: true);
+            return;
+        }
+        if (Selection.Cables is { Count: > 0 } several)
+        {
+            if (Dispatch(Connections.DeleteLinks(Project, several)).Ok) Notify(L["Deleted {0} links.", several.Count], undoable: true);
             return;
         }
         DeleteNodes(Selection.Nodes);

@@ -621,6 +621,9 @@
   <data name="Bond name" xml:space="preserve">
     <value>聚合名称</value>
   </data>
+  <data name="Bond together" xml:space="preserve">
+    <value>聚合在一起</value>
+  </data>
   <data name="Bond with another cable" xml:space="preserve">
     <value>与另一条线缆聚合</value>
   </data>
@@ -1035,6 +1038,9 @@
   <data name="Delete {0} items" xml:space="preserve">
     <value>删除 {0} 个条目</value>
   </data>
+  <data name="Delete {0} links" xml:space="preserve">
+    <value>删除 {0} 条链路</value>
+  </data>
   <data name="Delete {0} ports" xml:space="preserve">
     <value>删除 {0} 个端口</value>
   </data>
@@ -1055,6 +1061,9 @@
   </data>
   <data name="Deleted {0} items." xml:space="preserve">
     <value>已删除 {0} 个条目。</value>
+  </data>
+  <data name="Deleted {0} links." xml:space="preserve">
+    <value>已删除 {0} 条链路。</value>
   </data>
   <data name="Deleted {0} ports and 1 cable." xml:space="preserve">
     <value>已删除 {0} 个端口和 1 条线缆。</value>
@@ -3045,6 +3054,9 @@
   <data name="Select all shown rows (Ctrl+A)" xml:space="preserve">
     <value>选择所有显示的行 (Ctrl+A)</value>
   </data>
+  <data name="Select only this one" xml:space="preserve">
+    <value>仅选择此项</value>
+  </data>
   <data name="Select the first match and show it" xml:space="preserve">
     <value>选择第一个匹配项并显示它</value>
   </data>
@@ -3134,6 +3146,9 @@
   </data>
   <data name="Share link and port types" xml:space="preserve">
     <value>分享链路类型和端口类型</value>
+  </data>
+  <data name="Shift or Ctrl + click a link to add it or take it out. Network cables between the same two cards can be bonded (LACP)." xml:space="preserve">
+    <value>Shift 或 Ctrl + 单击链路可添加或移除它。同两张卡片之间的网线可以聚合（LACP）。</value>
   </data>
   <data name="Short words in pills at the end of the row, separated by commas. Each word keeps its colour." xml:space="preserve">
     <value>行尾标签中的短词，以逗号分隔。每个词保持自己的颜色。</value>
@@ -4508,6 +4523,9 @@
   </data>
   <data name="{0} links" xml:space="preserve">
     <value>{0} 条链路</value>
+  </data>
+  <data name="{0} links selected" xml:space="preserve">
+    <value>已选择 {0} 条链路</value>
   </data>
   <data name="{0} lists {1} as a node; a cluster's nodes are devices or items" xml:space="preserve">
     <value>{0} 将 {1} 列为节点；集群的节点应为设备或条目</value>
