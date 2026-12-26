@@ -7,7 +7,7 @@ namespace HomelabDiagram.Core.Layout;
 
 /// <summary>
 /// Places top-level nodes that have no position yet (e.g. in a file an AI wrote): panels in a left column,
-/// the network in tiers (internet → ISP box → firewall → switch → devices → servers → clusters → UPS / PDU), each tier centred.
+/// the network in tiers (internet → ISP box → firewall → switch → devices → servers → clusters → UPS / PDU), each tier centred, a long one in several lines.
 /// Cloud hosts (VPS, off-site services) sit right of the internet node. Nodes that already have a position are left
 /// alone; new ones go below them.
 /// </summary>
@@ -168,22 +168,74 @@ public static class AutoPlace
         // in the internet's row only the internet nodes are centred; cloud hosts hang off to their right
         List<Node> Centred(List<Node> r) => r.Any(n => !IsCloud(n)) ? [.. r.Where(n => !IsCloud(n))] : r;
         double RowWidth(List<Node> r) => r.Sum(n => size[n.Id].Width) + NodeGap * (r.Count - 1);
-        var maxW = rows.Max(r => RowWidth(Centred(r)));
+        // each tier in one line, or in several where that would make the diagram far wider than a screen
+        double LineH(List<Node> line) => line.Max(n => size[n.Id].Height) + RowGap + (line.Count > 2 ? 40 : 0);
+        var lines = Wrap(rows, r => RowWidth(Centred(r)), LineH, mainX - Margin);
+        var maxW = lines.Max(r => RowWidth(Centred(r)));
         var y = startY;
-        foreach (var row in rows)
+        foreach (var line in lines)
         {
-            var x = mainX + (maxW - RowWidth(Centred(row))) / 2;
-            var rowH = 0.0;
-            foreach (var n in Centred(row).Concat(row.Except(Centred(row))))
+            var x = mainX + (maxW - RowWidth(Centred(line))) / 2;
+            foreach (var n in Centred(line).Concat(line.Except(Centred(line))))
             {
                 cmds.Add(new MoveNode { Id = n.Id, X = Math.Round(x), Y = Math.Round(y) });
                 x += size[n.Id].Width + NodeGap;
-                rowH = Math.Max(rowH, size[n.Id].Height);
             }
-            y += rowH + RowGap + (row.Count > 2 ? 40 : 0);
+            y += LineH(line);
         }
         if (cards.Count > 0) Cards(RightOfAll(mainX + maxW + 80), startY);
         return cmds.ToImmutable();
+    }
+
+    /// <summary>A diagram up to this wide, or up to this many times as wide as tall, keeps each tier in one line.</summary>
+    private const double WrapWidth = 2600, WrapRatio = 2.2, ScreenRatio = 16 / 9.0;
+
+    /// <summary>
+    /// The tiers as lines: unchanged while the diagram isn't far wider than a screen; else long tiers are broken into lines of
+    /// about the same width, as many as show the whole diagram largest on a 16:9 screen. The order stays. A tier with cloud
+    /// hosts (the internet's) stays in one line.
+    /// </summary>
+    private static List<List<Node>> Wrap(List<List<Node>> tiers, Func<List<Node>, double> width, Func<List<Node>, double> height, double left)
+    {
+        double Wide(List<List<Node>> lines) => left + lines.Max(width);
+        double Size(List<List<Node>> lines) => Math.Max(Wide(lines) / ScreenRatio, lines.Sum(height));
+        if (Wide(tiers) <= Math.Max(WrapWidth, WrapRatio * tiers.Sum(height))) return tiers;
+
+        List<List<Node>> Fill(List<Node> tier, double limit)
+        {
+            var lines = new List<List<Node>> { new() };
+            foreach (var n in tier)
+            {
+                if (lines[^1].Count > 0 && width([.. lines[^1], n]) > limit) lines.Add([]);
+                lines[^1].Add(n);
+            }
+            return lines;
+        }
+        // as many lines as the limit takes, then the narrowest limit with that many: no last line with one card left over
+        List<List<Node>> Break(List<Node> tier, double limit)
+        {
+            if (tier.Any(IsCloud) || width(tier) <= limit) return [tier];
+            var count = Fill(tier, limit).Count;
+            var (lo, hi) = (0.0, limit);
+            for (var i = 0; i < 16; i++)
+            {
+                var mid = (lo + hi) / 2;
+                if (Fill(tier, mid).Count <= count) hi = mid;
+                else lo = mid;
+            }
+            return Fill(tier, hi);
+        }
+        var widest = tiers.Max(width);
+        var card = tiers.SelectMany(t => t).Max(n => width([n]));
+        var best = tiers;
+        for (var parts = 2; parts <= 40; parts++)
+        {
+            var limit = Math.Max(card, widest / parts);
+            var lines = tiers.SelectMany(t => Break(t, limit)).ToList();
+            if (Size(lines) < Size(best)) best = lines;
+            if (limit <= card) break;
+        }
+        return best;
     }
 
     /// <summary>

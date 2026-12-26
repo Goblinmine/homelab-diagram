@@ -2529,6 +2529,9 @@
   <data name="Pan" xml:space="preserve">
     <value>Kéo khung vẽ</value>
   </data>
+  <data name="Pan; pinch to zoom (touchpad and touchscreen)" xml:space="preserve">
+    <value>Kéo khung vẽ; chụm hai ngón để thu phóng (bàn di chuột và màn hình cảm ứng)</value>
+  </data>
   <data name="Panels" xml:space="preserve">
     <value>Các bảng</value>
   </data>

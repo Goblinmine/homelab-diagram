@@ -2529,6 +2529,9 @@
   <data name="Pan" xml:space="preserve">
     <value>平移</value>
   </data>
+  <data name="Pan; pinch to zoom (touchpad and touchscreen)" xml:space="preserve">
+    <value>平移；双指捏合可缩放（触控板和触摸屏）</value>
+  </data>
   <data name="Panels" xml:space="preserve">
     <value>面板</value>
   </data>

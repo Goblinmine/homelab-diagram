@@ -4,7 +4,7 @@
 @using HomelabDiagram.Core.Templates
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.App.Components.Fields
-@inject EditorState State
+@inherits ProjectSection
 
 @* The project's own kinds of link (HDMI, USB, audio…): each has a look, a legend row and a Layers switch; they are shared as a
    template file (TypeFilesPanel). *@

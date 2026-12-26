@@ -4,7 +4,7 @@
 @using HomelabDiagram.Core.Templates
 @using HomelabDiagram.App.Services
 @using HomelabDiagram.App.Components.Fields
-@inject EditorState State
+@inherits ProjectSection
 @inject JsBridge Js
 
 @* The project's own kinds of port (HDMI, USB-C, audio…): a picture of the opening drawn inside the jack, a width, and the link a

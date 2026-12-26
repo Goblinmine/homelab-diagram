@@ -66,10 +66,7 @@ export function init(svgEl, viewportEl, dotnetRef) {
       // deltas (Chromium: about 100 × ln(scale)), which stay proportional, so the canvas follows the fingers
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
       const step = Math.max(-10, Math.min(10, dy));
-      const k = Math.min(4, Math.max(0.1, view.k * Math.exp(-step * 0.01)));
-      view.x = mx - (mx - view.x) * (k / view.k);
-      view.y = my - (my - view.y) * (k / view.k);
-      view.k = k;
+      zoomAt(mx, my, view.k * Math.exp(-step * 0.01));
     } else {
       view.x -= e.deltaX;
       view.y -= e.deltaY;
@@ -77,6 +74,65 @@ export function init(svgEl, viewportEl, dotnetRef) {
     apply();
     reportView();
   }, { passive: false });
+
+  // Safari on a Mac reports a trackpad pinch as gesture events, not as a wheel with Ctrl. On an iPhone or iPad they come along
+  // with the fingers' own pointer events (below): only the page's own zoom is stopped there.
+  let gestureK = 1;
+  svg.addEventListener('gesturestart', e => { e.preventDefault(); gestureK = view.k; });
+  svg.addEventListener('gesturechange', e => {
+    e.preventDefault();
+    if (touches.size > 0) return;
+    const r = svg.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, gestureK * e.scale);
+    apply();
+    reportView();
+  });
+  svg.addEventListener('gestureend', e => e.preventDefault());
+
+  // fingers on the canvas. One works like the mouse; a second one takes over: both move the view, and pinching zooms. What the
+  // first finger had begun (a box, a drag) is dropped. The gesture lasts until the last finger is lifted.
+  const touches = new Map();   // pointerId → {x, y}, in canvas pixels
+  const between = () => {
+    const [a, b] = [...touches.values()];
+    return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { x: a.x, y: a.y, d: 0 };
+  };
+  const touchAt = e => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    if (touches.size === 2) { e.stopImmediatePropagation(); return; }
+    touches.set(e.pointerId, touchAt(e));
+    if (touches.size < 2 && drag?.mode !== 'fingers') return;
+    e.stopImmediatePropagation();
+    svg.setPointerCapture(e.pointerId);
+    if (drag?.mode === 'box') hideBox();
+    else if (drag?.mode === 'net') {
+      pending = null;
+      const p = toDiagram(e.clientX, e.clientY);
+      dotnet.invokeMethodAsync('OnPointerCancel', p.x, p.y, drag.moved);
+    }
+    drag = { mode: 'fingers' };
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!touches.has(e.pointerId)) return;
+    const was = between();
+    touches.set(e.pointerId, touchAt(e));
+    if (drag?.mode !== 'fingers') return;
+    e.stopImmediatePropagation();
+    const now = between();
+    view.x += now.x - was.x;
+    view.y += now.y - was.y;
+    if (was.d > 0 && now.d > 0) zoomAt(now.x, now.y, view.k * now.d / was.d);
+    apply();
+  });
+  const lift = e => {
+    if (!touches.delete(e.pointerId) || drag?.mode !== 'fingers') return;
+    e.stopImmediatePropagation();
+    if (touches.size > 0) return;
+    drag = null;
+    reportView();
+  };
+  svg.addEventListener('pointerup', lift);
+  svg.addEventListener('pointercancel', lift);
 
   svg.addEventListener('pointerdown', e => {
     if (drag) return;
@@ -110,6 +166,7 @@ export function init(svgEl, viewportEl, dotnetRef) {
 
   svg.addEventListener('contextmenu', e => {
     e.preventDefault();
+    if (drag?.mode === 'fingers') return;
     const p = toDiagram(e.clientX, e.clientY);
     const r = svg.getBoundingClientRect();
     const cable = e.target.closest?.('[data-cable]')?.getAttribute('data-cable') ?? null;
@@ -806,13 +863,17 @@ export function focusFirstIn(selector) {
   el?.focus({ preventScroll: true });
 }
 
-export function setZoom(k) {
-  const r = svg.getBoundingClientRect();
-  const mx = r.width / 2, my = r.height / 2;
+/** Zoom to k (10–400 %) with the point (mx, my) of the canvas staying where it is; apply() draws it. */
+function zoomAt(mx, my, k) {
   k = Math.min(4, Math.max(0.1, k));
   view.x = mx - (mx - view.x) * (k / view.k);
   view.y = my - (my - view.y) * (k / view.k);
   view.k = k;
+}
+
+export function setZoom(k) {
+  const r = svg.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, k);
   apply();
   reportView();
 }

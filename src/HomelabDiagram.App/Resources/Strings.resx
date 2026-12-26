@@ -2529,6 +2529,9 @@
   <data name="Pan" xml:space="preserve">
     <value>Pan</value>
   </data>
+  <data name="Pan; pinch to zoom (touchpad and touchscreen)" xml:space="preserve">
+    <value>Pan; pinch to zoom (touchpad and touchscreen)</value>
+  </data>
   <data name="Panels" xml:space="preserve">
     <value>Panels</value>
   </data>

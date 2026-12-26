@@ -1,7 +1,7 @@
 @using HomelabDiagram.Core.Model
 @using HomelabDiagram.Core.Templates
 @using HomelabDiagram.App.Services
-@inject EditorState State
+@inherits ProjectSection
 @inject JsBridge Js
 
 @* Link and port types shared as one template file: an "AV pack" is an HDMI link type and an HDMI port type together. *@
