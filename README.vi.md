@@ -1,4 +1,4 @@
-[English](README.md) | **Tiếng Việt** | [简体中文](README.zh.md) | [繁體中文](README.zh-Hant.md)
+[English](README.md) | **Tiếng Việt** | [简体中文](README.zh.md) | [繁體中文](README.zh-Hant.md) | [العربية](README.ar.md)
 
 <div align="center">
 
