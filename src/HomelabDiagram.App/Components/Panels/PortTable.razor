@@ -52,7 +52,10 @@
                 var p = port;
                 var open = _open.Contains(p.Id);
                 var cable = State.Project.LinkAt(Device.Id, p.Id);
-                var peer = cable?.Other(Device.Id) is { } o ? State.Project.Find(o.Node)?.DisplayName : null;
+                var other = cable?.Other(Device.Id, p.Id);
+                var peer = other is null ? null : State.Project.Find(other.Node)?.DisplayName;
+                // a cable to another port of this card: say which one
+                if (other?.Node == Device.Id && other.Port is { } otherPort) peer = $"{peer} {Device.Ports.Find(x => x.Id == otherPort)?.Label ?? otherPort}";
                 @* a click on the row selects the port (Shift or Ctrl: adds it), as a click on it on the canvas; Delete then deletes it *@
                 <div class="port-row @(open ? "open" : null) @(selected.Contains(p.Id) ? "focused" : null)" role="row" id="port-@Device.Id-@p.Id"
                      aria-selected="@(selected.Contains(p.Id) ? "true" : "false")"

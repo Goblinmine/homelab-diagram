@@ -149,7 +149,9 @@ public static class CableRouter
         public required PortAnchor UpperAnchor, LowerAnchor;
         public required NodeLayout UpperNode, LowerNode;
         public required bool Swapped;             // upper is the cable's B end
-        public required bool U;                   // both ends exit at the top (side by side)
+        public required bool U;                   // both ends exit on the same side (side by side, or two ports of one card)
+        public bool Under => U && !Upper.FromAbove;   // … at the bottom: the route runs below the cards, else above them
+        public bool OneCard => ReferenceEquals(UpperNode, LowerNode);
         public double Lane;
     }
 
@@ -179,7 +181,8 @@ public static class CableRouter
                 UpperNode = swapped ? lb : la,
                 LowerNode = swapped ? la : lb,
             };
-            if (ReferenceEquals(la, lb)) pending.Add(Make(aBot, bBot, false, true));
+            // two ports of one card: a loop outside the card, over its top when both jacks sit in a port row at the top, else under it
+            if (ReferenceEquals(la, lb)) pending.Add(pa.OnRow && pb.OnRow && !pa.Below && !pb.Below ? Make(aTop, bTop, false, true) : Make(aBot, bBot, false, true));
             else if (lb.Y >= la.Y + la.Height - 1 || bTop.Point.Y > aBot.Point.Y + 30) pending.Add(Make(aBot, bTop, false, false));
             else if (la.Y >= lb.Y + lb.Height - 1 || aTop.Point.Y > bBot.Point.Y + 30) pending.Add(Make(bBot, aTop, true, false));
             // side by side: over the top, or under the bottom when both jacks sit in a port row at the bottom
@@ -643,7 +646,7 @@ public static class CableRouter
             ends.Add((x, true));
             ends.Add((x, false));
         }
-        foreach (var grp in ends.GroupBy(e => (Node: e.Upper ? e.P.Upper.NodeId : e.P.Lower.NodeId, Top: e.Upper ? e.P.U : true)))
+        foreach (var grp in ends.GroupBy(e => (Node: e.Upper ? e.P.Upper.NodeId : e.P.Lower.NodeId, Top: (e.Upper ? e.P.Upper : e.P.Lower).FromAbove)))
         {
             var items = grp.Select(e =>
             {
@@ -652,7 +655,8 @@ public static class CableRouter
                 var node = e.Upper ? e.P.UpperNode : e.P.LowerNode;
                 var range = end.FromAbove ? anchor.SlideTop : anchor.SlideBottom;
                 var other = e.Upper ? e.P.Lower : e.P.Upper;
-                return (e, end, range, node, Want: range is { } r ? Math.Clamp(other.Point.X, node.X + r.Min, node.X + r.Max) : end.Point.X);
+                // (two ports of one card stay where they are: each would slide to the other's place)
+                return (e, end, range, node, Want: range is { } r && !e.P.OneCard ? Math.Clamp(other.Point.X, node.X + r.Min, node.X + r.Max) : end.Point.X);
             }).Where(i => i.range is not null).OrderBy(i => i.Want).ToList();
             if (items.Count == 0) continue;
             var xs = items.Select(i => i.Want).ToArray();
@@ -677,14 +681,14 @@ public static class CableRouter
 
     private static void AssignLanes(List<Pending> list)
     {
-        foreach (var grp in list.GroupBy(x => (x.Upper.NodeId, x.U)))
+        foreach (var grp in list.GroupBy(x => (x.Upper.NodeId, x.U, x.Under)))
         {
             var g = grp.ToList();
             if (grp.Key.U)
             {
                 var ordered = g.OrderBy(x => Math.Abs(x.Lower.Point.X - x.Upper.Point.X)).ToList();
                 for (var i = 0; i < ordered.Count; i++)
-                    ordered[i].Lane = Math.Min(ordered[i].Upper.Point.Y, ordered[i].Lower.Point.Y) - UGap - i * LaneGap;
+                    ordered[i].Lane = grp.Key.Under ? UEdge(ordered[i]) + UGap + i * LaneGap : UEdge(ordered[i]) - UGap - i * LaneGap;
                 continue;
             }
             var left = g.Where(x => x.Lower.Point.X < x.Upper.Point.X - 0.5).OrderBy(x => x.Upper.Point.X).ThenByDescending(x => x.Lower.Point.X).ToList();
@@ -701,6 +705,15 @@ public static class CableRouter
         }
     }
 
+    /// <summary>The height a side-by-side route starts from: the upper of its ends (the lower when it runs below the cards);
+    /// between two ports of one card, that card's edge, so the loop is outside the card and its tab.</summary>
+    private static double UEdge(Pending x)
+    {
+        var (a, b) = (x.Upper.Point.Y, x.Lower.Point.Y);
+        if (x.Under) return x.OneCard ? Math.Max(Math.Max(a, b), x.UpperNode.Bounds.Bottom) : Math.Max(a, b);
+        return x.OneCard ? Math.Min(Math.Min(a, b), x.UpperNode.Bounds.Y) : Math.Min(a, b);
+    }
+
     // ---------------------------------------------------------------- candidates and scoring
 
     private static List<Pt> Best(Pending x, List<Rect> blockers, List<(Pt A, Pt B)> occupied)
@@ -711,9 +724,12 @@ public static class CableRouter
 
         if (x.U)
         {
-            var top = Math.Min(a.Y, b.Y);
-            foreach (var y in new[] { x.Lane, top - UGap }.Concat(blockers.Where(r => r.Bottom < top && r.Right > Math.Min(a.X, b.X) && r.X < Math.Max(a.X, b.X)).Select(r => r.Y - Clear)))
-                candidates.Add([a, new Pt(a.X, y), new Pt(b.X, y), b]);
+            var edge = UEdge(x);
+            var between = blockers.Where(r => r.Right > Math.Min(a.X, b.X) && r.X < Math.Max(a.X, b.X));
+            var ys = x.Under
+                ? new[] { x.Lane, edge + UGap }.Concat(between.Where(r => r.Y > edge).Select(r => r.Bottom + Clear))
+                : new[] { x.Lane, edge - UGap }.Concat(between.Where(r => r.Bottom < edge).Select(r => r.Y - Clear));
+            foreach (var y in ys) candidates.Add([a, new Pt(a.X, y), new Pt(b.X, y), b]);
         }
         else
         {
@@ -767,10 +783,10 @@ public static class CableRouter
         var lower = x.LowerNode.Bounds.Inflate(6);
         var walls = new List<Rect>(blockers) { upper };
         if (!ReferenceEquals(x.UpperNode, x.LowerNode)) walls.Add(lower);
-        // out of each port to just past its card's edge: the upper one down (both up when they sit side by side), into the lower one from above
-        var from = x.U ? a with { Y = Math.Min(a.Y - 24, upper.Y - 12) } : a with { Y = Math.Max(a.Y + 24, upper.Bottom + 12) };
-        var to = b with { Y = Math.Min(b.Y - 24, lower.Y - 12) };
-        var mid = OrthoGrid.Find(from, x.U ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, to, OrthoGrid.Heading.Down, walls, Clear, occupied,
+        // out of each port to just past its card's edge: the upper one down, into the lower one from above (side by side: both up, or both down)
+        var from = x.U && !x.Under ? a with { Y = Math.Min(a.Y - 24, upper.Y - 12) } : a with { Y = Math.Max(a.Y + 24, upper.Bottom + 12) };
+        var to = x.Under ? b with { Y = Math.Max(b.Y + 24, lower.Bottom + 12) } : b with { Y = Math.Min(b.Y - 24, lower.Y - 12) };
+        var mid = OrthoGrid.Find(from, x.U && !x.Under ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, to, x.Under ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, walls, Clear, occupied,
             new OrthoGrid.Costs(Bend: 30, Beside: 4, Near: 3, Crossing: 25));
         return mid is null ? null : Clean([a, .. mid, b]);
     }

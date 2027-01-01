@@ -586,9 +586,12 @@ internal sealed class DeviceRenderer(Draw d)
 
     private string JackLabel(DeviceNode n, Port port, out bool free)
     {
-        var peer = Ctx.Project.LinkAt(n.Id, port.Id)?.Other(n.Id) is { } o ? Ctx.Project.Find(o.Node) : null;
+        var end = Ctx.Project.LinkAt(n.Id, port.Id)?.Other(n.Id, port.Id);
+        var peer = end is null ? null : Ctx.Project.Find(end.Node);
         free = peer is null && port.Short is null;
-        return port.Short ?? peer?.DisplayName ?? Ctx.L("free");
+        // a cable to another port of this card: that port, not the card's own name
+        var name = peer == n && end?.Port is { } id ? "→ " + (n.Ports.Find(x => x.Id == id)?.Label ?? id) : peer?.DisplayName;
+        return port.Short ?? name ?? Ctx.L("free");
     }
 
     /// <summary>A jack's height; from one row of jacks to the next (a jack, its network ticks, the name under it and the
