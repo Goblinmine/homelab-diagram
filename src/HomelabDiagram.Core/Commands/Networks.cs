@@ -163,7 +163,7 @@ public static partial class Networks
     {
         var vlan = g.Vlan;
         for (var cur = p.Find(g.Parent ?? ""); vlan is null && cur is not null; cur = p.Find(cur.Parent ?? ""))
-            vlan = cur switch { ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
+            vlan = cur switch { ItemNode holder => holder.Vlan, ZoneNode z => z.Vlan, DeviceNode d => d.Vlan, _ => null };
         return vlan;
     }
 

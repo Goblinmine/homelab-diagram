@@ -79,4 +79,26 @@ public class RenumberTests
         // 192.168.1.1 of the other network with 192.168.1.0/24 stays: that subnet holds it too
         Assert.Equal("192.168.1.1", Ip(p, "other-fw"));
     }
+
+    [Fact]
+    public void A_short_address_inside_a_nested_item_counts_for_the_holders_network()
+    {
+        // the app's short address is completed from the VM's network, not the zone's around the VM
+        var p = new Project
+        {
+            Vlans =
+            [
+                new Vlan { Id = "lan", Name = "LAN", Subnet = "192.168.1.0/24" },
+                new Vlan { Id = "vmnet", Name = "VMs", Subnet = "10.0.5.0/24" },
+            ],
+        }.Run(
+            new AddNode { Node = new DeviceNode { Id = "pve", Name = "pve", Vlan = "lan" } },
+            new AddNode { Node = new ZoneNode { Id = "z", Parent = "pve", Name = "LAN", Vlan = "lan" } },
+            new AddNode { Node = new ItemNode { Id = "vm", Parent = "z", Name = "vm", Type = "VM", Vlan = "vmnet" } },
+            new AddNode { Node = new ItemNode { Id = "app", Parent = "vm", Name = "app", Type = "APP", Ip = ".49" } });
+
+        Assert.Equal("10.0.5.49", Search.FullIp(p, (ItemNode)p.Find("app")!));
+        Assert.Equal(1, Networks.AddressCount(p, "vmnet"));
+        Assert.Equal(0, Networks.AddressCount(p, "lan"));
+    }
 }
