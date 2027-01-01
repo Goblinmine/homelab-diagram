@@ -237,6 +237,9 @@
   <data name="Add a power, Wi-Fi, tunnel or flow link" xml:space="preserve">
     <value>新增電源、Wi-Fi、通道或流向連結</value>
   </data>
+  <data name="Add a shortcut to a service on this device." xml:space="preserve">
+    <value>為此裝置上的服務新增捷徑。</value>
+  </data>
   <data name="Add a tag" xml:space="preserve">
     <value>新增標籤</value>
   </data>
@@ -266,6 +269,9 @@
   </data>
   <data name="Add box" xml:space="preserve">
     <value>新增方框</value>
+  </data>
+  <data name="Add connection" xml:space="preserve">
+    <value>新增連線</value>
   </data>
   <data name="Add container" xml:space="preserve">
     <value>新增容器</value>
@@ -690,6 +696,9 @@
   <data name="Cards" xml:space="preserve">
     <value>卡片</value>
   </data>
+  <data name="Change a count to resize the row. Ranges update automatically and links keep their outlet numbers." xml:space="preserve">
+    <value>修改數量即可調整這一列的大小。範圍會自動更新，連結保留各自的插座編號。</value>
+  </data>
   <data name="Change cells, add devices, delete rows" xml:space="preserve">
     <value>修改儲存格、新增裝置、刪除列</value>
   </data>
@@ -725,6 +734,9 @@
   </data>
   <data name="Chip" xml:space="preserve">
     <value>小卡</value>
+  </data>
+  <data name="Choose Add connection, select a type and check the suggested port. Use the device address or enter a hostname or IP address under Host override." xml:space="preserve">
+    <value>選擇「新增連線」，選擇類型並檢查建議的連接埠。使用裝置位址，或在「主機覆寫」中輸入主機名稱或 IP 位址。</value>
   </data>
   <data name="Choose a card or chip" xml:space="preserve">
     <value>選擇卡片或小卡</value>
@@ -867,6 +879,15 @@
   <data name="Connecting…" xml:space="preserve">
     <value>正在連線…</value>
   </data>
+  <data name="Connection settings are saved in the project. Keep passwords and tokens out of URLs." xml:space="preserve">
+    <value>連線設定儲存在專案中。不要在 URL 中放入密碼和權杖。</value>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>連線</value>
+  </data>
+  <data name="Connections changed. Cancel this edit and reopen the entry." xml:space="preserve">
+    <value>連線已變更。請取消此次編輯並重新開啟該項目。</value>
+  </data>
   <data name="Console" xml:space="preserve">
     <value>主控台</value>
   </data>
@@ -894,6 +915,9 @@
   <data name="Copied {0}." xml:space="preserve">
     <value>已複製 {0}。</value>
   </data>
+  <data name="Copied." xml:space="preserve">
+    <value>已複製。</value>
+  </data>
   <data name="Copied. Paste it into a spreadsheet." xml:space="preserve">
     <value>已複製。可貼上到試算表中。</value>
   </data>
@@ -915,6 +939,9 @@
   <data name="Could not add the image ({0})." xml:space="preserve">
     <value>無法新增圖片（{0}）。</value>
   </data>
+  <data name="Could not copy to the clipboard." xml:space="preserve">
+    <value>無法複製到剪貼簿。</value>
+  </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>無法下載「{0}」。請檢查網路連線後重試。</value>
   </data>
@@ -932,6 +959,9 @@
   </data>
   <data name="Could not read the &quot;{0}&quot; section: expected a list of networks with key, name and subnet." xml:space="preserve">
     <value>無法讀取「{0}」部分：需要包含鍵、名稱和子網路的網路清單。</value>
+  </data>
+  <data name="Create group" xml:space="preserve">
+    <value>建立群組</value>
   </data>
   <data name="Credentials in" xml:space="preserve">
     <value>憑證位置</value>
@@ -965,6 +995,9 @@
   </data>
   <data name="Datasets and shares" xml:space="preserve">
     <value>資料集與共用資料夾</value>
+  </data>
+  <data name="Decrease outlets: {0}" xml:space="preserve">
+    <value>減少插座：{0}</value>
   </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>預設：已連線的裝置</value>
@@ -1110,6 +1143,9 @@
   <data name="Device" xml:space="preserve">
     <value>裝置</value>
   </data>
+  <data name="Device address" xml:space="preserve">
+    <value>裝置位址</value>
+  </data>
   <data name="Device, zone or group name, IP…" xml:space="preserve">
     <value>裝置、分區或群組名稱、IP…</value>
   </data>
@@ -1164,6 +1200,9 @@
   <data name="Dismiss" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="Display name" xml:space="preserve">
+    <value>顯示名稱</value>
+  </data>
   <data name="Docker container" xml:space="preserve">
     <value>Docker 容器</value>
   </data>
@@ -1200,6 +1239,9 @@
   <data name="Download" xml:space="preserve">
     <value>下載</value>
   </data>
+  <data name="Download RDP file for {0}" xml:space="preserve">
+    <value>下載 {0} 的 RDP 檔案</value>
+  </data>
   <data name="Download it" xml:space="preserve">
     <value>下載</value>
   </data>
@@ -1208,6 +1250,9 @@
   </data>
   <data name="Drag a device from the palette onto the canvas, type in a list of your devices (they are arranged and cabled for you), open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
     <value>從面板拖曳裝置到畫布，輸入你的裝置清單（系統會為你排布並連線），開啟專案檔案，或載入範例瞭解其工作方式：一個含 VLAN 和 Proxmox 伺服器的實驗室，或一個單網路的小型範例。</value>
+  </data>
+  <data name="Drag a free outlet to a device to power it." xml:space="preserve">
+    <value>將可用插座拖曳到裝置上即可為其供電。</value>
   </data>
   <data name="Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete." xml:space="preserve">
     <value>拖曳連結的任意線段或轉角可手動繞線（按住 Alt 拖曳可關閉貼齊）；按右鍵可新增彎折。要移除轉角，按兩下它，或點一下後按 Delete。</value>
@@ -1259,6 +1304,9 @@
   </data>
   <data name="Edit SSIDs" xml:space="preserve">
     <value>編輯 SSID</value>
+  </data>
+  <data name="Edit connection {0}" xml:space="preserve">
+    <value>編輯連線 {0}</value>
   </data>
   <data name="Edit label" xml:space="preserve">
     <value>編輯標籤</value>
@@ -1322,6 +1370,18 @@
   </data>
   <data name="Ends" xml:space="preserve">
     <value>端點</value>
+  </data>
+  <data name="Enter a hostname or IP address without a port or scheme." xml:space="preserve">
+    <value>請輸入主機名稱或 IP 位址，不要帶連接埠或通訊協定前綴。</value>
+  </data>
+  <data name="Enter a name without control characters." xml:space="preserve">
+    <value>請輸入不含控制字元的名稱。</value>
+  </data>
+  <data name="Enter a port from 1 to 65535." xml:space="preserve">
+    <value>請輸入 1 到 65535 之間的連接埠。</value>
+  </data>
+  <data name="Enter a whole number from {0} to {1}." xml:space="preserve">
+    <value>請輸入 {0} 到 {1} 之間的整數。</value>
   </data>
   <data name="Enter adds it and starts the next one; network and “connected to” stay for the next." xml:space="preserve">
     <value>按 Enter 新增並開始下一條；網路和「連線到」會保留給下一條。</value>
@@ -1542,6 +1602,9 @@
   <data name="Give it a name first." xml:space="preserve">
     <value>請先為其命名。</value>
   </data>
+  <data name="Give the shortcut a name and choose Save connection. Repeat for each service, even if several use the same type. For example, add HTTP twice for Grafana on port 3000 and Prometheus on port 9090." xml:space="preserve">
+    <value>為捷徑命名，然後選擇「儲存連線」。每個服務都重複一次，即使多個服務使用相同類型。例如，為連接埠 3000 上的 Grafana 和連接埠 9090 上的 Prometheus 各新增一次 HTTP。</value>
+  </data>
   <data name="Gives the box the network's colour" xml:space="preserve">
     <value>使方框採用網路的顏色</value>
   </data>
@@ -1556,6 +1619,9 @@
   </data>
   <data name="Group the rows by network, location, host or type" xml:space="preserve">
     <value>按網路、位置、主機或類型對列群組</value>
+  </data>
+  <data name="Group title" xml:space="preserve">
+    <value>群組標題</value>
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>群組是可選的標題。虛擬機器、容器、應用程式和儲存池可直接放在分區中。</value>
@@ -1608,6 +1674,9 @@
   <data name="Host" xml:space="preserve">
     <value>主機</value>
   </data>
+  <data name="Host override" xml:space="preserve">
+    <value>主機覆寫</value>
+  </data>
   <data name="Host part" xml:space="preserve">
     <value>主機部分</value>
   </data>
@@ -1619,6 +1688,9 @@
   </data>
   <data name="How many" xml:space="preserve">
     <value>數量</value>
+  </data>
+  <data name="How to set up connections" xml:space="preserve">
+    <value>如何設定連線</value>
   </data>
   <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
     <value>虛擬化主機；承載虛擬機器、容器和分區</value>
@@ -1694,6 +1766,9 @@
   </data>
   <data name="In two rows" xml:space="preserve">
     <value>分成兩排</value>
+  </data>
+  <data name="Increase outlets: {0}" xml:space="preserve">
+    <value>增加插座：{0}</value>
   </data>
   <data name="Inside" xml:space="preserve">
     <value>內部</value>
@@ -1868,6 +1943,9 @@
   </data>
   <data name="Layout" xml:space="preserve">
     <value>版面配置</value>
+  </data>
+  <data name="Leave blank to follow the device address." xml:space="preserve">
+    <value>留空則使用裝置位址。</value>
   </data>
   <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
     <value>若網路不使用 VLAN 標記，請留空</value>
@@ -2130,6 +2208,9 @@
   <data name="Move the choice; Enter takes it" xml:space="preserve">
     <value>移動選擇項；Enter 確認</value>
   </data>
+  <data name="Move the link on outlet {0} before reducing the total." xml:space="preserve">
+    <value>請先移走插座 {0} 上的連結，再減少總數。</value>
+  </data>
   <data name="Move through the tree, fold and unfold" xml:space="preserve">
     <value>在樹中移動，摺疊和展開</value>
   </data>
@@ -2144,6 +2225,12 @@
   </data>
   <data name="Move {0}" xml:space="preserve">
     <value>移動 {0}</value>
+  </data>
+  <data name="Move {0} down" xml:space="preserve">
+    <value>下移 {0}</value>
+  </data>
+  <data name="Move {0} up" xml:space="preserve">
+    <value>上移 {0}</value>
   </data>
   <data name="Move “{0}” to…" xml:space="preserve">
     <value>將「{0}」移動到…</value>
@@ -2361,6 +2448,12 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>微移（Shift：步幅更大）</value>
   </data>
+  <data name="Number of outlets" xml:space="preserve">
+    <value>插座數量</value>
+  </data>
+  <data name="Number of outlets: {0}" xml:space="preserve">
+    <value>插座數量：{0}</value>
+  </data>
   <data name="OS" xml:space="preserve">
     <value>OS</value>
   </data>
@@ -2432,6 +2525,9 @@
   </data>
   <data name="Open project…" xml:space="preserve">
     <value>開啟專案…</value>
+  </data>
+  <data name="Open saved link" xml:space="preserve">
+    <value>開啟已儲存的網址</value>
   </data>
   <data name="Open the link" xml:space="preserve">
     <value>開啟連結</value>
@@ -2507,6 +2603,21 @@
   </data>
   <data name="Other public domains" xml:space="preserve">
     <value>其他公開網域</value>
+  </data>
+  <data name="Outlet" xml:space="preserve">
+    <value>插座</value>
+  </data>
+  <data name="Outlet groups" xml:space="preserve">
+    <value>插座群組</value>
+  </data>
+  <data name="Outlet {0}" xml:space="preserve">
+    <value>插座 {0}</value>
+  </data>
+  <data name="Outlet {1} on {0} has more than one link" xml:space="preserve">
+    <value>{0} 上的插座 {1} 有多條連結</value>
+  </data>
+  <data name="Outlets {0}–{1}" xml:space="preserve">
+    <value>插座 {0}–{1}</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>大綱</value>
@@ -2760,6 +2871,12 @@
   <data name="Put {0} rows on {1}." xml:space="preserve">
     <value>把 {0} 列放到 {1}。</value>
   </data>
+  <data name="RDP file" xml:space="preserve">
+    <value>RDP 檔案</value>
+  </data>
+  <data name="RDP uses port 3389 by default. Each click downloads an .rdp file. Open it with Remote Desktop Connection on Windows or a compatible client on your computer. Check the destination before signing in." xml:space="preserve">
+    <value>RDP 預設使用連接埠 3389。每次點按都會下載一個 .rdp 檔案。請用 Windows 的遠端桌面連線或電腦上相容的用戶端開啟它。登入前請檢查目標位址。</value>
+  </data>
   <data name="Rack" xml:space="preserve">
     <value>機櫃</value>
   </data>
@@ -2985,11 +3102,17 @@
   <data name="Save changes first?" xml:space="preserve">
     <value>先儲存更改嗎？</value>
   </data>
+  <data name="Save connection" xml:space="preserve">
+    <value>儲存連線</value>
+  </data>
   <data name="Save file" xml:space="preserve">
     <value>儲存檔案</value>
   </data>
   <data name="Save project" xml:space="preserve">
     <value>儲存專案</value>
+  </data>
+  <data name="Save the connection, then click its name to download an .rdp file. Open it in a Remote Desktop client and sign in there." xml:space="preserve">
+    <value>儲存連線後，點按其名稱即可下載 .rdp 檔案。在遠端桌面用戶端中開啟並在那裡登入。</value>
   </data>
   <data name="Save the list as CSV or Markdown (Ctrl+E)" xml:space="preserve">
     <value>將清單儲存為 CSV 或 Markdown (Ctrl+E)</value>
@@ -3096,6 +3219,9 @@
   <data name="Set Reachable from to {0}." xml:space="preserve">
     <value>已將「可從何處存取」設為 {0}。</value>
   </data>
+  <data name="Set a device address or host" xml:space="preserve">
+    <value>請設定裝置位址或主機</value>
+  </data>
   <data name="Set a field" xml:space="preserve">
     <value>設定欄位</value>
   </data>
@@ -3179,6 +3305,9 @@
   </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>將連接埠顯示為一列</value>
+  </data>
+  <data name="Show power links as a row" xml:space="preserve">
+    <value>將電源連結顯示為一列</value>
   </data>
   <data name="Show the diagram" xml:space="preserve">
     <value>顯示拓撲圖</value>
@@ -3366,6 +3495,12 @@
   <data name="Take them out of {0}" xml:space="preserve">
     <value>將它們移出 {0}</value>
   </data>
+  <data name="Telnet is unencrypted. Use SSH when possible. {0}" xml:space="preserve">
+    <value>Telnet 未加密。請盡量使用 SSH。{0}</value>
+  </data>
+  <data name="Telnet sends data in plain text. Prefer SSH." xml:space="preserve">
+    <value>Telnet 以明文傳送資料。建議使用 SSH。</value>
+  </data>
   <data name="Template “{0}” can't be read: {1}" xml:space="preserve">
     <value>無法讀取範本「{0}」：{1}</value>
   </data>
@@ -3507,6 +3642,9 @@
   <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>{0} 與 {1} 之間的連結使用網路「{2}」，但該網路不存在</value>
   </data>
+  <data name="The link from {0} can't use outlet {2} on {1}" xml:space="preserve">
+    <value>來自 {0} 的連結無法使用 {1} 上的插座 {2}</value>
+  </data>
   <data name="The link from {0} goes to port “{2}” on {1}, which doesn't exist" xml:space="preserve">
     <value>來自 {0} 的連結指向 {1} 上的連接埠「{2}」，但該連接埠不存在</value>
   </data>
@@ -3642,6 +3780,9 @@
   <data name="Took {0} rows off their network." xml:space="preserve">
     <value>已將 {0} 列從其網路中移除。</value>
   </data>
+  <data name="Total: {0}" xml:space="preserve">
+    <value>總數：{0}</value>
+  </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Trunk纜線</value>
   </data>
@@ -3675,6 +3816,9 @@
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
   </data>
+  <data name="URL path" xml:space="preserve">
+    <value>URL 路徑</value>
+  </data>
   <data name="Under the hardware and services" xml:space="preserve">
     <value>硬體和服務下方</value>
   </data>
@@ -3692,6 +3836,12 @@
   </data>
   <data name="Undone: {0}" xml:space="preserve">
     <value>已復原：{0}</value>
+  </data>
+  <data name="Ungroup outlets" xml:space="preserve">
+    <value>取消插座群組</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>未分組</value>
   </data>
   <data name="Unknown network" xml:space="preserve">
     <value>未知網路</value>
@@ -3747,6 +3897,15 @@
   <data name="Use CIDR notation, e.g. 192.168.1.0/24" xml:space="preserve">
     <value>請使用 CIDR 表示法，例如 192.168.1.0/24</value>
   </data>
+  <data name="Use Copy to get the address or SSH command. Click a shortcut here or right-click the device to open it. HTTP and HTTPS open in a new tab. SSH, VNC and Telnet need an app registered for that link type on your computer." xml:space="preserve">
+    <value>使用「複製」取得位址或 SSH 指令。點按此處的捷徑，或在裝置上按右鍵即可開啟。HTTP 和 HTTPS 在新分頁中開啟。SSH、VNC 和 Telnet 需要電腦上有為該類網址註冊的應用程式。</value>
+  </data>
+  <data name="Use a path such as /dashboard without backslashes or a leading double slash." xml:space="preserve">
+    <value>請使用 /dashboard 這樣的路徑，不要包含反斜線，也不要以雙斜線開頭。</value>
+  </data>
+  <data name="Use letters, digits, dots, underscores or hyphens. Do not start with a hyphen." xml:space="preserve">
+    <value>請使用字母、數字、點、底線或連字號。不要以連字號開頭。</value>
+  </data>
   <data name="Use network" xml:space="preserve">
     <value>使用網路</value>
   </data>
@@ -3765,8 +3924,14 @@
   <data name="Used by {0} ports, cards and links" xml:space="preserve">
     <value>被 {0} 個連接埠、卡片和連結使用</value>
   </data>
+  <data name="Username" xml:space="preserve">
+    <value>使用者名稱</value>
+  </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>使用每個 SSID 的遮蔽名稱</value>
+  </data>
+  <data name="Uses {0} ungrouped outlets. New total: {1}." xml:space="preserve">
+    <value>使用 {0} 個未分組的插座。新的總數：{1}。</value>
   </data>
   <data name="VLAN" xml:space="preserve">
     <value>VLAN</value>
@@ -3990,6 +4155,12 @@
   <data name="cards can't be inside each other: {0}" xml:space="preserve">
     <value>卡片不能互相包含：{0}</value>
   </data>
+  <data name="check the connection's host, port, username and path" xml:space="preserve">
+    <value>請檢查連線的主機、連接埠、使用者名稱和路徑</value>
+  </data>
+  <data name="choose a range from 1 to {0} for outlet group “{1}”" xml:space="preserve">
+    <value>請為插座群組「{1}」選擇 1 到 {0} 之間的範圍</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>配置為純 L2 交換器</value>
   </data>
@@ -4017,6 +4188,9 @@
   <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
     <value>如 25G、40G、500M</value>
   </data>
+  <data name="e.g. Battery backup" xml:space="preserve">
+    <value>例如：電池備援</value>
+  </data>
   <data name="e.g. LXC, Jail, VOLUME" xml:space="preserve">
     <value>如 LXC、Jail、VOLUME</value>
   </data>
@@ -4031,6 +4205,9 @@
   </data>
   <data name="e.g. {0}" xml:space="preserve">
     <value>如 {0}</value>
+  </data>
+  <data name="each outlet group needs a title" xml:space="preserve">
+    <value>每個插座群組都需要標題</value>
   </data>
   <data name="empty project file" xml:space="preserve">
     <value>專案檔案為空</value>
@@ -4116,6 +4293,9 @@
   <data name="model {0}" xml:space="preserve">
     <value>型號 {0}</value>
   </data>
+  <data name="move the links on higher outlets before reducing the outlet count" xml:space="preserve">
+    <value>請先移走編號更高的插座上的連結，再減少插座數量</value>
+  </data>
   <data name="moves to {0}" xml:space="preserve">
     <value>移動到 {0}</value>
   </data>
@@ -4193,6 +4373,15 @@
   </data>
   <data name="outlet 2" xml:space="preserve">
     <value>插座 2</value>
+  </data>
+  <data name="outlet {0} belongs to more than one group" xml:space="preserve">
+    <value>插座 {0} 屬於多個群組</value>
+  </data>
+  <data name="outlet {0} on {1} is taken" xml:space="preserve">
+    <value>{1} 上的插座 {0} 已被占用</value>
+  </data>
+  <data name="outletCount must be 1–{0}" xml:space="preserve">
+    <value>插座數量必須為 1–{0}</value>
   </data>
   <data name="over the internet (not a cable)" xml:space="preserve">
     <value>透過網際網路（非網路線）</value>
@@ -4442,6 +4631,12 @@
   </data>
   <data name="{0} groups" xml:space="preserve">
     <value>{0} 個群組</value>
+  </data>
+  <data name="{0} has no free outlets" xml:space="preserve">
+    <value>{0} 沒有可用插座</value>
+  </data>
+  <data name="{0} has no outlet {1}" xml:space="preserve">
+    <value>{0} 沒有插座 {1}</value>
   </data>
   <data name="{0} has no port {1}" xml:space="preserve">
     <value>{0} 沒有連接埠 {1}</value>
