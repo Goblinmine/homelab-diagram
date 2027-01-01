@@ -690,6 +690,9 @@
   <data name="Cards" xml:space="preserve">
     <value>Cards</value>
   </data>
+  <data name="Change a count to resize the row. Ranges update automatically and links keep their outlet numbers." xml:space="preserve">
+    <value>Change a count to resize the row. Ranges update automatically and links keep their outlet numbers.</value>
+  </data>
   <data name="Change cells, add devices, delete rows" xml:space="preserve">
     <value>Change cells, add devices, delete rows</value>
   </data>
@@ -933,6 +936,9 @@
   <data name="Could not read the &quot;{0}&quot; section: expected a list of networks with key, name and subnet." xml:space="preserve">
     <value>Could not read the "{0}" section: expected a list of networks with key, name and subnet.</value>
   </data>
+  <data name="Create group" xml:space="preserve">
+    <value>Create group</value>
+  </data>
   <data name="Credentials in" xml:space="preserve">
     <value>Credentials in</value>
   </data>
@@ -965,6 +971,9 @@
   </data>
   <data name="Datasets and shares" xml:space="preserve">
     <value>Datasets and shares</value>
+  </data>
+  <data name="Decrease outlets: {0}" xml:space="preserve">
+    <value>Decrease outlets: {0}</value>
   </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>Default: the connected device</value>
@@ -1209,6 +1218,9 @@
   <data name="Drag a device from the palette onto the canvas, type in a list of your devices (they are arranged and cabled for you), open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
     <value>Drag a device from the palette onto the canvas, type in a list of your devices (they are arranged and cabled for you), open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network.</value>
   </data>
+  <data name="Drag a free outlet to a device to power it." xml:space="preserve">
+    <value>Drag a free outlet to a device to power it.</value>
+  </data>
   <data name="Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete." xml:space="preserve">
     <value>Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete.</value>
   </data>
@@ -1322,6 +1334,9 @@
   </data>
   <data name="Ends" xml:space="preserve">
     <value>Ends</value>
+  </data>
+  <data name="Enter a whole number from {0} to {1}." xml:space="preserve">
+    <value>Enter a whole number from {0} to {1}.</value>
   </data>
   <data name="Enter adds it and starts the next one; network and “connected to” stay for the next." xml:space="preserve">
     <value>Enter adds it and starts the next one; network and “connected to” stay for the next.</value>
@@ -1557,6 +1572,9 @@
   <data name="Group the rows by network, location, host or type" xml:space="preserve">
     <value>Group the rows by network, location, host or type</value>
   </data>
+  <data name="Group title" xml:space="preserve">
+    <value>Group title</value>
+  </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly.</value>
   </data>
@@ -1694,6 +1712,9 @@
   </data>
   <data name="In two rows" xml:space="preserve">
     <value>In two rows</value>
+  </data>
+  <data name="Increase outlets: {0}" xml:space="preserve">
+    <value>Increase outlets: {0}</value>
   </data>
   <data name="Inside" xml:space="preserve">
     <value>Inside</value>
@@ -2130,6 +2151,9 @@
   <data name="Move the choice; Enter takes it" xml:space="preserve">
     <value>Move the choice; Enter takes it</value>
   </data>
+  <data name="Move the link on outlet {0} before reducing the total." xml:space="preserve">
+    <value>Move the link on outlet {0} before reducing the total.</value>
+  </data>
   <data name="Move through the tree, fold and unfold" xml:space="preserve">
     <value>Move through the tree, fold and unfold</value>
   </data>
@@ -2361,6 +2385,12 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Nudge (Shift: bigger steps)</value>
   </data>
+  <data name="Number of outlets" xml:space="preserve">
+    <value>Number of outlets</value>
+  </data>
+  <data name="Number of outlets: {0}" xml:space="preserve">
+    <value>Number of outlets: {0}</value>
+  </data>
   <data name="OS" xml:space="preserve">
     <value>OS</value>
   </data>
@@ -2507,6 +2537,21 @@
   </data>
   <data name="Other public domains" xml:space="preserve">
     <value>Other public domains</value>
+  </data>
+  <data name="Outlet" xml:space="preserve">
+    <value>Outlet</value>
+  </data>
+  <data name="Outlet groups" xml:space="preserve">
+    <value>Outlet groups</value>
+  </data>
+  <data name="Outlet {0}" xml:space="preserve">
+    <value>Outlet {0}</value>
+  </data>
+  <data name="Outlet {1} on {0} has more than one link" xml:space="preserve">
+    <value>Outlet {1} on {0} has more than one link</value>
+  </data>
+  <data name="Outlets {0}–{1}" xml:space="preserve">
+    <value>Outlets {0}–{1}</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>Outline</value>
@@ -3180,6 +3225,9 @@
   <data name="Show ports as a row" xml:space="preserve">
     <value>Show ports as a row</value>
   </data>
+  <data name="Show power links as a row" xml:space="preserve">
+    <value>Show power links as a row</value>
+  </data>
   <data name="Show the diagram" xml:space="preserve">
     <value>Show the diagram</value>
   </data>
@@ -3507,6 +3555,9 @@
   <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>The link between {0} and {1} uses the network “{2}”, which doesn't exist</value>
   </data>
+  <data name="The link from {0} can't use outlet {2} on {1}" xml:space="preserve">
+    <value>The link from {0} can't use outlet {2} on {1}</value>
+  </data>
   <data name="The link from {0} goes to port “{2}” on {1}, which doesn't exist" xml:space="preserve">
     <value>The link from {0} goes to port “{2}” on {1}, which doesn't exist</value>
   </data>
@@ -3642,6 +3693,9 @@
   <data name="Took {0} rows off their network." xml:space="preserve">
     <value>Took {0} rows off their network.</value>
   </data>
+  <data name="Total: {0}" xml:space="preserve">
+    <value>Total: {0}</value>
+  </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Trunk cable</value>
   </data>
@@ -3692,6 +3746,12 @@
   </data>
   <data name="Undone: {0}" xml:space="preserve">
     <value>Undone: {0}</value>
+  </data>
+  <data name="Ungroup outlets" xml:space="preserve">
+    <value>Ungroup outlets</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>Ungrouped</value>
   </data>
   <data name="Unknown network" xml:space="preserve">
     <value>Unknown network</value>
@@ -3767,6 +3827,9 @@
   </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>Uses each SSID's redacted name</value>
+  </data>
+  <data name="Uses {0} ungrouped outlets. New total: {1}." xml:space="preserve">
+    <value>Uses {0} ungrouped outlets. New total: {1}.</value>
   </data>
   <data name="VLAN" xml:space="preserve">
     <value>VLAN</value>
@@ -3990,6 +4053,9 @@
   <data name="cards can't be inside each other: {0}" xml:space="preserve">
     <value>cards can't be inside each other: {0}</value>
   </data>
+  <data name="choose a range from 1 to {0} for outlet group “{1}”" xml:space="preserve">
+    <value>choose a range from 1 to {0} for outlet group “{1}”</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>configured as pure L2 switch</value>
   </data>
@@ -4017,6 +4083,9 @@
   <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
     <value>e.g. 25G, 40G, 500M</value>
   </data>
+  <data name="e.g. Battery backup" xml:space="preserve">
+    <value>e.g. Battery backup</value>
+  </data>
   <data name="e.g. LXC, Jail, VOLUME" xml:space="preserve">
     <value>e.g. LXC, Jail, VOLUME</value>
   </data>
@@ -4031,6 +4100,9 @@
   </data>
   <data name="e.g. {0}" xml:space="preserve">
     <value>e.g. {0}</value>
+  </data>
+  <data name="each outlet group needs a title" xml:space="preserve">
+    <value>each outlet group needs a title</value>
   </data>
   <data name="empty project file" xml:space="preserve">
     <value>empty project file</value>
@@ -4116,6 +4188,9 @@
   <data name="model {0}" xml:space="preserve">
     <value>model {0}</value>
   </data>
+  <data name="move the links on higher outlets before reducing the outlet count" xml:space="preserve">
+    <value>move the links on higher outlets before reducing the outlet count</value>
+  </data>
   <data name="moves to {0}" xml:space="preserve">
     <value>moves to {0}</value>
   </data>
@@ -4193,6 +4268,15 @@
   </data>
   <data name="outlet 2" xml:space="preserve">
     <value>outlet 2</value>
+  </data>
+  <data name="outlet {0} belongs to more than one group" xml:space="preserve">
+    <value>outlet {0} belongs to more than one group</value>
+  </data>
+  <data name="outlet {0} on {1} is taken" xml:space="preserve">
+    <value>outlet {0} on {1} is taken</value>
+  </data>
+  <data name="outletCount must be 1–{0}" xml:space="preserve">
+    <value>outletCount must be 1–{0}</value>
   </data>
   <data name="over the internet (not a cable)" xml:space="preserve">
     <value>over the internet (not a cable)</value>
@@ -4442,6 +4526,12 @@
   </data>
   <data name="{0} groups" xml:space="preserve">
     <value>{0} groups</value>
+  </data>
+  <data name="{0} has no free outlets" xml:space="preserve">
+    <value>{0} has no free outlets</value>
+  </data>
+  <data name="{0} has no outlet {1}" xml:space="preserve">
+    <value>{0} has no outlet {1}</value>
   </data>
   <data name="{0} has no port {1}" xml:space="preserve">
     <value>{0} has no port {1}</value>

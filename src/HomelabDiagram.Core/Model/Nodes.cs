@@ -165,6 +165,15 @@ public sealed record DeviceNode : Node
     public bool HasPatchPairs => Template == "patch-panel" && Ports.Count > 0 && Ports.Count % 2 == 0 &&
         Enumerable.Range(0, Ports.Count / 2).All(i => Ports[i * 2].Id is ['s', _, ..] &&
             Ports[i * 2 + 1].Id == "d" + Ports[i * 2].Id[1..]);
+    /// <summary>Draw separate numbered outlets for outgoing power links on a UPS or PDU.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ShowPowerRow { get; init; }
+    /// <summary>Number of power outlets, including unused ones (1–48). Defaults to eight.</summary>
+    public int? OutletCount { get; init; }
+    /// <summary>Titled, non-overlapping ranges of power outlets. Both endpoints are inclusive.</summary>
+    public ImmutableList<OutletGroup>? OutletGroups { get; init; }
+    [JsonIgnore] public bool HasPowerRow => ShowPowerRow && Role is "ups" or "pdu";
+    [JsonIgnore] public int Outlets => Math.Clamp(OutletCount ?? 8, 1, Commands.Command.MaxOutlets);
     /// <summary>How many rows the port row has: 2 = two rows of jacks, as on a 24- or 48-port switch. Missing: one.</summary>
     public int? PortRows { get; init; }
     /// <summary>With two rows, how the ports fill them, each run of one port type by itself. Missing: down the columns.</summary>
@@ -485,6 +494,8 @@ public sealed record NetInterface
     /// <summary>The network it is in: its key.</summary>
     public string? Vlan { get; init; }
 }
+
+public sealed record OutletGroup(string Title, int First, int Last);
 
 public sealed record HardwareItem
 {

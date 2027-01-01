@@ -37,6 +37,8 @@ public enum PortSide
 /// <summary>One end of a link: a node and, for a cable, the port on it.</summary>
 public sealed record PortRef(string Node, string? Port = null)
 {
+    /// <summary>Numbered power output on the feeding device, separate from its network ports.</summary>
+    public int? Outlet { get; init; }
     /// <summary>Card edge the link leaves from, set when the route was edited by hand. Null = automatic.</summary>
     public PortSide? Side { get; init; }
     /// <summary>Distance along that edge (from the card's left or top edge) where the link touches it; ports without a port

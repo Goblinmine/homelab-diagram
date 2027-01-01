@@ -133,6 +133,7 @@ public sealed class LayoutCache
     private static bool SameShape(NodeLayout a, NodeLayout b) =>
         a.Width == b.Width && a.Height == b.Height && a.BodyTop == b.BodyTop && a.TabW == b.TabW
         && (ReferenceEquals(a.Ports, b.Ports) || (a.Ports.Count == 0 && b.Ports.Count == 0))
+        && (ReferenceEquals(a.Outlets, b.Outlets) || (a.Outlets.Count == 0 && b.Outlets.Count == 0))
         && (ReferenceEquals(a.Regions, b.Regions) || (a.Regions.Count == 0 && b.Regions.Count == 0));
 
     /// <summary>The node as far as the drawing goes: notes, tags and the lock are never drawn (the canvas marks a locked card

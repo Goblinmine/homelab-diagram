@@ -58,6 +58,9 @@ public sealed class NodeLayout
     public required double Height { get; init; }
     public required SvgEl Element { get; init; }
     public Dictionary<string, PortAnchor> Ports { get; init; } = [];
+    public Dictionary<int, PortAnchor> Outlets { get; init; } = [];
+    public PortAnchor? Anchor(PortRef end) => end.Outlet is { } outlet ? Outlets.GetValueOrDefault(outlet)
+        : end.Port is { } port ? Ports.GetValueOrDefault(port) : null;
     public List<HitRegion> Regions { get; init; } = [];
     /// <summary>Body top (below a folder tab); cables from above end here.</summary>
     public double BodyTop { get; init; }
@@ -79,6 +82,7 @@ public sealed class NodeLayout
         Height = Height,
         Element = Element,
         Ports = Ports,
+        Outlets = Outlets,
         Regions = Regions,
         BodyTop = BodyTop,
         TabW = TabW,

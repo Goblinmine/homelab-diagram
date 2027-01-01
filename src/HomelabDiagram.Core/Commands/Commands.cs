@@ -171,6 +171,7 @@ public abstract record Command
 
     /// <summary>Most rows a device's port row has.</summary>
     public const int MaxPortRows = 2;
+    public const int MaxOutlets = 48;
 
     /// <summary>An absolute http:// or https:// address.</summary>
     public static bool IsWebUrl(string? s) =>
@@ -203,6 +204,19 @@ public abstract record Command
                 CheckMembers(p, d);
                 if (d.ServiceColumns is < 1 or > MaxServiceColumns) throw Err("serviceColumns must be 1–{0}", MaxServiceColumns);
                 if (d.PortRows is < 1 or > MaxPortRows) throw Err("portRows must be 1–{0}", MaxPortRows);
+                if (d.OutletCount is < 1 or > MaxOutlets) throw Err("outletCount must be 1–{0}", MaxOutlets);
+                if (d.OutletGroups is { Count: > 0 } groups)
+                {
+                    var last = 0;
+                    foreach (var group in groups.OrderBy(g => g.First))
+                    {
+                        if (string.IsNullOrWhiteSpace(group.Title)) throw Err("each outlet group needs a title");
+                        if (group.First < 1 || group.Last < group.First || group.Last > d.Outlets)
+                            throw Err("choose a range from 1 to {0} for outlet group “{1}”", d.Outlets, group.Title);
+                        if (group.First <= last) throw Err("outlet {0} belongs to more than one group", group.First);
+                        last = group.Last;
+                    }
+                }
                 break;
             case InternetNode i: CheckPorts(p, i.Ports); break;
             case ZoneNode z:
@@ -319,12 +333,47 @@ public abstract record Command
         _ => IsLinkEnd(n),
     };
 
+    /// <summary>Fill gaps first, keeping existing assignments stable when a link is removed or the row is hidden.</summary>
+    protected static Project AssignOutlets(Project p, DeviceNode d)
+    {
+        var feeds = p.Links.Where(l => l.Kind == LinkKind.Power && l.A.Node == d.Id).ToList();
+        var taken = feeds.Select(l => l.A.Outlet).OfType<int>().ToHashSet();
+        var next = 1;
+        foreach (var feed in feeds.Where(l => l.A.Outlet is null))
+        {
+            while (taken.Contains(next)) next++;
+            if (next > MaxOutlets) throw Err("{0} has no free outlets", d.DisplayName);
+            var assigned = feed with { A = feed.A with { Port = null, Outlet = next } };
+            p = p with { Links = p.Links.Replace(feed, assigned) };
+            next++;
+        }
+        return next - 1 > d.Outlets ? Replace(p, d, d with { OutletCount = next - 1 }) : p;
+    }
+
+    protected static Project PutLink(Project p, Link c, Link? before = null)
+    {
+        CheckLink(p, c);
+        p = p with { Links = before is null ? p.Links.Add(c) : p.Links.Replace(before, c) };
+        return c.Kind == LinkKind.Power && c.A is { Outlet: null, Port: null } && p.Find(c.A.Node) is DeviceNode { HasPowerRow: true } d
+            ? AssignOutlets(p, d) : p;
+    }
+
     /// <summary>
     /// The rules for a link's ends. A cable: a port at both ends, on a device or the internet node. Other kinds: any box, with a
     /// port only where the node has ports. A named port must exist and carry no other link. The network must exist.
     /// </summary>
     protected static void CheckLink(Project p, Link c)
     {
+        if (c.B.Outlet is not null || c.A.Outlet is not null && (c.Kind != LinkKind.Power || c.A.Port is not null))
+            throw Misuse("only the source of a power link can use an outlet instead of a port");
+        if (c.A.Outlet is { } outlet)
+        {
+            var source = Need(p, c.A.Node);
+            if (source is not DeviceNode d || outlet < 1 || outlet > d.Outlets)
+                throw Err("{0} has no outlet {1}", source.DisplayName, outlet);
+            if (p.PowerAt(d.Id, outlet) is { } used && used.Id != c.Id)
+                throw Err("outlet {0} on {1} is taken", outlet, d.DisplayName);
+        }
         if (c.A.Node == c.B.Node && c.A.Port == c.B.Port)
             throw c.Kind == LinkKind.Cable ? Err("a cable needs two different ports") : Err("a link needs two different ends");
         // the messages name the cards as the canvas shows them, not by their keys
@@ -489,6 +538,12 @@ public sealed record SetNodeProps : Command
         CheckNode(p, updated);
         // ports removed by the patch take their cables with them (other links stay, on the card)
         var p2 = Replace(p, n, updated);
+        if (updated is DeviceNode supply && n is DeviceNode previous)
+        {
+            if (supply.Outlets < previous.Outlets && p2.Links.Any(l => l.A.Node == Id && l.A.Outlet > supply.Outlets))
+                throw Err("move the links on higher outlets before reducing the outlet count");
+            if (supply.HasPowerRow && !previous.HasPowerRow) p2 = AssignOutlets(p2, supply);
+        }
         if (PortsOf(n) is { } before && PortsOf(updated) is { } after)
         {
             var removed = before.Select(x => x.Id).Except(after.Select(x => x.Id)).ToList();
@@ -644,8 +699,7 @@ public sealed record Connect : Command
         var c = string.IsNullOrEmpty(Link.Id) ? Link with { Id = Ids.NewNodeId(p, $"{Link.A.Node}-{Link.B.Node}") } : Link;
         if (!Ids.IsValid(c.Id)) throw Misuse($"invalid link id '{c.Id}'");
         if (p.HasId(c.Id)) throw Misuse($"id '{c.Id}' is already used");
-        CheckLink(p, c);
-        p = p with { Links = p.Links.Add(c) };
+        p = PutLink(p, c);
         if (ShareNetworks && PortOf(p, c.A) is { } pa && PortOf(p, c.B) is { } pb)
         {
             static bool Set(Port x) => x.Untagged is not null || x.Tagged.Count > 0;
@@ -684,8 +738,11 @@ public sealed record SetLink : Command
         var updated = ProjectJson.LinkFromJson(ProjectJson.Merge(ProjectJson.ToJsonObject(c), Props));
         // another kind: the link type was the console link's look, so it goes with it
         if (updated.Kind != LinkKind.Console && !Props.ContainsKey("type")) updated = updated with { Type = null };
-        CheckLink(p, updated);
-        return CommandResult.Success(p with { Links = p.Links.Replace(c, updated) });
+        if (updated.Kind != LinkKind.Power && updated.A.Outlet is not null)
+            updated = updated with { A = updated.A with { Outlet = null } };
+        if (updated.Kind == LinkKind.Power && c.Kind != LinkKind.Power && p.Find(c.A.Node) is DeviceNode { HasPowerRow: true })
+            updated = updated with { A = updated.A with { Port = null }, B = updated.B with { Port = null } };
+        return CommandResult.Success(PutLink(p, updated, c));
     }
 }
 
@@ -748,11 +805,10 @@ public sealed record MoveLinkEnd : Command
         var isA = End switch { "a" or "A" => true, "b" or "B" => false, _ => throw Misuse("end must be a or b") };
         var to = To with { Side = null, At = null };
         var old = isA ? c.A : c.B;
-        if (old.Node == to.Node && old.Port == to.Port) return CommandResult.Success(p);
+        if (old.Node == to.Node && old.Port == to.Port && old.Outlet == to.Outlet) return CommandResult.Success(p);
         var updated = (isA ? c with { A = to } : c with { B = to }) with { Waypoints = [] };
         updated = updated with { A = updated.A with { Side = null, At = null }, B = updated.B with { Side = null, At = null } };
-        CheckLink(p, updated);
-        var moved = p with { Links = p.Links.Replace(c, updated) };
+        var moved = PutLink(p, updated, c);
         // the cable keeps its networks: a new port without any takes the old port's
         if (PortOf(p, old) is { } was && PortOf(moved, to) is { Untagged: null, Tagged.Count: 0 } && (was.Untagged is not null || was.Tagged.Count > 0))
             moved = SetPort.CopyNetworks(moved, was, to);
@@ -769,7 +825,8 @@ public sealed record ReverseLink : Command
     protected override CommandResult Run(Project p)
     {
         var c = p.FindLink(Id) ?? throw Misuse($"no link '{Id}'");
-        return CommandResult.Success(p with { Links = p.Links.Replace(c, c with { A = c.B, B = c.A, Waypoints = c.Waypoints.Reverse() }) });
+        var reversed = c with { A = c.B, B = c.A with { Outlet = null }, Waypoints = c.Waypoints.Reverse() };
+        return CommandResult.Success(c.Kind == LinkKind.Power ? PutLink(p, reversed, c) : p with { Links = p.Links.Replace(c, reversed) });
     }
 }
 

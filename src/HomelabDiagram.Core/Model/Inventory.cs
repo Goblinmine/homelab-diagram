@@ -159,7 +159,10 @@ public static class Inventory
         {
             if (l.Kind == LinkKind.Power)
             {
-                Add(power, l.B.Node, string.IsNullOrWhiteSpace(l.Label) ? NameOf(l.A.Node) : $"{NameOf(l.A.Node)} ({l.Label.Trim()})");
+                var detail = l.Label?.Trim();
+                if (l.A.Outlet is { } number && string.IsNullOrWhiteSpace(detail))
+                    detail = string.Format(localize?.Invoke(N("Outlet {0}")) ?? N("Outlet {0}"), number);
+                Add(power, l.B.Node, string.IsNullOrEmpty(detail) ? NameOf(l.A.Node) : $"{NameOf(l.A.Node)} ({detail})");
                 continue;
             }
             if (l.A.Node == l.B.Node) continue;

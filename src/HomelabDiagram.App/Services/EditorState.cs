@@ -291,7 +291,8 @@ public sealed class EditorState
         var ports = node switch { DeviceNode d => d.Ports, InternetNode i => i.Ports, _ => [] };
         var port = to.Port is { } pid ? ports.FirstOrDefault(x => x.Id == pid) : null;
         var name = node is null ? to.Node : string.Join(" › ", Ancestors(to.Node).Reverse().Append(to.Node).Select(id => Project.Find(id)?.DisplayName ?? id));
-        Notify(port is null ? L["Plugged into {0}.", name] : L["Plugged into {0} {1}.", name, port.Label ?? port.Id], undoable: true);
+        var jack = to.Outlet is { } number ? L["Outlet {0}", number].Value : port?.Label ?? port?.Id;
+        Notify(jack is null ? L["Plugged into {0}.", name] : L["Plugged into {0} {1}.", name, jack], undoable: true);
     }
 
     public void ClearError()

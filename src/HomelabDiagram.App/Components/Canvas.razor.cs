@@ -242,6 +242,22 @@ public partial class Canvas
             return;
         }
 
+        if (OutletAt(p) is { Outlet: { } number } output)
+        {
+            _pressedPort = null;
+            if (State.Project.PowerAt(output.Node, number) is { } feed)
+            {
+                State.SelectCable(feed.Id);
+                return;
+            }
+            var supply = State.Layout.Nodes[output.Node];
+            _gesture = Gesture.Link;
+            _linkFrom = output.Node;
+            _fromOutlet = number;
+            _linkFromPt = Nearest(supply, supply.Outlets[number], p);
+            Rerender();
+            return;
+        }
         _pressedPort = PortAt(p) is { } anyPort ? new PortRef(anyPort.Node.Node.Id, anyPort.Anchor.PortId) : null;
         _portAdd = add;
         if (_pressedPort is null && !add) State.ClearPorts();   // a press beside the selected ports lets go of them
@@ -423,6 +439,7 @@ public partial class Canvas
         _routePart = null;
         _pressedId = null;
         _linkFrom = null;
+        _fromOutlet = null;
         _linkTarget = null;
         _replug = null;
         _lockedPress = null;
@@ -443,8 +460,9 @@ public partial class Canvas
     {
         var p = new Pt(x, y);
         var h = PortAt(p);
-        var hp = h is { } hit ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : null;
-        var used = hp is { Port: { } port } && State.Project.LinkAt(hp.Node, port) is not null;
+        var hp = h is { } hit ? new PortRef(hit.Node.Node.Id, hit.Anchor.PortId) : OutletAt(p);
+        var used = hp?.Outlet is { } number ? State.Project.PowerAt(hp.Node, number) is not null
+            : hp?.Port is { } port && State.Project.LinkAt(hp.Node, port) is not null;
         var node = NodeAt(p)?.Node.Id ?? h?.Node.Node.Id;
         if (hp == _hoverPort && used == _hoverPortUsed && node == _hoverNode) return;
         (_hoverPort, _hoverPortUsed, _hoverNode) = (hp, used, node);
@@ -927,7 +945,7 @@ public partial class Canvas
                 _replug = _endOf is var (grabbed, grabbedEnd) && State.Project.FindLink(grabbed) is { } grabbedLink
                     ? ReplugAt(p, grabbedLink, grabbedEnd) : ReplugAt(p, cable, arg);
                 var end = arg == "a" ? cable.A : cable.B;
-                if (_replug is null && State.Layout.Nodes.TryGetValue(end.Node, out var nl) && end.Port is { } endPort && nl.Ports.TryGetValue(endPort, out var anchor))
+                if (_replug is null && State.Layout.Nodes.TryGetValue(end.Node, out var nl) && nl.Anchor(end) is { } anchor)
                     edited = _route.MoveEnd(arg == "a", p, nl, anchor);
                 else if (_replug is null && end.Port is null)
                     edited = _route.MoveBoxEnd(arg == "a", p, BoxEndWalls());
@@ -1247,8 +1265,7 @@ public partial class Canvas
         return sb.ToString();
     }
 
-    private bool IsRowPort(PortRef r) =>
-        r.Port is { } port && State.Layout.Nodes.TryGetValue(r.Node, out var n) && n.Ports.TryGetValue(port, out var a) && a.OnRow;
+    private bool IsRowPort(PortRef r) => State.Layout.Nodes.TryGetValue(r.Node, out var n) && n.Anchor(r) is { OnRow: true };
 
     /// <summary>Dots on the free ports of a card without a port row (its ports sit on the card's top and bottom edge).</summary>
     private void AppendEdgePorts(StringBuilder sb, string nodeId, string color)
@@ -1266,7 +1283,7 @@ public partial class Canvas
 
     private void AppendPortRing(StringBuilder sb, PortRef r, string color, double opacity = 1)
     {
-        if (r.Port is not { } port || !State.Layout.Nodes.TryGetValue(r.Node, out var n) || !n.Ports.TryGetValue(port, out var a)) return;
+        if (!State.Layout.Nodes.TryGetValue(r.Node, out var n) || n.Anchor(r) is not { } a) return;
         string F(double v) => SvgEl.F(v);
         if (a.JackFrame is { } frame)
         {

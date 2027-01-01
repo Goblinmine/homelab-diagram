@@ -16,12 +16,13 @@ public partial class Canvas
 {
     // ---- the link handle: from a card or chip to another one
     private string? _linkFrom;
+    private int? _fromOutlet;
     private Pt _linkFromPt;
     /// <summary>The card, zone or chip under the pointer while the link handle is dragged.</summary>
     private string? _linkTarget;
 
     // ---- re-plugging an end of the selected link: where it would go
-    private sealed record Replug(string Node, string? Port, Rect Highlight);
+    private sealed record Replug(string Node, string? Port, Rect Highlight, int? Outlet = null);
     private Replug? _replug;
 
     /// <summary>Where the link handle of a selected card or chip sits: on its right edge, near the top (clear of the resize handle).</summary>
@@ -50,6 +51,15 @@ public partial class Canvas
         return null;
     }
 
+    private PortRef? OutletAt(Pt p)
+    {
+        if (AnyNodeAt(p) is not { } card) return null;
+        foreach (var (number, anchor) in card.Outlets)
+            if (anchor.JackHit is { } jack && card.Abs(jack).Contains(p))
+                return new PortRef(card.Node.Id) { Outlet = number };
+        return null;
+    }
+
     private void StartLinkGesture()
     {
         if (State.Selection.Single is not { } id || LinkHandleAt(id) is not { } at) return;
@@ -62,7 +72,7 @@ public partial class Canvas
 
     private void UpdateLinkTarget(Pt p)
     {
-        var t = BoxAt(p);
+        var t = _fromOutlet is null ? BoxAt(p) : AnyNodeAt(p)?.Node is DeviceNode d ? d.Id : null;
         _linkTarget = t == _linkFrom ? null : t;
         Rerender();
     }
@@ -70,6 +80,19 @@ public partial class Canvas
     /// <summary>Dropped on another card or chip: a short menu of kinds at the drop point, the template's default first in focus.</summary>
     private void FinishLinkGesture(Pt p)
     {
+        if (_fromOutlet is { } outlet && _linkFrom is { } source)
+        {
+            if (AnyNodeAt(p)?.Node is DeviceNode target && target.Id != source)
+            {
+                var result = State.Dispatch(new Connect
+                {
+                    Link = new Link { Id = "", Kind = LinkKind.Power, A = new(source) { Outlet = outlet }, B = new(target.Id) },
+                });
+                if (result.Ok && result.Created.LastOrDefault() is { } id) State.SelectCable(id);
+            }
+            else State.SelectNode(source);
+            return;
+        }
         if (_linkFrom is not { } from || _linkTarget is not { } to) return;
         if (State.Project.Find(from) is not { } a || State.Project.Find(to) is not { } b) return;
         var preferred = Template.DefaultLink(State.Project, a, b);
@@ -115,7 +138,14 @@ public partial class Canvas
     private Replug? ReplugAt(Pt p, Link link, string end)
     {
         var mine = end == "a" ? link.A : link.B;
-        if (PortAt(p, onlyFree: true) is { } hit && !(hit.Node.Node.Id == mine.Node && hit.Anchor.PortId == mine.Port))
+        if (link.Kind == LinkKind.Power && end == "a" && OutletAt(p) is { Outlet: { } number } output)
+        {
+            var card = State.Layout.Nodes[output.Node];
+            return State.Project.PowerAt(output.Node, number) is null && card.Outlets[number].JackFrame is { } frame
+                ? new Replug(output.Node, null, card.Abs(frame), number) : null;
+        }
+        if (link.A.Outlet is null && PortAt(p, onlyFree: true) is { } hit && !(hit.Node.Node.Id == mine.Node && hit.Anchor.PortId == mine.Port)
+            && !(link.Kind == LinkKind.Power && end == "a" && hit.Node.Node is DeviceNode { HasPowerRow: true }))
         {
             var r = hit.Anchor.JackFrame is { } frame
                 ? hit.Node.Abs(frame)
@@ -136,7 +166,7 @@ public partial class Canvas
     {
         if (_replug is not { } t || State.Project.FindLink(linkId) is not { } link) return;
         var bonded = BondOf(linkId) is not null;
-        var r = State.Dispatch(Connections.Replug(State.Project, link, end, t.Node, t.Port));
+        var r = State.Dispatch(Connections.Replug(State.Project, link, end, t.Node, t.Port, t.Outlet));
         if (!r.Ok) return;
         State.SelectCable(linkId);
         // a cable of a bond plugged into another card left the bond (undo puts it back)

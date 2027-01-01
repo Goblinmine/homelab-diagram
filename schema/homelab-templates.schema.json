@@ -343,6 +343,43 @@
                     "description": "Draw the jacks as a row on the card (switch, router). Otherwise cables attach to the card edge.",
                     "type": "boolean"
                   },
+                  "showPowerRow": {
+                    "description": "Draw separate numbered outlets for outgoing power links on a UPS or PDU.",
+                    "type": "boolean"
+                  },
+                  "outletCount": {
+                    "description": "Number of power outlets, including unused ones (1–48). Defaults to eight.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "outletGroups": {
+                    "description": "Titled, non-overlapping ranges of power outlets. Both endpoints are inclusive.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "first": {
+                          "type": "integer"
+                        },
+                        "last": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "first",
+                        "last"
+                      ]
+                    }
+                  },
                   "portRows": {
                     "description": "How many rows the port row has: 2 = two rows of jacks, as on a 24- or 48-port switch. Missing: one.",
                     "type": [

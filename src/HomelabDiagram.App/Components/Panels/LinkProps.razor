@@ -59,7 +59,12 @@
         <div class="link-end">
             <SelectField Label="@L[which == "a" ? (Directed ? N("From") : N("One end")) : (Directed ? N("To") : N("Other end"))]" Value="@end.Node" Options="NodeOptions(end.Node)"
                          ValueChanged="v => { if (v is not null) Replug(which, v, null); }" />
-            @if (ports.Count > 0)
+            @if (Link.Kind == LinkKind.Power && which == "a" && node is DeviceNode { HasPowerRow: true } supply)
+            {
+                <SelectField Label="@L["Outlet"]" Value="@end.Outlet?.ToString()" Options="OutletOptions(supply)"
+                             ValueChanged="v => ChangeOutlet(v)" />
+            }
+            else if (ports.Count > 0 && (Link.Kind != LinkKind.Power || Link.A.Outlet is null))
             {
                 <SelectField Label="@L["Port"]" Value="@end.Port" Options="PortOptions(node!, end)" AllowEmpty="@(Link.Kind != LinkKind.Cable)" EmptyText="@L["No port: the card"]"
                              ValueChanged="v => Replug(which, end.Node, v)" />
@@ -149,6 +154,7 @@
     /// <summary>"pfSense WAN", "nas › Docker › immich": the card's name and the port's label (as on the card), not the internal ids.</summary>
     private string End(PortRef r)
     {
+        if (r.Outlet is { } number) return $"{PathOf(r.Node)} · {L["Outlet {0}", number]}";
         var n = State.Project.Find(r.Node);
         var port = n is null || r.Port is null ? null : PortsOf(n).FirstOrDefault(p => p.Id == r.Port);
         return port is null ? PathOf(r.Node) : $"{PathOf(r.Node)} {port.Label ?? port.Id}";
@@ -167,6 +173,16 @@
     private IEnumerable<(string, string)> PortOptions(Node n, PortRef end) =>
         PortsOf(n).Where(p => p.Id == end.Port || State.Project.LinkAt(n.Id, p.Id) is null)
             .Select(p => (p.Id, p.Label is { } l && l != p.Id ? $"{l} ({p.Id})" : p.Id));
+
+    private IEnumerable<(string, string)> OutletOptions(DeviceNode d) =>
+        Enumerable.Range(1, d.Outlets).Where(i => i == Link.A.Outlet || State.Project.PowerAt(d.Id, i) is null)
+            .Select(i => (i.ToString(), d.OutletGroups?.Find(g => g.First <= i && i <= g.Last) is { } group ? $"{i} · {group.Title}" : i.ToString()));
+
+    private void ChangeOutlet(string? value)
+    {
+        if (int.TryParse(value, out var number) && number != Link.A.Outlet)
+            State.Dispatch(new MoveLinkEnd { Id = Link.Id, End = "a", To = new(Link.A.Node) { Outlet = number } });
+    }
 
     private void Replug(string end, string node, string? port)
     {

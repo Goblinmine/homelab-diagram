@@ -136,7 +136,7 @@ public static class LinkRouter
         }
         var auto = list.Where(x => !x.Link.Manual).ToList();
         // bundles: the same kind (and link type) from the same node (and port) with the same label and network
-        foreach (var g in auto.GroupBy(x => (x.A.Ref.Node, x.A.Ref.Port, x.Link.Kind, x.Link.Type, x.Link.Label, x.Link.Vlan)).Where(g => g.Count() > 1))
+        foreach (var g in auto.GroupBy(x => (x.A.Ref.Node, x.A.Anchor, x.Link.Kind, x.Link.Type, x.Link.Label, x.Link.Vlan)).Where(g => g.Count() > 1))
         {
             var members = g.ToList();
             foreach (var m in members) m.Bundle = members;
@@ -177,7 +177,7 @@ public static class LinkRouter
     {
         if (layouts.TryGetValue(r.Node, out var nl))
         {
-            var anchor = r.Port is not null && nl.Ports.TryGetValue(r.Port, out var an) ? an : null;
+            var anchor = nl.Anchor(r);
             return new End { Ref = r, Box = nl.Bounds, Card = nl.Node.Id, Nested = false, Layout = nl, Anchor = anchor };
         }
         var top = DiagramLayout.TopLevelOf(p, r.Node);
@@ -246,6 +246,8 @@ public static class LinkRouter
     /// <summary>A hand-placed end: the stored edge and spot, else the default one.</summary>
     private static void Place(End e, PortRef r)
     {
+        if (e.Anchor is not null && r.Outlet is not null && r.Side is PortSide.Top or PortSide.Bottom)
+            SetEnd(e, r.Side.Value, 0);
         if (e.Anchor is not null || r.Side is not { } side) return;
         e.Side = side;
         var r0 = e.Box;

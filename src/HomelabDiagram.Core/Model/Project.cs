@@ -108,6 +108,9 @@ public sealed record Project
         }
     }
 
+    public Link? PowerAt(string nodeId, int outlet) =>
+        Links.Find(l => l.Kind == LinkKind.Power && l.A.Node == nodeId && l.A.Outlet == outlet);
+
     /// <summary>The link plugged into a port, if any (a port takes one link).</summary>
     public Link? LinkAt(string nodeId, string portId) =>
         Links.Find(c => c.A.Matches(nodeId, portId) || c.B.Matches(nodeId, portId));

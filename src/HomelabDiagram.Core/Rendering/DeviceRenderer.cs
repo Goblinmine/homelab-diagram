@@ -228,6 +228,49 @@ internal sealed class DeviceRenderer(Draw d)
             regions.Add(Block(rowX - 8, B + 12, px - rowX + 6, 96 + (jackRows - 1) * JackRowPitch));   // jacks, their labels and what they connect to
         }
 
+        var outlets = new Dictionary<int, PortAnchor>();
+        if (n.HasPowerRow)
+        {
+            var groups = n.OutletGroups ?? [];
+            var heading = groups.Count > 0 ? 26 : 0;
+            band = Math.Max(band, 112 + heading);
+            const double w = 48, pitch = w + 10;
+            var start = Math.Max(minW + 12, tabW + 24 + (n.ShowPortRow ? 0 : n.Ports.Count * PortPitch));
+            var x = start;
+            for (var first = 1; first <= n.Outlets;)
+            {
+                var group = groups.Find(g => g.First == first);
+                var last = Math.Clamp(group?.Last ?? first, first, n.Outlets);
+                var span = (last - first) * pitch + w;
+                var padding = 0.0;
+                if (group is not null)
+                {
+                    if (first > 1) x += 8;
+                    var titleWidth = d.Width(group.Title, 12, 600);
+                    padding = Math.Max(0, Math.Ceiling((Math.Min(titleWidth, 180) + 12 - span) / 2));
+                    var groupWidth = span + 2 * padding;
+                    var header = d.Group("outlet-group");
+                    header.Add(d.Text(x + groupWidth / 2, B + 19, group.Title, 12, T.Text, 600, "middle", maxWidth: groupWidth - 12));
+                    header.Add(d.Line([new(x, B + 30), new(x, B + 26), new(x + groupWidth, B + 26), new(x + groupWidth, B + 30)], T.TrunkBorder, 1.5, r: 2));
+                    if (titleWidth > groupWidth - 12) header.Add(new SvgEl("title") { Text = Ctx.Sub(group.Title) });
+                    body.Add(header);
+                }
+                x += padding;
+                for (var i = first; i <= last; i++)
+                {
+                    var jack = new Rect(x, B + 30 + heading, w, JackH);
+                    outlets[i] = new PortAnchor(i.ToString(), new Pt(jack.Cx, B), new Pt(jack.Cx, 0), true) { Jack = jack };
+                    body.Add(Outlet(n, i, jack));
+                    x += pitch;
+                }
+                x += padding;
+                if (group is not null && last < n.Outlets) x += 8;
+                first = last + 1;
+            }
+            minW = x + 14;
+            regions.Add(Block(start - 8, B + 12, x - start + 6, 96 + heading));
+        }
+
         var y = B + band;
 
         // ---- a cluster's nodes: a NODES heading and a chip per member (also on a card that keeps members after Change type)
@@ -442,6 +485,9 @@ internal sealed class DeviceRenderer(Draw d)
         if (n.Ssids.Count == 0 && n.Interfaces is not { Count: > 0 } && !hasContent) bodyH = Math.Max(bodyH, band);
         var height = B + bodyH;
 
+        foreach (var (number, outlet) in outlets)
+            outlets[number] = outlet with { Bottom = outlet.Top with { Y = height } };
+
         foreach (var key in ports.Keys.ToList())
         {
             var a = ports[key] with { Bottom = ports[key].Top with { Y = height } };
@@ -467,7 +513,7 @@ internal sealed class DeviceRenderer(Draw d)
         g.Add(Ctx.Link(n, TabTitle(0, B, n.Name, n.Type, glyph)));
         if (overlays.Count > 0) g.Add(d.OverlayDots(TabTextEnd(n.Name, n.Type, glyph) + 10, B - Tab / 2, overlays));
         g.AddRange(body.OfType<SvgEl>());
-        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Regions = regions, BodyTop = B, TabW = tabW, Name = new Rect(0, 0, tabW, B) };
+        return new NodeLayout { Node = n, Width = width, Height = height, Element = g, Ports = ports, Outlets = outlets, Regions = regions, BodyTop = B, TabW = tabW, Name = new Rect(0, 0, tabW, B) };
     }
 
     /// <summary>
@@ -620,12 +666,30 @@ internal sealed class DeviceRenderer(Draw d)
                 g.Add(d.Path($"M{Draw.F(x + 10)},{Draw.F(y + h - 8)} v-14 h6 v-5 h{Draw.F(w - 32)} v5 h6 v14 z", T.JackHole));
             g.Add(d.Ticks(cx, y + 41, port.Untagged, port.Tagged));
         }
-        g.Add(d.Text(cx, y - 7, port.Label ?? port.Id, 11, T.Muted, 500, "middle", mono: true));
         var below = JackLabel(n, port, out var free);
+        return LabelJack(g, cx, y, port.Label ?? port.Id, below, free, labelRoom);
+    }
+
+    private SvgEl Outlet(DeviceNode n, int number, Rect jack)
+    {
+        var link = Ctx.Project.PowerAt(n.Id, number);
+        var peer = link is null ? null : Ctx.Project.Find(link.B.Node)?.DisplayName ?? link.B.Node;
+        var g = d.Group("jack");
+        var color = link is null ? T.TrunkBorder : T.Power;
+        g.Add(d.Rect(jack.X, jack.Y, jack.W, jack.H, rx: 5, fill: T.JackFree, stroke: color, sw: 1.4));
+        g.Add(d.Path($"M{Draw.F(jack.Cx - 15)},{Draw.F(jack.Y + 28)} v-14 l6,-6 h18 l6,6 v14 z", T.JackHole));
+        foreach (var dx in new[] { -8, 0, 8 })
+            g.Add(d.Fill(jack.Cx + dx - 1.5, jack.Y + (dx == 0 ? 11 : 17), 3, 8, color, 1));
+        return LabelJack(g, jack.Cx, jack.Y, number.ToString(), peer ?? Ctx.L("free"), link is null, jack.W + 4);
+    }
+
+    private SvgEl LabelJack(SvgEl g, double cx, double y, string label, string below, bool free, double labelRoom)
+    {
+        g.Add(d.Text(cx, y - 7, label, 11, T.Muted, 500, "middle", mono: true));
         g.Add(d.Text(cx, y + 73, below, JackLabelSize, free ? T.Faint : T.Muted, JackLabelWeight, "middle", maxWidth: labelRoom));
         // a name cut short: the whole of it in the jack's tooltip
         if (d.Width(below, JackLabelSize, JackLabelWeight) > labelRoom)
-            g.Add(new SvgEl("title") { Text = $"{Ctx.Sub(port.Label ?? port.Id)}: {Ctx.Sub(below)}" });
+            g.Add(new SvgEl("title") { Text = $"{Ctx.Sub(label)}: {Ctx.Sub(below)}" });
         return g;
     }
 

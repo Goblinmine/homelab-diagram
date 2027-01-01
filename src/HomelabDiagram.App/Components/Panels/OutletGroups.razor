@@ -1,0 +1,106 @@
+@using HomelabDiagram.Core.Commands
+@using HomelabDiagram.Core.Model
+@using HomelabDiagram.App.Components.Fields
+@inherits NodePropsBase<DeviceNode>
+
+@{
+    var rows = OutletCount.Rows(Node);
+    var spare = rows.Where(r => r.Title is null).Sum(r => r.Count);
+    var highest = State.Project.Links.Where(l => l.A.Node == Node.Id).Max(l => l.A.Outlet) ?? 0;
+    var first = 1;
+    var room = Command.MaxOutlets - Node.Outlets;
+}
+<div class="section-head">
+    <h3>@L["Outlet groups"]</h3>
+    <strong aria-live="polite">@L["Total: {0}", Node.Outlets]</strong>
+</div>
+<p class="field-hint">@L["Change a count to resize the row. Ranges update automatically and links keep their outlet numbers."]</p>
+@for (var i = 0; i < rows.Count; i++)
+{
+    var index = i;
+    var row = rows[i];
+    var name = row.Title ?? L["Ungrouped"].Value;
+    var last = first + row.Count - 1;
+    var min = Math.Max(row.Title is null ? 0 : 1, row.Count - Node.Outlets + Math.Max(1, highest));
+    void Update(OutletCount updated) => Set(Node, OutletCount.ApplyTo(Node, rows.SetItem(index, updated)));
+    <div class="bulk-add outlet-row">
+        @if (row.Title is not null)
+        {
+            <TextField Label="@L["Group title"]" Value="@row.Title" ValueChanged="v => Update(row with { Title = v ?? string.Empty })" />
+        }
+        else
+        {
+            <strong>@name</strong>
+        }
+        <div class="item-actions">
+            <span class="muted" aria-live="polite">
+                @if (row.Count > 0)
+                {
+                    @(first == last ? L["Outlet {0}", first] : L["Outlets {0}–{1}", first, last])
+                }
+            </span>
+            <div class="field outlet-stepper">
+                <button type="button" class="btn small" aria-label="@L["Decrease outlets: {0}", name]" disabled="@(row.Count <= min)"
+                        @onclick="() => Update(row with { Count = row.Count - 1 })">−</button>
+                <input type="number" aria-label="@L["Number of outlets: {0}", name]" min="@min" max="@(row.Count + room)"
+                       value="@row.Count" @onchange="e => Resize(e, min, row.Count + room, n => Update(row with { Count = n }))" />
+                <button type="button" class="btn small" aria-label="@L["Increase outlets: {0}", name]" disabled="@(room == 0)"
+                        @onclick="() => Update(row with { Count = row.Count + 1 })">+</button>
+            </div>
+        </div>
+        @if (row.Title is not null)
+        {
+            <div><button type="button" class="btn ghost small" @onclick="() => Update(row with { Title = null })">@L["Ungroup outlets"]</button></div>
+        }
+    </div>
+    first = last + 1;
+}
+@if (highest == Node.Outlets)
+{
+    <p class="field-hint">@L["Move the link on outlet {0} before reducing the total.", highest]</p>
+}
+@if (_adding)
+{
+    <div class="bulk-add">
+        <TextField Label="@L["Group title"]" Value="@_title" Placeholder="@L["e.g. Battery backup"]" ValueChanged="v => _title = v" />
+        <NumberField Label="@L["Number of outlets"]" Value="_count" Min="1" Max="@(spare + room)" ValueChanged="v => _count = v" />
+        @if (_count is { } count && count >= 1 && count <= spare + room && count == Math.Truncate(count))
+        {
+            <p class="field-hint">@L["Uses {0} ungrouped outlets. New total: {1}.", Math.Min(spare, count), Node.Outlets + Math.Max(0, count - spare)]</p>
+        }
+        else
+        {
+            <p class="field-error">@L["Enter a whole number from {0} to {1}.", 1, spare + room]</p>
+        }
+        <div class="button-row">
+            <button type="button" class="btn ghost small" @onclick="() => _adding = false">@L["Cancel"]</button>
+            <button type="button" class="btn small" disabled="@(string.IsNullOrWhiteSpace(_title) || _count is not { } n || n < 1 || n > spare + room || n != Math.Truncate(n))"
+                    @onclick="Add">@L["Create group"]</button>
+        </div>
+    </div>
+}
+else
+{
+    <div>
+        <button type="button" class="btn small" disabled="@(room + spare == 0)"
+                @onclick="() => { _title = null; _count = Math.Max(1, spare); _adding = true; }">@L["Add group"]</button>
+    </div>
+}
+
+@code {
+    private bool _adding;
+    private string? _title;
+    private double? _count;
+
+    private void Add()
+    {
+        var updated = OutletCount.AddGroup(Node, _title!, (int)_count!.Value);
+        if (Edits.Node(Node, updated) is { } cmd && State.Dispatch(cmd).Ok) _adding = false;
+    }
+
+    private void Resize(ChangeEventArgs e, int min, int max, Action<int> update)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var n) && n >= min && n <= max) update(n);
+        else State.Fail(L["Enter a whole number from {0} to {1}.", min, max]);
+    }
+}

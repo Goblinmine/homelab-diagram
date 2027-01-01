@@ -62,6 +62,7 @@ public static class Connections
     private static PortRef? CableEnd(Project p, PortRef end, PortRef? except, string? speed, ImmutableList<Command>.Builder cmds, bool downstream = false)
     {
         if (end.Port is not null) return end;
+        end = end with { Outlet = null };
         if (p.Find(end.Node) is not { } n || Command.PortsOf(n) is not { } ports) return null;
         var free = downstream && n is DeviceNode
             ? ports.FirstOrDefault(x => !IsWan(x) && p.LinkAt(end.Node, x.Id) is null && !(except?.Matches(end.Node, x.Id) ?? false))
@@ -335,7 +336,7 @@ public static class Connections
     /// node's first free port, else a new one. Other kinds take the node itself, or <paramref name="port"/> when one is given.
     /// One undo step.
     /// </summary>
-    public static Batch Replug(Project p, Link link, string end, string node, string? port = null)
+    public static Batch Replug(Project p, Link link, string end, string node, string? port = null, int? outlet = null)
     {
         var cmds = ImmutableList.CreateBuilder<Command>();
         if (link.Kind == LinkKind.Cable && port is null && p.Find(node) is { } n && Command.PortsOf(n) is { } ports)
@@ -353,7 +354,7 @@ public static class Connections
         // a cable of a bond plugged into another card leaves the bond (into another port of the same card it stays)
         var mineNode = (end is "a" or "A" ? link.A : link.B).Node;
         if (mineNode != node && Bonds.For(p, link.Id) is not null) cmds.AddRange(Leave(p, link));
-        cmds.Add(new MoveLinkEnd { Id = link.Id, End = end, To = new PortRef(node, port) });
+        cmds.Add(new MoveLinkEnd { Id = link.Id, End = end, To = new PortRef(node, port) { Outlet = outlet } });
         return new Batch { Commands = cmds.ToImmutable(), Name = "Re-plug" };
     }
 

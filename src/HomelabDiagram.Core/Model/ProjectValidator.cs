@@ -85,6 +85,7 @@ public static class ProjectValidator
         }
 
         var used = new HashSet<string>();
+        var outlets = new HashSet<(string Node, int Number)>();
         foreach (var c in p.Links)
         {
             var ends = new[] { c.A, c.B };
@@ -110,6 +111,13 @@ public static class ProjectValidator
                     yield return new Problem(N("Power from {0} goes to {1}; power runs between devices"), [from, Name(node)], shown, c.Id);
                 else if (c.Kind == LinkKind.Powerline && node is not DeviceNode)
                     yield return new Problem(N("Powerline from {0} goes to {1}; powerline runs between devices"), [from, Name(node)], shown, c.Id);
+                else if (end.Outlet is { } number)
+                {
+                    if (c.Kind != LinkKind.Power || end != c.A || end.Port is not null || node is not DeviceNode d || number < 1 || number > d.Outlets)
+                        yield return new Problem(N("The link from {0} can't use outlet {2} on {1}"), [from, Name(node), number.ToString()], node.Id, c.Id);
+                    else if (!outlets.Add((node.Id, number)))
+                        yield return new Problem(N("Outlet {1} on {0} has more than one link"), [Name(node), number.ToString()], node.Id, c.Id);
+                }
                 else if (end.Port is null)
                 {
                     if (c.Kind == LinkKind.Cable)

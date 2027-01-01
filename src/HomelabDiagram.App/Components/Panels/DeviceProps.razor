@@ -78,6 +78,18 @@
     <NumberField Label="@L["Minimum width"]" Value="d.W" Min="0" Step="8" Hint="@L["Leave empty to fit the content"]" ValueChanged="v => Set(d, d with { W = v })" />
     <OverlayPicker Overlays="OverlayNetworks" Selected="d.Overlays" Changed="v => Set(d, d with { Overlays = v })" />
 </section>
+@if (d.Role is "ups" or "pdu")
+{
+    <section class="panel-section">
+        <h3>@L["Power"]</h3>
+        <CheckField Label="@L["Show power links as a row"]" Value="d.ShowPowerRow" Hint="@L["Drag a free outlet to a device to power it."]"
+                    ValueChanged="v => Set(d, d with { ShowPowerRow = v })" />
+        @if (d.ShowPowerRow)
+        {
+            <OutletGroups Node="d" />
+        }
+    </section>
+}
 <ConnectForm NodeId="@d.Id" />
 @if (Shown("ports", d.Ports.Count > 0))
 {

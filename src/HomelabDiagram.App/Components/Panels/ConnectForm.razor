@@ -63,7 +63,11 @@
                 string Ports(string node) => string.Join(", ", cables.Select(m => m.A.Node == node ? m.A.Port : m.B.Port).OfType<string>().Select(port => PortName(State.Project.Find(node), port)));
                 <li>
                     <button type="button" class="connection" @onclick="() => State.SelectCable(c.Id)">
-                        @if (mine.Port is not null)
+                        @if (mine.Outlet is { } outlet)
+                        {
+                            <span class="mono">@L["Outlet {0}", outlet]</span>
+                        }
+                        else if (mine.Port is not null)
                         {
                             <span class="mono">@Ports(mine.Node)</span>
                         }

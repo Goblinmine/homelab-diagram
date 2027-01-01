@@ -675,6 +675,11 @@ body.kbd .canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .port-row.focused { --sel-bg: color-mix(in srgb, var(--accent) 18%, var(--surface)); background: var(--sel-bg); box-shadow: 0 0 0 4px var(--sel-bg), inset 3px 0 0 var(--accent); }
 .port-detail { display: grid; gap: var(--s4); padding: var(--s3); margin: 0 0 var(--s2); background: var(--surface-2); border-radius: 0 0 var(--r-md) var(--r-md); }
 .bulk-add { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface-2); border-radius: var(--r-md); }
+.bulk-add.outlet-row { gap: var(--s2); padding: var(--s3); }
+.field.outlet-stepper { display: grid; grid-template-columns: 32px 56px 32px; gap: var(--s1); }
+.outlet-stepper .btn.small { padding: 0; font-size: var(--fs-sub); }
+.field.outlet-stepper input[type=number] { height: 32px; padding: 0 var(--s1); text-align: center; appearance: textfield; }
+.outlet-stepper input::-webkit-inner-spin-button { appearance: none; }
 .connection-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
 .connection { display: flex; gap: var(--s2); align-items: baseline; width: 100%; text-align: left; padding: var(--s2); border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 .connection .muted { margin-left: auto; }
