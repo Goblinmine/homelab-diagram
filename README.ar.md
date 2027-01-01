@@ -101,59 +101,21 @@
 
 **معاينة الإصدار التالي:** يُبنى [goblinmine.github.io/homelab-diagram/next](https://goblinmine.github.io/homelab-diagram/next/) من الفرع `main` بعد كل تغيير، لتجرّب ما هو قادم. قد تتعطل فيه بعض الأشياء. يحتفظ برسومه التخطيطية بمعزل عن الإصدار المنشور، ويمكنه فتح نسخة من رسومك التخطيطية عند أول تشغيل.
 
-**على خادم الويب الخاص بك:** يتضمن كل [إصدار](https://github.com/Goblinmine/homelab-diagram/releases) المحرّر في صورة موقع ثابت (static site)، هو الملف `homelab-diagram-vX.Y.Z-web.zip`. يمكن لأي خادم ويب استضافته؛ ويشرح الملف `README.txt` بداخله كيفية تقديمه ضمن مسار فرعي (sub-path).
-
-**باستخدام Docker:** على NAS أو Pi أو أي مضيف Docker، راجع [الاستضافة الذاتية باستخدام Docker](#الاستضافة-الذاتية-باستخدام-docker) أدناه.
-
-**على حاسوبك:** نزّل الملف المضغوط (zip) الخاص بنظامك من [أحدث إصدار](https://github.com/Goblinmine/homelab-diagram/releases/latest)، وفك ضغطه، وشغّل النص البرمجي الموجود بداخله. لا حاجة إلى تثبيت أي شيء، ولا حاجة إلى &lrm;.NET.
-
-| النظام | الملف المضغوط | التشغيل |
-|---|---|---|
-| Windows | `homelab-diagram-vX.Y.Z-win-x64.zip` | انقر نقرًا مزدوجًا على `start.bat` |
-| macOS بمعالج Apple silicon (M1 وما بعده) | &lrm;`…-osx-arm64.zip` | انقر نقرًا مزدوجًا على `start.command` |
-| macOS بمعالج Intel | &lrm;`…-osx-x64.zip` | انقر نقرًا مزدوجًا على `start.command` |
-| Linux | &lrm;`…-linux-x64.zip`، أو &lrm;`…-linux-arm64.zip` (Raspberry Pi OS 64 بت، ARM) | &lrm;`./start.sh` في الطرفية (terminal) |
-
-يبدأ خادم محلي صغير على `http://127.0.0.1:4780`&lrm; ويفتح المحرّر في متصفحك. انقر **Load example lab** لترى كيف يُبنى رسم تخطيطي مكتمل، أو **Start with a list of your devices** لتكتب مختبرك بنفسك، أو ابدأ برسم تخطيطي فارغ. وعند إغلاق علامة التبويب يتوقف الخادم من تلقاء نفسه بعد نحو 10 ثوانٍ.
-
-التطبيق غير موقَّع بشهادة، لذلك يسأل Windows و macOS مرة واحدة عند أول تشغيل. **Windows** (رسالة «Windows protected your PC»): انقر **More info** → **Run anyway**. يرفض **macOS** تشغيل `start.command` في المرة الأولى: في macOS 15 والإصدارات الأحدث انقر **Done**، ثم **System Settings → Privacy & Security → Open Anyway**؛ وفي الإصدارات الأقدم انقر بزر الفأرة الأيمن على `start.command` → **Open**. ويحتوي الملف `README.txt` الموجود في الملف المضغوط على التفاصيل.
-
-**من الكود المصدري،** باستخدام [&lrm;.NET 11 SDK](https://dotnet.microsoft.com/download):
-
-```bash
-git clone https://github.com/Goblinmine/homelab-diagram.git
-cd homelab-diagram
-dotnet run --project src/HomelabDiagram.Server
-```
-
-**الخيارات** (بعد النص البرمجي للتشغيل، أو بعد `--` مع `dotnet run`): يستخدم &lrm;`--port 5000`&lrm; منفذًا ثابتًا، ولا يفتح &lrm;`--no-browser` المتصفح. يشغّله &lrm;`--hosted --port 8080`&lrm; خادمًا لشبكتك المحلية (LAN): يستمع على جميع العناوين ويواصل العمل عند إغلاق علامات التبويب، وتفتحه الأجهزة الأخرى على `http://<server>:8080`&lrm;. عبر `http://`&lrm; العادي لا يسمح المتصفح للمحرّر بقراءة الحافظة ولا بعرض مربع حوار الحفظ؛ أما خلف وكيل عكسي (reverse proxy) يعمل بـ HTTPS فيسمح بذلك (راجع [الاستضافة الذاتية باستخدام Docker](#الاستضافة-الذاتية-باستخدام-docker)).
-
-شرح العمل في المحرّر (إضافة الأجهزة، وتوصيل المنافذ، واختصارات لوحة المفاتيح) موجود في **[استخدام المحرّر](https://github.com/Goblinmine/homelab-diagram/wiki)**. وفي التطبيق، اضغط <kbd>?</kbd> لعرض نظرة عامة على لوحة المفاتيح.
-
-### الاستضافة الذاتية باستخدام Docker
-
-تتوفر الإصدارات اللاحقة للإصدار v0.3.0 أيضًا في صورة Docker لـ `linux/amd64`&lrm; و `linux/arm64`&lrm; (جهاز Raspberry Pi بنظام تشغيل 64 بت): `ghcr.io/goblinmine/homelab-diagram`. وهي تقدّم المحرّر على المنفذ 8080:
+**باستخدام Docker،** على NAS أو Pi أو أي مضيف Docker:
 
 ```bash
 docker run -d --name homelab-diagram -p 8080:8080 --restart unless-stopped ghcr.io/goblinmine/homelab-diagram:latest
 ```
 
-ثم افتح `http://<your-server>:8080`&lrm;. ومع Docker Compose، في ملف `compose.yaml` (أو في حزمة الخدمات (stack) الموجودة لديك):
+ثم افتح `http://<your-server>:8080`&lrm;. لا يفعل الخادم سوى تقديم المحرّر: فهو لا يخزّن شيئًا، ولا توجد فيه حسابات، ولا يحتاج إلى وحدة تخزين (volume).
 
-```yaml
-services:
-  homelab-diagram:
-    image: ghcr.io/goblinmine/homelab-diagram:latest
-    ports:
-      - "8080:8080"   # another port on the host: "9000:8080"
-    restart: unless-stopped
-```
+**على حاسوبك:** نزّل الملف المضغوط (zip) الخاص بنظامك من [أحدث إصدار](https://github.com/Goblinmine/homelab-diagram/releases/latest)، وفك ضغطه، وشغّل النص البرمجي الموجود بداخله. لا حاجة إلى تثبيت أي شيء، ولا حاجة إلى &lrm;.NET.
 
-**التحديث:** `docker compose pull && docker compose up -d`، أو `docker pull ghcr.io/goblinmine/homelab-diagram:latest` ثم إنشاء الحاوية من جديد. وبدلًا من `latest` يمكنك تحديد إصدار بعينه (`X.Y.Z`) أو متابعة إصلاحات إصدار ثانوي (`X.Y`).
+يبدأ خادم محلي صغير على `http://127.0.0.1:4780`&lrm; ويفتح المحرّر في متصفحك. انقر **Load example lab** لترى كيف يُبنى رسم تخطيطي مكتمل، أو **Start with a list of your devices** لتكتب مختبرك بنفسك، أو ابدأ برسم تخطيطي فارغ. وعند إغلاق علامة التبويب يتوقف الخادم من تلقاء نفسه بعد نحو 10 ثوانٍ.
 
-**تبقى رسومك التخطيطية في كل متصفح.** لا يفعل الخادم سوى تقديم المحرّر: فهو لا يخزّن شيئًا، ولا توجد فيه حسابات، ولا يحتاج إلى وحدة تخزين (volume). تُحفظ الرسوم التخطيطية لكل زائر تلقائيًا في متصفحه هو وفي ملفات &lrm;`.homelab.json` التي يحفظها، لذا انسخ هذه الملفات احتياطيًا، لا الحاوية. ولكل عنوان حفظه التلقائي الخاص: قبل أن تنتقل من `http://nas:8080`&lrm; إلى `https://diagram.example.com`، احفظ رسمك التخطيطي في ملف وافتحه هناك. وتعمل الحاوية بمستخدم غير جذر (non-root) وكذلك مع &lrm;`--read-only`.
+**كل ما عدا ذلك** موجود في **[دليل التثبيت](https://github.com/Goblinmine/homelab-diagram/wiki/Install)**: Docker Compose وإعدادات الحاوية، والتحديثات، و HTTPS والوكلاء العكسيون، وأول تشغيل على Windows و macOS، وخيارات التشغيل، وتشغيله خادمًا من دون Docker، والموقع الثابت لخادم الويب الخاص بك، والتشغيل من الكود المصدري.
 
-**الوكلاء العكسيون و HTTPS:** ضعه خلف Caddy أو Traefik أو nginx أو Nginx Proxy Manager مثل أي تطبيق ويب، مع توجيهه إلى المنفذ 8080؛ ولا شيء يحتاج إلى ضبط داخل الحاوية عند جذر نطاق (أو نطاق فرعي) مثل `https://diagram.example.com/`&lrm;. ولمسار فرعي (`https://example.com/diagram/`&lrm;) اضبط `HOMELAB_BASE_PATH=/diagram`؛ ويعمل ذلك سواء مرّر الوكيل البادئة أم أزالها. ويعمل `http://`&lrm; العادي من الأجهزة الأخرى أيضًا، مع أمرين لا يسمح بهما المتصفح إلا عبر HTTPS (أو على الخادم نفسه باسم `localhost`): لا يستطيع **Open project from clipboard** قراءة الحافظة (احفظ JSON في ملف وافتحه)، وينزّل Chrome و Edge الملفات المحفوظة بدلًا من أن يسألا عن مكان وضعها.
+شرح العمل في المحرّر (إضافة الأجهزة، وتوصيل المنافذ، واختصارات لوحة المفاتيح) موجود في **[استخدام المحرّر](https://github.com/Goblinmine/homelab-diagram/wiki)**. وفي التطبيق، اضغط <kbd>?</kbd> لعرض نظرة عامة على لوحة المفاتيح.
 
 ### ربط مساعد ذكاء اصطناعي (MCP)
 
