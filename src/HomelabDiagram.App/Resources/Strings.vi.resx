@@ -237,6 +237,9 @@
   <data name="Add a power, Wi-Fi, tunnel or flow link" xml:space="preserve">
     <value>Thêm liên kết điện, Wi-Fi, tunnel hoặc luồng</value>
   </data>
+  <data name="Add a shortcut to a service on this device." xml:space="preserve">
+    <value>Thêm lối tắt tới một dịch vụ trên thiết bị này.</value>
+  </data>
   <data name="Add a tag" xml:space="preserve">
     <value>Thêm tag</value>
   </data>
@@ -266,6 +269,9 @@
   </data>
   <data name="Add box" xml:space="preserve">
     <value>Thêm ô</value>
+  </data>
+  <data name="Add connection" xml:space="preserve">
+    <value>Thêm kết nối</value>
   </data>
   <data name="Add container" xml:space="preserve">
     <value>Thêm container</value>
@@ -690,6 +696,9 @@
   <data name="Cards" xml:space="preserve">
     <value>Các thẻ</value>
   </data>
+  <data name="Change a count to resize the row. Ranges update automatically and links keep their outlet numbers." xml:space="preserve">
+    <value>Đổi số lượng để thay đổi kích thước hàng. Các dải tự cập nhật và liên kết giữ nguyên số ổ cắm.</value>
+  </data>
   <data name="Change cells, add devices, delete rows" xml:space="preserve">
     <value>Thay đổi ô, thêm thiết bị, xóa hàng</value>
   </data>
@@ -725,6 +734,9 @@
   </data>
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
+  </data>
+  <data name="Choose Add connection, select a type and check the suggested port. Use the device address or enter a hostname or IP address under Host override." xml:space="preserve">
+    <value>Chọn Thêm kết nối, chọn một loại và kiểm tra cổng được gợi ý. Dùng địa chỉ của thiết bị hoặc nhập tên máy chủ hay địa chỉ IP trong Máy chủ thay thế.</value>
   </data>
   <data name="Choose a card or chip" xml:space="preserve">
     <value>Chọn một thẻ hoặc chip</value>
@@ -867,6 +879,15 @@
   <data name="Connecting…" xml:space="preserve">
     <value>Đang kết nối…</value>
   </data>
+  <data name="Connection settings are saved in the project. Keep passwords and tokens out of URLs." xml:space="preserve">
+    <value>Cài đặt kết nối được lưu trong dự án. Đừng đưa mật khẩu và token vào URL.</value>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>Kết nối</value>
+  </data>
+  <data name="Connections changed. Cancel this edit and reopen the entry." xml:space="preserve">
+    <value>Các kết nối đã thay đổi. Hãy hủy lần sửa này và mở lại mục đó.</value>
+  </data>
   <data name="Console" xml:space="preserve">
     <value>Console</value>
   </data>
@@ -894,6 +915,9 @@
   <data name="Copied {0}." xml:space="preserve">
     <value>Đã sao chép {0}.</value>
   </data>
+  <data name="Copied." xml:space="preserve">
+    <value>Đã sao chép.</value>
+  </data>
   <data name="Copied. Paste it into a spreadsheet." xml:space="preserve">
     <value>Đã sao chép. Hãy dán nó vào bảng tính.</value>
   </data>
@@ -915,6 +939,9 @@
   <data name="Could not add the image ({0})." xml:space="preserve">
     <value>Không thêm được hình ảnh ({0}).</value>
   </data>
+  <data name="Could not copy to the clipboard." xml:space="preserve">
+    <value>Không thể sao chép vào clipboard.</value>
+  </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Không tải xuống được “{0}”. Hãy kiểm tra kết nối và thử lại.</value>
   </data>
@@ -932,6 +959,9 @@
   </data>
   <data name="Could not read the &quot;{0}&quot; section: expected a list of networks with key, name and subnet." xml:space="preserve">
     <value>Không đọc được mục "{0}": cần một danh sách các mạng với key, tên và subnet.</value>
+  </data>
+  <data name="Create group" xml:space="preserve">
+    <value>Tạo nhóm</value>
   </data>
   <data name="Credentials in" xml:space="preserve">
     <value>Thông tin đăng nhập ở</value>
@@ -965,6 +995,9 @@
   </data>
   <data name="Datasets and shares" xml:space="preserve">
     <value>Dataset và chia sẻ</value>
+  </data>
+  <data name="Decrease outlets: {0}" xml:space="preserve">
+    <value>Giảm số ổ cắm: {0}</value>
   </data>
   <data name="Default: the connected device" xml:space="preserve">
     <value>Mặc định: thiết bị đã kết nối</value>
@@ -1110,6 +1143,9 @@
   <data name="Device" xml:space="preserve">
     <value>Thiết bị</value>
   </data>
+  <data name="Device address" xml:space="preserve">
+    <value>Địa chỉ thiết bị</value>
+  </data>
   <data name="Device, zone or group name, IP…" xml:space="preserve">
     <value>Tên thiết bị, vùng hoặc nhóm, IP…</value>
   </data>
@@ -1164,6 +1200,9 @@
   <data name="Dismiss" xml:space="preserve">
     <value>Bỏ qua</value>
   </data>
+  <data name="Display name" xml:space="preserve">
+    <value>Tên hiển thị</value>
+  </data>
   <data name="Docker container" xml:space="preserve">
     <value>Container Docker</value>
   </data>
@@ -1200,6 +1239,9 @@
   <data name="Download" xml:space="preserve">
     <value>Tải xuống</value>
   </data>
+  <data name="Download RDP file for {0}" xml:space="preserve">
+    <value>Tải file RDP cho {0}</value>
+  </data>
   <data name="Download it" xml:space="preserve">
     <value>Tải xuống</value>
   </data>
@@ -1208,6 +1250,9 @@
   </data>
   <data name="Drag a device from the palette onto the canvas, type in a list of your devices (they are arranged and cabled for you), open a project file, or load an example to see how it works: a lab with VLANs and a Proxmox server, or a small one on a single network." xml:space="preserve">
     <value>Kéo một thiết bị từ bảng màu lên khung vẽ, nhập danh sách thiết bị của bạn (chúng sẽ được sắp xếp và nối cáp cho bạn), mở một file dự án, hoặc tải một ví dụ để xem cách hoạt động: một lab có VLAN và máy chủ Proxmox, hoặc một lab nhỏ trên một mạng duy nhất.</value>
+  </data>
+  <data name="Drag a free outlet to a device to power it." xml:space="preserve">
+    <value>Kéo một ổ cắm trống tới một thiết bị để cấp điện cho nó.</value>
   </data>
   <data name="Drag any stretch or corner of the link to route it by hand (hold Alt to drag without snapping); right-click it to add a bend. To remove a corner, double-click it, or click it and press Delete." xml:space="preserve">
     <value>Kéo bất kỳ đoạn hoặc góc nào của liên kết để định tuyến thủ công (giữ Alt để kéo mà không bắt dính); nhấp chuột phải vào nó để thêm điểm gập. Để loại bỏ một góc, nhấp đúp vào nó, hoặc nhấp vào nó và nhấn Delete.</value>
@@ -1259,6 +1304,9 @@
   </data>
   <data name="Edit SSIDs" xml:space="preserve">
     <value>Sửa SSID</value>
+  </data>
+  <data name="Edit connection {0}" xml:space="preserve">
+    <value>Sửa kết nối {0}</value>
   </data>
   <data name="Edit label" xml:space="preserve">
     <value>Sửa nhãn</value>
@@ -1322,6 +1370,18 @@
   </data>
   <data name="Ends" xml:space="preserve">
     <value>Các đầu</value>
+  </data>
+  <data name="Enter a hostname or IP address without a port or scheme." xml:space="preserve">
+    <value>Nhập tên máy chủ hoặc địa chỉ IP, không kèm cổng hay giao thức.</value>
+  </data>
+  <data name="Enter a name without control characters." xml:space="preserve">
+    <value>Nhập tên không chứa ký tự điều khiển.</value>
+  </data>
+  <data name="Enter a port from 1 to 65535." xml:space="preserve">
+    <value>Nhập cổng từ 1 đến 65535.</value>
+  </data>
+  <data name="Enter a whole number from {0} to {1}." xml:space="preserve">
+    <value>Nhập một số nguyên từ {0} đến {1}.</value>
   </data>
   <data name="Enter adds it and starts the next one; network and “connected to” stay for the next." xml:space="preserve">
     <value>Nhấn Enter để thêm nó và bắt đầu mục tiếp theo; mạng và “kết nối tới” được giữ cho mục tiếp theo.</value>
@@ -1542,6 +1602,9 @@
   <data name="Give it a name first." xml:space="preserve">
     <value>Hãy đặt tên cho nó trước.</value>
   </data>
+  <data name="Give the shortcut a name and choose Save connection. Repeat for each service, even if several use the same type. For example, add HTTP twice for Grafana on port 3000 and Prometheus on port 9090." xml:space="preserve">
+    <value>Đặt tên cho lối tắt rồi chọn Lưu kết nối. Lặp lại cho từng dịch vụ, kể cả khi nhiều dịch vụ dùng cùng một loại. Ví dụ, thêm HTTP hai lần cho Grafana ở cổng 3000 và Prometheus ở cổng 9090.</value>
+  </data>
   <data name="Gives the box the network's colour" xml:space="preserve">
     <value>Cho ô mang màu của mạng</value>
   </data>
@@ -1556,6 +1619,9 @@
   </data>
   <data name="Group the rows by network, location, host or type" xml:space="preserve">
     <value>Nhóm các hàng theo mạng, vị trí, máy chủ hoặc loại</value>
+  </data>
+  <data name="Group title" xml:space="preserve">
+    <value>Tiêu đề nhóm</value>
   </data>
   <data name="Groups are optional headings. VMs, containers, apps and pools can sit in the zone directly." xml:space="preserve">
     <value>Nhóm là các tiêu đề tùy chọn. VM, container, app và pool có thể nằm trực tiếp trong vùng.</value>
@@ -1608,6 +1674,9 @@
   <data name="Host" xml:space="preserve">
     <value>Máy chủ</value>
   </data>
+  <data name="Host override" xml:space="preserve">
+    <value>Máy chủ thay thế</value>
+  </data>
   <data name="Host part" xml:space="preserve">
     <value>Phần máy chủ</value>
   </data>
@@ -1619,6 +1688,9 @@
   </data>
   <data name="How many" xml:space="preserve">
     <value>Bao nhiêu</value>
+  </data>
+  <data name="How to set up connections" xml:space="preserve">
+    <value>Cách thiết lập kết nối</value>
   </data>
   <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
     <value>Máy chủ hypervisor; chứa VM, container và vùng</value>
@@ -1694,6 +1766,9 @@
   </data>
   <data name="In two rows" xml:space="preserve">
     <value>Thành hai hàng</value>
+  </data>
+  <data name="Increase outlets: {0}" xml:space="preserve">
+    <value>Tăng số ổ cắm: {0}</value>
   </data>
   <data name="Inside" xml:space="preserve">
     <value>Bên trong</value>
@@ -1868,6 +1943,9 @@
   </data>
   <data name="Layout" xml:space="preserve">
     <value>Layout</value>
+  </data>
+  <data name="Leave blank to follow the device address." xml:space="preserve">
+    <value>Để trống để dùng địa chỉ của thiết bị.</value>
   </data>
   <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
     <value>Để trống cho một mạng không gắn thẻ VLAN</value>
@@ -2130,6 +2208,9 @@
   <data name="Move the choice; Enter takes it" xml:space="preserve">
     <value>Di chuyển lựa chọn; Enter để chọn nó</value>
   </data>
+  <data name="Move the link on outlet {0} before reducing the total." xml:space="preserve">
+    <value>Hãy chuyển liên kết ở ổ cắm {0} trước khi giảm tổng số.</value>
+  </data>
   <data name="Move through the tree, fold and unfold" xml:space="preserve">
     <value>Di chuyển trong cây, thu gọn và mở ra</value>
   </data>
@@ -2144,6 +2225,12 @@
   </data>
   <data name="Move {0}" xml:space="preserve">
     <value>Di chuyển {0}</value>
+  </data>
+  <data name="Move {0} down" xml:space="preserve">
+    <value>Di chuyển {0} xuống</value>
+  </data>
+  <data name="Move {0} up" xml:space="preserve">
+    <value>Di chuyển {0} lên</value>
   </data>
   <data name="Move “{0}” to…" xml:space="preserve">
     <value>Di chuyển “{0}” tới…</value>
@@ -2361,6 +2448,12 @@
   <data name="Nudge (Shift: bigger steps)" xml:space="preserve">
     <value>Dịch nhẹ (Shift: bước lớn hơn)</value>
   </data>
+  <data name="Number of outlets" xml:space="preserve">
+    <value>Số ổ cắm</value>
+  </data>
+  <data name="Number of outlets: {0}" xml:space="preserve">
+    <value>Số ổ cắm: {0}</value>
+  </data>
   <data name="OS" xml:space="preserve">
     <value>Hệ điều hành</value>
   </data>
@@ -2432,6 +2525,9 @@
   </data>
   <data name="Open project…" xml:space="preserve">
     <value>Mở dự án…</value>
+  </data>
+  <data name="Open saved link" xml:space="preserve">
+    <value>Mở liên kết đã lưu</value>
   </data>
   <data name="Open the link" xml:space="preserve">
     <value>Mở liên kết</value>
@@ -2507,6 +2603,21 @@
   </data>
   <data name="Other public domains" xml:space="preserve">
     <value>Tên miền công khai khác</value>
+  </data>
+  <data name="Outlet" xml:space="preserve">
+    <value>Ổ cắm</value>
+  </data>
+  <data name="Outlet groups" xml:space="preserve">
+    <value>Nhóm ổ cắm</value>
+  </data>
+  <data name="Outlet {0}" xml:space="preserve">
+    <value>Ổ cắm {0}</value>
+  </data>
+  <data name="Outlet {1} on {0} has more than one link" xml:space="preserve">
+    <value>Ổ cắm {1} trên {0} có nhiều hơn một liên kết</value>
+  </data>
+  <data name="Outlets {0}–{1}" xml:space="preserve">
+    <value>Ổ cắm {0}–{1}</value>
   </data>
   <data name="Outline" xml:space="preserve">
     <value>Viền</value>
@@ -2760,6 +2871,12 @@
   <data name="Put {0} rows on {1}." xml:space="preserve">
     <value>Đặt {0} hàng lên {1}.</value>
   </data>
+  <data name="RDP file" xml:space="preserve">
+    <value>File RDP</value>
+  </data>
+  <data name="RDP uses port 3389 by default. Each click downloads an .rdp file. Open it with Remote Desktop Connection on Windows or a compatible client on your computer. Check the destination before signing in." xml:space="preserve">
+    <value>RDP mặc định dùng cổng 3389. Mỗi lần nhấp sẽ tải về một file .rdp. Mở nó bằng Remote Desktop Connection trên Windows hoặc một ứng dụng tương thích trên máy tính của bạn. Hãy kiểm tra đích đến trước khi đăng nhập.</value>
+  </data>
   <data name="Rack" xml:space="preserve">
     <value>Tủ rack</value>
   </data>
@@ -2985,11 +3102,17 @@
   <data name="Save changes first?" xml:space="preserve">
     <value>Lưu các thay đổi trước?</value>
   </data>
+  <data name="Save connection" xml:space="preserve">
+    <value>Lưu kết nối</value>
+  </data>
   <data name="Save file" xml:space="preserve">
     <value>Lưu file</value>
   </data>
   <data name="Save project" xml:space="preserve">
     <value>Lưu dự án</value>
+  </data>
+  <data name="Save the connection, then click its name to download an .rdp file. Open it in a Remote Desktop client and sign in there." xml:space="preserve">
+    <value>Lưu kết nối, rồi nhấp vào tên của nó để tải về một file .rdp. Mở file trong một ứng dụng Remote Desktop và đăng nhập ở đó.</value>
   </data>
   <data name="Save the list as CSV or Markdown (Ctrl+E)" xml:space="preserve">
     <value>Lưu danh sách dưới dạng CSV hoặc Markdown (Ctrl+E)</value>
@@ -3096,6 +3219,9 @@
   <data name="Set Reachable from to {0}." xml:space="preserve">
     <value>Đã đặt Tới được từ thành {0}.</value>
   </data>
+  <data name="Set a device address or host" xml:space="preserve">
+    <value>Hãy đặt địa chỉ thiết bị hoặc máy chủ</value>
+  </data>
   <data name="Set a field" xml:space="preserve">
     <value>Đặt một trường</value>
   </data>
@@ -3179,6 +3305,9 @@
   </data>
   <data name="Show ports as a row" xml:space="preserve">
     <value>Hiển thị các cổng thành một hàng</value>
+  </data>
+  <data name="Show power links as a row" xml:space="preserve">
+    <value>Hiển thị các liên kết điện thành một hàng</value>
   </data>
   <data name="Show the diagram" xml:space="preserve">
     <value>Hiển thị sơ đồ</value>
@@ -3366,6 +3495,12 @@
   <data name="Take them out of {0}" xml:space="preserve">
     <value>Lấy chúng ra khỏi {0}</value>
   </data>
+  <data name="Telnet is unencrypted. Use SSH when possible. {0}" xml:space="preserve">
+    <value>Telnet không được mã hóa. Hãy dùng SSH khi có thể. {0}</value>
+  </data>
+  <data name="Telnet sends data in plain text. Prefer SSH." xml:space="preserve">
+    <value>Telnet gửi dữ liệu dưới dạng văn bản thuần. Nên dùng SSH.</value>
+  </data>
   <data name="Template “{0}” can't be read: {1}" xml:space="preserve">
     <value>Không đọc được mẫu “{0}”: {1}</value>
   </data>
@@ -3507,6 +3642,9 @@
   <data name="The link between {0} and {1} uses the network “{2}”, which doesn't exist" xml:space="preserve">
     <value>Liên kết giữa {0} và {1} dùng mạng “{2}”, mạng này không tồn tại</value>
   </data>
+  <data name="The link from {0} can't use outlet {2} on {1}" xml:space="preserve">
+    <value>Liên kết từ {0} không thể dùng ổ cắm {2} trên {1}</value>
+  </data>
   <data name="The link from {0} goes to port “{2}” on {1}, which doesn't exist" xml:space="preserve">
     <value>Liên kết từ {0} đi tới cổng “{2}” trên {1}, cổng này không tồn tại</value>
   </data>
@@ -3642,6 +3780,9 @@
   <data name="Took {0} rows off their network." xml:space="preserve">
     <value>Đã đưa {0} hàng ra khỏi mạng của chúng.</value>
   </data>
+  <data name="Total: {0}" xml:space="preserve">
+    <value>Tổng: {0}</value>
+  </data>
   <data name="Trunk cable" xml:space="preserve">
     <value>Cáp trunk</value>
   </data>
@@ -3675,6 +3816,9 @@
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
   </data>
+  <data name="URL path" xml:space="preserve">
+    <value>Đường dẫn URL</value>
+  </data>
   <data name="Under the hardware and services" xml:space="preserve">
     <value>Dưới phần cứng và các dịch vụ</value>
   </data>
@@ -3692,6 +3836,12 @@
   </data>
   <data name="Undone: {0}" xml:space="preserve">
     <value>Đã hoàn tác: {0}</value>
+  </data>
+  <data name="Ungroup outlets" xml:space="preserve">
+    <value>Bỏ nhóm các ổ cắm</value>
+  </data>
+  <data name="Ungrouped" xml:space="preserve">
+    <value>Chưa nhóm</value>
   </data>
   <data name="Unknown network" xml:space="preserve">
     <value>Mạng không rõ</value>
@@ -3747,6 +3897,15 @@
   <data name="Use CIDR notation, e.g. 192.168.1.0/24" xml:space="preserve">
     <value>Dùng ký hiệu CIDR, ví dụ 192.168.1.0/24</value>
   </data>
+  <data name="Use Copy to get the address or SSH command. Click a shortcut here or right-click the device to open it. HTTP and HTTPS open in a new tab. SSH, VNC and Telnet need an app registered for that link type on your computer." xml:space="preserve">
+    <value>Dùng Sao chép để lấy địa chỉ hoặc lệnh SSH. Nhấp vào một lối tắt ở đây hoặc nhấp chuột phải vào thiết bị để mở nó. HTTP và HTTPS mở trong tab mới. SSH, VNC và Telnet cần một ứng dụng đã đăng ký cho loại liên kết đó trên máy tính của bạn.</value>
+  </data>
+  <data name="Use a path such as /dashboard without backslashes or a leading double slash." xml:space="preserve">
+    <value>Dùng đường dẫn như /dashboard, không có dấu gạch chéo ngược hay hai dấu gạch chéo ở đầu.</value>
+  </data>
+  <data name="Use letters, digits, dots, underscores or hyphens. Do not start with a hyphen." xml:space="preserve">
+    <value>Dùng chữ cái, chữ số, dấu chấm, dấu gạch dưới hoặc dấu gạch nối. Không bắt đầu bằng dấu gạch nối.</value>
+  </data>
   <data name="Use network" xml:space="preserve">
     <value>Dùng mạng</value>
   </data>
@@ -3765,8 +3924,14 @@
   <data name="Used by {0} ports, cards and links" xml:space="preserve">
     <value>Được dùng bởi {0} cổng, thẻ và liên kết</value>
   </data>
+  <data name="Username" xml:space="preserve">
+    <value>Tên người dùng</value>
+  </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>Dùng tên đã che của từng SSID</value>
+  </data>
+  <data name="Uses {0} ungrouped outlets. New total: {1}." xml:space="preserve">
+    <value>Dùng {0} ổ cắm chưa nhóm. Tổng mới: {1}.</value>
   </data>
   <data name="VLAN" xml:space="preserve">
     <value>VLAN</value>
@@ -3990,6 +4155,12 @@
   <data name="cards can't be inside each other: {0}" xml:space="preserve">
     <value>các thẻ không thể nằm trong nhau: {0}</value>
   </data>
+  <data name="check the connection's host, port, username and path" xml:space="preserve">
+    <value>hãy kiểm tra máy chủ, cổng, tên người dùng và đường dẫn của kết nối</value>
+  </data>
+  <data name="choose a range from 1 to {0} for outlet group “{1}”" xml:space="preserve">
+    <value>hãy chọn một dải từ 1 đến {0} cho nhóm ổ cắm “{1}”</value>
+  </data>
   <data name="configured as pure L2 switch" xml:space="preserve">
     <value>được cấu hình làm switch L2 thuần</value>
   </data>
@@ -4017,6 +4188,9 @@
   <data name="e.g. 25G, 40G, 500M" xml:space="preserve">
     <value>ví dụ 25G, 40G, 500M</value>
   </data>
+  <data name="e.g. Battery backup" xml:space="preserve">
+    <value>ví dụ: Dự phòng bằng pin</value>
+  </data>
   <data name="e.g. LXC, Jail, VOLUME" xml:space="preserve">
     <value>ví dụ LXC, Jail, VOLUME</value>
   </data>
@@ -4031,6 +4205,9 @@
   </data>
   <data name="e.g. {0}" xml:space="preserve">
     <value>ví dụ {0}</value>
+  </data>
+  <data name="each outlet group needs a title" xml:space="preserve">
+    <value>mỗi nhóm ổ cắm cần có tiêu đề</value>
   </data>
   <data name="empty project file" xml:space="preserve">
     <value>file dự án trống</value>
@@ -4116,6 +4293,9 @@
   <data name="model {0}" xml:space="preserve">
     <value>model {0}</value>
   </data>
+  <data name="move the links on higher outlets before reducing the outlet count" xml:space="preserve">
+    <value>hãy chuyển các liên kết ở những ổ cắm số cao hơn trước khi giảm số ổ cắm</value>
+  </data>
   <data name="moves to {0}" xml:space="preserve">
     <value>di chuyển tới {0}</value>
   </data>
@@ -4193,6 +4373,15 @@
   </data>
   <data name="outlet 2" xml:space="preserve">
     <value>ổ cắm 2</value>
+  </data>
+  <data name="outlet {0} belongs to more than one group" xml:space="preserve">
+    <value>ổ cắm {0} thuộc nhiều hơn một nhóm</value>
+  </data>
+  <data name="outlet {0} on {1} is taken" xml:space="preserve">
+    <value>ổ cắm {0} trên {1} đã được dùng</value>
+  </data>
+  <data name="outletCount must be 1–{0}" xml:space="preserve">
+    <value>số ổ cắm phải từ 1 đến {0}</value>
   </data>
   <data name="over the internet (not a cable)" xml:space="preserve">
     <value>qua internet (không phải cáp)</value>
@@ -4442,6 +4631,12 @@
   </data>
   <data name="{0} groups" xml:space="preserve">
     <value>{0} nhóm</value>
+  </data>
+  <data name="{0} has no free outlets" xml:space="preserve">
+    <value>{0} không còn ổ cắm trống</value>
+  </data>
+  <data name="{0} has no outlet {1}" xml:space="preserve">
+    <value>{0} không có ổ cắm {1}</value>
   </data>
   <data name="{0} has no port {1}" xml:space="preserve">
     <value>{0} không có cổng {1}</value>
