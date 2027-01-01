@@ -62,6 +62,11 @@
             <CheckField Label="@L["Split front and rear into two rows"]" Value="d.PortRows == 2"
                 Hint="@L["In one jack, drag the upper half for the front and the lower half for the rear."]"
                 ValueChanged="v => Set(d, d with { PortRows = v ? 2 : 1, PortOrder = PortOrder.Columns })" />
+            @if (d.PortRows == 2)
+            {
+                <CheckField Label="@L["Links leave on the side of their row"]" Value="d.PortRowSides" Hint="@L["Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one."]"
+                            ValueChanged="v => Set(d, d with { PortRowSides = v })" />
+            }
         }
         else if (d.ShowPortRow)
         {
@@ -70,6 +75,8 @@
             {
                 <SelectField Label="@L["Port order"]" Value="@PortOrderKey(d)" Options="PortOrders"
                              ValueChanged="v => Set(d, d with { PortOrder = v == RowsKey ? PortOrder.Rows : null })" />
+                <CheckField Label="@L["Links leave on the side of their row"]" Value="d.PortRowSides" Hint="@L["Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one."]"
+                            ValueChanged="v => Set(d, d with { PortRowSides = v })" />
             }
             @if (d.Ports.Count > 0)
             {

@@ -1911,6 +1911,9 @@
   <data name="LAN-only badge" xml:space="preserve">
     <value>Huy hiệu chỉ LAN</value>
   </data>
+  <data name="Links leave on the side of their row" xml:space="preserve">
+    <value>Liên kết đi ra ở phía hàng của nó</value>
+  </data>
   <data name="LXC container; drop it on a device, a zone or a group" xml:space="preserve">
     <value>Container LXC; thả nó lên một thiết bị, một vùng hoặc một nhóm</value>
   </data>
@@ -3812,6 +3815,9 @@
   </data>
   <data name="Type DHCP as the IP to switch it on, or use the switch in the panel." xml:space="preserve">
     <value>Nhập DHCP vào ô IP để bật, hoặc dùng công tắc trong bảng điều khiển.</value>
+  </data>
+  <data name="Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one." xml:space="preserve">
+    <value>Hàng trên ở trên cùng, hàng dưới ở dưới cùng. Liên kết tới thẻ ở phía bên kia sẽ đi vòng quanh thẻ này.</value>
   </data>
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>

@@ -551,11 +551,22 @@ internal sealed class DeviceRenderer(Draw d)
                 {
                     Jack = new Rect(cx - jw / 2, jackY + row * JackRowPitch, jw, JackH),
                     Below = below,
+                    LeavesUp = rows == 2 && n.PortRowSides ? row == 0 : null,
                 };
             }
             px += cols * (jw + 10);
             start += count;
         }
+        // links that leave on the side of their row: nothing to keep apart, so each meets the edge in line with its jack. Two
+        // jacks whose links can still come from one side keep their lanes: a bond (its cables stay together), a route by hand
+        if (rows == 2 && n.PortRowSides)
+            foreach (var column in jacks.GroupBy(j => j.Cx))
+            {
+                var links = column.Select(j => Ctx.Project.LinkAt(n.Id, j.Port.Id)).OfType<Link>().ToList();
+                if (links.Any(l => l.Manual) || (links.Count == 2 && links[0].Bond is { } bond && bond == links[1].Bond)) continue;
+                foreach (var j in column)
+                    ports[j.Port.Id] = ports[j.Port.Id] with { Top = new Pt(j.Cx, Tab), Bottom = new Pt(j.Cx, 0) };
+            }
         // Outline only matching ends. A reordered or incomplete panel must not imply false pairs.
         if (n.Template == "patch-panel" && rows == 2)
         {

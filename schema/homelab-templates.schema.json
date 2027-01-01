@@ -450,6 +450,10 @@
                       null
                     ]
                   },
+                  "portRowSides": {
+                    "description": "With two rows: links from the upper row leave the card at the top, links from the lower row at the bottom, so each link shows which row its port is in (a link to a card on the other side goes around the card). Routes made by hand stay as they are.",
+                    "type": "boolean"
+                  },
                   "jackColors": {
                     "description": "Patch panel jack colours only. Missing means VLAN. Cable styling is independent.",
                     "enum": [

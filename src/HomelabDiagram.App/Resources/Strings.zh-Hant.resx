@@ -1911,6 +1911,9 @@
   <data name="LAN-only badge" xml:space="preserve">
     <value>僅 LAN 徽章</value>
   </data>
+  <data name="Links leave on the side of their row" xml:space="preserve">
+    <value>連結從所在排的一側引出</value>
+  </data>
   <data name="LXC container; drop it on a device, a zone or a group" xml:space="preserve">
     <value>LXC 容器；將其拖放到裝置、分區或群組上</value>
   </data>
@@ -3812,6 +3815,9 @@
   </data>
   <data name="Type DHCP as the IP to switch it on, or use the switch in the panel." xml:space="preserve">
     <value>在 IP 中輸入 DHCP 即可開啟，或使用面板中的開關。</value>
+  </data>
+  <data name="Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one." xml:space="preserve">
+    <value>上排從頂部引出，下排從底部引出。連到另一側卡片的連結會繞過此卡片。</value>
   </data>
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
