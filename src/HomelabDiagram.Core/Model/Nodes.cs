@@ -180,6 +180,11 @@ public sealed record DeviceNode : Node
     public int? PortRows { get; init; }
     /// <summary>With two rows, how the ports fill them, each run of one port type by itself. Missing: down the columns.</summary>
     public PortOrder? PortOrder { get; init; }
+    /// <summary>With two rows: links from the upper row leave the card at the top, links from the lower row at the bottom, so
+    /// each link shows which row its port is in (a link to a card on the other side goes around the card). Routes made by hand
+    /// stay as they are.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PortRowSides { get; init; }
     /// <summary>Patch panel jack colours only. Missing means VLAN. Cable styling is independent.</summary>
     public JackColorMode? JackColors { get; init; }
     public ImmutableList<HardwareItem> Hardware { get; init; } = [];

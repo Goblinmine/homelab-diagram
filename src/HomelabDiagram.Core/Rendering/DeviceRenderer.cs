@@ -551,6 +551,7 @@ internal sealed class DeviceRenderer(Draw d)
                 {
                     Jack = new Rect(cx - jw / 2, jackY + row * JackRowPitch, jw, JackH),
                     Below = below,
+                    LeavesUp = rows == 2 && n.PortRowSides ? row == 0 : null,
                 };
             }
             px += cols * (jw + 10);

@@ -516,8 +516,9 @@ public static class LinkRouter
             // a port: up or down out of it, like a cable
             var top = l.Abs(an.Top);
             var bottom = l.Abs(an.Bottom);
-            yield return new Approach(top, PortSide.Top, [top, top with { Y = top.Y - Gap }], Dir.Up, 0, false);
-            yield return new Approach(bottom, PortSide.Bottom, [bottom, bottom with { Y = bottom.Y + Gap }], Dir.Down, 0, false);
+            // (a jack whose links leave on the side of its row: only out of that edge)
+            if (an.LeavesUp != false) yield return new Approach(top, PortSide.Top, [top, top with { Y = top.Y - Gap }], Dir.Up, 0, false);
+            if (an.LeavesUp != true) yield return new Approach(bottom, PortSide.Bottom, [bottom, bottom with { Y = bottom.Y + Gap }], Dir.Down, 0, false);
             yield break;
         }
         var r = e.Box;

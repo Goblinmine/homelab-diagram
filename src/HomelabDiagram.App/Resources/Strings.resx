@@ -2043,6 +2043,9 @@
   <data name="Links are drawn in the diagram: change them there." xml:space="preserve">
     <value>Links are drawn in the diagram: change them there.</value>
   </data>
+  <data name="Links leave on the side of their row" xml:space="preserve">
+    <value>Links leave on the side of their row</value>
+  </data>
   <data name="Listed the port forwards in the card &quot;Open to the internet&quot; only: the file has no internet section to draw them from." xml:space="preserve">
     <value>Listed the port forwards in the card "Open to the internet" only: the file has no internet section to draw them from.</value>
   </data>
@@ -3881,6 +3884,9 @@
   </data>
   <data name="Upload an image…" xml:space="preserve">
     <value>Upload an image…</value>
+  </data>
+  <data name="Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one." xml:space="preserve">
+    <value>Upper row at the top, lower row at the bottom. A link to a card on the other side goes around this one.</value>
   </data>
   <data name="Usable" xml:space="preserve">
     <value>Usable</value>

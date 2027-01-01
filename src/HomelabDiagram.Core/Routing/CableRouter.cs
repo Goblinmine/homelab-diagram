@@ -150,6 +150,11 @@ public static class CableRouter
         public required NodeLayout UpperNode, LowerNode;
         public required bool Swapped;             // upper is the cable's B end
         public required bool U;                   // both ends exit on the same side (side by side, or two ports of one card)
+        // an end whose port's links leave at the other edge than this shape uses (PortAnchor.LeavesUp): the way from the port
+        // round its card to Upper or Lower, which is then a point beside the card, level with the edge the shape uses
+        public List<Pt>? UpperWrap, LowerWrap;
+        public LinkEnd? UpperPort, LowerPort;     // … and the end at the port itself
+        public bool Free;                         // no room for that way round: each end as its port has it, by the grid
         public bool Under => U && !Upper.FromAbove;   // … at the bottom: the route runs below the cards, else above them
         public bool OneCard => ReferenceEquals(UpperNode, LowerNode);
         public double Lane;
@@ -181,19 +186,29 @@ public static class CableRouter
                 UpperNode = swapped ? lb : la,
                 LowerNode = swapped ? la : lb,
             };
+            // ports whose links leave on the side of their row (not a route made by hand, nor a bond's other cables, which
+            // stay with its first one): a loop takes that side
+            var fixedEnds = !Hand(c) && !followers.Contains(c.Id);
+            var (fa, fb) = fixedEnds ? (pa.LeavesUp, pb.LeavesUp) : (null, null);
+            bool Over(bool natural) => fa is { } f && (fb is null || fb == f) ? f : fa is null && fb is { } g ? g : natural;
             // two ports of one card: a loop outside the card, over its top when both jacks sit in a port row at the top, else under it
-            if (ReferenceEquals(la, lb)) pending.Add(pa.OnRow && pb.OnRow && !pa.Below && !pb.Below ? Make(aTop, bTop, false, true) : Make(aBot, bBot, false, true));
+            if (ReferenceEquals(la, lb)) pending.Add(Over(pa.OnRow && pb.OnRow && !pa.Below && !pb.Below) ? Make(aTop, bTop, false, true) : Make(aBot, bBot, false, true));
             else if (lb.Y >= la.Y + la.Height - 1 || bTop.Point.Y > aBot.Point.Y + 30) pending.Add(Make(aBot, bTop, false, false));
             else if (la.Y >= lb.Y + lb.Height - 1 || aTop.Point.Y > bBot.Point.Y + 30) pending.Add(Make(bBot, aTop, true, false));
             // side by side: over the top, or under the bottom when both jacks sit in a port row at the bottom
-            else if (pa.Below && pb.Below) pending.Add(Make(aBot, bBot, false, true));
-            else pending.Add(Make(aTop, bTop, false, true));
+            else pending.Add(Over(!(pa.Below && pb.Below)) ? Make(aTop, bTop, false, true) : Make(aBot, bBot, false, true));
+            if (!fixedEnds) continue;
+            // … and an end the shape has on the other edge goes round its card (see WrapEnds)
+            var x = pending[^1];
+            if (x.UpperAnchor.LeavesUp is { } up && up != x.Upper.FromAbove) x.UpperPort = x.Swapped ? (up ? bTop : bBot) : (up ? aTop : aBot);
+            if (x.LowerAnchor.LeavesUp is { } low && low != x.Lower.FromAbove) x.LowerPort = x.Swapped ? (low ? aTop : aBot) : (low ? bTop : bBot);
         }
 
-        SlideEdgePorts(pending.Where(x => !Hand(x.Cable) && !followers.Contains(x.Cable.Id)).ToList());
-        AssignLanes(pending.Where(x => !Hand(x.Cable)).ToList());
-
         var obstacles = layouts.Values.Where(n => n.Node is not AreaNode).Select(n => (n.Node.Id, Rect: n.Bounds.Inflate(6))).ToList();
+        var under = WrapEnds(pending, obstacles);
+        SlideEdgePorts(pending.Where(x => !Hand(x.Cable) && !followers.Contains(x.Cable.Id)).ToList());
+        AssignLanes(pending.Where(x => !Hand(x.Cable) && !x.Free).ToList(), under);
+
         var occupied = new List<(Pt A, Pt B)>();
         var result = new List<RoutedLink>();
         // manual routes first (they are fixed), then the auto routes, innermost lanes first
@@ -216,7 +231,12 @@ public static class CableRouter
             {
                 var blockers = obstacles.Where(o => o.Id != x.Upper.NodeId && o.Id != x.Lower.NodeId).Select(o => o.Rect).ToList();
                 var best = Best(x, blockers, occupied);
+                // round the cards of ends that leave on the side of their row, and those ends at their ports
+                if (x.UpperWrap is not null || x.LowerWrap is not null)
+                    best = Clean([.. x.UpperWrap ?? [], .. best, .. Enumerable.Reverse(x.LowerWrap ?? [])]);
                 pts = x.Swapped ? [.. Enumerable.Reverse(best)] : best;
+                var (upper, lower) = (x.UpperPort ?? x.Upper, x.LowerPort ?? x.Lower);
+                (a, b) = x.Swapped ? (lower, upper) : (upper, lower);
             }
             for (var i = 0; i < pts.Count - 1; i++) occupied.Add((pts[i], pts[i + 1]));
             result.Add(new RoutedLink(x.Cable, pts, a, b));
@@ -636,6 +656,83 @@ public static class CableRouter
         return true;
     }
 
+    // ---------------------------------------------------------------- ends that leave on the side of their row
+
+    /// <summary>
+    /// The ends whose port's links leave at the other edge of their card than the route's shape uses (an upper row's port and
+    /// a card below): each leaves its port at its own edge, turns to the nearer side of its card for the other end and runs
+    /// past the card there, to a point level with the edge the shape uses; the route goes on from that point as from a port
+    /// there. The ways round one card nest, a port nearer the card's side turning closer to the card, so they don't cross.
+    /// Where other cards leave no room for that, even with the lanes closer together, the whole route is found on the grid.
+    /// </summary>
+    /// <returns>Per card, how many lanes under its bottom edge those ways (and the loops there) take.</returns>
+    private static Dictionary<string, int> WrapEnds(List<Pending> pending, List<(string Id, Rect Rect)> obstacles)
+    {
+        var under = new Dictionary<string, int>();
+        // the lanes beside a card are shared by the ways round from its top and from its bottom
+        var beside = new Dictionary<(NodeLayout, bool Left), int>();
+        var ends = pending.SelectMany(x => new[] { (X: x, Upper: true, Port: x.UpperPort), (X: x, Upper: false, Port: x.LowerPort) })
+            .Where(e => e.Port is not null)
+            .Select(e => (e.X, e.Upper, Port: e.Port!.Value, Node: e.Upper ? e.X.UpperNode : e.X.LowerNode, Other: e.Upper ? e.X.Lower : e.X.Upper)).ToList();
+        foreach (var grp in ends.GroupBy(e => (e.Node, e.Port.FromAbove)).OrderBy(g => g.Key.FromAbove ? 0 : 1))
+        {
+            var (node, up) = grp.Key;
+            var card = node.Bounds;
+            // past the left or the right side of the card: the shorter way to the other end
+            var sided = grp.Select(e =>
+            {
+                var (px, ox) = (e.Port.Point.X, e.Other.Point.X);
+                return (E: e, Left: px - card.X + Math.Abs(card.X - ox) <= card.Right - px + Math.Abs(card.Right - ox));
+            }).ToList();
+            var left = sided.Where(s => s.Left).OrderBy(s => s.E.Port.Point.X).Select(s => s.E).ToList();
+            var right = sided.Where(s => !s.Left).OrderByDescending(s => s.E.Port.Point.X).Select(s => s.E).ToList();
+            // the lanes along the edge: past those of the loops that leave the card there; the two sides' lanes apart where
+            // their runs along the edge would meet
+            var loops = pending.Count(x => x.U && x.Upper.FromAbove == up && x.UpperPort is null && x.LowerPort is null
+                && (ReferenceEquals(x.UpperNode, node) || ReferenceEquals(x.LowerNode, node)));
+            var first = up ? Math.Max(loops, 1) : loops;   // at the top: above the card's tab
+            var meet = left.Count > 0 && right.Count > 0 && left[^1].Port.Point.X > right[^1].Port.Point.X;
+            var others = obstacles.Where(o => o.Id != node.Node.Id).Select(o => o.Rect).ToList();
+            var (leftFrom, rightFrom) = (beside.GetValueOrDefault((node, true)), beside.GetValueOrDefault((node, false)));
+            List<Pt> Way(LinkEnd port, bool toLeft, int side, int edge, double gap)
+            {
+                var y = up ? port.Point.Y - UGap - edge * gap : port.Point.Y + UGap + edge * gap;
+                var x = toLeft ? card.X - Clear - (leftFrom + side) * gap : card.Right + Clear + (rightFrom + side) * gap;
+                return [port.Point, new Pt(port.Point.X, y), new Pt(x, y), new Pt(x, port.Opposite!.Value.Y)];
+            }
+            var ways = new List<((Pending X, bool Upper, LinkEnd Port, NodeLayout Node, LinkEnd Other) E, List<Pt> Pts)>();
+            foreach (var gap in new[] { LaneGap, 12.0, 8.0 })
+            {
+                ways = [.. left.Select((e, i) => (e, Way(e.Port, true, i, first + i, gap))),
+                        .. right.Select((e, i) => (e, Way(e.Port, false, i, first + i + (meet ? left.Count : 0), gap)))];
+                if (!ways.Any(w => Hits(w.Pts, others))) break;
+            }
+            beside[(node, true)] = leftFrom + left.Count;
+            beside[(node, false)] = rightFrom + right.Count;
+            if (!up) under[node.Node.Id] = first + (meet ? left.Count + right.Count : Math.Max(left.Count, right.Count));
+            foreach (var (e, pts) in ways)
+            {
+                if (e.X.Free || Hits(pts, others))
+                {
+                    // no room beside the card: both ends at their ports, on their own edges
+                    e.X.Free = true;
+                    e.X.Upper = e.X.UpperPort ?? e.X.Upper;
+                    e.X.Lower = e.X.LowerPort ?? e.X.Lower;
+                    continue;
+                }
+                var end = new LinkEnd(pts[^1], !up, false, e.Port.NodeId);
+                if (e.Upper) (e.X.Upper, e.X.UpperWrap) = (end, pts);
+                else (e.X.Lower, e.X.LowerWrap) = (end, pts);
+            }
+        }
+        // a route found on the grid has no ways round of its own
+        foreach (var x in pending.Where(x => x.Free)) (x.UpperWrap, x.LowerWrap) = (null, null);
+        return under;
+    }
+
+    private static bool Hits(List<Pt> pts, List<Rect> cards) =>
+        Enumerable.Range(0, pts.Count - 1).Any(i => cards.Any(r => SegmentHits(pts[i], pts[i + 1], r)));
+
     // ---------------------------------------------------------------- edge ports slide towards their peer
 
     private static void SlideEdgePorts(List<Pending> list)
@@ -679,7 +776,8 @@ public static class CableRouter
 
     // ---------------------------------------------------------------- lanes (preferred channel per cable)
 
-    private static void AssignLanes(List<Pending> list)
+    /// <param name="under">Per card, the lanes under its bottom edge that are taken (see <see cref="WrapEnds"/>).</param>
+    private static void AssignLanes(List<Pending> list, Dictionary<string, int> under)
     {
         foreach (var grp in list.GroupBy(x => (x.Upper.NodeId, x.U, x.Under)))
         {
@@ -697,7 +795,7 @@ public static class CableRouter
             var lanes = left.Concat(right).ToList();
             foreach (var s in straight) s.Lane = (s.Upper.Point.Y + s.Lower.Point.Y) / 2;
             if (lanes.Count == 0) continue;
-            var top = lanes.Min(x => x.Upper.Point.Y);
+            var top = lanes.Min(x => x.Upper.Point.Y) + under.GetValueOrDefault(grp.Key.NodeId) * LaneGap;
             var bottom = lanes.Min(x => x.Lower.Point.Y);
             var gap = lanes.Count > 1 ? Math.Min(LaneGap, Math.Max(6, (bottom - top - 2 * FirstLane) / (lanes.Count - 1))) : 0;
             for (var i = 0; i < lanes.Count; i++)
@@ -720,6 +818,7 @@ public static class CableRouter
     {
         var a = x.Upper.Point;
         var b = x.Lower.Point;
+        if (x.Free) return Around(x, a, b, blockers, occupied) ?? Clean([a, new Pt(a.X, (a.Y + b.Y) / 2), new Pt(b.X, (a.Y + b.Y) / 2), b]);
         var candidates = new List<List<Pt>>();
 
         if (x.U)
@@ -783,10 +882,12 @@ public static class CableRouter
         var lower = x.LowerNode.Bounds.Inflate(6);
         var walls = new List<Rect>(blockers) { upper };
         if (!ReferenceEquals(x.UpperNode, x.LowerNode)) walls.Add(lower);
-        // out of each port to just past its card's edge: the upper one down, into the lower one from above (side by side: both up, or both down)
-        var from = x.U && !x.Under ? a with { Y = Math.Min(a.Y - 24, upper.Y - 12) } : a with { Y = Math.Max(a.Y + 24, upper.Bottom + 12) };
-        var to = x.Under ? b with { Y = Math.Max(b.Y + 24, lower.Bottom + 12) } : b with { Y = Math.Min(b.Y - 24, lower.Y - 12) };
-        var mid = OrthoGrid.Find(from, x.U && !x.Under ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, to, x.Under ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, walls, Clear, occupied,
+        // out of each port to just past its card's edge, on the side the end is on: the upper one down, into the lower one
+        // from above (side by side: both up, or both down)
+        var (up, above) = (x.Upper.FromAbove, x.Lower.FromAbove);
+        var from = up ? a with { Y = Math.Min(a.Y - 24, upper.Y - 12) } : a with { Y = Math.Max(a.Y + 24, upper.Bottom + 12) };
+        var to = above ? b with { Y = Math.Min(b.Y - 24, lower.Y - 12) } : b with { Y = Math.Max(b.Y + 24, lower.Bottom + 12) };
+        var mid = OrthoGrid.Find(from, up ? OrthoGrid.Heading.Up : OrthoGrid.Heading.Down, to, above ? OrthoGrid.Heading.Down : OrthoGrid.Heading.Up, walls, Clear, occupied,
             new OrthoGrid.Costs(Bend: 30, Beside: 4, Near: 3, Crossing: 25));
         return mid is null ? null : Clean([a, .. mid, b]);
     }
