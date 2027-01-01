@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using HomelabDiagram.Core.Commands;
 using HomelabDiagram.Core.Import;
@@ -22,12 +23,16 @@ public sealed record Selection(IReadOnlySet<string> Nodes, string? Cable)
     public string? Single => Nodes.Count == 1 ? Nodes.First() : null;
 }
 
+// Drafts survive a change of selection, but never enter project files or undo history.
+internal sealed record ConnectionDraft(ImmutableList<DeviceConnection> Entries, int Index, DeviceConnection Entry, string Port);
+
 /// <summary>
 /// The open project: undo history, current layout, selection and the redaction preview.
 /// Every change goes through <see cref="Dispatch"/> (or Preview/Commit for drags).
 /// </summary>
 public sealed class EditorState
 {
+    internal Dictionary<string, ConnectionDraft> ConnectionDrafts { get; } = new();
     private readonly LayoutCache _cache = new();
     private static readonly ConditionalWeakTable<SvgEl, string> Markup = new();
 
@@ -162,6 +167,8 @@ public sealed class EditorState
     private void AfterLayout()
     {
         PruneSelection();
+        foreach (var id in ConnectionDrafts.Keys)
+            if (Project.Find(id) is not DeviceNode) ConnectionDrafts.Remove(id);
         Version++;
         ProjectChanged?.Invoke();
         Changed?.Invoke();
@@ -233,6 +240,7 @@ public sealed class EditorState
         // only now: the project before keeps its handler until the new one is drawn
         before.Changed -= OnHistoryChanged;
         next.Changed += OnHistoryChanged;
+        ConnectionDrafts.Clear();
         FileName = fileName;
         Selection = Selection.Empty;
         LastInfo = null;

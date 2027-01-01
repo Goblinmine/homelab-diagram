@@ -140,7 +140,8 @@ public sealed class LayoutCache
     /// itself), the link only in an unredacted export, so editing them (the inventory's tags, bulk edits, locking) doesn't draw
     /// the card again.</summary>
     private static Node Drawn(Node n, RenderOptions o) =>
-        n with { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url, Locked = false };
+        (n is DeviceNode { Connections: not null } d ? d with { Connections = null } : n) with
+        { X = null, Y = null, Notes = null, Tags = null, Url = o.Editor || o.Redacted ? null : n.Url, Locked = false };
 
     private static List<object?> KeyFor(Project p, Node n, RenderOptions o)
     {

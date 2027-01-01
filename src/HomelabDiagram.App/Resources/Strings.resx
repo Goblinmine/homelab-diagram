@@ -237,6 +237,9 @@
   <data name="Add a power, Wi-Fi, tunnel or flow link" xml:space="preserve">
     <value>Add a power, Wi-Fi, tunnel or flow link</value>
   </data>
+  <data name="Add a shortcut to a service on this device." xml:space="preserve">
+    <value>Add a shortcut to a service on this device.</value>
+  </data>
   <data name="Add a tag" xml:space="preserve">
     <value>Add a tag</value>
   </data>
@@ -266,6 +269,9 @@
   </data>
   <data name="Add box" xml:space="preserve">
     <value>Add box</value>
+  </data>
+  <data name="Add connection" xml:space="preserve">
+    <value>Add connection</value>
   </data>
   <data name="Add container" xml:space="preserve">
     <value>Add container</value>
@@ -729,6 +735,9 @@
   <data name="Chip" xml:space="preserve">
     <value>Chip</value>
   </data>
+  <data name="Choose Add connection, select a type and check the suggested port. Use the device address or enter a hostname or IP address under Host override." xml:space="preserve">
+    <value>Choose Add connection, select a type and check the suggested port. Use the device address or enter a hostname or IP address under Host override.</value>
+  </data>
   <data name="Choose a card or chip" xml:space="preserve">
     <value>Choose a card or chip</value>
   </data>
@@ -870,6 +879,15 @@
   <data name="Connecting…" xml:space="preserve">
     <value>Connecting…</value>
   </data>
+  <data name="Connection settings are saved in the project. Keep passwords and tokens out of URLs." xml:space="preserve">
+    <value>Connection settings are saved in the project. Keep passwords and tokens out of URLs.</value>
+  </data>
+  <data name="Connections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Connections changed. Cancel this edit and reopen the entry." xml:space="preserve">
+    <value>Connections changed. Cancel this edit and reopen the entry.</value>
+  </data>
   <data name="Console" xml:space="preserve">
     <value>Console</value>
   </data>
@@ -897,6 +915,9 @@
   <data name="Copied {0}." xml:space="preserve">
     <value>Copied {0}.</value>
   </data>
+  <data name="Copied." xml:space="preserve">
+    <value>Copied.</value>
+  </data>
   <data name="Copied. Paste it into a spreadsheet." xml:space="preserve">
     <value>Copied. Paste it into a spreadsheet.</value>
   </data>
@@ -917,6 +938,9 @@
   </data>
   <data name="Could not add the image ({0})." xml:space="preserve">
     <value>Could not add the image ({0}).</value>
+  </data>
+  <data name="Could not copy to the clipboard." xml:space="preserve">
+    <value>Could not copy to the clipboard.</value>
   </data>
   <data name="Could not download “{0}”. Check your connection and try again." xml:space="preserve">
     <value>Could not download “{0}”. Check your connection and try again.</value>
@@ -1119,6 +1143,9 @@
   <data name="Device" xml:space="preserve">
     <value>Device</value>
   </data>
+  <data name="Device address" xml:space="preserve">
+    <value>Device address</value>
+  </data>
   <data name="Device, zone or group name, IP…" xml:space="preserve">
     <value>Device, zone or group name, IP…</value>
   </data>
@@ -1173,6 +1200,9 @@
   <data name="Dismiss" xml:space="preserve">
     <value>Dismiss</value>
   </data>
+  <data name="Display name" xml:space="preserve">
+    <value>Display name</value>
+  </data>
   <data name="Docker container" xml:space="preserve">
     <value>Docker container</value>
   </data>
@@ -1208,6 +1238,9 @@
   </data>
   <data name="Download" xml:space="preserve">
     <value>Download</value>
+  </data>
+  <data name="Download RDP file for {0}" xml:space="preserve">
+    <value>Download RDP file for {0}</value>
   </data>
   <data name="Download it" xml:space="preserve">
     <value>Download it</value>
@@ -1272,6 +1305,9 @@
   <data name="Edit SSIDs" xml:space="preserve">
     <value>Edit SSIDs</value>
   </data>
+  <data name="Edit connection {0}" xml:space="preserve">
+    <value>Edit connection {0}</value>
+  </data>
   <data name="Edit label" xml:space="preserve">
     <value>Edit label</value>
   </data>
@@ -1334,6 +1370,15 @@
   </data>
   <data name="Ends" xml:space="preserve">
     <value>Ends</value>
+  </data>
+  <data name="Enter a hostname or IP address without a port or scheme." xml:space="preserve">
+    <value>Enter a hostname or IP address without a port or scheme.</value>
+  </data>
+  <data name="Enter a name without control characters." xml:space="preserve">
+    <value>Enter a name without control characters.</value>
+  </data>
+  <data name="Enter a port from 1 to 65535." xml:space="preserve">
+    <value>Enter a port from 1 to 65535.</value>
   </data>
   <data name="Enter a whole number from {0} to {1}." xml:space="preserve">
     <value>Enter a whole number from {0} to {1}.</value>
@@ -1557,6 +1602,9 @@
   <data name="Give it a name first." xml:space="preserve">
     <value>Give it a name first.</value>
   </data>
+  <data name="Give the shortcut a name and choose Save connection. Repeat for each service, even if several use the same type. For example, add HTTP twice for Grafana on port 3000 and Prometheus on port 9090." xml:space="preserve">
+    <value>Give the shortcut a name and choose Save connection. Repeat for each service, even if several use the same type. For example, add HTTP twice for Grafana on port 3000 and Prometheus on port 9090.</value>
+  </data>
   <data name="Gives the box the network's colour" xml:space="preserve">
     <value>Gives the box the network's colour</value>
   </data>
@@ -1626,6 +1674,9 @@
   <data name="Host" xml:space="preserve">
     <value>Host</value>
   </data>
+  <data name="Host override" xml:space="preserve">
+    <value>Host override</value>
+  </data>
   <data name="Host part" xml:space="preserve">
     <value>Host part</value>
   </data>
@@ -1637,6 +1688,9 @@
   </data>
   <data name="How many" xml:space="preserve">
     <value>How many</value>
+  </data>
+  <data name="How to set up connections" xml:space="preserve">
+    <value>How to set up connections</value>
   </data>
   <data name="Hypervisor host; holds VMs, containers and zones" xml:space="preserve">
     <value>Hypervisor host; holds VMs, containers and zones</value>
@@ -1889,6 +1943,9 @@
   </data>
   <data name="Layout" xml:space="preserve">
     <value>Layout</value>
+  </data>
+  <data name="Leave blank to follow the device address." xml:space="preserve">
+    <value>Leave blank to follow the device address.</value>
   </data>
   <data name="Leave empty for a network without VLAN tagging" xml:space="preserve">
     <value>Leave empty for a network without VLAN tagging</value>
@@ -2168,6 +2225,12 @@
   </data>
   <data name="Move {0}" xml:space="preserve">
     <value>Move {0}</value>
+  </data>
+  <data name="Move {0} down" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="Move {0} up" xml:space="preserve">
+    <value>Move {0} up</value>
   </data>
   <data name="Move “{0}” to…" xml:space="preserve">
     <value>Move “{0}” to…</value>
@@ -2462,6 +2525,9 @@
   </data>
   <data name="Open project…" xml:space="preserve">
     <value>Open project…</value>
+  </data>
+  <data name="Open saved link" xml:space="preserve">
+    <value>Open saved link</value>
   </data>
   <data name="Open the link" xml:space="preserve">
     <value>Open the link</value>
@@ -2805,6 +2871,12 @@
   <data name="Put {0} rows on {1}." xml:space="preserve">
     <value>Put {0} rows on {1}.</value>
   </data>
+  <data name="RDP file" xml:space="preserve">
+    <value>RDP file</value>
+  </data>
+  <data name="RDP uses port 3389 by default. Each click downloads an .rdp file. Open it with Remote Desktop Connection on Windows or a compatible client on your computer. Check the destination before signing in." xml:space="preserve">
+    <value>RDP uses port 3389 by default. Each click downloads an .rdp file. Open it with Remote Desktop Connection on Windows or a compatible client on your computer. Check the destination before signing in.</value>
+  </data>
   <data name="Rack" xml:space="preserve">
     <value>Rack</value>
   </data>
@@ -3030,11 +3102,17 @@
   <data name="Save changes first?" xml:space="preserve">
     <value>Save changes first?</value>
   </data>
+  <data name="Save connection" xml:space="preserve">
+    <value>Save connection</value>
+  </data>
   <data name="Save file" xml:space="preserve">
     <value>Save file</value>
   </data>
   <data name="Save project" xml:space="preserve">
     <value>Save project</value>
+  </data>
+  <data name="Save the connection, then click its name to download an .rdp file. Open it in a Remote Desktop client and sign in there." xml:space="preserve">
+    <value>Save the connection, then click its name to download an .rdp file. Open it in a Remote Desktop client and sign in there.</value>
   </data>
   <data name="Save the list as CSV or Markdown (Ctrl+E)" xml:space="preserve">
     <value>Save the list as CSV or Markdown (Ctrl+E)</value>
@@ -3140,6 +3218,9 @@
   </data>
   <data name="Set Reachable from to {0}." xml:space="preserve">
     <value>Set Reachable from to {0}.</value>
+  </data>
+  <data name="Set a device address or host" xml:space="preserve">
+    <value>Set a device address or host</value>
   </data>
   <data name="Set a field" xml:space="preserve">
     <value>Set a field</value>
@@ -3413,6 +3494,12 @@
   </data>
   <data name="Take them out of {0}" xml:space="preserve">
     <value>Take them out of {0}</value>
+  </data>
+  <data name="Telnet is unencrypted. Use SSH when possible. {0}" xml:space="preserve">
+    <value>Telnet is unencrypted. Use SSH when possible. {0}</value>
+  </data>
+  <data name="Telnet sends data in plain text. Prefer SSH." xml:space="preserve">
+    <value>Telnet sends data in plain text. Prefer SSH.</value>
   </data>
   <data name="Template “{0}” can't be read: {1}" xml:space="preserve">
     <value>Template “{0}” can't be read: {1}</value>
@@ -3729,6 +3816,9 @@
   <data name="UPS" xml:space="preserve">
     <value>UPS</value>
   </data>
+  <data name="URL path" xml:space="preserve">
+    <value>URL path</value>
+  </data>
   <data name="Under the hardware and services" xml:space="preserve">
     <value>Under the hardware and services</value>
   </data>
@@ -3807,6 +3897,15 @@
   <data name="Use CIDR notation, e.g. 192.168.1.0/24" xml:space="preserve">
     <value>Use CIDR notation, e.g. 192.168.1.0/24</value>
   </data>
+  <data name="Use Copy to get the address or SSH command. Click a shortcut here or right-click the device to open it. HTTP and HTTPS open in a new tab. SSH, VNC and Telnet need an app registered for that link type on your computer." xml:space="preserve">
+    <value>Use Copy to get the address or SSH command. Click a shortcut here or right-click the device to open it. HTTP and HTTPS open in a new tab. SSH, VNC and Telnet need an app registered for that link type on your computer.</value>
+  </data>
+  <data name="Use a path such as /dashboard without backslashes or a leading double slash." xml:space="preserve">
+    <value>Use a path such as /dashboard without backslashes or a leading double slash.</value>
+  </data>
+  <data name="Use letters, digits, dots, underscores or hyphens. Do not start with a hyphen." xml:space="preserve">
+    <value>Use letters, digits, dots, underscores or hyphens. Do not start with a hyphen.</value>
+  </data>
   <data name="Use network" xml:space="preserve">
     <value>Use network</value>
   </data>
@@ -3824,6 +3923,9 @@
   </data>
   <data name="Used by {0} ports, cards and links" xml:space="preserve">
     <value>Used by {0} ports, cards and links</value>
+  </data>
+  <data name="Username" xml:space="preserve">
+    <value>Username</value>
   </data>
   <data name="Uses each SSID's redacted name" xml:space="preserve">
     <value>Uses each SSID's redacted name</value>
@@ -4052,6 +4154,9 @@
   </data>
   <data name="cards can't be inside each other: {0}" xml:space="preserve">
     <value>cards can't be inside each other: {0}</value>
+  </data>
+  <data name="check the connection's host, port, username and path" xml:space="preserve">
+    <value>check the connection's host, port, username and path</value>
   </data>
   <data name="choose a range from 1 to {0} for outlet group “{1}”" xml:space="preserve">
     <value>choose a range from 1 to {0} for outlet group “{1}”</value>

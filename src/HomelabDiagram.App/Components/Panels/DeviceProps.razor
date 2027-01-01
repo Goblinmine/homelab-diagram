@@ -42,6 +42,10 @@
 </section>
 <InterfaceList Node="d" Changed="v => Set(d, d with { Interfaces = v.IsEmpty ? null : v })" />
 }
+@if (Shown("connections", HasConnections(d)))
+{
+    <DeviceConnections Device="d" @key="d.Id" />
+}
 <section class="panel-section">
     <h3>@L["Network"]</h3>
     <SelectField Label="@L["Network"]" Value="@d.Vlan" Options="VlanOptions" AllowEmpty Hint="@L["Colours the border and the address"]"
@@ -333,6 +337,8 @@
     private bool _all;
 
     /// <summary>A section shows unless the type hides it; a hidden one still shows when it holds something, or with Show all options.</summary>
+    private bool HasConnections(DeviceNode d) => d.Connections is { Count: > 0 } || d.Url != null || State.ConnectionDrafts.ContainsKey(d.Id);
+
     private bool Shown(string key, bool hasContent) => _all || hasContent || !_hidden.Contains(key);
 
     /// <summary>The sections hidden right now (hidden by the type and empty), in the form's order, for Show all options' summary.</summary>
@@ -343,6 +349,7 @@
             "model" => d.Model is not null,
             "members" => d.Members is { Count: > 0 } || !d.IsCluster,   // only a cluster has nodes to pick
             "address" => d.Ip is not null || d.Dhcp || !d.Nics.IsEmpty || d.Host is not null || d.Internal is not null || d.Os is not null || d.Config is not null,
+            "connections" => HasConnections(d),
             "ports" => d.Ports.Count > 0 || d.ShowPortRow,
             "wifi" => d.Ssids.Count > 0,
             "hardware" => d.Hardware.Count > 0,
@@ -353,11 +360,11 @@
         return [.. SectionOrder.Where(k => _hidden.Contains(k) && !Has(k))];
     }
 
-    private static readonly string[] SectionOrder = ["model", "members", "address", "ports", "wifi", "hardware", "services", "items"];
+    private static readonly string[] SectionOrder = ["model", "members", "address", "connections", "ports", "wifi", "hardware", "services", "items"];
 
     private static string SectionName(string key) => key switch
     {
-        "model" => N("Model"), "members" => N("Nodes"), "address" => N("Address"), "ports" => N("Ports"), "wifi" => N("Wi-Fi"),
+        "model" => N("Model"), "members" => N("Nodes"), "address" => N("Address"), "connections" => N("Connections"), "ports" => N("Ports"), "wifi" => N("Wi-Fi"),
         "hardware" => N("Hardware"), "services" => N("Services"), _ => N("Inside"),
     };
 

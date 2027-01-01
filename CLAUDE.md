@@ -30,7 +30,7 @@ If the task is changing the editor rather than making a diagram, see [CONTRIBUTI
 - Translations (`Strings.<lang>.resx`): before translating a text, look up where it is used, and reuse the file's terms for the same thing. Don't reword existing translations unless the English changed or they are clearly wrong.
 - Project files carry `schemaVersion`. Adding optional fields needs no version change. When the structure changes incompatibly (rename, move, split a field), bump `Project.CurrentSchemaVersion` and add a step in `Model/ProjectMigrations.cs` that converts the previous version, with a test using an old file.
 - `dotnet test`; after model changes regenerate both schemas (project file and template file): `UPDATE_SCHEMA=1 dotnet test`.
-- The built-in templates (palette, the panel's Type, Change type) are data: `src/HomelabDiagram.Core/Templates/builtin.templates.json`. Their names, groups and descriptions are English keys for `Strings.resx`; keep their ids (cards store them in `template`). A device template's `hide` lists the panel sections that kind doesn't need (keys: `model`, `address`, `ports`, `wifi`, `hardware`, `services`, `members`, `items`; hidden, never forbidden: a section with content always shows); a place template's `place` is its kind.
+- The built-in templates (palette, the panel's Type, Change type) are data: `src/HomelabDiagram.Core/Templates/builtin.templates.json`. Their names, groups and descriptions are English keys for `Strings.resx`; keep their ids (cards store them in `template`). A device template's `hide` lists the panel sections that kind doesn't need (keys: `model`, `address`, `connections`, `ports`, `wifi`, `hardware`, `services`, `members`, `items`; hidden, never forbidden: a section with content always shows); a place template's `place` is its kind.
 - Run locally: `dotnet run --project src/HomelabDiagram.Server -- --port 4799 --no-browser`.
 
 ## The project file
@@ -132,6 +132,8 @@ An SSID has `name` (the real one), `redactedName` (shown in redacted exports) an
 ```
 
 Older files still open: the editor converts them and saves format 3 (format 1 had `"kind": "guest"` with `guestKind`, `vmid`, `apps`; format 2 had `cables` with `style`).
+
+**Device shortcuts** are optional. Set `connections` only for services the user asks for. For example, `"connections":[{"protocol":"ssh","username":"admin"},{"protocol":"https","name":"Console","port":8443,"path":"/ui"}]`. Protocols are `ssh`, `https`, `http`, `rdp`, `vnc`, `telnet`. Each entry can override the device address with `host` and the standard port with `port`. Otherwise the editor tries the IP, local name and public host in order. Use `username` only for SSH and `path` only for web links. Keep credentials out of project files. Setting the list replaces all shortcuts, so preserve existing entries when adding one. The saved `url` is independent.
 
 **Notes and details on any node** (all optional, all kinds): `notes` (free text for the owner, never drawn), `url` (web UI or docs, `http://` or `https://`), `tags` (words to find it by, e.g. `["backup", "critical"]`), `fields` (at most 30 named facts: `{ "name": "Serial", "value": "2130QWR123" }`; add `"show": true` to draw `name: value` under the OS line of a device card). Serials, MAC addresses, purchase and warranty dates, rack positions and *where* the credentials are kept go here, not into `config` or `note`, which stay the one line shown on the card. Redacted exports leave shown fields out while `redaction.fields` is true (the default).
 

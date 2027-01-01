@@ -236,6 +236,61 @@
                       "null"
                     ]
                   },
+                  "connections": {
+                    "description": "Optional shortcuts to services on this device, in display order.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "protocol": {
+                          "enum": [
+                            "ssh",
+                            "https",
+                            "http",
+                            "rdp",
+                            "vnc",
+                            "telnet"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "host": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "port": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "username": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "path": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "protocol"
+                      ]
+                    }
+                  },
                   "ip": {
                     "description": "The address alone (\"192.168.1.10\"); with dhcp a reserved or known one, or missing.",
                     "type": [
@@ -528,7 +583,7 @@
                     }
                   },
                   "hide": {
-                    "description": "Sections of the panel this kind of device doesn't need, hidden until \"Show all options\" (set by its template; a section that holds something always shows): model, address, ports, wifi, hardware, services, members, items (what runs inside it). Missing: the template's list. Nothing is forbidden: the card can still hold all of it.",
+                    "description": "Sections of the panel this kind of device doesn't need, hidden until \"Show all options\" (set by its template; a section that holds something always shows): model, address, connections, ports, wifi, hardware, services, members, items (what runs inside it). Missing: the template's list. Nothing is forbidden: the card can still hold all of it.",
                     "type": [
                       "array",
                       "null"

@@ -138,6 +138,8 @@ public sealed record DeviceNode : Node
     public string Type { get; init; } = "device";
     /// <summary>Full model name; null = custom build.</summary>
     public string? Model { get; init; }
+    /// <summary>Optional shortcuts to services on this device, in display order.</summary>
+    public ImmutableList<DeviceConnection>? Connections { get; init; }
     /// <summary>The address alone ("192.168.1.10"); with dhcp a reserved or known one, or missing.</summary>
     public string? Ip { get; init; }
     /// <summary>More network interfaces than the main address (ip), each with its own address: one line each on the card.</summary>
@@ -198,7 +200,7 @@ public sealed record DeviceNode : Node
     public ImmutableList<string>? Members { get; init; }
     /// <summary>
     /// Sections of the panel this kind of device doesn't need, hidden until "Show all options" (set by its template; a section
-    /// that holds something always shows): model, address, ports, wifi, hardware, services, members, items (what runs inside it).
+    /// that holds something always shows): model, address, connections, ports, wifi, hardware, services, members, items (what runs inside it).
     /// Missing: the template's list. Nothing is forbidden: the card can still hold all of it.
     /// </summary>
     public ImmutableList<string>? Hide { get; init; }

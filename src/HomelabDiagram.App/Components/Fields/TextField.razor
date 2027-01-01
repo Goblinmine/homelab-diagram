@@ -7,7 +7,8 @@
     }
     else
     {
-        <input id="@_id" type="text" value="@Value" placeholder="@Placeholder" @onchange="Changed" spellcheck="false"
+        <input id="@_id" type="text" value="@Value" placeholder="@Placeholder" @onchange="Changed"
+               @oninput="@(Live ? EventCallback.Factory.Create<ChangeEventArgs>(this, Input) : default)" spellcheck="false"
                class="@(Mono ? "mono" : null)" aria-describedby="@HintId" aria-invalid="@(Error is not null ? "true" : null)" />
     }
     @if (Error is not null)
@@ -33,6 +34,9 @@
     [Parameter] public bool Multiline { get; set; }
     /// <summary>Empty input → null.</summary>
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter] public bool Live { get; set; }
+    private Task Input(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value as string);
 
     private Task Changed(ChangeEventArgs e)
     {
